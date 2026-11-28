@@ -46,7 +46,8 @@ def render_markdown(summary: dict) -> str:
         "| 用例 | 家族 | 配对 | 结论 | 期望 | 引用 | 结果 |",
         "|---|---|---|---|---|---|---|",
     ]
-    for r in summary.get("results") or []:
+    rows = summary.get("results") or []
+    for r in rows:
         if r.get("applicable", True) is False:
             mark, why = "—", "（不适用：被测工具未运行）"
         else:
@@ -56,6 +57,24 @@ def render_markdown(summary: dict) -> str:
             f"| {r['case_id']} | {r['family']} | {r.get('pair_id') or '—'} | "
             f"{_fmt(r.get('claim'))} | {_fmt(r.get('expected'))} | "
             f"{_fmt(r.get('citations'))} | {mark}{why} |")
+
+    # 多轮时补一张逐题汇总：一轮一行看不出"2/3"这种波动，
+    # 也看不出是不是少跑了一轮。
+    by_case: dict[str, list] = {}
+    for r in rows:
+        by_case.setdefault(r["case_id"], []).append(r)
+    if any(len(v) > 1 for v in by_case.values()):
+        planned = int(((summary.get("manifest") or {}).get("profile") or {})
+                      .get("repeats") or 1)
+        lines += ["", "## 逐题汇总（多轮）", "",
+                  "| 用例 | 通过/已跑 | 已跑/计划 | 失败轮次 |",
+                  "|---|---|---|---|"]
+        for cid in sorted(by_case):
+            rs = sorted(by_case[cid], key=lambda x: x.get("repeat") or 1)
+            ok = sum(1 for r in rs if r.get("passed"))
+            bad = [f"r{r.get('repeat') or 1}" for r in rs if not r.get("passed")]
+            lines.append(f"| {cid} | **{ok}/{len(rs)}** | {len(rs)}/{planned} | "
+                         f"{', '.join(bad) or '—'} |")
     lines += [
         "",
         "> 未通过原因只记第一处能解释失败的地方；引用必须本轮读过且支持主张。",
@@ -91,11 +110,19 @@ def compare_markdown(comp: dict) -> str:
     lines += ["| 用例 | " + " | ".join(labels) + " | 差异 |",
               "|---|" + "---|" * len(labels) + "---|"]
     for row in comp["rows"]:
-        cells = []
+        cells, stats = [], []
         for k in labels:
-            v = row["passed"].get(k)
-            cells.append("✅" if v is True else ("—" if v is None else "❌"))
-        diff = "**不一致**" if len(set(cells)) > 1 else ""
+            ok, n = (row.get("rounds") or {}).get(k) or (None, 0)
+            if not n:
+                cells.append("—")
+            elif ok == n:
+                cells.append("✅" if n == 1 else f"✅ {ok}/{n}")
+            elif ok == 0:
+                cells.append("❌" if n == 1 else f"❌ 0/{n}")
+            else:
+                cells.append(f"⚠ {ok}/{n}")
+            stats.append((ok, n))
+        diff = "**不一致**" if len(set(stats)) > 1 else ""
         lines.append(f"| {row['case_id']} | " + " | ".join(cells) + f" | {diff} |")
 
     m = comp["metrics"]

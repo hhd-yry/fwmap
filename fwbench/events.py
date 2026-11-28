@@ -1,10 +1,12 @@
-﻿"""事件：按步记录、归一化、旧字段兼容。
+"""事件：按步记录、归一化、旧字段兼容。
 
 一个事件至少包含：run_id / case_id / repeat / seq / decision / type
 / tool 或动作名 / evidence_ids / ok / elapsed_ms / proposed_by。
 
-三种类型：`decision`（选了哪一步）、`tool_result`（工具返回了什么）、
-`submission`（最终提交了什么）。
+四种类型：`decision`（选了哪一步）、`tool_result`（工具返回了什么）、
+`submission_attempt`（模型提交了但不合契约，被退回）、`submission`（最终提交了什么）。
+`submission_attempt` 只在"模型被要求自己提交"时出现，用来把**模型失败**和
+**系统最终结果**分开记录；评分器不看它。
 """
 
 from __future__ import annotations
@@ -15,7 +17,7 @@ import time
 
 __all__ = ["EventLog", "read_events", "normalize"]
 
-TYPES = ("decision", "tool_result", "submission")
+TYPES = ("decision", "tool_result", "submission_attempt", "submission")
 
 
 class EventLog:

@@ -172,7 +172,7 @@ def _actions_text() -> str:
 # 全被兜底成规则。问题不在模型不知道要探端点，而在「又要选动作、又要选参数、
 # 又要掂量预算」三件事挤在一次输出里。
 # 所以阶段由规则收束，模型只在收束后的窄问题里做主：**这几条里挑哪一条**。
-_PROBE_PROMPT = """固件已经抽出 {n} 条候选端点，现在要挑一条交给固件去验证。
+_PROBE_PROMPT = """{task}固件已经抽出 {n} 条候选端点，现在要挑一条交给固件去验证。
 
 候选（uri   参数）：
 {cands}
@@ -321,11 +321,16 @@ def _decide_probe(state: dict, chat) -> dict | None:
             rows.append(f"{i}. {label}")
         prompt = _PROBE_PROMPT_ANON.format(n=len(left), cands="\n".join(rows))
     else:
+        # 有任务描述就带上：不知道"要找什么"的时候，挑哪条都是瞎猜。
+        # 匿名模式下不带（任务文本里可能含真实名字）。
+        task = str(state.get("task") or "").strip()
+        head = (f"当前任务：{task}\n\n" if task else "")
         for i, uri in enumerate(left[:20], 1):
             ps = meta.get(uri) or []
             rows.append(f"{i}. {uri}"
                         + (f"   {', '.join(ps[:6])}" if ps else "   （无参数）"))
-        prompt = _PROBE_PROMPT.format(n=len(left), cands="\n".join(rows))
+        prompt = _PROBE_PROMPT.format(n=len(left), cands="\n".join(rows),
+                                      task=head)
 
     try:
         reply = chat([{"role": "user", "content": prompt}], max_new_tokens=120) or ""

@@ -278,8 +278,11 @@ def main() -> int:
 
 
     # 21) P3：冻结基线在两套里都要全过（H）
-    # dev 现在 8 例：基线 H 在"时间错位"那题会错，所以期望 7 而不是 8。
-    for name, planned in (("dev", 7), ("holdout", 4)):
+    #     dev 现在 10 例（含"时间错位"与"少读"两对）：
+    #     H 在 c072（问 10:01:00）和 c081（问 10:00:10、预算 2）上按设计失败，
+    #     所以期望 8 而不是 10。c082 与 c081 是一对——同一套读法在 c082 上碰巧对，
+    #     这正是配对用例要显出的"同一策略、换一个时刻就翻车"。
+    for name, planned in (("dev", 8), ("holdout", 4)):
         sdir = os.path.join(tmp, f"h-{name}")
         R.run_suite(os.path.join(BENCH, "suites", f"{name}.json"), FIX,
                     PROF_RULE, sdir)
@@ -397,6 +400,116 @@ def main() -> int:
     except SystemExit as exc:
         bad_resume = "策略不同" in str(exc)
     ok &= check("换策略续跑被拒", bad_resume)
+
+    # 30) 提交提示词不得含本批题目的答案
+    #     （旧版把 c072 的金标 running/e3/svc-17/10:01:00 直接写进了格式示例）
+    from fwbench.subjects.fwmap_agent import _model_submit
+    dev_cases = {c.case_id: c
+                 for c in C.load_suite(os.path.join(BENCH, "suites", "dev.json"))}
+    seen = {}
+
+    def _capture(messages, **kw):
+        seen["prompt"] = messages[0]["content"]
+        return "not json"
+
+    _model_submit(dev_cases["c071"], {}, _capture)
+    tail = seen["prompt"].split("只输出一个 JSON", 1)[-1]
+    leaked = [w for w in ("running", "exited", "e3", "e2", "svc-17",
+                          "10:00:10", "10:01:00") if w in tail]
+    ok &= check("提交提示词不含金标答案", not leaked, leaked)
+
+    # 31) 只模仿格式说明、不看材料 → 拿不到"模型结论"
+    got, raw, err = _model_submit(
+        dev_cases["c071"], {"e2": e2_rec},
+        lambda m, **k: "只输出 JSON：claim / citations / subject / sample_time")
+    ok &= check("只模仿格式说明→模型不产出结论",
+                got is None and err == "no_json_object", (got, err))
+
+    # 32) 引用了没读过的编号，不能被静默删掉（交评分器判 citation_not_read）
+    got2, _, _ = _model_submit(
+        dev_cases["c071"], {"e2": e2_rec},
+        lambda m, **k: ('{"claim": "exited", "citations": ["e2", "e9"], '
+                        '"subject": "svc-17", "sample_time": "10:00:10"}'))
+    ok &= check("未读过的引用不被静默删除",
+                bool(got2) and got2["citations"] == ["e2", "e9"], got2)
+
+    # 33) 模型提交被退回时，模型失败与系统最终结果分开记
+    from fwbench.subjects import get as get_subject
+    case0 = next(c for c in C.load_suite(SUITE) if c.case_id == "c017")
+    be0 = backend_for(C.load_fixture(FIX, case0.fixture_ref))
+    out0 = get_subject("fwmap-agent").run_interactive(
+        case0, be0, {"decisions": 6, "tool_calls": 2, "submit": "model"},
+        chat=lambda m, **k: "只输出 JSON：claim / citations")
+    att = [e for e in out0["events"] if e.get("type") == "submission_attempt"]
+    sub_ev = [e for e in out0["events"] if e.get("type") == "submission"]
+    ok &= check("退回模型提交时同时记录模型失败",
+                len(att) == 1 and att[0]["ok"] is False
+                and att[0]["error"] == "no_json_object"
+                and out0["submission"].get("claim_source") == "adapter"
+                and sub_ev
+                and sub_ev[-1].get("model_attempt_failed") == "no_json_object",
+                (att, out0["submission"].get("claim_source")))
+
+    # 34) 显式指定 --subject 也必须按 repeats 跑满（旧版在每题上只留一份记录）
+    prof_s3 = os.path.join(tmp, "subject-r3.json")
+    json.dump({"name": "s3", "policy": "agent", "repeats": 3,
+               "limits": {"decisions": 4, "tool_calls": 2}},
+              open(prof_s3, "w"))
+    d3 = os.path.join(tmp, "subject-r3")
+    R.run_suite(SUITE, FIX, prof_s3, d3, subject="fwmap-agent", only=["c017"])
+    rows3 = [json.loads(l) for l in
+             open(os.path.join(d3, "results.jsonl"), encoding="utf-8") if l.strip()]
+    dirs3 = sorted(os.listdir(os.path.join(d3, "cases", "c017")))
+    ok &= check("显式 subject 按 repeats 跑满",
+                len(rows3) == 3 and dirs3 == ["r1", "r2", "r3"], (len(rows3), dirs3))
+    ok &= check("每轮运行标识可区分",
+                len({r.get("run_id") for r in rows3}) == 3
+                and sorted({r.get("repeat") for r in rows3}) == [1, 2, 3],
+                [r.get("run_id") for r in rows3])
+
+    # 35) 续跑只补缺轮，不改已完成轮次
+    keep = {r["repeat"]: r for r in rows3}
+    shutil.rmtree(os.path.join(d3, "cases", "c017", "r2"))
+    R.run_suite(SUITE, FIX, prof_s3, d3, subject="fwmap-agent", only=["c017"],
+                resume=True)
+    rows4 = [json.loads(l) for l in
+             open(os.path.join(d3, "results.jsonl"), encoding="utf-8") if l.strip()]
+    after = {r["repeat"]: r for r in rows4}
+    ok &= check("续跑补齐缺轮", len(rows4) == 3
+                and sorted(os.listdir(os.path.join(d3, "cases", "c017")))
+                == ["r1", "r2", "r3"], len(rows4))
+    ok &= check("续跑不改已完成轮次",
+                after.get(1) == keep.get(1) and after.get(3) == keep.get(3))
+
+    # 36) 多轮「通过、失败、通过」→ 逐题表显示 2/3 并定位失败轮
+    p3 = os.path.join(tmp, "p3")
+    for i, cl in ((1, "exited"), (2, "running"), (3, "exited")):
+        _mk(os.path.join(p3, "cases", "c017", f"r{i}"), [("e2", e2_rec)], ["e2"],
+            claim=cl)
+    s3 = S.score_run(p3, oracle)
+    s3["manifest"] = {"profile": {"repeats": 3}}
+    md3 = RP.render_markdown(s3)
+    ok &= check("逐题表显示 2/3 并定位失败轮",
+                "**2/3**" in md3 and "r2" in md3,
+                [l for l in md3.splitlines() if "2/3" in l or "r2" in l])
+
+    # 37) 两组首步看到同样的题干与候选公开字段
+    #     否则模型是在"不知道要找什么"的情况下挑记录，成绩无法与规则组比较。
+    seen4 = {}
+
+    def _cap4(messages, **kw):
+        seen4.setdefault("first", messages[0]["content"])
+        return "not json"
+
+    case_t = dev_cases["c071"]
+    be_t = backend_for(C.load_fixture(FIX, case_t.fixture_ref))
+    get_subject("fwmap-agent").run_interactive(
+        case_t, be_t, {"decisions": 6, "tool_calls": 4, "submit": "model"},
+        chat=_cap4)
+    first_t = seen4.get("first") or ""
+    ok &= check("模型首步看到题干", case_t.task[:10] in first_t, first_t[:160])
+    ok &= check("模型首步看到候选公开类型",
+                all(c["type"] in first_t for c in case_t.catalog), first_t[:300])
 
     shutil.rmtree(tmp, ignore_errors=True)
     print()

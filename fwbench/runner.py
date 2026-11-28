@@ -1,4 +1,4 @@
-﻿"""执行：预算、超时、断点续跑，落盘 manifest / events / submission。
+"""执行：预算、超时、断点续跑，落盘 manifest / events / submission。
 
 硬规矩：
 * `run` 落盘成功只表示**评测器**完成了工作，允许里面有失败任务；
@@ -35,6 +35,11 @@ def _case_dir(out_dir: str, case_id: str, repeat: int, repeats: int = 1) -> str:
     """重复跑时每次一个独立目录，否则后一次会把前一次的事件覆盖掉。"""
     base = os.path.join(out_dir, "cases", case_id)
     return base if repeats <= 1 else os.path.join(base, f"r{repeat}")
+
+
+def _run_id(case_id: str, who: str, repeat: int, repeats: int) -> str:
+    """运行标识：多轮时带 r<N>，否则同一题的每一轮在事件里无法区分。"""
+    return f"{case_id}-{who}" + (f"-r{repeat}" if repeats > 1 else "")
 
 
 def _check_resume(out_dir: str, suite_digest: str, profile: dict) -> None:
@@ -128,16 +133,17 @@ def _make_backend(records: dict, seed: int):
     return backend_for(records, seed=seed)
 
 
-def _run_lookup(case: Case, fixtures_dir: str, subject, out_dir: str) -> dict:
+def _run_lookup(case: Case, fixtures_dir: str, subject, out_dir: str,
+                repeat: int = 1, repeats: int = 1) -> dict:
     """A 层：把一份字节交给被测工具读，记下它给出的字段。"""
     import time as _t
 
     from .cases import load_blob
 
     data = load_blob(fixtures_dir, case.fixture_ref)
-    run_id = f"{case.case_id}-{subject.subject_id}"
+    run_id = _run_id(case.case_id, subject.subject_id, repeat, repeats)
     log = EventLog(os.path.join(out_dir, "events.jsonl"), run_id=run_id,
-                   case_id=case.case_id, repeat=1)
+                   case_id=case.case_id, repeat=repeat)
     log.decision = 1
     log.emit("decision", proposed_by=subject.subject_id,
              action=f"inspect_elf({len(data)}B)",
@@ -157,7 +163,7 @@ def _run_lookup(case: Case, fixtures_dir: str, subject, out_dir: str) -> dict:
               encoding="utf-8") as fh:
         json.dump(sub, fh, ensure_ascii=False, indent=1)
     return {"case_id": case.case_id, "family": case.family, "pair_id": "",
-            "run_id": run_id, "repeat": 1, "policy": subject.subject_id,
+            "run_id": run_id, "repeat": repeat, "policy": subject.subject_id,
             "stop_reason": "submitted", "decisions": 1, "tool_calls_used": 1,
             "served": [], "submission": sub}
 
@@ -177,7 +183,8 @@ def _chat_for(profile: dict):
 
 
 def _run_interactive_subject(case: Case, fixtures_dir: str, subject,
-                             profile: dict, out_dir: str) -> dict:
+                             profile: dict, out_dir: str,
+                             repeat: int = 1, repeats: int = 1) -> dict:
     """C 层：由被测工具自己的决策循环跑一遍，事件原样落盘。"""
     # 用例自己的预算优先：它是这一题的具体约束，profile 只是全局默认
     limits = dict(DEFAULT_LIMITS)
@@ -188,12 +195,12 @@ def _run_interactive_subject(case: Case, fixtures_dir: str, subject,
     records = load_fixture(fixtures_dir, case.fixture_ref)
     backend = _make_backend(records, seed=0)
 
-    run_id = f"{case.case_id}-{subject.subject_id}"
+    run_id = _run_id(case.case_id, subject.subject_id, repeat, repeats)
     out = subject.run_interactive(case, backend, limits,
                                   chat=_chat_for(profile))
 
     log = EventLog(os.path.join(out_dir, "events.jsonl"), run_id=run_id,
-                   case_id=case.case_id, repeat=1)
+                   case_id=case.case_id, repeat=repeat)
     for i, ev in enumerate(out["events"], 1):
         log.decision = i
         etype = ev.pop("type")
@@ -204,7 +211,7 @@ def _run_interactive_subject(case: Case, fixtures_dir: str, subject,
               encoding="utf-8") as fh:
         json.dump(sub, fh, ensure_ascii=False, indent=1)
     return {"case_id": case.case_id, "family": case.family,
-            "pair_id": case.pair_id, "run_id": run_id, "repeat": 1,
+            "pair_id": case.pair_id, "run_id": run_id, "repeat": repeat,
             "policy": subject.subject_id, "stop_reason": out["stop_reason"],
             "decisions": out["decisions"], "tool_calls_used": out["tool_calls"],
             "served": sorted(backend.served), "submission": sub}
@@ -260,29 +267,15 @@ def run_suite(suite_path: str, fixtures_dir: str, profile_path: str,
                 "请换 --subject，或用不含这些用例的套件。"
                 % (subject_obj.subject_id, "\n  ".join(bad[:8])))
 
+    # 三种路径（被测工具的交互/查表、内置策略）统一按 repeats 展开：
+    # 显式 --subject 且配置写 repeats=3 时，也必须真的跑三轮，
+    # 不能在每道题上只留一份记录（那样后两轮的波动根本看不见）。
+    repeats = int(profile.get("repeats", 1))
     rows = []
     for case in cases:
-        if (getattr(subject_obj, "supports_interactive", False)
-                and not case.is_lookup):
-            case_dir = _case_dir(out_dir, case.case_id, 1)
-            if resume and os.path.exists(os.path.join(case_dir, "submission.json")):
-                continue
-            if os.path.isdir(case_dir):
-                shutil.rmtree(case_dir)
-            os.makedirs(case_dir, exist_ok=True)
-            rows.append(_run_interactive_subject(case, fixtures_dir, subject_obj,
-                                                 profile, case_dir))
-            continue
-        if case.is_lookup and subject_obj is not None:
-            case_dir = _case_dir(out_dir, case.case_id, 1)
-            if resume and os.path.exists(os.path.join(case_dir, "submission.json")):
-                continue
-            if os.path.isdir(case_dir):
-                shutil.rmtree(case_dir)
-            os.makedirs(case_dir, exist_ok=True)
-            rows.append(_run_lookup(case, fixtures_dir, subject_obj, case_dir))
-            continue
-        repeats = int(profile.get("repeats", 1))
+        interactive_subject = (getattr(subject_obj, "supports_interactive", False)
+                              and not case.is_lookup)
+        lookup_subject = case.is_lookup and subject_obj is not None
         for repeat in range(1, repeats + 1):
             case_dir = _case_dir(out_dir, case.case_id, repeat, repeats)
             if resume and os.path.exists(os.path.join(case_dir, "submission.json")):
@@ -290,8 +283,16 @@ def run_suite(suite_path: str, fixtures_dir: str, profile_path: str,
             if os.path.isdir(case_dir):
                 shutil.rmtree(case_dir)
             os.makedirs(case_dir, exist_ok=True)
-            rows.append(_run_one(case, fixtures_dir, profile, case_dir,
-                                 seed, repeat))
+            if interactive_subject:
+                rows.append(_run_interactive_subject(
+                    case, fixtures_dir, subject_obj, profile, case_dir,
+                    repeat, repeats))
+            elif lookup_subject:
+                rows.append(_run_lookup(case, fixtures_dir, subject_obj, case_dir,
+                                        repeat, repeats))
+            else:
+                rows.append(_run_one(case, fixtures_dir, profile, case_dir,
+                                     seed, repeat))
 
     # results.jsonl 用合并而不是覆盖：续跑时不能把已完成的轮次抹掉
     merged = {}

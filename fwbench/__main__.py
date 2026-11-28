@@ -1,4 +1,4 @@
-﻿"""fwbench 命令入口。
+"""fwbench 命令入口。
 
     python -m fwbench validate --suite bench/suites/smoke.json
     python -m fwbench run --suite ... --profile bench/profiles/rule.json --out runs/smoke-rule
@@ -128,12 +128,14 @@ def cmd_compare(args) -> int:
     if not mismatch:
         ids = sorted({r["case_id"] for s in summaries.values() for r in s["results"]})
         for cid in ids:
-            row = {"case_id": cid, "passed": {}}
+            row = {"case_id": cid, "passed": {}, "rounds": {}}
             for d in args.run_dirs:
-                hit = next((r for r in summaries[d]["results"]
-                            if r["case_id"] == cid), None)
-                row["passed"][os.path.basename(os.path.normpath(d))] = bool(
-                    hit and hit["passed"])
+                label = os.path.basename(os.path.normpath(d))
+                # 按 (case_id) 收齐**所有轮次**：只取首个匹配会让后两轮的波动消失。
+                rs = [r for r in summaries[d]["results"] if r["case_id"] == cid]
+                ok = sum(1 for r in rs if r.get("passed"))
+                row["rounds"][label] = (ok, len(rs))
+                row["passed"][label] = (ok == len(rs)) if rs else None
             comp["rows"].append(row)
         for d in args.run_dirs:
             comp["metrics"][os.path.basename(os.path.normpath(d))] = \
@@ -225,6 +227,12 @@ def main(argv=None) -> int:
     ar.set_defaults(func=cmd_archive)
 
     args = ap.parse_args(argv)
+    # 报告里有 ✅/❌：中文 Windows 控制台默认 GBK，直接 print 会抛
+    # UnicodeEncodeError，命令在**文件已经写完之后**仍以非零退出。
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:                                            # noqa: BLE001
+        pass
     return args.func(args)
 
 

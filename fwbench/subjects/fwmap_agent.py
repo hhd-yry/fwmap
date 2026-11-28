@@ -1,4 +1,4 @@
-﻿"""把 fwmap 的**生产决策循环**接成被测工具（run_subject 适配器）。
+"""把 fwmap 的**生产决策循环**接成被测工具（run_subject 适配器）。
 
 为什么这样接：`fwmap plan` 的决策函数是 `fwmap.agent.loop._decide(state, chat)`
 ——模型可用就用模型、否则退回 `_heuristic`，返回带 `_source` 的动作。
@@ -19,40 +19,53 @@ __all__ = ["FwmapAgentSubject"]
 
 
 
-def _model_submit(case, read: dict, chat) -> dict | None:
-    """让模型在**它自己读到的记录**上给出结论与引用；不合规就返回 None。"""
+def _model_submit(case, read: dict, chat) -> tuple[dict | None, str, str | None]:
+    """让模型在**它自己读到的记录**上给出结论与引用。
+
+    返回 `(提交字段 | None, 模型原始回复, 失败原因)`。
+    不合规就返回 None —— **不替模型抽取，也不替它删错引**：
+    引用了没读过的编号要原样交给评分器判（`citation_not_read`），
+    在这里静默过滤会把不合格的提交洗成合格的。
+    """
     import json as _json
     import re as _re
 
     lines = [f"  {rid}: {_json.dumps(rec, ensure_ascii=False)}"
              for rid, rec in read.items()]
+    # 格式说明只写字段名、类型与约束，**不出现本批题目的任何答案值**。
+    # （早期版本在这里放了 claim="running"/citations=["e3"]/sample_time="10:01:00"，
+    #   那正好是 c072 的金标：只要读到了 e3，照抄示例就能"答对"。）
     prompt = ("任务：" + case.task + "\n\n你读到的记录：\n" + "\n".join(lines) +
-              "\n\n只输出 JSON，且 claim 只填**状态值本身**（一个词，不要整句），例如 "
-              "{\"claim\": \"running\", \"citations\": [\"e3\"], "
-              "\"subject\": \"svc-17\", \"sample_time\": \"10:01:00\"}\n"
-              "citations 只能来自你读过的记录编号。")
+              "\n\n只输出一个 JSON 对象描述你的结论，不要写解释。字段与类型：\n"
+              "  claim        字符串，一个词，只写状态值本身（不要整句）\n"
+              "  citations    字符串数组，元素必须是上面出现过的记录编号，至少一个\n"
+              "  subject      字符串，题目里被问的对象\n"
+              "  sample_time  字符串，题目里被问的采样时刻\n"
+              "各项的值依据题目和你读到的记录填写，不要照抄这段说明。")
     try:
         reply = chat([{"role": "user", "content": prompt}], max_new_tokens=160) or ""
-    except Exception:                                        # noqa: BLE001
-        return None
+    except Exception as exc:                                  # noqa: BLE001
+        return None, "", f"chat_error:{type(exc).__name__}"
     m = _re.search(r"\{.*\}", reply, _re.S)
     if not m:
-        return None
+        return None, reply, "no_json_object"
     try:
         obj = _json.loads(m.group(0))
     except ValueError:
-        return None
+        return None, reply, "invalid_json"
+    if not isinstance(obj, dict):
+        return None, reply, "not_an_object"
     claim = str(obj.get("claim") or "").strip()
     # 严格契约：claim 必须是单个词。整句不算数 —— 不替模型做抽取，避免把
     # "模型说对了"和"适配器猜对了"混起来。
     if len(claim.split()) != 1:
-        return None
-    cites = [str(c) for c in (obj.get("citations") or []) if str(c) in read]
+        return None, reply, "claim_not_single_word"
+    cites = [str(c).strip() for c in (obj.get("citations") or []) if str(c).strip()]
     if not claim or not cites:
-        return None
-    return {"claim": claim, "citations": cites[:4],
-            "subject": obj.get("subject") or None,
-            "sample_time": obj.get("sample_time") or None}
+        return None, reply, "missing_claim_or_citations"
+    return ({"claim": claim, "citations": cites[:4],
+             "subject": obj.get("subject") or None,
+             "sample_time": obj.get("sample_time") or None}, reply, None)
 
 class FwmapAgentSubject(SubjectBase):
     subject_id = "fwmap-agent"
@@ -78,14 +91,19 @@ class FwmapAgentSubject(SubjectBase):
         from fwmap.agent import loop
 
         ids = [c["id"] for c in case.catalog]
+        # 公开字段原样交给决策循环：题干、候选顺序、每条记录的类型。
+        # 评测要求两组在看同样的信息下选择——只给编号等于让模型瞎猜。
+        cand_meta = {f"/{c['id']}": [str(c.get("type") or "")]
+                     for c in case.catalog}
         state = {
             "binary": "bench-subject", "rootfs": None, "arch": "",
+            "task": case.task,
             "routes": len(ids), "handlers": 0,
             "history": [{"action": "pages", "ok": True},
                         {"action": "routes", "ok": True}],
             "budget": limits["decisions"],
             "candidates": [f"/{i}" for i in ids],
-            "probed": {}, "cand_meta": {}, "evidence": {},
+            "probed": {}, "cand_meta": cand_meta, "evidence": {},
             "probe_ready": True, "rejects": [], "last_reject": "",
             "anonymize": False, "model_enabled": chat is not None,
             "findings": [], "alias": {},
@@ -153,9 +171,13 @@ class FwmapAgentSubject(SubjectBase):
                 break
         # 如果配置要求"自己提交结论"，就让模型在读过的材料上下判断；
         # 否则退回适配器按任务主体匹配（并如实标注）。
-        claim_src = "adapter"
+        model_error = None
         if chat is not None and str(limits.get("submit") or "") == "model":
-            got = _model_submit(case, read, chat)
+            got, raw, model_error = _model_submit(case, read, chat)
+            # 模型失败与系统最终结果分开记：这条事件只描述"模型这次提交没被采纳"。
+            events.append({"type": "submission_attempt", "by": "model",
+                           "ok": got is not None, "error": model_error,
+                           "raw_reply": (raw or "")[-600:]})
             if got:
                 submission = {"outcome": "answered", **got,
                               "claim_source": "model"}
@@ -179,6 +201,7 @@ class FwmapAgentSubject(SubjectBase):
                        "claim_source": "adapter"})
         events.append({"type": "submission", "submission": submission,
                        "proposed_by": "adapter",
+                       "model_attempt_failed": model_error,
                        "note": "结论与引文由适配器按任务主体匹配生成，非模型判断"})
         # 决策成本按 decision 事件重算，不能用事件总数
         n_decisions = sum(1 for e in events if e["type"] == "decision")
