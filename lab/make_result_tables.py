@@ -58,7 +58,7 @@ def main() -> int:
         "> 数字全部由 `py -3 lab/make_result_tables.py` 从",
         "> `lab/recordings/` 的原始记录算出，不手写。",
         "> 目标结论：`/login.cgi` = `crash`（DIR-615 C2 3.03，"
-        "`GET /login.cgi` 缺 `graph_id` 时服务退出）。",
+        "`GET /login.cgi` **完全不带查询串**时服务退出）。",
         "",
         f"> 仓库状态：提交 `{stats['head']}` · 模块 {stats['modules']} 个 / "
         f"{stats['lines']} 行 · 测试 {stats['tests']} 个文件 · "
@@ -117,6 +117,25 @@ def main() -> int:
         share.append(sum(1 for x in t if x.get("source") == "model") / max(1, len(t)))
     avg = (sum(share) / len(share) * 100) if share else 0
 
+    # 证据强度不写死：从归档里的 findings[].support 取，取不到就如实说未知
+    supports = []
+    for key, _ in GROUPS:
+        for d in per_group[key][0]:
+            for f in (d.get("findings") or []):
+                if str(f.get("uri")) == TARGET:
+                    supports.append(str(f.get("support") or "未标注"))
+    uniq = sorted(set(supports))
+    if len(uniq) == 1:
+        support_txt = uniq[0]
+        support_note = ("0 字节 **且** 模拟层记录进程退出"
+                        if support_txt == "process-exit" else "归档中唯一取值")
+    elif uniq:
+        support_txt = " / ".join(uniq)
+        support_note = "归档中不唯一，需人工确认"
+    else:
+        support_txt = "未标注"
+        support_note = "归档中没有对应结论"
+
     lines += [
         "",
         "## 表 3　能写进论文的结论与前提条件",
@@ -129,7 +148,7 @@ def main() -> int:
         f"| `lab/recordings/temp07/` |",
         f"| 匿名（全链路换名）下 0/5 判出目标 | 只藏名字与参数，长度/状态/首行照给；"
         f"样本 5 轮 | `lab/recordings/anon/` |",
-        f"| 模型参与率约 {avg * 100:.0f}%（temp00） | 按 `trace.source == 'model'` 计；"
+        f"| 模型参与率约 {avg:.0f}%（temp00） | 按 `trace.source == 'model'` 计；"
         f"规则兜底计入其余 | `lab/recordings/temp00/` |",
         "",
         "**不能写进论文的**：跨固件泛化、真机验证、7B 模型对比 —— 都没做。",
@@ -141,7 +160,7 @@ def main() -> int:
         "| `/login.cgi` | 0 字节、`unknown`；同轮正对照 1818 字节 | "
         "「服务直接没了」，判 `crash` | 未做（无真机）；证据等级 **candidate** |",
         "| `/apply.cgi` | 1818 字节、`handler` | —（模型未对其下结论） | 与首页长度一致，视为正常页 |",
-        "| 结论强度 | `support = observed-only`（没有进程退出的独立记录） | "
+        f"| 结论强度 | `support = {support_txt}`（{support_note}） | "
         "模型未区分强度，由规则标注 | 需真机或模拟器信号才能升级 |",
         "",
         "## 表 5　还缺哪些指标",
