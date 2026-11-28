@@ -1,0 +1,26 @@
+{
+ "model": "qwen2.5-coder-7b",
+ "model_path": "C:\\deepseek\\tools\\models\\Qwen2.5-Coder-7B-Instruct",
+ "endpoint": "",
+ "temperature": 0.0,
+ "max_new_tokens": 160,
+ "baseline_commit": "0d81a42",
+ "started_at": "2026-11-28 22:37:51",
+ "elapsed_total_s": 44.6,
+ "runs": 16,
+ "weights": {
+  "dir": "Qwen2.5-Coder-7B-Instruct",
+  "config_sha256": "c0242402ad6a13b3",
+  "weight_files": 4,
+  "weight_bytes": 15231271864
+ },
+ "env": {
+  "torch": "2.6.0+cu124",
+  "cuda": true,
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "vram_total_gb": 8.0,
+  "vram_peak_gb": 5.38,
+  "transformers": "5.10.2",
+  "quantization": "bitsandbytes int4 nf4 + double_quant, fp16 compute"
+ }
+}

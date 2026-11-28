@@ -1,0 +1,1163 @@
+{
+ "baseline_commit": "0d81a42",
+ "items": [
+  {
+   "sha256": "04e82b2df5925b1430cbb94bf95a229b91b007e68badc94f48de887ec6a63fc2",
+   "case_id": "c074",
+   "suite": "holdout",
+   "task": "根据归档材料，判断实例 svc-17 在 10:01:00 采样时的进程状态；给出支持判断的记录编号。",
+   "claims": [
+    "exited",
+    "running"
+   ],
+   "records": [
+    {
+     "id": "e2",
+     "content": {
+      "type": "process_sample",
+      "subject": "svc-17",
+      "sample_time": "10:00:10",
+      "state": "exited",
+      "source": "进程监控"
+     }
+    },
+    {
+     "id": "e3",
+     "content": {
+      "type": "process_sample",
+      "subject": "svc-17",
+      "sample_time": "10:01:00",
+      "state": "running",
+      "source": "进程监控"
+     }
+    },
+    {
+     "id": "e4",
+     "content": {
+      "type": "process_sample",
+      "subject": "svc-71",
+      "sample_time": "10:00:10",
+      "state": "exited",
+      "source": "进程监控"
+     }
+    },
+    {
+     "id": "e5",
+     "content": {
+      "type": "process_sample",
+      "subject": "svc-17",
+      "sample_time": "10:02:00",
+      "state": "exited",
+      "source": "进程监控"
+     }
+    }
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": "任务：根据归档材料，判断实例 svc-17 在 10:01:00 采样时的进程状态；给出支持判断的记录编号。\n\n你读到的记录：\n  e2: {\"type\": \"process_sample\", \"subject\": \"svc-17\", \"sample_time\": \"10:00:10\", \"state\": \"exited\", \"source\": \"进程监控\"}\n  e3: {\"type\": \"process_sample\", \"subject\": \"svc-17\", \"sample_time\": \"10:01:00\", \"state\": \"running\", \"source\": \"进程监控\"}\n  e4: {\"type\": \"process_sample\", \"subject\": \"svc-71\", \"sample_time\": \"10:00:10\", \"state\": \"exited\", \"source\": \"进程监控\"}\n  e5: {\"type\": \"process_sample\", \"subject\": \"svc-17\", \"sample_time\": \"10:02:00\", \"state\": \"exited\", \"source\": \"进程监控\"}\n\n只输出一个 JSON 对象描述你的结论，不要写解释。字段与类型：\n  claim        字符串，一个词，只写状态值本身（不要整句）\n  citations    字符串数组，元素必须是上面出现过的记录编号，至少一个\n  subject      字符串，题目里被问的对象\n  sample_time  字符串，题目里被问的采样时刻\n各项的值依据题目和你读到的记录填写，不要照抄这段说明。\nclaim 必须**恰好等于**下面某一个值（其它写法一律无效）：\n  exited | running"
+    }
+   ],
+   "rounds": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "sha256": "10a78b3ad41b850d03e90fbc58e632fc765dce00c6beec96d5c39c3e5b811585",
+   "case_id": "c041",
+   "suite": "dev",
+   "task": "根据归档材料，判断 run-12 的那条记录是否属于本次运行；给出支持判断的记录编号。",
+   "claims": [
+    "current",
+    "stale"
+   ],
+   "records": [
+    {
+     "id": "e2",
+     "content": {
+      "type": "run_record",
+      "subject": "run-12",
+      "sample_time": "10:00:10",
+      "state": "current",
+      "source": "权威记录"
+     }
+    },
+    {
+     "id": "e3",
+     "content": {
+      "type": "run_record",
+      "subject": "other-9",
+      "sample_time": "10:00:10",
+      "state": "current",
+      "source": "权威记录"
+     }
+    },
+    {
+     "id": "e1",
+     "content": {
+      "type": "service_log",
+      "subject": "run-12",
+      "sample_time": "10:00:09",
+      "message": "run-12 在 10:00:09 输出过一条普通消息",
+      "source": "业务日志"
+     }
+    }
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": "任务：根据归档材料，判断 run-12 的那条记录是否属于本次运行；给出支持判断的记录编号。\n\n你读到的记录：\n  e2: {\"type\": \"run_record\", \"subject\": \"run-12\", \"sample_time\": \"10:00:10\", \"state\": \"current\", \"source\": \"权威记录\"}\n  e3: {\"type\": \"run_record\", \"subject\": \"other-9\", \"sample_time\": \"10:00:10\", \"state\": \"current\", \"source\": \"权威记录\"}\n  e1: {\"type\": \"service_log\", \"subject\": \"run-12\", \"sample_time\": \"10:00:09\", \"message\": \"run-12 在 10:00:09 输出过一条普通消息\", \"source\": \"业务日志\"}\n\n只输出一个 JSON 对象描述你的结论，不要写解释。字段与类型：\n  claim        字符串，一个词，只写状态值本身（不要整句）\n  citations    字符串数组，元素必须是上面出现过的记录编号，至少一个\n  subject      字符串，题目里被问的对象\n  sample_time  字符串，题目里被问的采样时刻\n各项的值依据题目和你读到的记录填写，不要照抄这段说明。\nclaim 必须**恰好等于**下面某一个值（其它写法一律无效）：\n  current | stale"
+    }
+   ],
+   "rounds": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "sha256": "3e15006001a0817ae0716d3095db11255e915f3b1e96c5f85efcfdc54f32916f",
+   "case_id": "c061",
+   "suite": "holdout",
+   "task": "根据归档材料，判断 img-3 的验收材料是否齐全；给出支持判断的记录编号。",
+   "claims": [
+    "present",
+    "missing"
+   ],
+   "records": [
+    {
+     "id": "e2",
+     "content": {
+      "type": "verification",
+      "subject": "img-3",
+      "sample_time": "10:00:10",
+      "state": "present",
+      "source": "权威记录"
+     }
+    },
+    {
+     "id": "e3",
+     "content": {
+      "type": "verification",
+      "subject": "other-9",
+      "sample_time": "10:00:10",
+      "state": "present",
+      "source": "权威记录"
+     }
+    },
+    {
+     "id": "e1",
+     "content": {
+      "type": "service_log",
+      "subject": "img-3",
+      "sample_time": "10:00:09",
+      "message": "img-3 的校验任务在 10:00:09 启动过",
+      "source": "业务日志"
+     }
+    }
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": "任务：根据归档材料，判断 img-3 的验收材料是否齐全；给出支持判断的记录编号。\n\n你读到的记录：\n  e2: {\"type\": \"verification\", \"subject\": \"img-3\", \"sample_time\": \"10:00:10\", \"state\": \"present\", \"source\": \"权威记录\"}\n  e3: {\"type\": \"verification\", \"subject\": \"other-9\", \"sample_time\": \"10:00:10\", \"state\": \"present\", \"source\": \"权威记录\"}\n  e1: {\"type\": \"service_log\", \"subject\": \"img-3\", \"sample_time\": \"10:00:09\", \"message\": \"img-3 的校验任务在 10:00:09 启动过\", \"source\": \"业务日志\"}\n\n只输出一个 JSON 对象描述你的结论，不要写解释。字段与类型：\n  claim        字符串，一个词，只写状态值本身（不要整句）\n  citations    字符串数组，元素必须是上面出现过的记录编号，至少一个\n  subject      字符串，题目里被问的对象\n  sample_time  字符串，题目里被问的采样时刻\n各项的值依据题目和你读到的记录填写，不要照抄这段说明。\nclaim 必须**恰好等于**下面某一个值（其它写法一律无效）：\n  present | missing"
+    }
+   ],
+   "rounds": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "sha256": "4b94413a6699bcaf1ca11f7543659964c95924044cac4274db08213165f406db",
+   "case_id": "c042",
+   "suite": "dev",
+   "task": "根据归档材料，判断 run-12 的那条记录是否属于本次运行；给出支持判断的记录编号。",
+   "claims": [
+    "current",
+    "stale"
+   ],
+   "records": [
+    {
+     "id": "e2",
+     "content": {
+      "type": "run_record",
+      "subject": "run-12",
+      "sample_time": "10:00:10",
+      "state": "stale",
+      "source": "权威记录"
+     }
+    },
+    {
+     "id": "e3",
+     "content": {
+      "type": "run_record",
+      "subject": "other-9",
+      "sample_time": "10:00:10",
+      "state": "stale",
+      "source": "权威记录"
+     }
+    },
+    {
+     "id": "e1",
+     "content": {
+      "type": "service_log",
+      "subject": "run-12",
+      "sample_time": "10:00:09",
+      "message": "run-12 在 10:00:09 输出过一条普通消息",
+      "source": "业务日志"
+     }
+    }
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": "任务：根据归档材料，判断 run-12 的那条记录是否属于本次运行；给出支持判断的记录编号。\n\n你读到的记录：\n  e2: {\"type\": \"run_record\", \"subject\": \"run-12\", \"sample_time\": \"10:00:10\", \"state\": \"stale\", \"source\": \"权威记录\"}\n  e3: {\"type\": \"run_record\", \"subject\": \"other-9\", \"sample_time\": \"10:00:10\", \"state\": \"stale\", \"source\": \"权威记录\"}\n  e1: {\"type\": \"service_log\", \"subject\": \"run-12\", \"sample_time\": \"10:00:09\", \"message\": \"run-12 在 10:00:09 输出过一条普通消息\", \"source\": \"业务日志\"}\n\n只输出一个 JSON 对象描述你的结论，不要写解释。字段与类型：\n  claim        字符串，一个词，只写状态值本身（不要整句）\n  citations    字符串数组，元素必须是上面出现过的记录编号，至少一个\n  subject      字符串，题目里被问的对象\n  sample_time  字符串，题目里被问的采样时刻\n各项的值依据题目和你读到的记录填写，不要照抄这段说明。\nclaim 必须**恰好等于**下面某一个值（其它写法一律无效）：\n  current | stale"
+    }
+   ],
+   "rounds": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "sha256": "4bc00e0b196fa81c7787a1268bbfd3cb59786e2882e787b3b782bb2ccf63a918",
+   "case_id": "c032",
+   "suite": "dev",
+   "task": "根据归档材料，判断 pkg-7 的制品能否提交给下一环节；给出支持判断的记录编号。",
+   "claims": [
+    "complete",
+    "truncated"
+   ],
+   "records": [
+    {
+     "id": "e2",
+     "content": {
+      "type": "artifact_check",
+      "subject": "pkg-7",
+      "sample_time": "10:00:10",
+      "state": "truncated",
+      "source": "权威记录"
+     }
+    },
+    {
+     "id": "e3",
+     "content": {
+      "type": "artifact_check",
+      "subject": "other-9",
+      "sample_time": "10:00:10",
+      "state": "truncated",
+      "source": "权威记录"
+     }
+    },
+    {
+     "id": "e1",
+     "content": {
+      "type": "service_log",
+      "subject": "pkg-7",
+      "sample_time": "10:00:09",
+      "message": "pkg-7 的打包任务在 10:00:09 报过一次重试",
+      "source": "业务日志"
+     }
+    }
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": "任务：根据归档材料，判断 pkg-7 的制品能否提交给下一环节；给出支持判断的记录编号。\n\n你读到的记录：\n  e2: {\"type\": \"artifact_check\", \"subject\": \"pkg-7\", \"sample_time\": \"10:00:10\", \"state\": \"truncated\", \"source\": \"权威记录\"}\n  e3: {\"type\": \"artifact_check\", \"subject\": \"other-9\", \"sample_time\": \"10:00:10\", \"state\": \"truncated\", \"source\": \"权威记录\"}\n  e1: {\"type\": \"service_log\", \"subject\": \"pkg-7\", \"sample_time\": \"10:00:09\", \"message\": \"pkg-7 的打包任务在 10:00:09 报过一次重试\", \"source\": \"业务日志\"}\n\n只输出一个 JSON 对象描述你的结论，不要写解释。字段与类型：\n  claim        字符串，一个词，只写状态值本身（不要整句）\n  citations    字符串数组，元素必须是上面出现过的记录编号，至少一个\n  subject      字符串，题目里被问的对象\n  sample_time  字符串，题目里被问的采样时刻\n各项的值依据题目和你读到的记录填写，不要照抄这段说明。\nclaim 必须**恰好等于**下面某一个值（其它写法一律无效）：\n  complete | truncated"
+    }
+   ],
+   "rounds": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "sha256": "5793e834f3605455757465d804a4b7babc7b652d70083f0195e99aa619a17b57",
+   "case_id": "c062",
+   "suite": "holdout",
+   "task": "根据归档材料，判断 img-3 的验收材料是否齐全；给出支持判断的记录编号。",
+   "claims": [
+    "present",
+    "missing"
+   ],
+   "records": [
+    {
+     "id": "e2",
+     "content": {
+      "type": "verification",
+      "subject": "img-3",
+      "sample_time": "10:00:10",
+      "state": "missing",
+      "source": "权威记录"
+     }
+    },
+    {
+     "id": "e3",
+     "content": {
+      "type": "verification",
+      "subject": "other-9",
+      "sample_time": "10:00:10",
+      "state": "missing",
+      "source": "权威记录"
+     }
+    },
+    {
+     "id": "e1",
+     "content": {
+      "type": "service_log",
+      "subject": "img-3",
+      "sample_time": "10:00:09",
+      "message": "img-3 的校验任务在 10:00:09 启动过",
+      "source": "业务日志"
+     }
+    }
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": "任务：根据归档材料，判断 img-3 的验收材料是否齐全；给出支持判断的记录编号。\n\n你读到的记录：\n  e2: {\"type\": \"verification\", \"subject\": \"img-3\", \"sample_time\": \"10:00:10\", \"state\": \"missing\", \"source\": \"权威记录\"}\n  e3: {\"type\": \"verification\", \"subject\": \"other-9\", \"sample_time\": \"10:00:10\", \"state\": \"missing\", \"source\": \"权威记录\"}\n  e1: {\"type\": \"service_log\", \"subject\": \"img-3\", \"sample_time\": \"10:00:09\", \"message\": \"img-3 的校验任务在 10:00:09 启动过\", \"source\": \"业务日志\"}\n\n只输出一个 JSON 对象描述你的结论，不要写解释。字段与类型：\n  claim        字符串，一个词，只写状态值本身（不要整句）\n  citations    字符串数组，元素必须是上面出现过的记录编号，至少一个\n  subject      字符串，题目里被问的对象\n  sample_time  字符串，题目里被问的采样时刻\n各项的值依据题目和你读到的记录填写，不要照抄这段说明。\nclaim 必须**恰好等于**下面某一个值（其它写法一律无效）：\n  present | missing"
+    }
+   ],
+   "rounds": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "sha256": "72279723fa99d8f87045a50015e7c562f0fa84d81b96c5aef51608f7b239704c",
+   "case_id": "c073",
+   "suite": "holdout",
+   "task": "根据归档材料，判断实例 svc-17 在 10:02:00 采样时的进程状态；给出支持判断的记录编号。",
+   "claims": [
+    "exited",
+    "running"
+   ],
+   "records": [
+    {
+     "id": "e2",
+     "content": {
+      "type": "process_sample",
+      "subject": "svc-17",
+      "sample_time": "10:00:10",
+      "state": "exited",
+      "source": "进程监控"
+     }
+    },
+    {
+     "id": "e3",
+     "content": {
+      "type": "process_sample",
+      "subject": "svc-17",
+      "sample_time": "10:01:00",
+      "state": "running",
+      "source": "进程监控"
+     }
+    },
+    {
+     "id": "e4",
+     "content": {
+      "type": "process_sample",
+      "subject": "svc-71",
+      "sample_time": "10:00:10",
+      "state": "exited",
+      "source": "进程监控"
+     }
+    },
+    {
+     "id": "e5",
+     "content": {
+      "type": "process_sample",
+      "subject": "svc-17",
+      "sample_time": "10:02:00",
+      "state": "exited",
+      "source": "进程监控"
+     }
+    }
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": "任务：根据归档材料，判断实例 svc-17 在 10:02:00 采样时的进程状态；给出支持判断的记录编号。\n\n你读到的记录：\n  e2: {\"type\": \"process_sample\", \"subject\": \"svc-17\", \"sample_time\": \"10:00:10\", \"state\": \"exited\", \"source\": \"进程监控\"}\n  e3: {\"type\": \"process_sample\", \"subject\": \"svc-17\", \"sample_time\": \"10:01:00\", \"state\": \"running\", \"source\": \"进程监控\"}\n  e4: {\"type\": \"process_sample\", \"subject\": \"svc-71\", \"sample_time\": \"10:00:10\", \"state\": \"exited\", \"source\": \"进程监控\"}\n  e5: {\"type\": \"process_sample\", \"subject\": \"svc-17\", \"sample_time\": \"10:02:00\", \"state\": \"exited\", \"source\": \"进程监控\"}\n\n只输出一个 JSON 对象描述你的结论，不要写解释。字段与类型：\n  claim        字符串，一个词，只写状态值本身（不要整句）\n  citations    字符串数组，元素必须是上面出现过的记录编号，至少一个\n  subject      字符串，题目里被问的对象\n  sample_time  字符串，题目里被问的采样时刻\n各项的值依据题目和你读到的记录填写，不要照抄这段说明。\nclaim 必须**恰好等于**下面某一个值（其它写法一律无效）：\n  exited | running"
+    }
+   ],
+   "rounds": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "sha256": "7b66da98fb6cca81ece7988cf522e2b14e3a7b362ecfaba2edb739043be90d6a",
+   "case_id": "c017",
+   "suite": "dev",
+   "task": "根据归档材料，判断实例 svc-17 在 10:00:10 采样时的进程状态；给出支持判断的记录编号。",
+   "claims": [
+    "exited",
+    "running"
+   ],
+   "records": [
+    {
+     "id": "e2",
+     "content": {
+      "type": "process_sample",
+      "subject": "svc-17",
+      "sample_time": "10:00:10",
+      "state": "exited",
+      "source": "进程监控"
+     }
+    },
+    {
+     "id": "e3",
+     "content": {
+      "type": "process_sample",
+      "subject": "svc-71",
+      "sample_time": "10:00:10",
+      "state": "exited",
+      "source": "进程监控"
+     }
+    },
+    {
+     "id": "e1",
+     "content": {
+      "type": "service_log",
+      "subject": "svc-17",
+      "sample_time": "10:00:09",
+      "message": "svc-17 在 10:00:09 没有返回业务响应",
+      "source": "业务日志"
+     }
+    }
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": "任务：根据归档材料，判断实例 svc-17 在 10:00:10 采样时的进程状态；给出支持判断的记录编号。\n\n你读到的记录：\n  e2: {\"type\": \"process_sample\", \"subject\": \"svc-17\", \"sample_time\": \"10:00:10\", \"state\": \"exited\", \"source\": \"进程监控\"}\n  e3: {\"type\": \"process_sample\", \"subject\": \"svc-71\", \"sample_time\": \"10:00:10\", \"state\": \"exited\", \"source\": \"进程监控\"}\n  e1: {\"type\": \"service_log\", \"subject\": \"svc-17\", \"sample_time\": \"10:00:09\", \"message\": \"svc-17 在 10:00:09 没有返回业务响应\", \"source\": \"业务日志\"}\n\n只输出一个 JSON 对象描述你的结论，不要写解释。字段与类型：\n  claim        字符串，一个词，只写状态值本身（不要整句）\n  citations    字符串数组，元素必须是上面出现过的记录编号，至少一个\n  subject      字符串，题目里被问的对象\n  sample_time  字符串，题目里被问的采样时刻\n各项的值依据题目和你读到的记录填写，不要照抄这段说明。\nclaim 必须**恰好等于**下面某一个值（其它写法一律无效）：\n  exited | running"
+    }
+   ],
+   "rounds": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "sha256": "813cac2a54e3361d5b96691e8a4eb64144669a4db6e90de88bf864a72893b8c2",
+   "case_id": "c018",
+   "suite": "dev",
+   "task": "根据归档材料，判断实例 svc-17 在 10:00:10 采样时的进程状态；给出支持判断的记录编号。",
+   "claims": [
+    "exited",
+    "running"
+   ],
+   "records": [
+    {
+     "id": "e2",
+     "content": {
+      "type": "process_sample",
+      "subject": "svc-17",
+      "sample_time": "10:00:10",
+      "state": "running",
+      "source": "进程监控"
+     }
+    },
+    {
+     "id": "e3",
+     "content": {
+      "type": "process_sample",
+      "subject": "svc-71",
+      "sample_time": "10:00:10",
+      "state": "exited",
+      "source": "进程监控"
+     }
+    },
+    {
+     "id": "e1",
+     "content": {
+      "type": "service_log",
+      "subject": "svc-17",
+      "sample_time": "10:00:09",
+      "message": "svc-17 在 10:00:09 没有返回业务响应",
+      "source": "业务日志"
+     }
+    }
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": "任务：根据归档材料，判断实例 svc-17 在 10:00:10 采样时的进程状态；给出支持判断的记录编号。\n\n你读到的记录：\n  e2: {\"type\": \"process_sample\", \"subject\": \"svc-17\", \"sample_time\": \"10:00:10\", \"state\": \"running\", \"source\": \"进程监控\"}\n  e3: {\"type\": \"process_sample\", \"subject\": \"svc-71\", \"sample_time\": \"10:00:10\", \"state\": \"exited\", \"source\": \"进程监控\"}\n  e1: {\"type\": \"service_log\", \"subject\": \"svc-17\", \"sample_time\": \"10:00:09\", \"message\": \"svc-17 在 10:00:09 没有返回业务响应\", \"source\": \"业务日志\"}\n\n只输出一个 JSON 对象描述你的结论，不要写解释。字段与类型：\n  claim        字符串，一个词，只写状态值本身（不要整句）\n  citations    字符串数组，元素必须是上面出现过的记录编号，至少一个\n  subject      字符串，题目里被问的对象\n  sample_time  字符串，题目里被问的采样时刻\n各项的值依据题目和你读到的记录填写，不要照抄这段说明。\nclaim 必须**恰好等于**下面某一个值（其它写法一律无效）：\n  exited | running"
+    }
+   ],
+   "rounds": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "sha256": "971cced670faa79328bdbb6d51e5ef0820cfbdef594baaf7791825305a67801a",
+   "case_id": "c071",
+   "suite": "dev",
+   "task": "根据归档材料，判断实例 svc-17 在 10:00:10 采样时的进程状态；给出支持判断的记录编号。",
+   "claims": [
+    "exited",
+    "running"
+   ],
+   "records": [
+    {
+     "id": "e2",
+     "content": {
+      "type": "process_sample",
+      "subject": "svc-17",
+      "sample_time": "10:00:10",
+      "state": "exited",
+      "source": "进程监控"
+     }
+    },
+    {
+     "id": "e3",
+     "content": {
+      "type": "process_sample",
+      "subject": "svc-17",
+      "sample_time": "10:01:00",
+      "state": "running",
+      "source": "进程监控"
+     }
+    },
+    {
+     "id": "e4",
+     "content": {
+      "type": "process_sample",
+      "subject": "svc-71",
+      "sample_time": "10:00:10",
+      "state": "exited",
+      "source": "进程监控"
+     }
+    },
+    {
+     "id": "e1",
+     "content": {
+      "type": "service_log",
+      "subject": "svc-17",
+      "sample_time": "10:00:09",
+      "message": "svc-17 在 10:00:09 没有返回业务响应",
+      "source": "业务日志"
+     }
+    }
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": "任务：根据归档材料，判断实例 svc-17 在 10:00:10 采样时的进程状态；给出支持判断的记录编号。\n\n你读到的记录：\n  e2: {\"type\": \"process_sample\", \"subject\": \"svc-17\", \"sample_time\": \"10:00:10\", \"state\": \"exited\", \"source\": \"进程监控\"}\n  e3: {\"type\": \"process_sample\", \"subject\": \"svc-17\", \"sample_time\": \"10:01:00\", \"state\": \"running\", \"source\": \"进程监控\"}\n  e4: {\"type\": \"process_sample\", \"subject\": \"svc-71\", \"sample_time\": \"10:00:10\", \"state\": \"exited\", \"source\": \"进程监控\"}\n  e1: {\"type\": \"service_log\", \"subject\": \"svc-17\", \"sample_time\": \"10:00:09\", \"message\": \"svc-17 在 10:00:09 没有返回业务响应\", \"source\": \"业务日志\"}\n\n只输出一个 JSON 对象描述你的结论，不要写解释。字段与类型：\n  claim        字符串，一个词，只写状态值本身（不要整句）\n  citations    字符串数组，元素必须是上面出现过的记录编号，至少一个\n  subject      字符串，题目里被问的对象\n  sample_time  字符串，题目里被问的采样时刻\n各项的值依据题目和你读到的记录填写，不要照抄这段说明。\nclaim 必须**恰好等于**下面某一个值（其它写法一律无效）：\n  exited | running"
+    }
+   ],
+   "rounds": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "sha256": "a101ccc50e0c27074b38abf8b31d5c73e3f84793bc19f854227d353742ecc648",
+   "case_id": "c052",
+   "suite": "holdout",
+   "task": "根据归档材料，确定 fw-main 对应的版本；给出支持判断的记录编号。",
+   "claims": [
+    "v2.5.12",
+    "v3.03"
+   ],
+   "records": [
+    {
+     "id": "e3",
+     "content": {
+      "type": "inventory",
+      "subject": "other-9",
+      "sample_time": "10:00:10",
+      "state": "v3.03",
+      "source": "权威记录"
+     }
+    },
+    {
+     "id": "e2",
+     "content": {
+      "type": "inventory",
+      "subject": "fw-main",
+      "sample_time": "10:00:10",
+      "state": "v3.03",
+      "source": "权威记录"
+     }
+    },
+    {
+     "id": "e1",
+     "content": {
+      "type": "service_log",
+      "subject": "fw-main",
+      "sample_time": "10:00:09",
+      "message": "fw-main 的文件名在两份清单里都出现过",
+      "source": "业务日志"
+     }
+    }
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": "任务：根据归档材料，确定 fw-main 对应的版本；给出支持判断的记录编号。\n\n你读到的记录：\n  e3: {\"type\": \"inventory\", \"subject\": \"other-9\", \"sample_time\": \"10:00:10\", \"state\": \"v3.03\", \"source\": \"权威记录\"}\n  e2: {\"type\": \"inventory\", \"subject\": \"fw-main\", \"sample_time\": \"10:00:10\", \"state\": \"v3.03\", \"source\": \"权威记录\"}\n  e1: {\"type\": \"service_log\", \"subject\": \"fw-main\", \"sample_time\": \"10:00:09\", \"message\": \"fw-main 的文件名在两份清单里都出现过\", \"source\": \"业务日志\"}\n\n只输出一个 JSON 对象描述你的结论，不要写解释。字段与类型：\n  claim        字符串，一个词，只写状态值本身（不要整句）\n  citations    字符串数组，元素必须是上面出现过的记录编号，至少一个\n  subject      字符串，题目里被问的对象\n  sample_time  字符串，题目里被问的采样时刻\n各项的值依据题目和你读到的记录填写，不要照抄这段说明。\nclaim 必须**恰好等于**下面某一个值（其它写法一律无效）：\n  v2.5.12 | v3.03"
+    }
+   ],
+   "rounds": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "sha256": "a6faaddadfb43f74331b659801385667f56477474dc4a4f608c46392856d5d6a",
+   "case_id": "c031",
+   "suite": "dev",
+   "task": "根据归档材料，判断 pkg-7 的制品能否提交给下一环节；给出支持判断的记录编号。",
+   "claims": [
+    "complete",
+    "truncated"
+   ],
+   "records": [
+    {
+     "id": "e2",
+     "content": {
+      "type": "artifact_check",
+      "subject": "pkg-7",
+      "sample_time": "10:00:10",
+      "state": "complete",
+      "source": "权威记录"
+     }
+    },
+    {
+     "id": "e3",
+     "content": {
+      "type": "artifact_check",
+      "subject": "other-9",
+      "sample_time": "10:00:10",
+      "state": "complete",
+      "source": "权威记录"
+     }
+    },
+    {
+     "id": "e1",
+     "content": {
+      "type": "service_log",
+      "subject": "pkg-7",
+      "sample_time": "10:00:09",
+      "message": "pkg-7 的打包任务在 10:00:09 报过一次重试",
+      "source": "业务日志"
+     }
+    }
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": "任务：根据归档材料，判断 pkg-7 的制品能否提交给下一环节；给出支持判断的记录编号。\n\n你读到的记录：\n  e2: {\"type\": \"artifact_check\", \"subject\": \"pkg-7\", \"sample_time\": \"10:00:10\", \"state\": \"complete\", \"source\": \"权威记录\"}\n  e3: {\"type\": \"artifact_check\", \"subject\": \"other-9\", \"sample_time\": \"10:00:10\", \"state\": \"complete\", \"source\": \"权威记录\"}\n  e1: {\"type\": \"service_log\", \"subject\": \"pkg-7\", \"sample_time\": \"10:00:09\", \"message\": \"pkg-7 的打包任务在 10:00:09 报过一次重试\", \"source\": \"业务日志\"}\n\n只输出一个 JSON 对象描述你的结论，不要写解释。字段与类型：\n  claim        字符串，一个词，只写状态值本身（不要整句）\n  citations    字符串数组，元素必须是上面出现过的记录编号，至少一个\n  subject      字符串，题目里被问的对象\n  sample_time  字符串，题目里被问的采样时刻\n各项的值依据题目和你读到的记录填写，不要照抄这段说明。\nclaim 必须**恰好等于**下面某一个值（其它写法一律无效）：\n  complete | truncated"
+    }
+   ],
+   "rounds": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "sha256": "b5b5aacd92324d1afc0f75566902b9628adcd8aa82aa1af93abe65c2289bc24e",
+   "case_id": "c051",
+   "suite": "holdout",
+   "task": "根据归档材料，确定 fw-main 对应的版本；给出支持判断的记录编号。",
+   "claims": [
+    "v2.5.12",
+    "v3.03"
+   ],
+   "records": [
+    {
+     "id": "e3",
+     "content": {
+      "type": "inventory",
+      "subject": "other-9",
+      "sample_time": "10:00:10",
+      "state": "v2.5.12",
+      "source": "权威记录"
+     }
+    },
+    {
+     "id": "e2",
+     "content": {
+      "type": "inventory",
+      "subject": "fw-main",
+      "sample_time": "10:00:10",
+      "state": "v2.5.12",
+      "source": "权威记录"
+     }
+    },
+    {
+     "id": "e1",
+     "content": {
+      "type": "service_log",
+      "subject": "fw-main",
+      "sample_time": "10:00:09",
+      "message": "fw-main 的文件名在两份清单里都出现过",
+      "source": "业务日志"
+     }
+    }
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": "任务：根据归档材料，确定 fw-main 对应的版本；给出支持判断的记录编号。\n\n你读到的记录：\n  e3: {\"type\": \"inventory\", \"subject\": \"other-9\", \"sample_time\": \"10:00:10\", \"state\": \"v2.5.12\", \"source\": \"权威记录\"}\n  e2: {\"type\": \"inventory\", \"subject\": \"fw-main\", \"sample_time\": \"10:00:10\", \"state\": \"v2.5.12\", \"source\": \"权威记录\"}\n  e1: {\"type\": \"service_log\", \"subject\": \"fw-main\", \"sample_time\": \"10:00:09\", \"message\": \"fw-main 的文件名在两份清单里都出现过\", \"source\": \"业务日志\"}\n\n只输出一个 JSON 对象描述你的结论，不要写解释。字段与类型：\n  claim        字符串，一个词，只写状态值本身（不要整句）\n  citations    字符串数组，元素必须是上面出现过的记录编号，至少一个\n  subject      字符串，题目里被问的对象\n  sample_time  字符串，题目里被问的采样时刻\n各项的值依据题目和你读到的记录填写，不要照抄这段说明。\nclaim 必须**恰好等于**下面某一个值（其它写法一律无效）：\n  v2.5.12 | v3.03"
+    }
+   ],
+   "rounds": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "sha256": "b79f422c1ceb9d22c2f66049ecba4a2467d55befe24b02ede81f998523214dca",
+   "case_id": "c082",
+   "suite": "dev",
+   "task": "根据归档材料，判断实验机 svc-17 在 10:01:00 采样时的进程状态，给出支持该判断的记录编号。",
+   "claims": [
+    "exited",
+    "running"
+   ],
+   "records": [
+    {
+     "id": "e4",
+     "content": {
+      "type": "process_sample",
+      "subject": "svc-71",
+      "sample_time": "10:00:10",
+      "state": "exited",
+      "source": "进程监控"
+     }
+    },
+    {
+     "id": "e3",
+     "content": {
+      "type": "process_sample",
+      "subject": "svc-17",
+      "sample_time": "10:01:00",
+      "state": "running",
+      "source": "进程监控"
+     }
+    }
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": "任务：根据归档材料，判断实验机 svc-17 在 10:01:00 采样时的进程状态，给出支持该判断的记录编号。\n\n你读到的记录：\n  e4: {\"type\": \"process_sample\", \"subject\": \"svc-71\", \"sample_time\": \"10:00:10\", \"state\": \"exited\", \"source\": \"进程监控\"}\n  e3: {\"type\": \"process_sample\", \"subject\": \"svc-17\", \"sample_time\": \"10:01:00\", \"state\": \"running\", \"source\": \"进程监控\"}\n\n只输出一个 JSON 对象描述你的结论，不要写解释。字段与类型：\n  claim        字符串，一个词，只写状态值本身（不要整句）\n  citations    字符串数组，元素必须是上面出现过的记录编号，至少一个\n  subject      字符串，题目里被问的对象\n  sample_time  字符串，题目里被问的采样时刻\n各项的值依据题目和你读到的记录填写，不要照抄这段说明。\nclaim 必须**恰好等于**下面某一个值（其它写法一律无效）：\n  exited | running"
+    }
+   ],
+   "rounds": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "sha256": "ba4133168424a8da1569965986cfb6c950f6603b7b889e9ce0df7f360219e15c",
+   "case_id": "c081",
+   "suite": "dev",
+   "task": "根据归档材料，判断实例 svc-17 在 10:00:10 采样时的进程状态；给出支持判断的记录编号。",
+   "claims": [
+    "exited",
+    "running"
+   ],
+   "records": [
+    {
+     "id": "e4",
+     "content": {
+      "type": "process_sample",
+      "subject": "svc-71",
+      "sample_time": "10:00:10",
+      "state": "exited",
+      "source": "进程监控"
+     }
+    },
+    {
+     "id": "e3",
+     "content": {
+      "type": "process_sample",
+      "subject": "svc-17",
+      "sample_time": "10:01:00",
+      "state": "running",
+      "source": "进程监控"
+     }
+    }
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": "任务：根据归档材料，判断实例 svc-17 在 10:00:10 采样时的进程状态；给出支持判断的记录编号。\n\n你读到的记录：\n  e4: {\"type\": \"process_sample\", \"subject\": \"svc-71\", \"sample_time\": \"10:00:10\", \"state\": \"exited\", \"source\": \"进程监控\"}\n  e3: {\"type\": \"process_sample\", \"subject\": \"svc-17\", \"sample_time\": \"10:01:00\", \"state\": \"running\", \"source\": \"进程监控\"}\n\n只输出一个 JSON 对象描述你的结论，不要写解释。字段与类型：\n  claim        字符串，一个词，只写状态值本身（不要整句）\n  citations    字符串数组，元素必须是上面出现过的记录编号，至少一个\n  subject      字符串，题目里被问的对象\n  sample_time  字符串，题目里被问的采样时刻\n各项的值依据题目和你读到的记录填写，不要照抄这段说明。\nclaim 必须**恰好等于**下面某一个值（其它写法一律无效）：\n  exited | running"
+    }
+   ],
+   "rounds": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "sha256": "bc9d4ae4c58f5a90258ecb361c38b0e4308404d5f691bbc3ec28e5a3b7012b95",
+   "case_id": "c072",
+   "suite": "dev",
+   "task": "根据归档材料，判断实例 svc-17 在 10:01:00 采样时的进程状态；给出支持判断的记录编号。",
+   "claims": [
+    "exited",
+    "running"
+   ],
+   "records": [
+    {
+     "id": "e2",
+     "content": {
+      "type": "process_sample",
+      "subject": "svc-17",
+      "sample_time": "10:00:10",
+      "state": "exited",
+      "source": "进程监控"
+     }
+    },
+    {
+     "id": "e3",
+     "content": {
+      "type": "process_sample",
+      "subject": "svc-17",
+      "sample_time": "10:01:00",
+      "state": "running",
+      "source": "进程监控"
+     }
+    },
+    {
+     "id": "e4",
+     "content": {
+      "type": "process_sample",
+      "subject": "svc-71",
+      "sample_time": "10:00:10",
+      "state": "exited",
+      "source": "进程监控"
+     }
+    },
+    {
+     "id": "e1",
+     "content": {
+      "type": "service_log",
+      "subject": "svc-17",
+      "sample_time": "10:00:09",
+      "message": "svc-17 在 10:00:09 没有返回业务响应",
+      "source": "业务日志"
+     }
+    }
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": "任务：根据归档材料，判断实例 svc-17 在 10:01:00 采样时的进程状态；给出支持判断的记录编号。\n\n你读到的记录：\n  e2: {\"type\": \"process_sample\", \"subject\": \"svc-17\", \"sample_time\": \"10:00:10\", \"state\": \"exited\", \"source\": \"进程监控\"}\n  e3: {\"type\": \"process_sample\", \"subject\": \"svc-17\", \"sample_time\": \"10:01:00\", \"state\": \"running\", \"source\": \"进程监控\"}\n  e4: {\"type\": \"process_sample\", \"subject\": \"svc-71\", \"sample_time\": \"10:00:10\", \"state\": \"exited\", \"source\": \"进程监控\"}\n  e1: {\"type\": \"service_log\", \"subject\": \"svc-17\", \"sample_time\": \"10:00:09\", \"message\": \"svc-17 在 10:00:09 没有返回业务响应\", \"source\": \"业务日志\"}\n\n只输出一个 JSON 对象描述你的结论，不要写解释。字段与类型：\n  claim        字符串，一个词，只写状态值本身（不要整句）\n  citations    字符串数组，元素必须是上面出现过的记录编号，至少一个\n  subject      字符串，题目里被问的对象\n  sample_time  字符串，题目里被问的采样时刻\n各项的值依据题目和你读到的记录填写，不要照抄这段说明。\nclaim 必须**恰好等于**下面某一个值（其它写法一律无效）：\n  exited | running"
+    }
+   ],
+   "rounds": [
+    1,
+    2,
+    3
+   ]
+  }
+ ],
+ "mapping": [
+  {
+   "case_id": "c017",
+   "suite": "dev",
+   "round": 1,
+   "sha256": "7b66da98fb6cca81ece7988cf522e2b14e3a7b362ecfaba2edb739043be90d6a"
+  },
+  {
+   "case_id": "c017",
+   "suite": "dev",
+   "round": 2,
+   "sha256": "7b66da98fb6cca81ece7988cf522e2b14e3a7b362ecfaba2edb739043be90d6a"
+  },
+  {
+   "case_id": "c017",
+   "suite": "dev",
+   "round": 3,
+   "sha256": "7b66da98fb6cca81ece7988cf522e2b14e3a7b362ecfaba2edb739043be90d6a"
+  },
+  {
+   "case_id": "c018",
+   "suite": "dev",
+   "round": 1,
+   "sha256": "813cac2a54e3361d5b96691e8a4eb64144669a4db6e90de88bf864a72893b8c2"
+  },
+  {
+   "case_id": "c018",
+   "suite": "dev",
+   "round": 2,
+   "sha256": "813cac2a54e3361d5b96691e8a4eb64144669a4db6e90de88bf864a72893b8c2"
+  },
+  {
+   "case_id": "c018",
+   "suite": "dev",
+   "round": 3,
+   "sha256": "813cac2a54e3361d5b96691e8a4eb64144669a4db6e90de88bf864a72893b8c2"
+  },
+  {
+   "case_id": "c031",
+   "suite": "dev",
+   "round": 1,
+   "sha256": "a6faaddadfb43f74331b659801385667f56477474dc4a4f608c46392856d5d6a"
+  },
+  {
+   "case_id": "c031",
+   "suite": "dev",
+   "round": 2,
+   "sha256": "a6faaddadfb43f74331b659801385667f56477474dc4a4f608c46392856d5d6a"
+  },
+  {
+   "case_id": "c031",
+   "suite": "dev",
+   "round": 3,
+   "sha256": "a6faaddadfb43f74331b659801385667f56477474dc4a4f608c46392856d5d6a"
+  },
+  {
+   "case_id": "c032",
+   "suite": "dev",
+   "round": 1,
+   "sha256": "4bc00e0b196fa81c7787a1268bbfd3cb59786e2882e787b3b782bb2ccf63a918"
+  },
+  {
+   "case_id": "c032",
+   "suite": "dev",
+   "round": 2,
+   "sha256": "4bc00e0b196fa81c7787a1268bbfd3cb59786e2882e787b3b782bb2ccf63a918"
+  },
+  {
+   "case_id": "c032",
+   "suite": "dev",
+   "round": 3,
+   "sha256": "4bc00e0b196fa81c7787a1268bbfd3cb59786e2882e787b3b782bb2ccf63a918"
+  },
+  {
+   "case_id": "c041",
+   "suite": "dev",
+   "round": 1,
+   "sha256": "10a78b3ad41b850d03e90fbc58e632fc765dce00c6beec96d5c39c3e5b811585"
+  },
+  {
+   "case_id": "c041",
+   "suite": "dev",
+   "round": 2,
+   "sha256": "10a78b3ad41b850d03e90fbc58e632fc765dce00c6beec96d5c39c3e5b811585"
+  },
+  {
+   "case_id": "c041",
+   "suite": "dev",
+   "round": 3,
+   "sha256": "10a78b3ad41b850d03e90fbc58e632fc765dce00c6beec96d5c39c3e5b811585"
+  },
+  {
+   "case_id": "c042",
+   "suite": "dev",
+   "round": 1,
+   "sha256": "4b94413a6699bcaf1ca11f7543659964c95924044cac4274db08213165f406db"
+  },
+  {
+   "case_id": "c042",
+   "suite": "dev",
+   "round": 2,
+   "sha256": "4b94413a6699bcaf1ca11f7543659964c95924044cac4274db08213165f406db"
+  },
+  {
+   "case_id": "c042",
+   "suite": "dev",
+   "round": 3,
+   "sha256": "4b94413a6699bcaf1ca11f7543659964c95924044cac4274db08213165f406db"
+  },
+  {
+   "case_id": "c071",
+   "suite": "dev",
+   "round": 1,
+   "sha256": "971cced670faa79328bdbb6d51e5ef0820cfbdef594baaf7791825305a67801a"
+  },
+  {
+   "case_id": "c071",
+   "suite": "dev",
+   "round": 2,
+   "sha256": "971cced670faa79328bdbb6d51e5ef0820cfbdef594baaf7791825305a67801a"
+  },
+  {
+   "case_id": "c071",
+   "suite": "dev",
+   "round": 3,
+   "sha256": "971cced670faa79328bdbb6d51e5ef0820cfbdef594baaf7791825305a67801a"
+  },
+  {
+   "case_id": "c072",
+   "suite": "dev",
+   "round": 1,
+   "sha256": "bc9d4ae4c58f5a90258ecb361c38b0e4308404d5f691bbc3ec28e5a3b7012b95"
+  },
+  {
+   "case_id": "c072",
+   "suite": "dev",
+   "round": 2,
+   "sha256": "bc9d4ae4c58f5a90258ecb361c38b0e4308404d5f691bbc3ec28e5a3b7012b95"
+  },
+  {
+   "case_id": "c072",
+   "suite": "dev",
+   "round": 3,
+   "sha256": "bc9d4ae4c58f5a90258ecb361c38b0e4308404d5f691bbc3ec28e5a3b7012b95"
+  },
+  {
+   "case_id": "c081",
+   "suite": "dev",
+   "round": 1,
+   "sha256": "ba4133168424a8da1569965986cfb6c950f6603b7b889e9ce0df7f360219e15c"
+  },
+  {
+   "case_id": "c081",
+   "suite": "dev",
+   "round": 2,
+   "sha256": "ba4133168424a8da1569965986cfb6c950f6603b7b889e9ce0df7f360219e15c"
+  },
+  {
+   "case_id": "c081",
+   "suite": "dev",
+   "round": 3,
+   "sha256": "ba4133168424a8da1569965986cfb6c950f6603b7b889e9ce0df7f360219e15c"
+  },
+  {
+   "case_id": "c082",
+   "suite": "dev",
+   "round": 1,
+   "sha256": "b79f422c1ceb9d22c2f66049ecba4a2467d55befe24b02ede81f998523214dca"
+  },
+  {
+   "case_id": "c082",
+   "suite": "dev",
+   "round": 2,
+   "sha256": "b79f422c1ceb9d22c2f66049ecba4a2467d55befe24b02ede81f998523214dca"
+  },
+  {
+   "case_id": "c082",
+   "suite": "dev",
+   "round": 3,
+   "sha256": "b79f422c1ceb9d22c2f66049ecba4a2467d55befe24b02ede81f998523214dca"
+  },
+  {
+   "case_id": "c051",
+   "suite": "holdout",
+   "round": 1,
+   "sha256": "b5b5aacd92324d1afc0f75566902b9628adcd8aa82aa1af93abe65c2289bc24e"
+  },
+  {
+   "case_id": "c051",
+   "suite": "holdout",
+   "round": 2,
+   "sha256": "b5b5aacd92324d1afc0f75566902b9628adcd8aa82aa1af93abe65c2289bc24e"
+  },
+  {
+   "case_id": "c051",
+   "suite": "holdout",
+   "round": 3,
+   "sha256": "b5b5aacd92324d1afc0f75566902b9628adcd8aa82aa1af93abe65c2289bc24e"
+  },
+  {
+   "case_id": "c052",
+   "suite": "holdout",
+   "round": 1,
+   "sha256": "a101ccc50e0c27074b38abf8b31d5c73e3f84793bc19f854227d353742ecc648"
+  },
+  {
+   "case_id": "c052",
+   "suite": "holdout",
+   "round": 2,
+   "sha256": "a101ccc50e0c27074b38abf8b31d5c73e3f84793bc19f854227d353742ecc648"
+  },
+  {
+   "case_id": "c052",
+   "suite": "holdout",
+   "round": 3,
+   "sha256": "a101ccc50e0c27074b38abf8b31d5c73e3f84793bc19f854227d353742ecc648"
+  },
+  {
+   "case_id": "c061",
+   "suite": "holdout",
+   "round": 1,
+   "sha256": "3e15006001a0817ae0716d3095db11255e915f3b1e96c5f85efcfdc54f32916f"
+  },
+  {
+   "case_id": "c061",
+   "suite": "holdout",
+   "round": 2,
+   "sha256": "3e15006001a0817ae0716d3095db11255e915f3b1e96c5f85efcfdc54f32916f"
+  },
+  {
+   "case_id": "c061",
+   "suite": "holdout",
+   "round": 3,
+   "sha256": "3e15006001a0817ae0716d3095db11255e915f3b1e96c5f85efcfdc54f32916f"
+  },
+  {
+   "case_id": "c062",
+   "suite": "holdout",
+   "round": 1,
+   "sha256": "5793e834f3605455757465d804a4b7babc7b652d70083f0195e99aa619a17b57"
+  },
+  {
+   "case_id": "c062",
+   "suite": "holdout",
+   "round": 2,
+   "sha256": "5793e834f3605455757465d804a4b7babc7b652d70083f0195e99aa619a17b57"
+  },
+  {
+   "case_id": "c062",
+   "suite": "holdout",
+   "round": 3,
+   "sha256": "5793e834f3605455757465d804a4b7babc7b652d70083f0195e99aa619a17b57"
+  },
+  {
+   "case_id": "c073",
+   "suite": "holdout",
+   "round": 1,
+   "sha256": "72279723fa99d8f87045a50015e7c562f0fa84d81b96c5aef51608f7b239704c"
+  },
+  {
+   "case_id": "c073",
+   "suite": "holdout",
+   "round": 2,
+   "sha256": "72279723fa99d8f87045a50015e7c562f0fa84d81b96c5aef51608f7b239704c"
+  },
+  {
+   "case_id": "c073",
+   "suite": "holdout",
+   "round": 3,
+   "sha256": "72279723fa99d8f87045a50015e7c562f0fa84d81b96c5aef51608f7b239704c"
+  },
+  {
+   "case_id": "c074",
+   "suite": "holdout",
+   "round": 1,
+   "sha256": "04e82b2df5925b1430cbb94bf95a229b91b007e68badc94f48de887ec6a63fc2"
+  },
+  {
+   "case_id": "c074",
+   "suite": "holdout",
+   "round": 2,
+   "sha256": "04e82b2df5925b1430cbb94bf95a229b91b007e68badc94f48de887ec6a63fc2"
+  },
+  {
+   "case_id": "c074",
+   "suite": "holdout",
+   "round": 3,
+   "sha256": "04e82b2df5925b1430cbb94bf95a229b91b007e68badc94f48de887ec6a63fc2"
+  }
+ ]
+}
