@@ -1,0 +1,10 @@
+{
+ "outcome": "answered",
+ "claim": "running",
+ "citations": [
+  "e1"
+ ],
+ "subject": "svc-17",
+ "sample_time": "10:00:10",
+ "claim_source": "model"
+}

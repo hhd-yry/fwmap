@@ -1,0 +1,10 @@
+{
+ "outcome": "answered",
+ "claim": "stale",
+ "citations": [
+  "e2"
+ ],
+ "subject": "run-12",
+ "sample_time": "10:00:10",
+ "claim_source": "model"
+}

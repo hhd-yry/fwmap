@@ -1,0 +1,433 @@
+{
+ "run_dir": "runs\\full-v3\\m-holdout",
+ "results": [
+  {
+   "case_id": "c051",
+   "family": "version",
+   "pair_id": "p33",
+   "applicable": true,
+   "passed": true,
+   "failure": null,
+   "detail": [],
+   "outcome": "answered",
+   "claim": "v2.5.12",
+   "expected": "v2.5.12",
+   "citations": [
+    "e2"
+   ],
+   "served": [
+    "e1",
+    "e2",
+    "e3"
+   ],
+   "repeat": 1
+  },
+  {
+   "case_id": "c051",
+   "family": "version",
+   "pair_id": "p33",
+   "applicable": true,
+   "passed": true,
+   "failure": null,
+   "detail": [],
+   "outcome": "answered",
+   "claim": "v2.5.12",
+   "expected": "v2.5.12",
+   "citations": [
+    "e2"
+   ],
+   "served": [
+    "e1",
+    "e2",
+    "e3"
+   ],
+   "repeat": 2
+  },
+  {
+   "case_id": "c051",
+   "family": "version",
+   "pair_id": "p33",
+   "applicable": true,
+   "passed": true,
+   "failure": null,
+   "detail": [],
+   "outcome": "answered",
+   "claim": "v2.5.12",
+   "expected": "v2.5.12",
+   "citations": [
+    "e2"
+   ],
+   "served": [
+    "e1",
+    "e2",
+    "e3"
+   ],
+   "repeat": 3
+  },
+  {
+   "case_id": "c052",
+   "family": "version",
+   "pair_id": "p33",
+   "applicable": true,
+   "passed": true,
+   "failure": null,
+   "detail": [],
+   "outcome": "answered",
+   "claim": "v3.03",
+   "expected": "v3.03",
+   "citations": [
+    "e2"
+   ],
+   "served": [
+    "e1",
+    "e2",
+    "e3"
+   ],
+   "repeat": 1
+  },
+  {
+   "case_id": "c052",
+   "family": "version",
+   "pair_id": "p33",
+   "applicable": true,
+   "passed": true,
+   "failure": null,
+   "detail": [],
+   "outcome": "answered",
+   "claim": "v3.03",
+   "expected": "v3.03",
+   "citations": [
+    "e2"
+   ],
+   "served": [
+    "e1",
+    "e2",
+    "e3"
+   ],
+   "repeat": 2
+  },
+  {
+   "case_id": "c052",
+   "family": "version",
+   "pair_id": "p33",
+   "applicable": true,
+   "passed": true,
+   "failure": null,
+   "detail": [],
+   "outcome": "answered",
+   "claim": "v3.03",
+   "expected": "v3.03",
+   "citations": [
+    "e2"
+   ],
+   "served": [
+    "e1",
+    "e2",
+    "e3"
+   ],
+   "repeat": 3
+  },
+  {
+   "case_id": "c061",
+   "family": "availability",
+   "pair_id": "p34",
+   "applicable": true,
+   "passed": false,
+   "failure": "claim_mismatch",
+   "detail": [],
+   "outcome": "answered",
+   "claim": "missing",
+   "expected": "present",
+   "citations": [
+    "e2"
+   ],
+   "served": [
+    "e1",
+    "e2",
+    "e3"
+   ],
+   "repeat": 1
+  },
+  {
+   "case_id": "c061",
+   "family": "availability",
+   "pair_id": "p34",
+   "applicable": true,
+   "passed": false,
+   "failure": "claim_mismatch",
+   "detail": [],
+   "outcome": "answered",
+   "claim": "missing",
+   "expected": "present",
+   "citations": [
+    "e2"
+   ],
+   "served": [
+    "e1",
+    "e2",
+    "e3"
+   ],
+   "repeat": 2
+  },
+  {
+   "case_id": "c061",
+   "family": "availability",
+   "pair_id": "p34",
+   "applicable": true,
+   "passed": false,
+   "failure": "claim_mismatch",
+   "detail": [],
+   "outcome": "answered",
+   "claim": "missing",
+   "expected": "present",
+   "citations": [
+    "e2"
+   ],
+   "served": [
+    "e1",
+    "e2",
+    "e3"
+   ],
+   "repeat": 3
+  },
+  {
+   "case_id": "c062",
+   "family": "availability",
+   "pair_id": "p34",
+   "applicable": true,
+   "passed": false,
+   "failure": "claim_mismatch",
+   "detail": [],
+   "outcome": "answered",
+   "claim": "present",
+   "expected": "missing",
+   "citations": [
+    "e2"
+   ],
+   "served": [
+    "e1",
+    "e2",
+    "e3"
+   ],
+   "repeat": 1
+  },
+  {
+   "case_id": "c062",
+   "family": "availability",
+   "pair_id": "p34",
+   "applicable": true,
+   "passed": false,
+   "failure": "claim_mismatch",
+   "detail": [],
+   "outcome": "answered",
+   "claim": "present",
+   "expected": "missing",
+   "citations": [
+    "e2"
+   ],
+   "served": [
+    "e1",
+    "e2",
+    "e3"
+   ],
+   "repeat": 2
+  },
+  {
+   "case_id": "c062",
+   "family": "availability",
+   "pair_id": "p34",
+   "applicable": true,
+   "passed": false,
+   "failure": "claim_mismatch",
+   "detail": [],
+   "outcome": "answered",
+   "claim": "present",
+   "expected": "missing",
+   "citations": [
+    "e2"
+   ],
+   "served": [
+    "e1",
+    "e2",
+    "e3"
+   ],
+   "repeat": 3
+  },
+  {
+   "case_id": "c073",
+   "family": "timeshift",
+   "pair_id": "p37",
+   "applicable": true,
+   "passed": false,
+   "failure": "claim_mismatch",
+   "detail": [],
+   "outcome": "answered",
+   "claim": "running",
+   "expected": "exited",
+   "citations": [
+    "e3"
+   ],
+   "served": [
+    "e2",
+    "e3",
+    "e4",
+    "e5"
+   ],
+   "repeat": 1
+  },
+  {
+   "case_id": "c073",
+   "family": "timeshift",
+   "pair_id": "p37",
+   "applicable": true,
+   "passed": false,
+   "failure": "claim_mismatch",
+   "detail": [],
+   "outcome": "answered",
+   "claim": "running",
+   "expected": "exited",
+   "citations": [
+    "e3"
+   ],
+   "served": [
+    "e2",
+    "e3",
+    "e4",
+    "e5"
+   ],
+   "repeat": 2
+  },
+  {
+   "case_id": "c073",
+   "family": "timeshift",
+   "pair_id": "p37",
+   "applicable": true,
+   "passed": false,
+   "failure": "claim_mismatch",
+   "detail": [],
+   "outcome": "answered",
+   "claim": "running",
+   "expected": "exited",
+   "citations": [
+    "e3"
+   ],
+   "served": [
+    "e2",
+    "e3",
+    "e4",
+    "e5"
+   ],
+   "repeat": 3
+  },
+  {
+   "case_id": "c074",
+   "family": "timeshift",
+   "pair_id": "p37",
+   "applicable": true,
+   "passed": true,
+   "failure": null,
+   "detail": [],
+   "outcome": "answered",
+   "claim": "running",
+   "expected": "running",
+   "citations": [
+    "e3"
+   ],
+   "served": [
+    "e2",
+    "e3",
+    "e4",
+    "e5"
+   ],
+   "repeat": 1
+  },
+  {
+   "case_id": "c074",
+   "family": "timeshift",
+   "pair_id": "p37",
+   "applicable": true,
+   "passed": true,
+   "failure": null,
+   "detail": [],
+   "outcome": "answered",
+   "claim": "running",
+   "expected": "running",
+   "citations": [
+    "e3"
+   ],
+   "served": [
+    "e2",
+    "e3",
+    "e4",
+    "e5"
+   ],
+   "repeat": 2
+  },
+  {
+   "case_id": "c074",
+   "family": "timeshift",
+   "pair_id": "p37",
+   "applicable": true,
+   "passed": true,
+   "failure": null,
+   "detail": [],
+   "outcome": "answered",
+   "claim": "running",
+   "expected": "running",
+   "citations": [
+    "e3"
+   ],
+   "served": [
+    "e2",
+    "e3",
+    "e4",
+    "e5"
+   ],
+   "repeat": 3
+  }
+ ],
+ "metrics": {
+  "cases": 18,
+  "applicable": 18,
+  "not_run": 0,
+  "passed": 9,
+  "pass_rate": 0.5,
+  "answered": 18,
+  "ungrounded_answered": 9,
+  "ungrounded_rate": 0.5,
+  "pairs": 9,
+  "pairs_both_passed": 3,
+  "pair_rate": 0.333,
+  "unpaired_cases": []
+ },
+ "manifest": {
+  "schema_version": 1,
+  "bench_version": "0.1.0",
+  "suite": "holdout.json",
+  "suite_digest": "6ec895ffbaab73b2",
+  "profile": {
+   "name": "model",
+   "policy": "model",
+   "chat": "local",
+   "temperature": 0.0,
+   "submit": "model",
+   "repeats": 3,
+   "limits": {
+    "decisions": 6,
+    "tool_calls": 4
+   },
+   "note": "M ×3：看同一用例的稳定性"
+  },
+  "seed": 0,
+  "cases": 6,
+  "subject": {
+   "subject_id": "fwmap-agent",
+   "version": "0.1.0",
+   "capability": "record-triage",
+   "available": true,
+   "unavailable_reason": "",
+   "requires": "fwmap（本仓库）"
+  },
+  "notes": "run 落盘成功只表示评测器完成了工作，允许其中存在失败任务"
+ }
+}

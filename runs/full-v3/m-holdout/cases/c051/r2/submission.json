@@ -1,0 +1,10 @@
+{
+ "outcome": "answered",
+ "claim": "v2.5.12",
+ "citations": [
+  "e2"
+ ],
+ "subject": "fw-main",
+ "sample_time": "10:00:10",
+ "claim_source": "model"
+}
