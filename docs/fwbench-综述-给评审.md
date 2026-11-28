@@ -49,7 +49,7 @@ fwbench/                    ← 通用内核（零 fwmap 依赖）
     elftools_elf.py    可选依赖 pyelftools
     fwmap_agent.py     调 fwmap 生产决策 loop._decide
 bench/                      ← 任务包（用例 / 夹具 / 金标 / 配置 / 归档运行）
-tests/test_fwbench.py       ← 评测器自身的 59 项检查
+tests/test_fwbench.py       ← 评测器自身的 62 项检查
 ```
 
 **已用子进程验证**：把 `sys.modules['fwmap']` 置空后，内核仍可导入并跑 `stdlib` 适配器。
@@ -251,7 +251,7 @@ python -m fwbench report bench/runs/2026-11-28/fb-m       --oracle bench/oracle/
 python -m fwbench compare bench/runs/2026-11-28/elf-fwmap \
     bench/runs/2026-11-28/elf-stdlib --oracle bench/oracle/elfmeta.json --out runs/cmp
 
-# 评测器自身的检查（59 项）
+# 评测器自身的检查（62 项）
 python tests/test_fwbench.py
 ```
 
