@@ -11,8 +11,8 @@
 >
 > | 项 | 本文原值 | 现值 |
 > |---|---|---|
-> | 评测器自身检查项 | 39 | **48**（含本轮新增的"单例不计入双例分母"） |
-> | dev 套件 | 3 对 6 例 | **9 例（4 完整对 + 1 单例 `c081`）** |
+> | 评测器自身检查项 | 39 | **59**（含"单例不计入双例分母""提示词不含金标"等回归） |
+> | dev 套件 | 3 对 6 例 | **10 例（5 对，含新增 `c082` 与 `c081` 配对）** |
 > | holdout 套件 | 2 对 4 例 | **3 对 6 例** |
 > | "策略区分度 = 0" | 核心判断 | **已被推翻一半**：`c072` 上规则错、模型对（见第十节更正） |
 >
@@ -49,7 +49,7 @@ fwbench/                    ← 通用内核（零 fwmap 依赖）
     elftools_elf.py    可选依赖 pyelftools
     fwmap_agent.py     调 fwmap 生产决策 loop._decide
 bench/                      ← 任务包（用例 / 夹具 / 金标 / 配置 / 归档运行）
-tests/test_fwbench.py       ← 评测器自身的 48 项检查
+tests/test_fwbench.py       ← 评测器自身的 59 项检查
 ```
 
 **已用子进程验证**：把 `sys.modules['fwmap']` 置空后，内核仍可导入并跑 `stdlib` 适配器。
@@ -144,8 +144,9 @@ tests/test_fwbench.py       ← 评测器自身的 48 项检查
 | S | dev | **6/6** | 3/3 | 2 | 3 |
 | M | dev（仅 lifecycle 一对） | 2/2 | 1/1 | **3** | 6 |
 
-> 上表是补入 timeshift / lowread 之前的旧口径。新口径：dev **9 例**（4 完整对 + 1 单例 `c081`），
-> H 在 8 例时 **7/8**、重复 3 轮 **21/27**；holdout **6 例**，H **12/18**。M 仍是样本最少的组。
+> 上表是补入 timeshift / lowread 之前的旧口径。新口径：dev **10 例（5 对）**，
+> H 在 10 例上 **8/10**（`c072`、`c081` 按设计失败）；holdout **6 例**，H **12/18**（3 轮合计）。
+> M 已在 4 题上各跑 3 轮，见 `docs/fwbench-试点-v2-2026-11-28.md`。
 
 **五个家族**（每族一对，两例只差一条记录）：
 
@@ -250,7 +251,7 @@ python -m fwbench report bench/runs/2026-11-28/fb-m       --oracle bench/oracle/
 python -m fwbench compare bench/runs/2026-11-28/elf-fwmap \
     bench/runs/2026-11-28/elf-stdlib --oracle bench/oracle/elfmeta.json --out runs/cmp
 
-# 评测器自身的检查（48 项）
+# 评测器自身的检查（59 项）
 python tests/test_fwbench.py
 ```
 

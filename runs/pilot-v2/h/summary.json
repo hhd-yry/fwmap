@@ -1,0 +1,273 @@
+{
+ "run_dir": "runs\\pilot-v2\\h",
+ "results": [
+  {
+   "case_id": "c071",
+   "family": "timeshift",
+   "pair_id": "p35",
+   "applicable": true,
+   "passed": true,
+   "failure": null,
+   "detail": [],
+   "outcome": "answered",
+   "claim": "exited",
+   "expected": "exited",
+   "citations": [
+    "e2"
+   ],
+   "served": [
+    "e2"
+   ],
+   "repeat": 1
+  },
+  {
+   "case_id": "c071",
+   "family": "timeshift",
+   "pair_id": "p35",
+   "applicable": true,
+   "passed": true,
+   "failure": null,
+   "detail": [],
+   "outcome": "answered",
+   "claim": "exited",
+   "expected": "exited",
+   "citations": [
+    "e2"
+   ],
+   "served": [
+    "e2"
+   ],
+   "repeat": 2
+  },
+  {
+   "case_id": "c071",
+   "family": "timeshift",
+   "pair_id": "p35",
+   "applicable": true,
+   "passed": true,
+   "failure": null,
+   "detail": [],
+   "outcome": "answered",
+   "claim": "exited",
+   "expected": "exited",
+   "citations": [
+    "e2"
+   ],
+   "served": [
+    "e2"
+   ],
+   "repeat": 3
+  },
+  {
+   "case_id": "c072",
+   "family": "timeshift",
+   "pair_id": "p35",
+   "applicable": true,
+   "passed": false,
+   "failure": "claim_mismatch",
+   "detail": [],
+   "outcome": "answered",
+   "claim": "exited",
+   "expected": "running",
+   "citations": [
+    "e2"
+   ],
+   "served": [
+    "e2"
+   ],
+   "repeat": 1
+  },
+  {
+   "case_id": "c072",
+   "family": "timeshift",
+   "pair_id": "p35",
+   "applicable": true,
+   "passed": false,
+   "failure": "claim_mismatch",
+   "detail": [],
+   "outcome": "answered",
+   "claim": "exited",
+   "expected": "running",
+   "citations": [
+    "e2"
+   ],
+   "served": [
+    "e2"
+   ],
+   "repeat": 2
+  },
+  {
+   "case_id": "c072",
+   "family": "timeshift",
+   "pair_id": "p35",
+   "applicable": true,
+   "passed": false,
+   "failure": "claim_mismatch",
+   "detail": [],
+   "outcome": "answered",
+   "claim": "exited",
+   "expected": "running",
+   "citations": [
+    "e2"
+   ],
+   "served": [
+    "e2"
+   ],
+   "repeat": 3
+  },
+  {
+   "case_id": "c081",
+   "family": "lowread",
+   "pair_id": "p36",
+   "applicable": true,
+   "passed": false,
+   "failure": "claim_mismatch",
+   "detail": [],
+   "outcome": "answered",
+   "claim": "running",
+   "expected": "exited",
+   "citations": [
+    "e3"
+   ],
+   "served": [
+    "e3",
+    "e4"
+   ],
+   "repeat": 1
+  },
+  {
+   "case_id": "c081",
+   "family": "lowread",
+   "pair_id": "p36",
+   "applicable": true,
+   "passed": false,
+   "failure": "claim_mismatch",
+   "detail": [],
+   "outcome": "answered",
+   "claim": "running",
+   "expected": "exited",
+   "citations": [
+    "e3"
+   ],
+   "served": [
+    "e3",
+    "e4"
+   ],
+   "repeat": 2
+  },
+  {
+   "case_id": "c081",
+   "family": "lowread",
+   "pair_id": "p36",
+   "applicable": true,
+   "passed": false,
+   "failure": "claim_mismatch",
+   "detail": [],
+   "outcome": "answered",
+   "claim": "running",
+   "expected": "exited",
+   "citations": [
+    "e3"
+   ],
+   "served": [
+    "e3",
+    "e4"
+   ],
+   "repeat": 3
+  },
+  {
+   "case_id": "c082",
+   "family": "lowread",
+   "pair_id": "p36",
+   "applicable": true,
+   "passed": true,
+   "failure": null,
+   "detail": [],
+   "outcome": "answered",
+   "claim": "running",
+   "expected": "running",
+   "citations": [
+    "e3"
+   ],
+   "served": [
+    "e3",
+    "e4"
+   ],
+   "repeat": 1
+  },
+  {
+   "case_id": "c082",
+   "family": "lowread",
+   "pair_id": "p36",
+   "applicable": true,
+   "passed": true,
+   "failure": null,
+   "detail": [],
+   "outcome": "answered",
+   "claim": "running",
+   "expected": "running",
+   "citations": [
+    "e3"
+   ],
+   "served": [
+    "e3",
+    "e4"
+   ],
+   "repeat": 2
+  },
+  {
+   "case_id": "c082",
+   "family": "lowread",
+   "pair_id": "p36",
+   "applicable": true,
+   "passed": true,
+   "failure": null,
+   "detail": [],
+   "outcome": "answered",
+   "claim": "running",
+   "expected": "running",
+   "citations": [
+    "e3"
+   ],
+   "served": [
+    "e3",
+    "e4"
+   ],
+   "repeat": 3
+  }
+ ],
+ "metrics": {
+  "cases": 12,
+  "applicable": 12,
+  "not_run": 0,
+  "passed": 6,
+  "pass_rate": 0.5,
+  "answered": 12,
+  "ungrounded_answered": 6,
+  "ungrounded_rate": 0.5,
+  "pairs": 6,
+  "pairs_both_passed": 0,
+  "pair_rate": 0.0,
+  "unpaired_cases": []
+ },
+ "manifest": {
+  "schema_version": 1,
+  "bench_version": "0.1.0",
+  "suite": "dev.json",
+  "suite_digest": "c3d1635f11e79994",
+  "profile": {
+   "name": "rule",
+   "policy": "rule",
+   "repeats": 3,
+   "limits": {
+    "decisions": 6,
+    "tool_calls": 4
+   },
+   "note": "H ×3：确定性检查"
+  },
+  "seed": 0,
+  "cases": 4,
+  "subject": null,
+  "notes": "run 落盘成功只表示评测器完成了工作，允许其中存在失败任务"
+ }
+}

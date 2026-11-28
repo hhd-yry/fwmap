@@ -1,0 +1,111 @@
+{
+ "run_dirs": [
+  "runs\\pilot-v2\\h",
+  "runs\\pilot-v2\\m"
+ ],
+ "labels": [
+  "h",
+  "m"
+ ],
+ "mismatch": [],
+ "rows": [
+  {
+   "case_id": "c071",
+   "passed": {
+    "h": true,
+    "m": false
+   },
+   "rounds": {
+    "h": [
+     3,
+     3
+    ],
+    "m": [
+     0,
+     3
+    ]
+   }
+  },
+  {
+   "case_id": "c072",
+   "passed": {
+    "h": false,
+    "m": true
+   },
+   "rounds": {
+    "h": [
+     0,
+     3
+    ],
+    "m": [
+     3,
+     3
+    ]
+   }
+  },
+  {
+   "case_id": "c081",
+   "passed": {
+    "h": false,
+    "m": false
+   },
+   "rounds": {
+    "h": [
+     0,
+     3
+    ],
+    "m": [
+     0,
+     3
+    ]
+   }
+  },
+  {
+   "case_id": "c082",
+   "passed": {
+    "h": true,
+    "m": true
+   },
+   "rounds": {
+    "h": [
+     3,
+     3
+    ],
+    "m": [
+     3,
+     3
+    ]
+   }
+  }
+ ],
+ "metrics": {
+  "h": {
+   "cases": 12,
+   "applicable": 12,
+   "not_run": 0,
+   "passed": 6,
+   "pass_rate": 0.5,
+   "answered": 12,
+   "ungrounded_answered": 6,
+   "ungrounded_rate": 0.5,
+   "pairs": 6,
+   "pairs_both_passed": 0,
+   "pair_rate": 0.0,
+   "unpaired_cases": []
+  },
+  "m": {
+   "cases": 12,
+   "applicable": 12,
+   "not_run": 0,
+   "passed": 6,
+   "pass_rate": 0.5,
+   "answered": 12,
+   "ungrounded_answered": 6,
+   "ungrounded_rate": 0.5,
+   "pairs": 6,
+   "pairs_both_passed": 0,
+   "pair_rate": 0.0,
+   "unpaired_cases": []
+  }
+ }
+}
