@@ -1,0 +1,10 @@
+{
+ "name": "model-search-r3",
+ "policy": "model",
+ "chat": "local",
+ "temperature": 0.0,
+ "submit": "model",
+ "repeats": 3,
+ "limits": {"decisions": 4, "tool_calls": 2},
+ "note": "M-search：同一模型、同一预算（2 次调用），但多一个只读检索入口；检索唯一命中后由协议强制读取，不给模型再检索的机会。"
+}

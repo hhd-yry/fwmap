@@ -1,4 +1,4 @@
-﻿"""适配器：只读工具后端 + 被测策略（rule / scripted）。
+"""适配器：只读工具后端 + 被测策略（rule / scripted）。
 
 关键约束（来自实施计划）：
 
@@ -31,6 +31,24 @@ class ReplayBackend:
     def dispatch(self, request: dict) -> dict:
         self.calls += 1
         tool = request.get("tool")
+        if tool == "search_records":
+            # 只读检索：按 subject / sample_time 做 **AND** 匹配，
+            # 且**只搜调用方给的目录范围**（共用夹具里目录外的记录永远不会出现）。
+            # 检索不返回正文、也不计入"已读"。
+            scope = request.get("catalog")
+            scope_set = {str(x) for x in scope} if isinstance(scope, list) else None
+            subject = request.get("subject")
+            when = request.get("sample_time")
+            hits = []
+            for rid, rec in self._records.items():
+                if scope_set is not None and rid not in scope_set:
+                    continue
+                if subject and str(rec.get("subject")) != str(subject):
+                    continue
+                if when and str(rec.get("sample_time")) != str(when):
+                    continue
+                hits.append(rid)
+            return {"ok": True, "evidence_ids": [], "hits": sorted(hits)}
         if tool != "read_record":
             return {"ok": False, "error": f"未知工具：{tool!r}"}
         rid = str(request.get("id") or "")

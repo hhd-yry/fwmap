@@ -1,0 +1,169 @@
+{
+ "run_dir": "runs\\search-v2\\m7b",
+ "results": [
+  {
+   "case_id": "c081",
+   "family": "lowread",
+   "pair_id": "p36",
+   "applicable": true,
+   "passed": true,
+   "failure": null,
+   "detail": [],
+   "outcome": "answered",
+   "claim": "exited",
+   "expected": "exited",
+   "citations": [
+    "e2"
+   ],
+   "served": [
+    "e2"
+   ],
+   "repeat": 1
+  },
+  {
+   "case_id": "c081",
+   "family": "lowread",
+   "pair_id": "p36",
+   "applicable": true,
+   "passed": true,
+   "failure": null,
+   "detail": [],
+   "outcome": "answered",
+   "claim": "exited",
+   "expected": "exited",
+   "citations": [
+    "e2"
+   ],
+   "served": [
+    "e2"
+   ],
+   "repeat": 2
+  },
+  {
+   "case_id": "c081",
+   "family": "lowread",
+   "pair_id": "p36",
+   "applicable": true,
+   "passed": true,
+   "failure": null,
+   "detail": [],
+   "outcome": "answered",
+   "claim": "exited",
+   "expected": "exited",
+   "citations": [
+    "e2"
+   ],
+   "served": [
+    "e2"
+   ],
+   "repeat": 3
+  },
+  {
+   "case_id": "c082",
+   "family": "lowread",
+   "pair_id": "p36",
+   "applicable": true,
+   "passed": true,
+   "failure": null,
+   "detail": [],
+   "outcome": "answered",
+   "claim": "running",
+   "expected": "running",
+   "citations": [
+    "e3"
+   ],
+   "served": [
+    "e3"
+   ],
+   "repeat": 1
+  },
+  {
+   "case_id": "c082",
+   "family": "lowread",
+   "pair_id": "p36",
+   "applicable": true,
+   "passed": true,
+   "failure": null,
+   "detail": [],
+   "outcome": "answered",
+   "claim": "running",
+   "expected": "running",
+   "citations": [
+    "e3"
+   ],
+   "served": [
+    "e3"
+   ],
+   "repeat": 2
+  },
+  {
+   "case_id": "c082",
+   "family": "lowread",
+   "pair_id": "p36",
+   "applicable": true,
+   "passed": true,
+   "failure": null,
+   "detail": [],
+   "outcome": "answered",
+   "claim": "running",
+   "expected": "running",
+   "citations": [
+    "e3"
+   ],
+   "served": [
+    "e3"
+   ],
+   "repeat": 3
+  }
+ ],
+ "metrics": {
+  "cases": 6,
+  "applicable": 6,
+  "not_run": 0,
+  "passed": 6,
+  "pass_rate": 1.0,
+  "answered": 6,
+  "ungrounded_answered": 0,
+  "ungrounded_rate": 0.0,
+  "pairs": 3,
+  "pairs_both_passed": 3,
+  "pair_rate": 1.0,
+  "unpaired_cases": []
+ },
+ "manifest": {
+  "schema_version": 1,
+  "bench_version": "0.1.0",
+  "suite": "dev.json",
+  "suite_digest": "4df862701822c4df",
+  "profile": {
+   "name": "model-search-r3",
+   "policy": "model",
+   "chat": "local",
+   "temperature": 0.0,
+   "submit": "model",
+   "repeats": 3,
+   "limits": {
+    "decisions": 4,
+    "tool_calls": 2
+   },
+   "note": "M-search：同一模型、同一预算（2 次调用），但多一个只读检索入口；检索唯一命中后由协议强制读取，不给模型再检索的机会。"
+  },
+  "seed": 0,
+  "cases": 2,
+  "subject": {
+   "subject_id": "fwmap-agent-search",
+   "version": "0.1.0",
+   "capability": "record-triage",
+   "available": true,
+   "unavailable_reason": "",
+   "requires": "fwmap（本仓库）",
+   "llm": {
+    "mode": "local",
+    "path": "C:\\deepseek\\tools\\models\\Qwen2.5-Coder-7B-Instruct",
+    "weights_gb": 14.19
+   },
+   "strict": true
+  },
+  "notes": "run 落盘成功只表示评测器完成了工作，允许其中存在失败任务"
+ }
+}

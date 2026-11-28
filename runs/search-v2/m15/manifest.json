@@ -1,0 +1,36 @@
+{
+ "schema_version": 1,
+ "bench_version": "0.1.0",
+ "suite": "dev.json",
+ "suite_digest": "4df862701822c4df",
+ "profile": {
+  "name": "model-search-r3",
+  "policy": "model",
+  "chat": "local",
+  "temperature": 0.0,
+  "submit": "model",
+  "repeats": 3,
+  "limits": {
+   "decisions": 4,
+   "tool_calls": 2
+  },
+  "note": "M-search：同一模型、同一预算（2 次调用），但多一个只读检索入口；检索唯一命中后由协议强制读取，不给模型再检索的机会。"
+ },
+ "seed": 0,
+ "cases": 2,
+ "subject": {
+  "subject_id": "fwmap-agent-search",
+  "version": "0.1.0",
+  "capability": "record-triage",
+  "available": true,
+  "unavailable_reason": "",
+  "requires": "fwmap（本仓库）",
+  "llm": {
+   "mode": "local",
+   "path": "C:\\deepseek\\tools\\models\\Qwen2.5-Coder-1.5B-Instruct",
+   "weights_gb": 2.88
+  },
+  "strict": true
+ },
+ "notes": "run 落盘成功只表示评测器完成了工作，允许其中存在失败任务"
+}

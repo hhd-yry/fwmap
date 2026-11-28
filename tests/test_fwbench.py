@@ -539,6 +539,30 @@ def main() -> int:
     ok &= check("提示词列出合法取值集合",
                 all(v in tail_v for v in case_v.claims), tail_v[:160])
 
+    # 43) 只读检索：唯一命中后由**协议**强制读取（不依赖提示词）
+    case_s = dev_cases["c081"]
+    be_s = backend_for(C.load_fixture(FIX, case_s.fixture_ref))
+    subj_s = get_subject("fwmap-agent-search")
+
+    def _only_search(messages, **kw):
+        return '{"action":"search","subject":"svc-17","sample_time":"10:00:10"}'
+
+    out_s = subj_s.run_interactive(
+        case_s, be_s, {"decisions": 4, "tool_calls": 2, "submit": "model"},
+        chat=_only_search)
+    reads = [e.get("action") for e in out_s["events"]
+             if e["type"] == "decision" and str(e.get("action", "")).startswith("read:")]
+    ok &= check("检索唯一命中后协议强制读取",
+                reads == ["read:e2"]
+                and out_s["submission"].get("claim") == "exited",
+                (reads, out_s["submission"].get("claim")))
+
+    # 44) 检索只看本题目录：目录里没有的 e5（svc-17 @10:02:00）搜不到
+    scope = [c["id"] for c in case_s.catalog]
+    res_s = be_s.dispatch({"tool": "search_records", "subject": "svc-17",
+                           "sample_time": "10:02:00", "catalog": scope})
+    ok &= check("检索范围限于本题目录", res_s.get("hits") == [], res_s)
+
     shutil.rmtree(tmp, ignore_errors=True)
     print()
     print("PASS（fwbench 自身）" if ok else "FAIL")
