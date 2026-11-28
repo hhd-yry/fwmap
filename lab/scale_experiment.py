@@ -131,8 +131,13 @@ def _commit():
         return ""
 
 
-def _oracle(suite):
-    return C.load_oracle(os.path.join(ROOT, ORACLES[suite]))
+def _oracle(suite, path=None):
+    """金标：可用 ORACLE_OVERRIDE 换一份（复核裁定后重评分用）。"""
+    p = path or ORACLE_OVERRIDE.get(suite) or os.path.join(ROOT, ORACLES[suite])
+    return C.load_oracle(p)
+
+
+ORACLE_OVERRIDE = {}
 
 
 def score_reply(input_item, reply):
@@ -516,12 +521,65 @@ def _pass(rows, cid):
     return bool(row and row["passed"])
 
 
+def cmd_rescore(args):
+    """用**原提交的原始回复**在新金标下重评分（不重跑模型）。
+
+        py -3 lab/scale_experiment.py rescore <model> --dev <dev金标> --holdout <holdout金标>
+    """
+    import argparse as _ap
+    ap = _ap.ArgumentParser()
+    ap.add_argument("model")
+    ap.add_argument("--dev", default="")
+    ap.add_argument("--holdout", default="")
+    ns = ap.parse_args(args)
+    ORACLE_OVERRIDE.update({k: v for k, v in
+                            (("dev", ns.dev), ("holdout", ns.holdout)) if v})
+    model = ns.model
+    src = os.path.join(OUT, f"{model}.jsonl")
+    rows = [json.loads(l) for l in open(src, encoding="utf-8") if l.strip()]
+    data = {it["case_id"]: it for it in _load_inputs()["items"]}
+    out_rows = []
+    before = after = 0
+    changed = []
+    for row in rows:
+        it = data[row["case_id"]]
+        old = bool(row["passed"])
+        res = score_reply(it, row.get("reply") or "")
+        new = bool(res["passed"])
+        before += old
+        after += new
+        if old != new:
+            changed.append((row["case_id"], old, new, res["failure"]))
+        out_rows.append({**row, "parsed": res["parsed"],
+                         "submission": res["submission"], "passed": new,
+                         "failure": res["failure"], "expected": res["expected"]})
+    dst = os.path.join(OUT, f"{model}.rescore.jsonl")
+    with open(dst, "w", encoding="utf-8") as fh:
+        for r in out_rows:
+            fh.write(json.dumps(r, ensure_ascii=False) + "\n")
+    print(f"{model}: 旧金标 {before}/{len(rows)} -> 新金标 {after}/{len(rows)}")
+    if changed:
+        print("变化的题：")
+        for cid, o, n, f in changed:
+            print(f"  {cid}: {'PASS' if o else 'FAIL'} -> {'PASS' if n else 'FAIL'} ({f}）")
+    else:
+        print("分数未变。")
+    print(f"写出 {dst}")
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("export").set_defaults(func=cmd_export)
     for name in ("replay", "report", "rule"):
         sub.add_parser(name).set_defaults(func=globals()["cmd_" + name])
+    rs = sub.add_parser("rescore", help="按新金标重评分（不重跑模型）")
+    rs.add_argument("model")
+    rs.add_argument("--dev", default="")
+    rs.add_argument("--holdout", default="")
+    rs.set_defaults(func=lambda a: cmd_rescore([a.model] + (
+        ["--dev", a.dev] if a.dev else []) + (["--holdout", a.holdout] if a.holdout else [])))
     rp = sub.add_parser("run")
     rp.add_argument("--model", required=True, help="模型标识（写进配置与结果）")
     rp.add_argument("--model-path", default="", help="本地权重目录；留空用环境变量/默认位置")

@@ -1,0 +1,56 @@
+{
+ "baseline_commit": "d18a3ef",
+ "frozen_at": "2026-11-28 23:59:11",
+ "self_check_items": 64,
+ "files": [
+  {
+   "path": "bench/suites/dev.json",
+   "sha256": "919aae15465b5c840f316f1bdb35d18fec676a05f9c298a81bd300fed3a0865e"
+  },
+  {
+   "path": "bench/suites/holdout.json",
+   "sha256": "0e214e7fc5c3196a00d3057b253e7374873380b0c128ace3338d2fcc2ea0c0cd"
+  },
+  {
+   "path": "bench/oracle/dev.json",
+   "sha256": "0ad45e31074dc33ec9f1a576e3696d8e7772de1f456b4bec1c8d5c6756a3bb92"
+  },
+  {
+   "path": "bench/oracle/holdout.json",
+   "sha256": "0b497bb54ecada32d395cda7e72a40bffb874282416acc24959f24eb30b9cc16"
+  },
+  {
+   "path": "fwbench/scoring.py",
+   "sha256": "41df9349336c92ef129a44f05c45eea80acdbeaebb553eec9b16a7ef75317603"
+  },
+  {
+   "path": "fwbench/cases.py",
+   "sha256": "ee440b90bc06e820913c8a5a77609880903848b57dd49c60bed0368dbe3e9e55"
+  }
+ ],
+ "artifacts": {
+  "固定材料实验": "runs/scale-v1/",
+  "完整流程（1.5B / 7B）": "runs/full-v3/、runs/full-v4/",
+  "检索实验（评测器内）": "runs/search-v2/",
+  "检索实验（手写协议）": "runs/search-v1/"
+ },
+ "mapping": {
+  "R01": "c052",
+  "R02": "c032",
+  "R03": "c051",
+  "R04": "c031",
+  "R05": "c071",
+  "R06": "c042",
+  "R07": "c074",
+  "R08": "c041",
+  "R09": "c061",
+  "R10": "c081",
+  "R11": "c072",
+  "R12": "c062",
+  "R13": "c082",
+  "R14": "c017",
+  "R15": "c073",
+  "R16": "c018"
+ },
+ "notes": "金标全部 provisional；本轮结束后按复核结果封存。改金标只用原提交重评分，不重跑模型。"
+}
