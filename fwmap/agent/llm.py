@@ -196,9 +196,15 @@ def load(model_path: str | None = None):
     from transformers import AutoModelForCausalLM, BitsAndBytesConfig
 
     path = find_model(model_path)
+    # 严格模式（FWMAP_LLM_STRICT=1）：**只加载指定的那一份权重，装不下就报错**。
+    # 做对照实验时必须开：否则装不下会静默换成同目录更小的模型，
+    # 结果就被错标成了大模型的成绩（这个坑真踩过）。
+    strict = os.environ.get("FWMAP_LLM_STRICT") == "1"
     ok, why, alt = fit_model(path)
     if not ok:
-        if alt:
+        if strict:
+            print(f"[llm] 严格模式：{why} —— 仍然只加载 {os.path.basename(path)}", flush=True)
+        elif alt:
             print(f"[llm] {why}", flush=True)
             print(f"[llm] 改用同目录里装得下的：{os.path.basename(alt)}", flush=True)
             path = alt

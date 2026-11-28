@@ -1,0 +1,10 @@
+{
+ "outcome": "answered",
+ "claim": "present",
+ "citations": [
+  "e2"
+ ],
+ "subject": "img-3",
+ "sample_time": "10:00:10",
+ "claim_source": "model"
+}

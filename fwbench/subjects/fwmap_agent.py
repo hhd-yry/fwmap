@@ -13,6 +13,8 @@
 
 from __future__ import annotations
 
+import os
+
 from . import SubjectBase
 
 __all__ = ["FwmapAgentSubject"]
@@ -87,6 +89,22 @@ class FwmapAgentSubject(SubjectBase):
             return True, ""
         except Exception as exc:                             # noqa: BLE001
             return False, f"导入 fwmap.agent.loop 失败：{type(exc).__name__}"
+
+    def info(self) -> dict:
+        """在清单里记下**配置的是哪份权重** —— 光有 subject_id 无法证明跑的是哪个模型。"""
+        base = super().info()
+        try:
+            from fwmap.agent import llm
+            if llm.endpoint():
+                base["llm"] = {"mode": "endpoint", "endpoint": llm.endpoint()}
+            else:
+                path = llm.find_model(None)
+                base["llm"] = {"mode": "local", "path": path,
+                               "weights_gb": round(llm.model_size_gb(path), 2)}
+            base["strict"] = os.environ.get("FWMAP_LLM_STRICT") == "1"
+        except Exception:                                    # noqa: BLE001
+            pass
+        return base
 
     def inspect_elf(self, data: bytes) -> dict:              # 不声明 elf-meta 能力
         return {"ok": False, "error": "unsupported", "fields": {}}

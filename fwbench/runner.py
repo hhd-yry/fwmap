@@ -196,8 +196,11 @@ def _run_interactive_subject(case: Case, fixtures_dir: str, subject,
     backend = _make_backend(records, seed=0)
 
     run_id = _run_id(case.case_id, subject.subject_id, repeat, repeats)
+    import time as _t
+    t0 = _t.time()
     out = subject.run_interactive(case, backend, limits,
                                   chat=_chat_for(profile))
+    elapsed_ms = int((_t.time() - t0) * 1000)
 
     log = EventLog(os.path.join(out_dir, "events.jsonl"), run_id=run_id,
                    case_id=case.case_id, repeat=repeat)
@@ -214,6 +217,7 @@ def _run_interactive_subject(case: Case, fixtures_dir: str, subject,
             "pair_id": case.pair_id, "run_id": run_id, "repeat": repeat,
             "policy": subject.subject_id, "stop_reason": out["stop_reason"],
             "decisions": out["decisions"], "tool_calls_used": out["tool_calls"],
+            "elapsed_ms": elapsed_ms,
             "served": sorted(backend.served), "submission": sub}
 
 
