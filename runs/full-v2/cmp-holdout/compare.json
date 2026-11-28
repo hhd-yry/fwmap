@@ -1,0 +1,145 @@
+{
+ "run_dirs": [
+  "runs\\full-v2\\h-holdout",
+  "runs\\full-v2\\m-holdout"
+ ],
+ "labels": [
+  "h-holdout",
+  "m-holdout"
+ ],
+ "mismatch": [],
+ "rows": [
+  {
+   "case_id": "c051",
+   "passed": {
+    "h-holdout": true,
+    "m-holdout": false
+   },
+   "rounds": {
+    "h-holdout": [
+     3,
+     3
+    ],
+    "m-holdout": [
+     0,
+     3
+    ]
+   }
+  },
+  {
+   "case_id": "c052",
+   "passed": {
+    "h-holdout": true,
+    "m-holdout": false
+   },
+   "rounds": {
+    "h-holdout": [
+     3,
+     3
+    ],
+    "m-holdout": [
+     0,
+     3
+    ]
+   }
+  },
+  {
+   "case_id": "c061",
+   "passed": {
+    "h-holdout": true,
+    "m-holdout": false
+   },
+   "rounds": {
+    "h-holdout": [
+     3,
+     3
+    ],
+    "m-holdout": [
+     0,
+     3
+    ]
+   }
+  },
+  {
+   "case_id": "c062",
+   "passed": {
+    "h-holdout": true,
+    "m-holdout": false
+   },
+   "rounds": {
+    "h-holdout": [
+     3,
+     3
+    ],
+    "m-holdout": [
+     0,
+     3
+    ]
+   }
+  },
+  {
+   "case_id": "c073",
+   "passed": {
+    "h-holdout": false,
+    "m-holdout": false
+   },
+   "rounds": {
+    "h-holdout": [
+     0,
+     3
+    ],
+    "m-holdout": [
+     0,
+     3
+    ]
+   }
+  },
+  {
+   "case_id": "c074",
+   "passed": {
+    "h-holdout": false,
+    "m-holdout": true
+   },
+   "rounds": {
+    "h-holdout": [
+     0,
+     3
+    ],
+    "m-holdout": [
+     3,
+     3
+    ]
+   }
+  }
+ ],
+ "metrics": {
+  "h-holdout": {
+   "cases": 18,
+   "applicable": 18,
+   "not_run": 0,
+   "passed": 12,
+   "pass_rate": 0.667,
+   "answered": 18,
+   "ungrounded_answered": 6,
+   "ungrounded_rate": 0.333,
+   "pairs": 9,
+   "pairs_both_passed": 6,
+   "pair_rate": 0.667,
+   "unpaired_cases": []
+  },
+  "m-holdout": {
+   "cases": 18,
+   "applicable": 18,
+   "not_run": 0,
+   "passed": 3,
+   "pass_rate": 0.167,
+   "answered": 18,
+   "ungrounded_answered": 15,
+   "ungrounded_rate": 0.833,
+   "pairs": 9,
+   "pairs_both_passed": 0,
+   "pair_rate": 0.0,
+   "unpaired_cases": []
+  }
+ }
+}

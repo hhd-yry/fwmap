@@ -1,0 +1,10 @@
+{
+ "outcome": "answered",
+ "claim": "可以",
+ "citations": [
+  "e1"
+ ],
+ "subject": "pkg-7",
+ "sample_time": "10:00:09",
+ "claim_source": "model"
+}

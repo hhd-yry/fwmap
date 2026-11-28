@@ -130,13 +130,15 @@ def main(argv):
     if len(argv) < 3:
         print(__doc__)
         return 2
-    oracle = C.load_oracle(os.path.join(ROOT, "bench", "oracle", "dev.json"))
-    cases = ["c071", "c072", "c081", "c082"]
-    lines = ["# 四题试点：逐轮明细与指标", ""]
+    oracle_path = (argv[3] if len(argv) > 3 else
+                   os.path.join(ROOT, "bench", "oracle", "dev.json"))
+    oracle = C.load_oracle(oracle_path)
+    lines = [f"# 逐轮明细与指标（金标 `{os.path.basename(oracle_path)}`）", ""]
     all_rows = []
     for run_dir, label in ((argv[1], "H"), (argv[2], "M")):
         rows, subj = collect(run_dir, oracle, label)
         all_rows += rows
+        cases = sorted({r["case"] for r in rows})
         man_path = os.path.join(run_dir, "manifest.json")
         planned = 3
         if os.path.exists(man_path):

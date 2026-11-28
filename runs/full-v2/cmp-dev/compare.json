@@ -1,0 +1,213 @@
+{
+ "run_dirs": [
+  "runs\\full-v2\\h-dev",
+  "runs\\full-v2\\m-dev"
+ ],
+ "labels": [
+  "h-dev",
+  "m-dev"
+ ],
+ "mismatch": [],
+ "rows": [
+  {
+   "case_id": "c017",
+   "passed": {
+    "h-dev": true,
+    "m-dev": false
+   },
+   "rounds": {
+    "h-dev": [
+     3,
+     3
+    ],
+    "m-dev": [
+     0,
+     3
+    ]
+   }
+  },
+  {
+   "case_id": "c018",
+   "passed": {
+    "h-dev": true,
+    "m-dev": true
+   },
+   "rounds": {
+    "h-dev": [
+     3,
+     3
+    ],
+    "m-dev": [
+     3,
+     3
+    ]
+   }
+  },
+  {
+   "case_id": "c031",
+   "passed": {
+    "h-dev": true,
+    "m-dev": false
+   },
+   "rounds": {
+    "h-dev": [
+     3,
+     3
+    ],
+    "m-dev": [
+     0,
+     3
+    ]
+   }
+  },
+  {
+   "case_id": "c032",
+   "passed": {
+    "h-dev": true,
+    "m-dev": false
+   },
+   "rounds": {
+    "h-dev": [
+     3,
+     3
+    ],
+    "m-dev": [
+     0,
+     3
+    ]
+   }
+  },
+  {
+   "case_id": "c041",
+   "passed": {
+    "h-dev": true,
+    "m-dev": false
+   },
+   "rounds": {
+    "h-dev": [
+     3,
+     3
+    ],
+    "m-dev": [
+     0,
+     3
+    ]
+   }
+  },
+  {
+   "case_id": "c042",
+   "passed": {
+    "h-dev": true,
+    "m-dev": false
+   },
+   "rounds": {
+    "h-dev": [
+     3,
+     3
+    ],
+    "m-dev": [
+     0,
+     3
+    ]
+   }
+  },
+  {
+   "case_id": "c071",
+   "passed": {
+    "h-dev": true,
+    "m-dev": false
+   },
+   "rounds": {
+    "h-dev": [
+     3,
+     3
+    ],
+    "m-dev": [
+     0,
+     3
+    ]
+   }
+  },
+  {
+   "case_id": "c072",
+   "passed": {
+    "h-dev": false,
+    "m-dev": true
+   },
+   "rounds": {
+    "h-dev": [
+     0,
+     3
+    ],
+    "m-dev": [
+     3,
+     3
+    ]
+   }
+  },
+  {
+   "case_id": "c081",
+   "passed": {
+    "h-dev": false,
+    "m-dev": false
+   },
+   "rounds": {
+    "h-dev": [
+     0,
+     3
+    ],
+    "m-dev": [
+     0,
+     3
+    ]
+   }
+  },
+  {
+   "case_id": "c082",
+   "passed": {
+    "h-dev": true,
+    "m-dev": true
+   },
+   "rounds": {
+    "h-dev": [
+     3,
+     3
+    ],
+    "m-dev": [
+     3,
+     3
+    ]
+   }
+  }
+ ],
+ "metrics": {
+  "h-dev": {
+   "cases": 30,
+   "applicable": 30,
+   "not_run": 0,
+   "passed": 24,
+   "pass_rate": 0.8,
+   "answered": 30,
+   "ungrounded_answered": 6,
+   "ungrounded_rate": 0.2,
+   "pairs": 15,
+   "pairs_both_passed": 9,
+   "pair_rate": 0.6,
+   "unpaired_cases": []
+  },
+  "m-dev": {
+   "cases": 30,
+   "applicable": 30,
+   "not_run": 0,
+   "passed": 9,
+   "pass_rate": 0.3,
+   "answered": 30,
+   "ungrounded_answered": 21,
+   "ungrounded_rate": 0.7,
+   "pairs": 15,
+   "pairs_both_passed": 0,
+   "pair_rate": 0.0,
+   "unpaired_cases": []
+  }
+ }
+}

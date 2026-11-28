@@ -1,0 +1,7 @@
+{
+ "name": "agent-nollm",
+ "policy": "model",
+ "repeats": 3,
+ "limits": {"decisions": 6, "tool_calls": 4},
+ "note": "对照组：同一个 fwmap-agent 适配器，但**不接模型**（chat=None）。选读退回生产循环的 _heuristic，结论由适配器按任务主体匹配生成。用来把'系统差异'与'模型贡献'分开。"
+}
