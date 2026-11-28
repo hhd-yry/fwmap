@@ -11,7 +11,7 @@
 >
 > | 项 | 本文原值 | 现值 |
 > |---|---|---|
-> | 评测器自身检查项 | 39 | **47** |
+> | 评测器自身检查项 | 39 | **48**（含本轮新增的"单例不计入双例分母"） |
 > | dev 套件 | 3 对 6 例 | **9 例（4 完整对 + 1 单例 `c081`）** |
 > | holdout 套件 | 2 对 4 例 | **3 对 6 例** |
 > | "策略区分度 = 0" | 核心判断 | **已被推翻一半**：`c072` 上规则错、模型对（见第十节更正） |
@@ -49,7 +49,7 @@ fwbench/                    ← 通用内核（零 fwmap 依赖）
     elftools_elf.py    可选依赖 pyelftools
     fwmap_agent.py     调 fwmap 生产决策 loop._decide
 bench/                      ← 任务包（用例 / 夹具 / 金标 / 配置 / 归档运行）
-tests/test_fwbench.py       ← 评测器自身的 47 项检查
+tests/test_fwbench.py       ← 评测器自身的 48 项检查
 ```
 
 **已用子进程验证**：把 `sys.modules['fwmap']` 置空后，内核仍可导入并跑 `stdlib` 适配器。
@@ -250,7 +250,7 @@ python -m fwbench report bench/runs/2026-11-28/fb-m       --oracle bench/oracle/
 python -m fwbench compare bench/runs/2026-11-28/elf-fwmap \
     bench/runs/2026-11-28/elf-stdlib --oracle bench/oracle/elfmeta.json --out runs/cmp
 
-# 评测器自身的检查（47 项）
+# 评测器自身的检查（48 项）
 python tests/test_fwbench.py
 ```
 

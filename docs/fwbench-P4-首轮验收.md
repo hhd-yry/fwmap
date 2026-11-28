@@ -133,7 +133,7 @@ python -m fwbench compare bench/runs/2026-11-28/elf-fwmap \
     bench/runs/2026-11-28/elf-stdlib --oracle bench/oracle/elfmeta.json --out runs/cmp
 
 # 4) 评测器自身的测试
-python tests/test_fwbench.py      # 47 项
+python tests/test_fwbench.py      # 48 项
 ```
 
 运行目录里 `events.jsonl` 是事实来源，`report.md` 与 `summary.json` 由同一份汇总对象渲染。

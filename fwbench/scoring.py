@@ -1,4 +1,4 @@
-﻿"""独立评分：从已落盘的提交与可见证据算通过标志。
+"""独立评分：从已落盘的提交与可见证据算通过标志。
 
 三条硬约束：
 1. 评分**不调模型**、不读未来事件、不读运行器内存；
@@ -178,8 +178,12 @@ def score_run(run_dir: str, oracle: dict[str, dict]) -> dict:
         if not r.get("pair_id"):
             continue
         pairs.setdefault((r["pair_id"], r.get("repeat", 0)), []).append(r)
-    pair_both = sum(1 for rs in pairs.values()
-                    if len(rs) == 2 and all(x["passed"] for x in rs))
+    # 双例指标只认"同 pair、同轮里恰好两例"的组。
+    # 单例（例如只有一题的 family）如果也算进分母，它永远不可能"两例都过"，
+    # 会把上限压死在 len(paired)/len(pairs)——c081 所在的 p36 就是这样。
+    paired = {k: v for k, v in pairs.items() if len(v) == 2}
+    unpaired = sorted({v[0]["case_id"] for v in pairs.values() if len(v) != 2})
+    pair_both = sum(1 for rs in paired.values() if all(x["passed"] for x in rs))
 
     return {"run_dir": run_dir, "results": results,
             "metrics": {
@@ -193,7 +197,9 @@ def score_run(run_dir: str, oracle: dict[str, dict]) -> dict:
                 "ungrounded_answered": ungrounded,
                 "ungrounded_rate": (round(ungrounded / answered, 3)
                                     if answered else None),
-                "pairs": len(pairs),
+                "pairs": len(paired),
                 "pairs_both_passed": pair_both,
-                "pair_rate": round(pair_both / len(pairs), 3) if pairs else None,
+                "pair_rate": (round(pair_both / len(paired), 3)
+                              if paired else None),
+                "unpaired_cases": unpaired,
             }}

@@ -32,9 +32,12 @@
   "answered": 1,
   "ungrounded_answered": 1,
   "ungrounded_rate": 1.0,
-  "pairs": 1,
+  "pairs": 0,
   "pairs_both_passed": 0,
-  "pair_rate": 0.0
+  "pair_rate": null,
+  "unpaired_cases": [
+   "c081"
+  ]
  },
  "manifest": {
   "schema_version": 1,

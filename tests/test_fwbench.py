@@ -1,4 +1,4 @@
-﻿"""fwbench 自身的测试：验证评测器，不是验证 fwmap。
+"""fwbench 自身的测试：验证评测器，不是验证 fwmap。
 
 对应实施计划第 7 节的验收点：
   · 用例校验能挡住"答案写进 id"
@@ -103,6 +103,21 @@ def main() -> int:
               "sample_time": "10:00:10", "state": "exited"}
     e1_rec = {"type": "service_log", "subject": "svc-17",
               "sample_time": "10:00:09"}
+
+    # 5) 单例不得计入双例分母（c081 所在的 p36 只有一例）
+    #    反例：三个用例全答对，其中 pA 是真正的一对、pB 只有一例。
+    #    错误实现会把单例也算进分母 → pair_rate 变成 0.5。
+    pair_dir = os.path.join(tmp, "pairs")
+    pair_oracle = {}
+    for cid, pid in (("u1", "pA"), ("u2", "pA"), ("s1", "pB")):
+        _mk(os.path.join(pair_dir, "cases", cid), [("e2", e2_rec)], ["e2"])
+        pair_oracle[cid] = {"case_id": cid, "pair_id": pid, "expected": "exited",
+                            "acceptable_evidence_sets": [["e2"]],
+                            "allow_abstain": False}
+    pm = S.score_run(pair_dir, pair_oracle)["metrics"]
+    ok &= check("单例不计入双例分母",
+                pm["pairs"] == 1 and pm["pair_rate"] == 1.0
+                and pm["unpaired_cases"] == ["s1"], pm)
 
     bad3 = os.path.join(tmp, "bad3")
     _mk(bad3, [("e2", e2_rec), ("e3", e3_rec)], ["e3"])
