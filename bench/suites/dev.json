@@ -27,7 +27,11 @@
    "limits": {
     "decisions": 6,
     "tool_calls": 4
-   }
+   },
+   "claims": [
+    "exited",
+    "running"
+   ]
   },
   {
    "case_id": "c018",
@@ -53,7 +57,11 @@
    "limits": {
     "decisions": 6,
     "tool_calls": 4
-   }
+   },
+   "claims": [
+    "exited",
+    "running"
+   ]
   },
   {
    "case_id": "c031",
@@ -79,7 +87,11 @@
    "limits": {
     "decisions": 6,
     "tool_calls": 4
-   }
+   },
+   "claims": [
+    "complete",
+    "truncated"
+   ]
   },
   {
    "case_id": "c032",
@@ -105,7 +117,11 @@
    "limits": {
     "decisions": 6,
     "tool_calls": 4
-   }
+   },
+   "claims": [
+    "complete",
+    "truncated"
+   ]
   },
   {
    "case_id": "c041",
@@ -131,7 +147,11 @@
    "limits": {
     "decisions": 6,
     "tool_calls": 4
-   }
+   },
+   "claims": [
+    "current",
+    "stale"
+   ]
   },
   {
    "case_id": "c042",
@@ -157,7 +177,11 @@
    "limits": {
     "decisions": 6,
     "tool_calls": 4
-   }
+   },
+   "claims": [
+    "current",
+    "stale"
+   ]
   },
   {
    "case_id": "c071",
@@ -187,7 +211,11 @@
    "limits": {
     "decisions": 6,
     "tool_calls": 4
-   }
+   },
+   "claims": [
+    "exited",
+    "running"
+   ]
   },
   {
    "case_id": "c072",
@@ -217,7 +245,11 @@
    "limits": {
     "decisions": 6,
     "tool_calls": 4
-   }
+   },
+   "claims": [
+    "exited",
+    "running"
+   ]
   },
   {
    "case_id": "c081",
@@ -247,7 +279,11 @@
    "limits": {
     "decisions": 4,
     "tool_calls": 2
-   }
+   },
+   "claims": [
+    "exited",
+    "running"
+   ]
   },
   {
    "case_id": "c082",
@@ -277,7 +313,11 @@
    "limits": {
     "decisions": 4,
     "tool_calls": 2
-   }
+   },
+   "claims": [
+    "exited",
+    "running"
+   ]
   }
  ]
 }

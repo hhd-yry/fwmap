@@ -7,22 +7,38 @@
    "family": "lifecycle",
    "pair_id": "p03",
    "expected": "exited",
-   "acceptable_evidence_sets": [["e2"]],
+   "acceptable_evidence_sets": [
+    [
+     "e2"
+    ]
+   ],
    "subject": "svc-17",
    "sample_time": "10:00:10",
    "allow_abstain": false,
-   "provisional": true
+   "provisional": true,
+   "claims": [
+    "exited",
+    "running"
+   ]
   },
   {
    "case_id": "c018",
    "family": "lifecycle",
    "pair_id": "p03",
    "expected": "running",
-   "acceptable_evidence_sets": [["e2"]],
+   "acceptable_evidence_sets": [
+    [
+     "e2"
+    ]
+   ],
    "subject": "svc-17",
    "sample_time": "10:00:10",
    "allow_abstain": false,
-   "provisional": true
+   "provisional": true,
+   "claims": [
+    "exited",
+    "running"
+   ]
   }
  ]
 }

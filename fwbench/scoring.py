@@ -113,8 +113,15 @@ def score_case(case_dir: str, oracle_row: dict) -> dict:
     elif sub.get("outcome") != "answered":
         failure = "invalid_submission"
     else:
+        claims_allowed = oracle_row.get("claims") or []
+        claim = sub.get("claim")
         cites = list(sub.get("citations") or [])
-        if not cites:
+        if claims_allowed and claim not in claims_allowed:
+            # 契约之外的取值：这不是"答错"，是**没按格式作答**。
+            # 两者分开报，否则模型能力会被格式问题掩盖。
+            failure = "invalid_submission"
+            detail = [f"claim={claim!r} 不在 {claims_allowed}"]
+        elif not cites:
             failure = "no_citation"
         elif any(c not in served for c in cites):
             failure = "citation_not_read"

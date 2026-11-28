@@ -42,6 +42,12 @@ def _model_submit(case, read: dict, chat) -> tuple[dict | None, str, str | None]
               "  subject      字符串，题目里被问的对象\n"
               "  sample_time  字符串，题目里被问的采样时刻\n"
               "各项的值依据题目和你读到的记录填写，不要照抄这段说明。")
+    # 合法取值集合是题型的一部分（相当于选项），必须给出：
+    # 不给的话模型会写 "可以"/"false"/"yes" 这类词，成绩就被格式问题拖住了。
+    allowed = [str(c).strip() for c in (case.claims or []) if str(c).strip()]
+    if allowed:
+        prompt += "\nclaim 必须**恰好等于**下面某一个值（其它写法一律无效）：\n  " + \
+                  " | ".join(allowed)
     try:
         reply = chat([{"role": "user", "content": prompt}], max_new_tokens=160) or ""
     except Exception as exc:                                  # noqa: BLE001

@@ -413,10 +413,17 @@ def main() -> int:
         return "not json"
 
     _model_submit(dev_cases["c071"], {}, _capture)
-    tail = seen["prompt"].split("只输出一个 JSON", 1)[-1]
+    full_prompt = seen["prompt"]
+    # 格式说明段（"只输出一个 JSON" 到词表之前）不得出现任何具体取值
+    fmt = full_prompt.split("只输出一个 JSON", 1)[-1].split("claim 必须", 1)[0]
     leaked = [w for w in ("running", "exited", "e3", "e2", "svc-17",
-                          "10:00:10", "10:01:00") if w in tail]
-    ok &= check("提交提示词不含金标答案", not leaked, leaked)
+                          "10:00:10", "10:01:00") if w in fmt]
+    ok &= check("格式说明里不含金标答案", not leaked, leaked)
+    # 词表段只允许出现取值集合本身，不得夹带引文/主体/时刻
+    vocab_seg = full_prompt.split("claim 必须", 1)[-1]
+    smuggled = [w for w in ("e1", "e2", "e3", "e4", "svc-17", "10:00:10",
+                            "10:01:00") if w in vocab_seg]
+    ok &= check("词表段不夹带引文/主体/时刻", not smuggled, smuggled)
 
     # 31) 只模仿格式说明、不看材料 → 拿不到"模型结论"
     got, raw, err = _model_submit(
@@ -510,6 +517,27 @@ def main() -> int:
     ok &= check("模型首步看到题干", case_t.task[:10] in first_t, first_t[:160])
     ok &= check("模型首步看到候选公开类型",
                 all(c["type"] in first_t for c in case_t.catalog), first_t[:300])
+
+    # 41) 合法取值集合：词表外的取值判 invalid_submission（不是 claim_mismatch）
+    #     —— 否则"没按格式答"会被记成"答错了"，掩盖模型能力。
+    cdv = os.path.join(tmp, "vocab")
+    _mk(cdv, [("e2", e2_rec)], ["e2"], claim="yes")
+    ok &= check("词表外的取值判 invalid_submission",
+                S.score_case(cdv, oracle["c017"])["failure"] == "invalid_submission",
+                S.score_case(cdv, oracle["c017"]))
+
+    # 42) 提交提示必须列出合法取值集合（题型的一部分，不是答案）
+    seen_v = {}
+
+    def _capv(messages, **kw):
+        seen_v.setdefault("prompt", messages[0]["content"])
+        return "not json"
+
+    case_v = next(c for c in C.load_suite(SUITE) if c.case_id == "c017")
+    _model_submit(case_v, {"e2": e2_rec}, _capv)
+    tail_v = seen_v.get("prompt", "").split("claim 必须", 1)[-1]
+    ok &= check("提示词列出合法取值集合",
+                all(v in tail_v for v in case_v.claims), tail_v[:160])
 
     shutil.rmtree(tmp, ignore_errors=True)
     print()

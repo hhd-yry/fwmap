@@ -36,6 +36,7 @@ class Case:
     limits: dict = field(default_factory=dict)
     kind: str = "interactive"          # interactive | lookup
     checks: list[str] = field(default_factory=list)
+    claims: list[str] = field(default_factory=list)   # 合法取值集合（不含答案）
 
     @property
     def is_lookup(self) -> bool:
@@ -46,12 +47,16 @@ class Case:
         if self.is_lookup:
             return {"case_id": self.case_id, "task": self.task,
                     "kind": "lookup", "checks": list(self.checks)}
-        return {
+        view = {
             "case_id": self.case_id,
             "task": self.task,
             "catalog": [{"id": c["id"], "type": c["type"]} for c in self.catalog],
             "limits": dict(self.limits),
         }
+        if self.claims:
+            # 取值集合是题型的一部分（相当于选择题的选项），不是答案。
+            view["claims"] = list(self.claims)
+        return view
 
 
 def digest(obj) -> str:
@@ -113,6 +118,17 @@ def validate_suite(path: str) -> list[str]:
         for key in ("decisions", "tool_calls"):
             if not isinstance(lim.get(key), int) or lim.get(key) <= 0:
                 problems.append(f"{where}: limits.{key} 必须是正整数")
+
+        # 合法取值集合：必须是 ≥2 个互不重复的非空字符串。
+        # 它不能说"哪个才是答案"，只说明"答案允许写成哪些词"。
+        claims = c.get("claims")
+        if not isinstance(claims, list) or len(claims) < 2:
+            problems.append(f"{where}: claims 必须是至少两个取值的数组")
+        else:
+            if any(not isinstance(x, str) or not x.strip() for x in claims):
+                problems.append(f"{where}: claims 的每个取值都必须是非空字符串")
+            if len(claims) != len(set(claims)):
+                problems.append(f"{where}: claims 有重复取值")
     return problems
 
 
@@ -126,7 +142,8 @@ def load_suite(path: str) -> list[Case]:
                         fixture_ref=c["fixture_ref"],
                         limits=dict(c.get("limits") or {}),
                         kind=str(c.get("kind") or "interactive"),
-                        checks=list(c.get("checks") or [])))
+                        checks=list(c.get("checks") or []),
+                        claims=list(c.get("claims") or [])))
     return out
 
 

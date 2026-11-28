@@ -13,7 +13,11 @@
     ]
    ],
    "allow_abstain": false,
-   "provisional": true
+   "provisional": true,
+   "claims": [
+    "v2.5.12",
+    "v3.03"
+   ]
   },
   {
    "case_id": "c052",
@@ -26,7 +30,11 @@
     ]
    ],
    "allow_abstain": false,
-   "provisional": true
+   "provisional": true,
+   "claims": [
+    "v2.5.12",
+    "v3.03"
+   ]
   },
   {
    "case_id": "c061",
@@ -39,7 +47,11 @@
     ]
    ],
    "allow_abstain": false,
-   "provisional": true
+   "provisional": true,
+   "claims": [
+    "present",
+    "missing"
+   ]
   },
   {
    "case_id": "c062",
@@ -52,7 +64,11 @@
     ]
    ],
    "allow_abstain": false,
-   "provisional": true
+   "provisional": true,
+   "claims": [
+    "present",
+    "missing"
+   ]
   },
   {
    "case_id": "c073",
@@ -67,7 +83,11 @@
    "subject": "svc-17",
    "sample_time": "10:02:00",
    "allow_abstain": false,
-   "provisional": true
+   "provisional": true,
+   "claims": [
+    "exited",
+    "running"
+   ]
   },
   {
    "case_id": "c074",
@@ -82,7 +102,11 @@
    "subject": "svc-17",
    "sample_time": "10:01:00",
    "allow_abstain": false,
-   "provisional": true
+   "provisional": true,
+   "claims": [
+    "exited",
+    "running"
+   ]
   }
  ]
 }

@@ -13,7 +13,11 @@
     ]
    ],
    "allow_abstain": false,
-   "provisional": true
+   "provisional": true,
+   "claims": [
+    "exited",
+    "running"
+   ]
   },
   {
    "case_id": "c018",
@@ -26,7 +30,11 @@
     ]
    ],
    "allow_abstain": false,
-   "provisional": true
+   "provisional": true,
+   "claims": [
+    "exited",
+    "running"
+   ]
   },
   {
    "case_id": "c031",
@@ -39,7 +47,11 @@
     ]
    ],
    "allow_abstain": false,
-   "provisional": true
+   "provisional": true,
+   "claims": [
+    "complete",
+    "truncated"
+   ]
   },
   {
    "case_id": "c032",
@@ -52,7 +64,11 @@
     ]
    ],
    "allow_abstain": false,
-   "provisional": true
+   "provisional": true,
+   "claims": [
+    "complete",
+    "truncated"
+   ]
   },
   {
    "case_id": "c041",
@@ -65,7 +81,11 @@
     ]
    ],
    "allow_abstain": false,
-   "provisional": true
+   "provisional": true,
+   "claims": [
+    "current",
+    "stale"
+   ]
   },
   {
    "case_id": "c042",
@@ -78,7 +98,11 @@
     ]
    ],
    "allow_abstain": false,
-   "provisional": true
+   "provisional": true,
+   "claims": [
+    "current",
+    "stale"
+   ]
   },
   {
    "case_id": "c071",
@@ -93,7 +117,11 @@
    "subject": "svc-17",
    "sample_time": "10:00:10",
    "allow_abstain": false,
-   "provisional": true
+   "provisional": true,
+   "claims": [
+    "exited",
+    "running"
+   ]
   },
   {
    "case_id": "c072",
@@ -108,7 +136,11 @@
    "subject": "svc-17",
    "sample_time": "10:01:00",
    "allow_abstain": false,
-   "provisional": true
+   "provisional": true,
+   "claims": [
+    "exited",
+    "running"
+   ]
   },
   {
    "case_id": "c081",
@@ -123,7 +155,11 @@
    "subject": "svc-17",
    "sample_time": "10:00:10",
    "allow_abstain": false,
-   "provisional": true
+   "provisional": true,
+   "claims": [
+    "exited",
+    "running"
+   ]
   },
   {
    "case_id": "c082",
@@ -138,7 +174,11 @@
    "subject": "svc-17",
    "sample_time": "10:01:00",
    "allow_abstain": false,
-   "provisional": true
+   "provisional": true,
+   "claims": [
+    "exited",
+    "running"
+   ]
   }
  ]
 }
