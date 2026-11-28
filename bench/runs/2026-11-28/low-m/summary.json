@@ -1,0 +1,69 @@
+{
+ "run_dir": "bench\\runs\\2026-11-28\\low-m",
+ "results": [
+  {
+   "case_id": "c081",
+   "family": "lowread",
+   "pair_id": "p36",
+   "applicable": true,
+   "passed": false,
+   "failure": "citation_unsupported",
+   "detail": [
+    "e4"
+   ],
+   "outcome": "answered",
+   "claim": "exited",
+   "expected": "exited",
+   "citations": [
+    "e4"
+   ],
+   "served": [
+    "e1",
+    "e4"
+   ]
+  }
+ ],
+ "metrics": {
+  "cases": 1,
+  "applicable": 1,
+  "not_run": 0,
+  "passed": 0,
+  "pass_rate": 0.0,
+  "answered": 1,
+  "ungrounded_answered": 1,
+  "ungrounded_rate": 1.0,
+  "pairs": 1,
+  "pairs_both_passed": 0,
+  "pair_rate": 0.0
+ },
+ "manifest": {
+  "schema_version": 1,
+  "bench_version": "0.1.0",
+  "suite": "dev.json",
+  "suite_digest": "0661fca038558d58",
+  "profile": {
+   "name": "model",
+   "policy": "model",
+   "chat": "local",
+   "temperature": 0.0,
+   "submit": "model",
+   "repeats": 1,
+   "limits": {
+    "decisions": 6,
+    "tool_calls": 4
+   },
+   "note": "M：fwmap-agent + 本项目模型客户端（fwmap.agent.llm）。模型可提议，规则可兜底；每步记录 proposed_by。"
+  },
+  "seed": 0,
+  "cases": 1,
+  "subject": {
+   "subject_id": "fwmap-agent",
+   "version": "0.1.0",
+   "capability": "record-triage",
+   "available": true,
+   "unavailable_reason": "",
+   "requires": "fwmap（本仓库）"
+  },
+  "notes": "run 落盘成功只表示评测器完成了工作，允许其中存在失败任务"
+ }
+}

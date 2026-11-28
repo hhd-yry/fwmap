@@ -1,0 +1,1 @@
+{"case_id": "c081", "family": "lowread", "pair_id": "p36", "run_id": "c081-fwmap-agent", "repeat": 1, "policy": "fwmap-agent", "stop_reason": "budget_exhausted", "decisions": 4, "tool_calls_used": 2, "served": ["e1", "e4"], "submission": {"outcome": "answered", "claim": "exited", "citations": ["e4"], "subject": "svc-17", "sample_time": "10:00:10", "claim_source": "model"}}
