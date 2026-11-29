@@ -188,6 +188,7 @@ def collect(outdir: str, state: dict | None = None) -> dict:
         "unreviewed": unreviewed, "gap_note": gap_note, "pending": pending,
         "model": _model_state(rep, state, len(judged)),
         "runtime": _runtime_state(rep, state),
+        "vm_obs": dict((state or {}).get("vm") or {}),
         "verdicts": vs,
         "verdict_counts": {k: sum(1 for v in vs if v.get("status") == k)
                            for k in ("vulnerable", "suspected", "refuted", "unfinished")},
@@ -218,7 +219,7 @@ def _slug(text: str) -> str:
 
 
 STAGE_LABEL = {"unpack": "解包", "triage": "静态分析", "components": "组件识别",
-               "adjudicate": "逐项裁决", "summary": "体检首页",
+               "vm": "正常观察", "adjudicate": "逐项裁决", "summary": "体检首页",
                "dyn": "动态检查", "llm": "模型复核"}
 
 
@@ -475,6 +476,15 @@ def build(outdir: str, state: dict | None = None) -> str:
                       "没看 ≠ 没问题。"]
 
     lines += ["", f"**运行时检查**　{runtime['detail']}"]
+
+    vm = d.get("vm_obs") or {}
+    if vm.get("ok"):
+        raw = " ".join(str(vm.get("output") or "").split())
+        m = re.search(r"(BusyBox v[\d.]+ \([^)]*\))", raw)
+        seen = m.group(1) if m else raw[:120]
+        lines += ["", f"**运行时观察**　在 Linux VM 里运行了 `{vm.get('program')}`，"
+                      f"它报告 `{seen}`。这条观察只说明该程序能在该环境正常启动，"
+                      "不改变上面的静态结论。"]
 
     lines += ["", "**你可以做什么**　可以保存这份报告，本次体检到这里就完成了。"
                   "需要进一步判断时，把报告和技术详情一起交给设备维护方。"]

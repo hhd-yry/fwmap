@@ -1,0 +1,13 @@
+{
+ "mode": "vmrun",
+ "type": "ws",
+ "vmx": "H:\\VMs\\Ubuntu-IoT\\Ubuntu-IoT.vmx",
+ "guest_user": "ubuntu",
+ "password_env": "FWMAP_VM_PASS",
+ "qemu": {
+  "mips": "/usr/bin/qemu-mips-static",
+  "mipsel": "/usr/bin/qemu-mipsel-static"
+ },
+ "supported": ["mips", "mipsel"],
+ "note": "用户已有的 VMware 虚拟机 Ubuntu-IoT；密码只从环境变量读，不写进配置、报告或提交。"
+}

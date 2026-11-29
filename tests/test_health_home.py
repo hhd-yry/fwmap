@@ -242,6 +242,18 @@ def main() -> int:
     ok &= check("目录入口：不硬写镜像入口原因",
                 "原始镜像入口" not in health.build(d7))
 
+    # ---- 正常运行观察：单独一段，不改变静态结论，也不冒充动态验证
+    d12 = mk("vm-obs", {"dyn_requested": False},
+             {"status": "completed",
+              "vm": {"ok": True, "program": "bin/busybox",
+                     "output": "BusyBox v1.01 (2010.10.12-10:05+0000) multi-call binary"}})
+    t = health.build(d12)
+    ok &= check("有观察：写出程序与构建标识",
+                "运行时观察" in t and "bin/busybox" in t and "BusyBox v1.01" in t, t[:900])
+    ok &= check("有观察：说明不改变静态结论", "不改变上面的静态结论" in t)
+    ok &= check("有观察：仍如实说没有动态验证",
+                "本次未运行动态检查" in t)
+
     # ---- 0 条也要说清楚：是「范围内检出 0 条」，不是「全都安全」
     d8 = mk("zero", {"stats": {"chains": 0, "kept": 0, "known": 0, "confirmed": 0,
                                "elapsed": 1.0}})

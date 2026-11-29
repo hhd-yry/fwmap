@@ -217,6 +217,34 @@ def cmd_auto(args) -> int:
         stage("components", False, f"{type(exc).__name__}: {exc}")
         print(f"[!] 组件识别没做完：{type(exc).__name__}: {exc}")
 
+    # 正常观察：用户已有 Linux VM 时，跑一次固件自带的 busybox，读构建标识
+    try:
+        from . import vm as _vm
+
+        cfg = _vm.load_config()
+        okv, whyv = _vm.available(cfg)
+        bb = os.path.join(root, "bin", "busybox")
+        if okv and os.path.isfile(bb):
+            obs = _vm.observe_elf(root, "bin/busybox", "mips", cfg=cfg)
+            if obs.get("ok"):
+                run["vm"] = {"ok": True, "program": obs["program"], "arch": obs["arch"],
+                             "output": obs["output"][:600],
+                             "image_sha256": obs["image_sha256"],
+                             "session": obs["session"]}
+                stage("vm", True, "bin/busybox 已运行")
+                print("[+] 正常运行观察：bin/busybox 已在 VM 里跑过一次")
+            else:
+                run["vm"] = {"ok": False, "reason": obs.get("reason", "")}
+                stage("vm", True, "跳过：" + run["vm"]["reason"][:80])
+                print(f"[i] 正常运行观察跳过：{run['vm']['reason'][:120]}")
+        else:
+            run["vm"] = {"ok": False, "reason": whyv or "rootfs 里没有 bin/busybox"}
+            stage("vm", True, "跳过：" + run["vm"]["reason"][:80])
+    except Exception as exc:                                   # noqa: BLE001
+        # 观察失败不影响静态报告，也不把总状态降级
+        run["vm"] = {"ok": False, "reason": f"{type(exc).__name__}: {exc}"}
+        stage("vm", True, "跳过：" + run["vm"]["reason"][:80])
+
     # 逐项裁决：把本次判词转成可核对的记录（只读本次结果，不再问模型）
     adj_ok = True
     try:
