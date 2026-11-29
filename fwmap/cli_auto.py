@@ -1,27 +1,53 @@
-"""一个入口：给**固件镜像**或已解包目录，自动走到 HTML 安全报告。
+"""一个入口：给**固件镜像**或已解包目录，自动走到中文体检首页。
 
     fwmap auto firmware.bin -o out/fw
     fwmap auto path/to/rootfs -o out/fw
 
 设计取舍：
 - 解包用离线兜底顺序（binwalk → 7z → unsquashfs），不依赖模型；
-- 解不开时**分清三种情况**：没装工具 / 壳解不了 / 固件坏了，并给出下一步；
-- 每步失败都保留已完成的结果，报告目录里能看到做到哪一步；
-- 模型是加分项（`--llm`），没有模型也能出基础报告。
+- 解不开时分清三种情况：没装工具 / 壳解不了 / 像不像固件，各给下一步；
+- 每次运行都写 `run.json`：本次输入、各阶段状态、实际产出的文件。
+  **界面只认这个文件里登记的首页**，不去目录里递归找 HTML ——
+  固件自带的网页也在同一棵树里，递归会打开错的页面；
+- 复用输出目录时先清掉上一次的报告，避免把旧结果当成这次的。
 """
 import json
 import os
 import sys
+import time
 
 from . import unpack as U
 
-# 不问模型：按 binwalk → 7z → unsquashfs 的兜底顺序
 OFFLINE_PLAN = ('{"attempts": [{"tool": "binwalk"}, {"tool": "7z"}, '
                 '{"tool": "unsquashfs"}], "unsolvable": false}')
+
+# 上一次运行留下的报告：复用目录时必须先清掉，否则会被当成这次的结果
+STALE_FILES = ("run.json", "体检报告.md", "体检报告.html", "report.html",
+               "report.json")
 
 
 def _log(msg: str) -> None:
     print(msg, file=sys.stderr, flush=True)
+
+
+def _clear_stale(outdir: str) -> list[str]:
+    gone = []
+    for name in STALE_FILES:
+        p = os.path.join(outdir, name)
+        if os.path.isfile(p):
+            try:
+                os.remove(p)
+                gone.append(name)
+            except OSError:
+                pass
+    return gone
+
+
+def _write_run(outdir: str, data: dict) -> str:
+    path = os.path.join(outdir, "run.json")
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, ensure_ascii=False, indent=1, default=str)
+    return path
 
 
 def cmd_auto(args) -> int:
@@ -31,23 +57,51 @@ def cmd_auto(args) -> int:
         print(f"[!] 找不到这个文件或目录：{src}")
         return 2
     os.makedirs(outdir, exist_ok=True)
+    stale = _clear_stale(outdir)
+    if stale:
+        print(f"[i] 输出目录里有上次的 {len(stale)} 个结果文件，已清掉（避免看错报告）")
 
-    root = src
-    notes = []
+    run = {
+        "input": os.path.abspath(src),
+        "outdir": outdir,
+        "started_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "status": "running",
+        "stages": [],
+        "files": {},
+        "notes": [],
+    }
+
+    def stage(name: str, ok: bool, detail: str = "") -> None:
+        run["stages"].append({"name": name, "ok": ok, "detail": detail})
+        _write_run(outdir, run)
+
     step = [0]
 
     def next_step() -> str:
         step[0] += 1
         return f"[{step[0]}]"
 
+    root = src
     if os.path.isfile(src):
-        print(f"{next_step()} 解包 {os.path.basename(src)}（约 {os.path.getsize(src) // 1024} KB）…")
+        print(f"{next_step()} 解包 {os.path.basename(src)}"
+              f"（约 {os.path.getsize(src) // 1024} KB）…")
         res = U.unpack(src, os.path.join(outdir, "rootfs"),
                        chat=lambda _m, **_k: OFFLINE_PLAN, log=print)
+        run["unpack"] = {k: res.get(k) for k in
+                         ("ok", "tool", "rootfs", "repaired", "reason",
+                          "missing_tools")}
+        if res.get("ok"):
+            run["files"]["unpack"] = os.path.join(outdir, "unpack.json")
+            with open(run["files"]["unpack"], "w", encoding="utf-8") as fh:
+                json.dump(res, fh, ensure_ascii=False, indent=1, default=str)
         if not res.get("ok"):
             reason = res.get("reason") or ""
             ev = res.get("evidence") or {}
-            no_magic = not ev.get("magic_hits")
+            run["status"] = "failed"
+            stage("unpack", False, reason or "unpack_failed")
+            run["files"]["unpack"] = os.path.join(outdir, "unpack.json")
+            with open(run["files"]["unpack"], "w", encoding="utf-8") as fh:
+                json.dump(res, fh, ensure_ascii=False, indent=1, default=str)
             if reason == "missing_tools":
                 print("\n[!] 这台机器**没有装解包工具**：" + "、".join(res["missing_tools"]))
                 print("    Windows 上装 7-Zip 最省事；装完不用加 PATH，本工具会自己找。")
@@ -55,7 +109,7 @@ def cmd_auto(args) -> int:
             elif res.get("unsolvable"):
                 print("\n[!] 这层壳公开工具解不了（厂商私有格式或整体加密）。")
                 print("    能确认的只有：它不是坏文件，是当前能力边界。")
-            elif no_magic and (ev.get("size_kb") or 0.0) < 256:
+            elif not ev.get("magic_hits") and (ev.get("size_kb") or 0.0) < 256:
                 kb = ev.get("size_kb") or 0.0
                 size_txt = f"{kb:.1f} KB" if kb >= 0.1 else f"{os.path.getsize(src)} 字节"
                 print("\n[!] 这个文件**不像固件镜像**：没有识别到已知的固件头"
@@ -64,46 +118,94 @@ def cmd_auto(args) -> int:
             else:
                 print("\n[!] 试过的方案都没解开。")
                 print("    先把镜像和这行日志留着，别当成「固件坏了」。")
-            with open(os.path.join(outdir, "unpack.json"), "w", encoding="utf-8") as fh:
-                json.dump(res, fh, ensure_ascii=False, indent=1, default=str)
-            print(f"    解包过程的证据留在：{os.path.join(outdir, 'unpack.json')}")
+            print(f"    解包过程的证据留在：{run['files']['unpack']}")
+            _write_run(outdir, run)
             return 1
         root = res["rootfs"]
-        with open(os.path.join(outdir, "unpack.json"), "w", encoding="utf-8") as fh:
-            json.dump(res, fh, ensure_ascii=False, indent=1, default=str)
         rep = res.get("repaired") or {}
         if rep.get("copied"):
-            notes.append(f"Windows 无法创建符号链接，{rep['copied']} 个链接改用目标文件的副本；"
-                         f"静态分析不受影响，动态验证需要在 Linux 上做。")
+            run["notes"].append(
+                f"Windows 无法创建符号链接：{rep['copied']} 个链接改用目标文件的副本。"
+                f"副本与链接在“谁指向谁”上等价，但**文件是独立的拷贝**，"
+                f"修改其中一处不会影响另一处；动态验证需要在 Linux 上做。")
         if rep.get("exec_bits"):
-            notes.append(f"补了 {rep['exec_bits']} 个执行位（7z 不保留）。")
+            run["notes"].append(f"补了 {rep['exec_bits']} 个执行位（7z 不保留）。")
+        stage("unpack", True, f"tool={res.get('tool')}")
         print(f"{next_step()} rootfs 就绪 → {root}")
     else:
-        print(f"{next_step()} 已是解包目录：{root}")
+        stage("unpack", True, "输入已是解包目录")
 
     print(f"{next_step()} 四层分析（扫描 → 端点 → 数据流 → 查重）…（这一步最慢）")
     from .triage import triage
 
-    res2 = triage(root, outdir, binaries=args.binaries,
-                  use_agent=bool(args.llm), use_verify=not args.no_verify,
-                  log=_log)
+    try:
+        t_tri = time.time()
+        res2 = triage(root, outdir, binaries=args.binaries,
+                      use_agent=bool(args.llm), use_verify=not args.no_verify,
+                      log=_log)
+        triage_ok = True
+    except Exception as exc:                                   # noqa: BLE001
+        res2 = {}
+        triage_ok = False
+        stage("triage", False, f"{type(exc).__name__}: {exc}")
+        print(f"\n[!] 分析中途失败：{type(exc).__name__}: {exc}")
+        print("    已经做出来的部分仍在输出目录里，可以打开看看做到哪一步。")
 
     html = os.path.join(outdir, "report.html")
-    print("")
-    if os.path.exists(html):
-        print(f"[+] 报告：{html}")
-    else:
-        print("[!] 分析跑完但没有生成 HTML —— 看上面的日志与 report.json。")
+    if triage_ok:
+        stage("triage", True, f"耗时 {int(time.time() - t_tri)} 秒")
+    run["files"]["report_html"] = html if os.path.exists(html) else ""
+    run["files"]["report_json"] = os.path.join(outdir, "report.json") \
+        if os.path.exists(os.path.join(outdir, "report.json")) else ""
+
+    # 组件与版本依据（只读，不执行固件里的程序）
     try:
-        from . import health
-        hp = health.write(outdir)
-        print(f"[+] 体检报告（一页看懂）：{hp}")
-    except Exception as exc:                              # noqa: BLE001
+        from . import components as _C
+        comp = _C.scan(root)
+        comp_path = os.path.join(outdir, "components.json")
+        with open(comp_path, "w", encoding="utf-8") as fh:
+            json.dump(comp, fh, ensure_ascii=False, indent=1)
+        run["files"]["components"] = comp_path
+        stage("components", True,
+              f"{len(comp.get('components') or [])} 个组件")
+        print(f"[+] 组件清单：{len(comp.get('components') or [])} 个"
+              f"（{'有结构化元数据' if comp.get('structural') else '仅名称候选'}）")
+    except Exception as exc:                                   # noqa: BLE001
+        stage("components", False, f"{type(exc).__name__}: {exc}")
+        print(f"[!] 组件识别没做完：{type(exc).__name__}: {exc}")
+
+    # 一页中文首页（本次运行的入口页）
+    from . import health
+    home = ""
+    try:
+        paths = health.write(outdir)
+        home = paths["html"]
+        run["files"]["home_html"] = home
+        run["files"]["home_md"] = paths["md"]
+        stage("summary", True)
+    except Exception as exc:                                   # noqa: BLE001
+        stage("summary", False, f"{type(exc).__name__}: {exc}")
         print(f"[!] 一页版体检报告没生成：{type(exc).__name__}: {exc}")
+
+    if not triage_ok:
+        run["status"] = "partial" if os.path.exists(html) else "failed"
+    elif os.path.exists(html) and home:
+        run["status"] = "completed"
+    else:
+        run["status"] = "partial"
+    run["finished_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    _write_run(outdir, run)
+
+    print("")
+    label = {"completed": "已完成", "partial": "部分完成",
+             "failed": "未完成"}.get(run["status"], run["status"])
+    print(f"[{label}] 本次首页：{home or '（没生成）'}")
+    if os.path.exists(html):
+        print(f"         技术详情：{html}")
     s = res2.get("summary") if isinstance(res2, dict) else None
     if isinstance(s, dict):
-        print(f"    端点 {s.get('endpoints', '—')} · 链 {s.get('chains', '—')} · "
+        print(f"         端点 {s.get('endpoints', '—')} · 链 {s.get('chains', '—')} · "
               f"已公开 {s.get('known', '—')} / 未命中 {s.get('unknown', '—')}")
-    for n in notes:
+    for n in run["notes"]:
         print(f"[!] {n}")
-    return 0 if os.path.exists(html) else 1
+    return 0 if run["status"] == "completed" else 1

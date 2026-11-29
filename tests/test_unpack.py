@@ -104,6 +104,25 @@ def main() -> int:
     res = U._run_tool("ubireader", sq, os.path.join(tmp, "o3"))
     ok &= check("缺工具时给出原因", ("没有" in str(res.get("error"))) or res["ok"] is False, res)
 
+    # 6) 文件边界：链接目标按固件语义解析，且不得跑出 rootfs
+    root = os.path.join(tmp, "root")
+    os.makedirs(os.path.join(root, "bin"), exist_ok=True)
+    os.makedirs(os.path.join(root, "lib"), exist_ok=True)
+    link = os.path.join(root, "bin", "sh")
+    ok &= check("绝对目标按 rootfs 解析",
+                U._resolve_link_target(root, link, "/bin/busybox")
+                == os.path.normpath(os.path.join(root, "bin", "busybox")))
+    ok &= check("相对目标按所在目录解析",
+                U._resolve_link_target(root, link, "busybox")
+                == os.path.normpath(os.path.join(root, "bin", "busybox")))
+    ok &= check("绝对目标越界要拒绝",
+                U._resolve_link_target(root, link, "/../../etc/passwd") is None)
+    ok &= check("相对目标越界要拒绝",
+                U._resolve_link_target(root, link, "../../../Windows/win.ini") is None)
+    ok &= check("空目标不算", U._resolve_link_target(root, link, "  ") is None)
+    ok &= check("_inside 认 rootfs 内", U._inside(root, os.path.join(root, "lib", "x")))
+    ok &= check("_inside 拒绝外面", not U._inside(root, os.path.join(tmp, "x")))
+
     import shutil
 
     shutil.rmtree(tmp, ignore_errors=True)

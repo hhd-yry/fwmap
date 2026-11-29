@@ -88,8 +88,17 @@ def build(outdir: str) -> str:
     else:
         lines.append("- 这一轮没有产生需要人工看的链（可能是入口没被识别，不等于安全）。")
 
-    # 三、我该怎么办
-    lines += ["", "## 三、我该怎么办", ""]
+    # 三、组件与版本依据（本轮新增：每条版本都要能指回原文件与字段）
+    comps = _load(os.path.join(outdir, "components.json"))
+    if comps:
+        from . import components as _C
+        lines += ["", _C.render_markdown(comps)]
+    else:
+        lines += ["", "## 三、组件与版本依据", "",
+                  "- 本次没有生成组件清单（旧归档或未跑组件识别）。"]
+
+    # 四、我该怎么办
+    lines += ["", "## 四、我该怎么办", ""]
     steps = []
     if st.get("known"):
         steps.append(f"**先排除已公开的**：{st['known']} 个函数在公开 CVE 库里有对应记录，"
@@ -105,8 +114,8 @@ def build(outdir: str) -> str:
     for i, s in enumerate(steps, 1):
         lines.append(f"{i}. {s}")
 
-    # 四、没查到什么（这一节和结论一样重要）
-    lines += ["", "## 四、哪些没查到 / 不能当结论的地方", ""]
+    # 五、没查到什么（这一节和结论一样重要）
+    lines += ["", "## 五、哪些没查到 / 不能当结论的地方", ""]
     if unp:
         rp = unp.get("repaired") or {}
         if rp.get("copied"):
@@ -120,8 +129,8 @@ def build(outdir: str) -> str:
     lines.append("- 组件版本：本轮没有做组件级版本识别，无法给出版本级的公告匹配。")
     lines.append("- 覆盖范围取决于输入：解包不全、脚本驱动的固件、陌生框架都会缩小覆盖。")
 
-    # 五、怎么看细节
-    lines += ["", "## 五、要看细节", ""]
+    # 六、怎么看细节
+    lines += ["", "## 六、要看细节", ""]
     lines.append(f"- 完整技术报告：`{os.path.join(outdir, 'report.html')}`")
     lines.append(f"- 机器可读结果：`{os.path.join(outdir, 'report.json')}`")
     if unp:
@@ -132,9 +141,89 @@ def build(outdir: str) -> str:
     return "\n".join(lines) + "\n"
 
 
-def write(outdir: str) -> str:
+def _md_to_html(md: str, title: str) -> str:
+    """够用的 Markdown → HTML：标题、列表、粗体、行内代码、表格。
+
+    刻意不引第三方库：这一页要在**普通用户机器**上直接打开，
+    不能因为少装一个包就白屏。固件里的字符串一律转义后当普通文本渲染。
+    """
+    import html as _html
+    import re as _re
+
+    out, in_table = [], False
+    for raw in md.splitlines():
+        line = raw.rstrip()
+        if line.startswith("|") and line.count("|") >= 2:
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if all(set(c) <= set("-: ") and c for c in cells):
+                continue
+            tag = "th" if not in_table else "td"
+            if not in_table:
+                out.append('<table><tr>')
+                in_table = True
+            else:
+                out.append("<tr>")
+            out.extend(f"<{tag}>{_inline(c, _html)}</{tag}>" for c in cells)
+            out.append("</tr>")
+            continue
+        if in_table:
+            out.append("</table>")
+            in_table = False
+        if not line.strip():
+            continue
+        if line.startswith("# "):
+            out.append(f"<h1>{_inline(line[2:], _html)}</h1>")
+        elif line.startswith("## "):
+            out.append(f"<h2>{_inline(line[3:], _html)}</h2>")
+        elif line.startswith("### "):
+            out.append(f"<h3>{_inline(line[4:], _html)}</h3>")
+        elif line.startswith("> "):
+            out.append(f"<blockquote>{_inline(line[2:], _html)}</blockquote>")
+        elif line.lstrip().startswith("- "):
+            out.append(f"<li>{_inline(line.lstrip()[2:], _html)}</li>")
+        elif _re.match(r"^\d+\. ", line.strip()):
+            out.append(f"<li>{_inline(_re.sub(r'^\d+\. ', '', line.strip()), _html)}</li>")
+        else:
+            out.append(f"<p>{_inline(line, _html)}</p>")
+    if in_table:
+        out.append("</table>")
+    body = "\n".join(out)
+    return f"""<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>{_html.escape(title)}</title>
+<style>
+ body{{font-family:"Microsoft YaHei",system-ui,sans-serif;max-width:900px;margin:32px auto;
+      padding:0 18px;line-height:1.7;color:#1f2937}}
+ h1{{font-size:24px;border-bottom:2px solid #e5e7eb;padding-bottom:8px}}
+ h2{{font-size:19px;margin-top:28px;color:#111827}}
+ table{{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}}
+ th,td{{border:1px solid #e5e7eb;padding:6px 9px;text-align:left;vertical-align:top}}
+ th{{background:#f9fafb}}
+ code{{background:#f3f4f6;padding:1px 5px;border-radius:4px;font-size:13px}}
+ blockquote{{margin:12px 0;padding:10px 14px;background:#f9fafb;border-left:4px solid #d1d5db}}
+ li{{margin:4px 0}}
+ .meta{{color:#6b7280;font-size:13px}}
+</style></head><body>
+{body}
+</body></html>
+"""
+
+
+def _inline(text: str, esc) -> str:
+    import re as _re
+    text = esc.escape(text)
+    text = _re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
+    text = _re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", text)
+    return text
+
+
+def write(outdir: str) -> dict:
+    """写出两个文件：一页中文体检报告（HTML 首页）与同源 Markdown。"""
     text = build(outdir)
-    path = os.path.join(outdir, "体检报告.md")
-    with open(path, "w", encoding="utf-8") as fh:
+    md_path = os.path.join(outdir, "体检报告.md")
+    with open(md_path, "w", encoding="utf-8") as fh:
         fh.write(text)
-    return path
+    html_path = os.path.join(outdir, "体检报告.html")
+    with open(html_path, "w", encoding="utf-8") as fh:
+        fh.write(_md_to_html(text, "固件体检报告"))
+    return {"md": md_path, "html": html_path}

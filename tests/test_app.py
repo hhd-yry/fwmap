@@ -161,14 +161,19 @@ def main() -> int:
     finally:
         app.CFG_FILE = old
 
-    # 4) 找报告：只在真存在时才让按钮可点
+    # 4) 找报告：只认本次运行在**顶层**写出的首页 —— 固件自带网页在子目录里
     fake = types.SimpleNamespace(last_outdir=tmp)
     ok &= check("没有 html 就返回空", app.App._find_report(fake) == "")
     deep = os.path.join(tmp, "sub")
     os.makedirs(deep)
     html = os.path.join(deep, "report.html")
     open(html, "w", encoding="utf-8").write("<html></html>")
-    ok &= check("能找到子目录里的 report.html", app.App._find_report(fake) == html,
+    ok &= check("子目录里的 html 不算报告（可能是固件自带网页）",
+                app.App._find_report(fake) == "", app.App._find_report(fake))
+
+    top = os.path.join(tmp, "report.html")
+    open(top, "w", encoding="utf-8").write("<html></html>")
+    ok &= check("顶层 report.html 才算", app.App._find_report(fake) == top,
                 app.App._find_report(fake))
 
     # 6) 空目录清理：失败/秒退的 run 不该在 out 下留空壳
@@ -225,6 +230,31 @@ def main() -> int:
     shutil.rmtree(tmp, ignore_errors=True)
 
     print()
+    # 4) 报告定位：只认本次运行在**顶层**写出的首页，不能递归进固件自带网页
+    import time as _t
+
+    out = os.path.join(tmp, "out")
+    os.makedirs(os.path.join(out, "rootfs", "www"), exist_ok=True)
+    fwpage = os.path.join(out, "rootfs", "www", "index.html")
+    open(fwpage, "w", encoding="utf-8").write("<html>firmware page</html>")
+    ok &= check("只有固件自带网页时，不返回任何报告",
+                app.find_run_report(out, 0.0) == "", app.find_run_report(out, 0.0))
+
+    home = os.path.join(out, "体检报告.html")
+    open(home, "w", encoding="utf-8").write("<html>home</html>")
+    ok &= check("顶层首页能被找到", app.find_run_report(out, 0.0) == home)
+
+    old = _t.time() - 600
+    os.utime(home, (old, old))
+    ok &= check("旧首页不算本次结果", app.find_run_report(out, _t.time()) == "")
+
+    import json as _json
+    open(os.path.join(out, "run.json"), "w", encoding="utf-8").write(
+        _json.dumps({"status": "partial"}))
+    ok &= check("状态读得出来", app.read_run_status(out) == "部分完成",
+                app.read_run_status(out))
+    ok &= check("没有 run.json 时不猜", app.read_run_status(tmp) == "")
+
     print("PASS（图形界面）" if ok else "FAIL")
     return 0 if ok else 1
 

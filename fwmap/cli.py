@@ -193,11 +193,12 @@ def cmd_auth(args) -> int:
 
 
 def _cmd_summary(args) -> int:
-    """从已有的 report.json 生成一页中文体检报告（不重跑分析）。"""
+    """从已有的 report.json 生成一页中文体检首页（不重跑分析）。"""
     from . import health
 
-    path = health.write(args.outdir)
-    print(f"[+] 体检报告：{path}")
+    paths = health.write(args.outdir)
+    print(f"[+] 体检首页：{paths['html']}")
+    print(f"    同源 Markdown：{paths['md']}")
     return 0
 
 
@@ -469,6 +470,13 @@ def main(argv: list[str] | None = None) -> int:
     su = sub.add_parser("summary", help="从已有 report.json 生成一页中文体检报告")
     su.add_argument("outdir", help="auto/triage 的输出目录（含 report.json）")
     su.set_defaults(func=lambda a: _cmd_summary(a))
+
+    cp = sub.add_parser("components", help="识别组件与版本，并给出每条版本的原始出处")
+    cp.add_argument("rootfs")
+    cp.add_argument("--json", help="把结果写到这个文件")
+    cp.set_defaults(func=lambda a: __import__(
+        "fwmap.components", fromlist=["main"]).main(
+            [a.rootfs] + (["--json", a.json] if a.json else [])))
 
     sv = sub.add_parser("serve", help="把本机模型变成 HTTP 服务，给别的机器用（如虚拟机）")
     sv.add_argument("--host", default="127.0.0.1",

@@ -256,6 +256,33 @@ def _list_symlinks(image: str, exe: str) -> list[str]:
     return out
 
 
+def _inside(root: str, path: str) -> bool:
+    """解析后的路径是否仍在 rootfs 内（防 `../..` 与绝对路径越界）。"""
+    try:
+        root_r = os.path.realpath(root)
+        p_r = os.path.realpath(path)
+    except OSError:
+        return False
+    return p_r == root_r or p_r.startswith(root_r + os.sep)
+
+
+def _resolve_link_target(root: str, local: str, target: str) -> str | None:
+    """按**固件文件系统语义**解析链接目标，并保证结果落在 rootfs 内。
+
+    固件里的链接是相对那个 rootfs 的：`/bin/busybox` 指 rootfs 的 bin/busybox，
+    不是 Windows 的 C:\\bin\\。解析后一旦跑出 rootfs，就当目标不确定、跳过。
+    """
+    target = target.strip()
+    if not target:
+        return None
+    if target.startswith(("/", "\\")):
+        cand = os.path.join(root, target.lstrip("\\/"))
+    else:
+        cand = os.path.join(os.path.dirname(local), target)
+    cand = os.path.normpath(cand)
+    return cand if _inside(root, cand) else None
+
+
 def recover_symlinks(image: str, root: str, exe: str | None = None,
                      log=print) -> dict:
     """把 7z 解成 0 字节文件的符号链接精确还原。
@@ -264,49 +291,76 @@ def recover_symlinks(image: str, root: str, exe: str | None = None,
     `/bin/sh`、`/lib/ld-uClibc.so.0` 这种一旦丢了，固件里所有 `system()` 都会 ENOEXEC。
     但 **7z 自己知道目标**：`7z e -so <镜像> <路径>` 会把链接目标的名字打出来。
     所以这里按名单逐个取回目标，精确重建，不靠猜。
+
+    安全边界（都按固件语义，不按 Windows 语义）：
+    - 目标解析后必须仍在 rootfs 内，否则**跳过并记数**，不读也不写外面；
+    - 先把替代结果准备好（临时文件），再替换占位文件，避免半途失败丢文件；
+    - 认不出、读不到、路径可疑时**保留原状**并记录原因。
     """
     exe = exe or find_tool("7z")
+    stat = {"linked": 0, "copied": 0, "failed": 0, "outside": 0,
+            "missing_target": 0, "targets": 0}
     if not exe or not os.path.isdir(root):
-        return {"linked": 0, "copied": 0, "failed": 0, "targets": 0}
+        return stat
     paths = _list_symlinks(image, exe)
-    linked = copied = failed = 0
+    stat["targets"] = len(paths)
     for arc in paths:
         rel = arc.replace("\\", "/").lstrip("/")
         local = os.path.join(root, *rel.split("/"))
+        if ".." in rel.split("/"):
+            stat["outside"] += 1              # 归档条目本身可疑，不碰
+            continue
+        if not _inside(root, local):
+            stat["outside"] += 1
+            continue
         if not os.path.exists(local) or os.path.getsize(local) > 0:
-            continue                       # 不是空占位，跳过（别覆盖真文件）
+            continue                          # 不是空占位，别覆盖真文件
         try:
             proc = subprocess.run([exe, "e", "-so", image, rel],
                                   capture_output=True, timeout=60)
             target = proc.stdout.decode("utf-8", "replace").strip()
         except (OSError, subprocess.TimeoutExpired):
-            failed += 1
+            stat["failed"] += 1
             continue
         if not target or "\n" in target or len(target) > 200:
+            stat["failed"] += 1
             continue
+        real = _resolve_link_target(root, local, target)
+        if real is None:
+            stat["outside"] += 1              # 指向 rootfs 外：不解析、不复制
+            continue
+        sibling = local + ".fwmap-tmp"
         try:
-            os.remove(local)
-            os.symlink(target, local)
-            linked += 1
-        except OSError:
-            # 普通 Windows 账户建不了符号链接：退一步用目标文件的副本，
-            # 让固件仍然能跑；报告里如实写明是副本而不是链接。
-            base = os.path.dirname(local)
-            real = target if os.path.isabs(target) else os.path.join(base, target)
-            real = os.path.normpath(real)
+            # 先试真链接；建不了（普通 Windows 账户）就退到副本。
             try:
-                if os.path.exists(real) and os.path.isfile(real):
-                    shutil.copy2(real, local)
-                    copied += 1
-                else:
-                    failed += 1
+                if os.path.lexists(sibling):
+                    os.remove(sibling)
+                os.symlink(target, sibling)
             except OSError:
-                failed += 1
-    if linked or copied:
-        log(f"[unpack] 符号链接还原：建链接 {linked} 个、用副本替代 {copied} 个"
-            + (f"、失败 {failed} 个" if failed else ""))
-    return {"linked": linked, "copied": copied, "failed": failed,
-            "targets": len(paths)}
+                if not (os.path.isfile(real) or os.path.isdir(real)):
+                    stat["missing_target"] += 1
+                    continue
+                if os.path.lexists(sibling):
+                    os.remove(sibling)
+                if os.path.isdir(real):
+                    stat["failed"] += 1
+                    continue
+                shutil.copy2(real, sibling)
+            os.replace(sibling, local)        # 准备好了才替换占位文件
+            stat["linked" if os.path.islink(local) else "copied"] += 1
+        except OSError:
+            stat["failed"] += 1
+            try:
+                if os.path.lexists(sibling):
+                    os.remove(sibling)
+            except OSError:
+                pass
+    if stat["linked"] or stat["copied"]:
+        log(f"[unpack] 符号链接还原：建链接 {stat['linked']} 个、"
+            f"用副本替代 {stat['copied']} 个"
+            + (f"、失败 {stat['failed']} 个" if stat["failed"] else "")
+            + (f"、指向 rootfs 外跳过 {stat['outside']} 个" if stat["outside"] else ""))
+    return stat
 
 
 def repair_symlinks(root: str, max_size: int = 64) -> dict:

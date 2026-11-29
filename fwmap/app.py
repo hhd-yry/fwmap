@@ -151,6 +151,42 @@ def looks_like_rootfs(path: str) -> tuple[bool, str]:
 FIRMWARE_SUFFIXES = {".zip", ".bin", ".img", ".trx", ".chk", ".sqfs", ".squashfs"}
 
 
+def find_run_report(outdir: str, started_at: float = 0.0) -> str:
+    """定位**本次运行**的首页：只认输出目录顶层的固定文件名，绝不递归。
+
+    固件自带的网页（`rootfs/www/index.html`）也在同一棵树里，
+    递归取第一个 HTML 会打开固件自己的页面；这里只在顶层找，
+    并用 mtime 挡住复用目录时的旧文件。
+    """
+    if not outdir or not os.path.isdir(outdir):
+        return ""
+    for name in ("体检报告.html", "report.html"):
+        p = os.path.join(outdir, name)
+        if not os.path.isfile(p):
+            continue
+        try:
+            if started_at and os.path.getmtime(p) < started_at - 2:
+                continue
+        except OSError:
+            continue
+        return p
+    return ""
+
+
+def read_run_status(outdir: str) -> str:
+    """读 run.json 的状态；没有这个文件就返回空串（旧目录，不猜）。"""
+    if not outdir:
+        return ""
+    try:
+        with open(os.path.join(outdir, "run.json"), encoding="utf-8-sig") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return ""
+    st = str(data.get("status") or "")
+    return {"completed": "已完成", "partial": "部分完成",
+            "failed": "未完成"}.get(st, st)
+
+
 class App(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
@@ -565,14 +601,11 @@ class App(tk.Tk):
             pass
 
     def _find_report(self) -> str:
-        """在输出目录里找 report.html —— 有它才让「打开报告」可点，不猜路径。"""
-        if not self.last_outdir or not os.path.isdir(self.last_outdir):
-            return ""
-        for dirpath, _dirs, files in os.walk(self.last_outdir):
-            for name in files:
-                if name.lower().endswith(".html"):
-                    return os.path.join(dirpath, name)
-        return ""
+        """只认**本次运行**在输出目录顶层写出的首页（不递归，见模块级函数）。"""
+        return find_run_report(self.last_outdir, getattr(self, "started_at", 0.0))
+
+    def _run_status(self) -> str:
+        return read_run_status(self.last_outdir)
 
     def _busy(self, running: bool) -> None:
         state = "disabled" if running else "normal"
