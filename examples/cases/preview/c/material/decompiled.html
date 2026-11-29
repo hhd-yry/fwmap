@@ -1,0 +1,24 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<title>decompiled.txt</title>
+<style>
+ body{font-family:Consolas,"Microsoft YaHei",monospace;margin:24px auto;max-width:1100px;
+      padding:0 18px;background:#fff;color:#1f2937}
+ h1{font-family:"Microsoft YaHei";font-size:18px}
+ table{border-collapse:collapse;width:100%}
+ td{vertical-align:top;padding:1px 6px;font-size:13px}
+ td.n{width:3em;text-align:right;color:#98a2b3;user-select:none}
+ td.n a{color:#98a2b3;text-decoration:none}
+ tr:target{background:#fff7cc}
+ code{white-space:pre-wrap;word-break:break-all}
+</style></head><body>
+<h1>decompiled.txt</h1>
+<table><tr><td class="n"><a id="L1" href="#L1">1</a></td><td><code>// bin/diagd · 反编译摘录（自建示例，非真实固件）</code></td></tr>
+<tr><td class="n"><a id="L2" href="#L2">2</a></td><td><code>// 只拿到调用方；format_marker 的实现不在本次材料里。</code></td></tr>
+<tr><td class="n"><a id="L3" href="#L3">3</a></td><td><code>&nbsp;</code></td></tr>
+<tr><td class="n"><a id="L4" href="#L4">4</a></td><td><code>char *format_marker(const char *m);   /* 声明，没有实现 */</code></td></tr>
+<tr><td class="n"><a id="L5" href="#L5">5</a></td><td><code>&nbsp;</code></td></tr>
+<tr><td class="n"><a id="L6" href="#L6">6</a></td><td><code>void log_marker(const char *m)</code></td></tr>
+<tr><td class="n"><a id="L7" href="#L7">7</a></td><td><code>{</code></td></tr>
+<tr><td class="n"><a id="L8" href="#L8">8</a></td><td><code>    fprintf(g_log, &quot;marker=%s\n&quot;, format_marker(m));</code></td></tr>
+<tr><td class="n"><a id="L9" href="#L9">9</a></td><td><code>}</code></td></tr></table>
+</body></html>

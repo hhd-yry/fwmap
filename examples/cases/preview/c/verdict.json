@@ -1,0 +1,35 @@
+{
+ "id": "C",
+ "demo": true,
+ "claim": "诊断程序把测试标识原样写入诊断日志",
+ "location": {
+  "path": "bin/diagd",
+  "function": "log_marker",
+  "addr": "0x401120"
+ },
+ "evidence": [
+  {
+   "id": "R1",
+   "role": "requirement",
+   "path": "material/requirement.html",
+   "line": 1,
+   "excerpt": "诊断日志不得输出测试标识原文"
+  },
+  {
+   "id": "E1",
+   "role": "support",
+   "path": "material/decompiled.html",
+   "line": 8,
+   "excerpt": "fprintf(g_log, \"marker=%s\\n\", format_marker(m));"
+  }
+ ],
+ "gaps": [
+  "`format_marker()` 的实现：它返回原文还是遮盖值",
+  "属于这个构建的运行日志"
+ ],
+ "status": "suspected",
+ "reason": "调用点把测试标识交给 `format_marker()` 再写日志，但材料里没有这个函数的实现，也没有能归属到该构建的运行日志，无法确定最终写出去的是什么。",
+ "action": "补齐上面两项材料后可以再判；在此之前不要当成已泄露，也不要当成已排除。",
+ "coverage": "只覆盖 `log_marker()` 这一条写入路径；其它输出路径没有核对。",
+ "decided_by": "rule（调用方已定位，但关键实现与运行记录缺失）"
+}

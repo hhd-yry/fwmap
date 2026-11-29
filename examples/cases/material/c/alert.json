@@ -1,0 +1,9 @@
+{
+ "id": "C",
+ "kind": "log-leak",
+ "claim": "诊断程序把测试标识原样写入诊断日志",
+ "location": {"path": "bin/diagd", "function": "log_marker", "addr": "0x401120"},
+ "sink": "fprintf(g_log, \"marker=%s\\n\", format_marker(m))",
+ "why_suspicious": "调用点把测试标识交给 format_marker() 再写日志；它到底返回原文还是遮盖值，材料里看不出来。",
+ "source": "自建示例：examples/cases/material/c"
+}

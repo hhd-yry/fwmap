@@ -1,0 +1,9 @@
+// bin/diagd · 反编译摘录（自建示例，非真实固件）
+// 只拿到调用方；format_marker 的实现不在本次材料里。
+
+char *format_marker(const char *m);   /* 声明，没有实现 */
+
+void log_marker(const char *m)
+{
+    fprintf(g_log, "marker=%s\n", format_marker(m));
+}

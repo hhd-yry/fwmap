@@ -1,0 +1,39 @@
+{
+ "id": "A",
+ "demo": true,
+ "claim": "诊断程序把测试标识原样写入诊断日志",
+ "location": {
+  "path": "bin/diagd",
+  "function": "log_marker",
+  "addr": "0x401120"
+ },
+ "evidence": [
+  {
+   "id": "R1",
+   "role": "requirement",
+   "path": "material/requirement.html",
+   "line": 1,
+   "excerpt": "诊断日志不得输出测试标识原文"
+  },
+  {
+   "id": "E1",
+   "role": "support",
+   "path": "material/decompiled.html",
+   "line": 6,
+   "excerpt": "fprintf(g_log, \"marker=%s\\n\", m);"
+  },
+  {
+   "id": "E2",
+   "role": "support",
+   "path": "material/selftest.html",
+   "line": 2,
+   "excerpt": "2026-11-28T10:00:01Z diagd: marker=DEMO-TEST-MARKER"
+  }
+ ],
+ "gaps": [],
+ "status": "vulnerable",
+ "reason": "写入日志的实参就是测试标识本身，调用点没有替换；同构建的自检日志里出现了完整标识 `DEMO-TEST-MARKER`。",
+ "action": "可以把这项交给该组件维护者：位置、写入行为和实际输出都已定位。",
+ "coverage": "只覆盖 `log_marker()` 这一条写入路径；`log_boot()` 等其它路径没有核对。",
+ "decided_by": "rule（调用点有没有替换 + 同构建日志里是原文还是遮盖值）"
+}

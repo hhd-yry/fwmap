@@ -1,0 +1,12 @@
+// bin/diagd · 反编译摘录（自建示例，非真实固件）
+// 语句号按行计；报告里的「材料」链接直接指到这里的行。
+
+void log_marker(const char *m)
+{
+    fprintf(g_log, "marker=%s\n", m);
+}
+
+void log_boot(void)
+{
+    fprintf(g_log, "boot ok\n");
+}

@@ -1,9 +1,7 @@
 {
- "id": "A-1",
+ "id": "B",
  "demo": true,
  "claim": "诊断程序把测试标识原样写入诊断日志",
- "status": "refuted",
- "reason": "写入日志的实参在调用点被 `redact_marker()` 包住，而这个函数只返回固定串 `[redacted]`；同构建自检日志里也是 `marker=[redacted]`。",
  "location": {
   "path": "bin/diagd",
   "function": "log_marker",
@@ -40,7 +38,9 @@
   }
  ],
  "gaps": [],
- "coverage": "只覆盖 `log_marker()` 这一条写入路径；`log_boot()` 等其它日志路径没有核对，不因本条排除而一并排除。",
+ "status": "refuted",
+ "reason": "写入日志的实参在调用点被 `redact_marker()` 包住，而这个函数只返回固定串 `[redacted]`；同构建自检日志里也是 `marker=[redacted]`。",
  "action": "无需处理；已排除的记录保留编号，日后可以重新打开。",
+ "coverage": "只覆盖 `log_marker()` 这一条写入路径；`log_boot()` 等其它日志路径没有核对，不因本条排除而一并排除。",
  "decided_by": "rule（调用点是否包住 + 被调函数是否返回固定串）"
 }
