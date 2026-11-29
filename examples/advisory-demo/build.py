@@ -16,6 +16,7 @@ sys.path.insert(0, ROOT)
 from fwmap import advisories as A  # noqa: E402
 from fwmap import components as C  # noqa: E402
 from fwmap import health  # noqa: E402
+from fwmap import triage  # noqa: E402
 
 OUT = os.path.join(HERE, "preview")
 ROOTFS = os.path.join(HERE, "rootfs")
@@ -42,6 +43,8 @@ def demo_report() -> dict:
         "agent": False,
         "dyn_requested": False,
         "binaries": [{"path": "sbin/demo-httpd", "role": "http_server",
+                      "arch": "mips", "size": 123456, "score": 0.8,
+                      "m2_strategy": "演示", "endpoint_list": [],
                       "endpoints": 2, "chains": len(chains), "chain_list": chains}],
         "agent_rows": [],
         "knowledge": {},
@@ -77,8 +80,12 @@ def main() -> int:
 
     with open(os.path.join(OUT, "components.json"), "w", encoding="utf-8") as fh:
         json.dump(comp, fh, ensure_ascii=False, indent=1)
+    rep = demo_report()
     with open(os.path.join(OUT, "report.json"), "w", encoding="utf-8") as fh:
-        json.dump(demo_report(), fh, ensure_ascii=False, indent=1)
+        json.dump(rep, fh, ensure_ascii=False, indent=1)
+    # 技术详情也生成一份，首页的「完整技术报告」链接不落空
+    with open(os.path.join(OUT, "report.html"), "w", encoding="utf-8") as fh:
+        fh.write(triage.render(rep))
     with open(os.path.join(OUT, "unpack.json"), "w", encoding="utf-8") as fh:
         json.dump({"image": "demo-firmware.bin", "size_kb": 1024, "tool": "演示",
                    "ok": True}, fh, ensure_ascii=False, indent=1)

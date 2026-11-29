@@ -7,6 +7,11 @@
   {
    "path": "sbin/demo-httpd",
    "role": "http_server",
+   "arch": "mips",
+   "size": 123456,
+   "score": 0.8,
+   "m2_strategy": "演示",
+   "endpoint_list": [],
    "endpoints": 2,
    "chains": 2,
    "chain_list": [

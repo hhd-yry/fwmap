@@ -123,6 +123,10 @@ def main() -> int:
         ok &= check("显式权重覆盖磁盘记录", "Qwen2.5-Coder-7B-Instruct" in t)
         newest = health.build(with_7b)
         ok &= check("不传状态时读 run.json", "本次状态：已完成" in newest)
+        with open(os.path.join(with_7b, "run.json"), encoding="utf-8-sig") as fh:
+            run_state = json.load(fh)
+        ok &= check("正常入口（传状态）与事后重建逐字一致",
+                    health.build(with_7b, state=run_state) == newest)
 
     # ---- 缺 run.json：页面能打开，模型状态写「未记录」，不猜
     if os.path.isfile(os.path.join(with_7b, "report.json")):

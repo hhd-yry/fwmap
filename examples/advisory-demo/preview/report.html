@@ -1,0 +1,63 @@
+<!doctype html><meta charset='utf-8'><title>fwmap triage</title>
+<style>
+body{font:14px/1.6 -apple-system,"Segoe UI",system-ui,sans-serif;margin:0;background:#f8f9fb;color:#101828}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 22px 80px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:34px 0 10px;padding-bottom:6px;border-bottom:1px solid #e4e7ec}
+.sub{color:#667085;font-size:13px}
+table{border-collapse:collapse;width:100%;background:#fff;border:1px solid #e4e7ec;border-radius:8px;overflow:hidden}
+th{background:#f9fafb;text-align:left;font-weight:600;font-size:12px;color:#475467;padding:8px 10px;border-bottom:1px solid #e4e7ec}
+td{padding:7px 10px;border-bottom:1px solid #f2f4f7;vertical-align:top}
+tr:last-child td{border-bottom:0}
+code{background:#f2f4f7;padding:1px 5px;border-radius:4px;font-size:12.5px}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+.note{background:#eff8ff;border-left:3px solid #2e90fa;padding:10px 14px;border-radius:0 6px 6px 0;font-size:13px;color:#175cd3}
+.warn{background:#fffaeb;border-left:3px solid #f79009;padding:10px 14px;border-radius:0 6px 6px 0;font-size:13px;color:#b54708}
+.card{background:#fff;border:1px solid #e4e7ec;border-radius:8px;padding:14px 16px;margin:10px 0}
+.small{font-size:12.5px;color:#667085}
+</style>
+<div class='wrap'>
+<h1>fwmap triage · rootfs</h1>
+<div class='sub'>rootfs · 生成于 2026-11-29 13:00 · 未开 LLM 复核</div>
+<div class='card'><b>简介：</b>：演示数据</div>
+<h2>优先选择</h2>
+<div class='note'><b>最有可能存在新漏洞的三个函数/端点。</b>排序依据：没被公开报过 &gt; 输入是 HTTP 参数 &gt; 直接进命令执行/拷贝 &gt; 跳数少 &gt; 端点没鉴权。这只是“优先顺序”，不是“这就是漏洞”。</div>
+<table><tr><th>#</th><th>函数 / 端点</th><th>源 → 汇</th><th>新颖性</th><th>凭什么排前面</th></tr>
+<tr><td>1</td><td><b class='mono'>demo_cgi</b><br><span class='small'>端点未定位</span></td><td class='mono small'>get_cgi(host) → _system [ci]</td><td class='small'>—</td><td class='small'>直进命令执行</td></tr>
+<tr><td>2</td><td><b class='mono'>demo_cgi_form</b><br><span class='small'>端点未定位</span></td><td class='mono small'>get_cgi(name) → sprintf [bof]</td><td class='small'>—</td><td class='small'>往固定缓冲里拷贝</td></tr>
+</table>
+<div class='warn small' style='margin-top:6px'>注意：M2 在这台固件上没把 URL 对上处理函数（策略 <code>strcmp-chain</code>），所以下面「端点」一栏基本是空的、鉴权那一层也等于没跑。这不代表这些函数不可达，只代表<b>这一轮没证出来</b>。</div>
+<h2>是否进行动态验证</h2>
+<div class='warn'><b>否</b>报告里没有任何一条是“真打过去”的结论。要么没开 <code>--dyn</code>，要么这台机器没有对应架构的 qemu-user。这一步需要 Linux + qemu（绑 80 端口还要 root）。<br>想看这几条到底打不打得动，把下面这些请求发到跑起来的固件上，或者在有 qemu 的 Linux 上执行：<br><span class='mono small'>fwmap dyn &lt;flow.json&gt; --binary &lt;ELF&gt; --rootfs &lt;rootfs&gt; --cmd "id &gt; /tmp/pwned" --check /tmp/pwned</span></div>
+<div class='card'><b>前三条的手工验证请求（不依赖 qemu）</b>
+<div class='small' style='margin-top:8px'><b class='mono'>demo_cgi</b></div>
+<pre class='small mono' style='background:#f9fafb;padding:8px;border-radius:4px;overflow:auto'>POST /goform/demo_cgi HTTP/1.1
+Host: 127.0.0.1:80
+Content-Type: application/x-www-form-urlencoded
+Content-Length: 13
+Connection: close
+
+host=%3Bid%3B</pre>
+<div class='small' style='margin-top:8px'><b class='mono'>demo_cgi_form</b></div>
+<pre class='small mono' style='background:#f9fafb;padding:8px;border-radius:4px;overflow:auto'>POST /goform/demo_cgi_form HTTP/1.1
+Host: 127.0.0.1:80
+Content-Type: application/x-www-form-urlencoded
+Content-Length: 69
+Connection: close
+
+name=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA</pre>
+<div class='small'>这些只是“按链猜出来的请求”，不是已验通的 PoC。发之前先确认路径和参数名对得上。</div></div>
+<h2>① 该先看哪些文件（M1）</h2>
+<table><tr><th>#</th><th>分数</th><th>角色</th><th>架构</th><th>大小</th><th>路径</th><th>端点</th><th>链</th></tr>
+<tr><td>1</td><td><b>0.8</b></td><td>http_server</td><td>mips</td><td>120K</td><td class='mono'>sbin/demo-httpd</td><td>2</td><td>2</td></tr>
+</table>
+<div class='small' style='margin-top:6px'>分数只表示“攻击面有多大”，不是“有没有漏洞”。</div>
+<h2>② sbin/demo-httpd</h2>
+<div class='small'>M2 策略 <code>演示</code>，端点 0 个</div>
+<div class='small' style='margin-top:10px'>M3：找到 2 条链，保留 <b>2</b> 条。</div>
+<table><tr><th>函数</th><th>源</th><th>汇</th><th>跳</th><th>新颖性</th><th>还缺什么</th><th>说明</th></tr>
+<tr><td class='mono'>demo_cgi</td><td class='mono'>get_cgi(host)</td><td class='mono'>_system<span class='small'> [ci]</span></td><td>1</td><td class='small'>—</td><td class='small'>没有动态验证</td><td class='small'>—</td></tr>
+<tr><td class='mono'>demo_cgi_form</td><td class='mono'>get_cgi(name)</td><td class='mono'>sprintf<span class='small'> [bof]</span></td><td>1</td><td class='small'>—</td><td class='small'>没有动态验证</td><td class='small'>—</td></tr>
+</table>
+<div class='small' style='margin-top:6px'><b>这批链共同的缺口：</b>没有动态验证（2 条）。缺口不等于失败</div>
+<h2>边界</h2><div class='warn'>① 分数只表示攻击面大小；② 链是“可疑”，不是“漏洞”；③ 引擎分不清“有界/无界”的所有写法，假阳性仍需人工核对；④ 只处理 ELF，PHP/lua 驱动的固件直接失明；⑤ “有鉴权”只说明存在鉴权动作，不证明实现正确；“未见鉴权”是候选，父级函数或前置代理鉴权无法完全排除；⑥ 动态验证的 <code>no-crash</code> 只说明“这一发没打动”，不是“安全”。</div>
+</div>
