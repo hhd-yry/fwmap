@@ -206,6 +206,18 @@ def _cmd_summary(args) -> int:
     return 0
 
 
+def _cmd_components(args) -> int:
+    """组件清单 + 公告适用性。解析参数在子命令里做，这里只拼给模块入口。"""
+    from .components import main as comp_main
+
+    argv = [args.rootfs]
+    if getattr(args, "advisories", None):
+        argv += ["--advisories", args.advisories]
+    if getattr(args, "json", None):
+        argv += ["--json", args.json]
+    return comp_main(argv)
+
+
 def main(argv: list[str] | None = None) -> int:
     _setup_console()
     p = argparse.ArgumentParser(prog="fwmap", description="固件攻击面地图")
@@ -477,10 +489,9 @@ def main(argv: list[str] | None = None) -> int:
 
     cp = sub.add_parser("components", help="识别组件与版本，并给出每条版本的原始出处")
     cp.add_argument("rootfs")
+    cp.add_argument("--advisories", help="公告记录目录（默认 data/advisories）")
     cp.add_argument("--json", help="把结果写到这个文件")
-    cp.set_defaults(func=lambda a: __import__(
-        "fwmap.components", fromlist=["main"]).main(
-            [a.rootfs] + (["--json", a.json] if a.json else [])))
+    cp.set_defaults(func=lambda a: _cmd_components(a))
 
     sv = sub.add_parser("serve", help="把本机模型变成 HTTP 服务，给别的机器用（如虚拟机）")
     sv.add_argument("--host", default="127.0.0.1",

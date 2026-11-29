@@ -1,0 +1,6 @@
+{
+ "image": "demo-firmware.bin",
+ "size_kb": 1024,
+ "tool": "演示",
+ "ok": true
+}

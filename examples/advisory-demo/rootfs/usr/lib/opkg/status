@@ -1,0 +1,26 @@
+Package: demo-component
+Version: 2.0
+Status: install ok installed
+
+Package: demo-edge
+Version: 2.1
+Status: install ok installed
+
+Package: demo-twin
+Version: 2.0
+Status: install ok installed
+
+Package: demo-cond
+Version: 1.5
+Status: install ok installed
+
+Package: demo-unknown
+Status: install ok installed
+
+Package: demo-conflict
+Version: 1.0
+Status: install ok installed
+
+Package: demo-other
+Version: 9.9
+Status: install ok installed

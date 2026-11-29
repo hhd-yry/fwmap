@@ -153,6 +153,17 @@ def main() -> int:
     t = health.build(dst)
     ok &= check("失败运行不说「没跑过」", "中途失败" in t and "还没跑过分析" not in t)
 
+    # ---- 合成样例：页首必须标「演示数据」，四种公告状态都能在页面上看到
+    demo = os.path.join(ROOT, "examples", "advisory-demo", "out")
+    if os.path.isfile(os.path.join(demo, "report.json")):
+        t = health.build(demo)
+        ok &= check("[demo] 页首标了演示数据", "**演示数据**" in t or "演示数据" in t)
+        for word in ("与 `DEMO-001` 匹配", "版本范围不匹配",
+                     "待核对（缺版本）", "本次数据未覆盖"):
+            ok &= check(f"[demo] 出现「{word}」", word in t, word)
+        ok &= check("[demo] 公告来源可查", "advisories/DEMO-001.json" in t)
+        ok &= check("[demo] 不泄漏本机绝对路径", "C:\\" not in t and "C:/" not in t)
+
     # ---- HTML：链接可点、不泄漏 markdown 记号、拒绝 javascript: 链接
     if "with-7b" in texts:
         html = health._md_to_html(texts["with-7b"], "固件体检报告")

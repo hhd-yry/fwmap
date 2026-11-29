@@ -7,7 +7,9 @@
 - 两个来源矛盾时两边都留，标 `conflict`，不替用户选；
 - 同一实体（如 busybox 与它的多个链接副本）不重复计数。
 
-    fwmap components <rootfs> [--json 输出.json]
+    fwmap components <rootfs> [--advisories 公告目录] [--json 输出.json]
+
+`--advisories` 不给时读仓库的 `data/advisories/`；目录不存在就全部标「本次数据未覆盖」。
 """
 from __future__ import annotations
 
@@ -54,10 +56,13 @@ def _pkg_status(root: str, rel: str) -> list[dict]:
                                 "field": "Package/Version",
                                 "line": ver_line or name_line}})
             name = ver = None
+            name_line = ver_line = 0        # 下一块不能沿用上一块的行号
             continue
         if line.startswith("Package:"):
             name = line.split(":", 1)[1].strip()
             name_line = i
+            ver = None
+            ver_line = 0
         elif line.startswith("Version:"):
             ver = line.split(":", 1)[1].strip()
             ver_line = i
@@ -264,9 +269,53 @@ def advisory_state(comp: dict, match: dict | None = None) -> tuple[str, str]:
     return str(match.get("status") or ADV_CHECK), str(match.get("text") or "待核对")
 
 
+def _rel(p: str) -> str:
+    """公告来源在页面里用仓库相对路径，别把本机绝对路径写进报告。"""
+    try:
+        r = os.path.relpath(str(p))
+    except (OSError, ValueError):
+        return str(p)
+    return r.replace("\\", "/") if not r.startswith("..") else str(p)
+
+
+def _advisory_detail(comps: list[dict], adv: dict) -> list[str]:
+    """双方证据：组件侧给版本与出处，公告侧给编号、区间、条件和原文位置。"""
+    out: list[str] = []
+    for c in comps:
+        m = adv.get(str(c["name"]).strip().lower()) or {}
+        items = m.get("items") or []
+        if not items:
+            continue
+        ev = c["evidence"][0]
+        pos = f"{ev['path']}" + (f" : 第 {ev['line']} 行" if ev.get("line") else "")
+        out.append("")
+        out.append(f"- `{c['name']}` **{c.get('version') or '未知'}**"
+                   f"（依据 `{pos}` {ev.get('field') or ''}）→ **{m.get('text')}**")
+        for it in items:
+            head = [f"公告 `{it.get('id')}`"]
+            if it.get("publisher"):
+                head.append(str(it["publisher"]))
+            src = it.get("source") or {}
+            if src.get("snapshot"):
+                head.append(f"快照 {src['snapshot']}")
+            head.append(f"适用区间 {it.get('range_text')}")
+            out.append("  - " + " · ".join(head))
+            if it.get("reason"):
+                out.append(f"  - 判断：{it['reason']}")
+            if it.get("conditions"):
+                out.append("  - 额外条件：" + "；".join(str(x) for x in it["conditions"]))
+            if it.get("advice"):
+                out.append(f"  - 厂商建议：{it['advice']}")
+            loc = src.get("url") or src.get("path")
+            if loc:
+                out.append(f"  - 公告来源：`{_rel(loc) if not src.get('url') else loc}`")
+    return out
+
+
 def render_markdown(result: dict, advisories: dict | None = None,
                     heading: str | None = "## 组件与版本依据") -> str:
     lines = [heading, ""] if heading else []
+    adv = advisories if advisories is not None else (result.get("advisories") or {})
     cov = result.get("coverage") or {}
     lines.append(f"- 来源：{cov.get('note')}")
     if result.get("sources", {}).get("package_db"):
@@ -291,11 +340,11 @@ def render_markdown(result: dict, advisories: dict | None = None,
             status = {"confirmed": "有版本", "conflict": "版本冲突",
                       "name_only": "名称候选，版本未知"}[c["status"]]
             # `confirmed` 只表示版本有依据，和候选判词不是一回事。
-            adv = advisory_state(c, (advisories or {}).get(str(c["name"]).lower()))
+            adv_state = advisory_state(c, adv.get(str(c["name"]).strip().lower()))
             aliases = c.get("aliases") or []
             alias_txt = (f"另 {len(aliases)} 个同内容副本" if aliases else "—")
             lines.append(f"| `{c['name']}` | {c['version'] or '未知'} | {status} | "
-                         f"`{pos}` {ev.get('field') or ''} | {adv[1]} | {alias_txt} |")
+                         f"`{pos}` {ev.get('field') or ''} | {adv_state[1]} | {alias_txt} |")
         if len(comps) > 20:
             lines.append(f"| … | 另有 {len(comps) - 20} 个 | | | | |")
         aliased = [c for c in comps if c.get("aliases")]
@@ -305,6 +354,11 @@ def render_markdown(result: dict, advisories: dict | None = None,
             lines.append(f"> 已按**内容指纹**归并同一实体：例如 `{sample['name']}` 另有 "
                          f"{len(sample['aliases'])} 个同内容副本"
                          f"（如 `{sample['aliases'][0]}`），不重复计为独立组件。")
+        detail = _advisory_detail(comps, adv)
+        if detail:
+            lines.append("")
+            lines.append("**公告依据（组件侧与公告侧，可逐条核对）**")
+            lines.extend(detail)
     if comps and not confirmed:
         lines.append("")
         lines.append(f"- 公告适用性：**待核对** —— 这 {len(comps)} 个组件都没有可靠版本，"
@@ -319,7 +373,11 @@ def main(argv: list[str] | None = None) -> int:
         print(__doc__)
         return 2
     root = argv[0]
+    adv_dir = argv[argv.index("--advisories") + 1] if "--advisories" in argv else None
     res = scan(root)
+    from . import advisories as _A
+
+    _A.attach(res, _A.load(adv_dir))
     if "--json" in argv:
         out = argv[argv.index("--json") + 1]
         with open(out, "w", encoding="utf-8") as fh:

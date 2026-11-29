@@ -1,0 +1,25 @@
+{
+ "id": "DEMO-001",
+ "publisher": "示例厂商（演示数据）",
+ "source": {
+  "type": "local",
+  "url": "",
+  "snapshot": "2026-11-29"
+ },
+ "product": {
+  "vendor": null,
+  "name": "demo-component",
+  "aliases": ["示例组件"]
+ },
+ "versions": {
+  "scheme": "numeric_dotted",
+  "introduced": "1.0",
+  "fixed": "2.1",
+  "include_introduced": true,
+  "include_fixed": false
+ },
+ "conditions": [],
+ "severity": "high",
+ "summary": "示例组件 1.0 至 2.1（不含 2.1）存在一处命令拼接问题。本记录仅用于演示公告匹配流程。",
+ "advice": "升级到 2.1 或以上"
+}

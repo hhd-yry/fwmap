@@ -171,16 +171,22 @@ def cmd_auto(args) -> int:
 
     # 组件与版本依据（只读，不执行固件里的程序）
     try:
+        from . import advisories as _A
         from . import components as _C
         comp = _C.scan(root)
+        _A.attach(comp, _A.load())
         comp_path = os.path.join(outdir, "components.json")
         with open(comp_path, "w", encoding="utf-8") as fh:
             json.dump(comp, fh, ensure_ascii=False, indent=1)
         run["files"]["components"] = comp_path
+        matched = sum(1 for m in (comp.get("advisories") or {}).values()
+                      if m.get("status") == "matched")
         stage("components", True,
-              f"{len(comp.get('components') or [])} 个组件")
+              f"{len(comp.get('components') or [])} 个组件，公告匹配 {matched}")
         print(f"[+] 组件清单：{len(comp.get('components') or [])} 个"
-              f"（{'有结构化元数据' if comp.get('structural') else '仅名称候选'}）")
+              f"（{'有结构化元数据' if comp.get('structural') else '仅名称候选'}）"
+              f"，公告 {len((comp.get('advisory_data') or {}).get('ids') or [])} 条，"
+              f"匹配 {matched}")
     except Exception as exc:                                   # noqa: BLE001
         stage("components", False, f"{type(exc).__name__}: {exc}")
         print(f"[!] 组件识别没做完：{type(exc).__name__}: {exc}")

@@ -197,6 +197,10 @@ def build(outdir: str, state: dict | None = None) -> str:
     st, bins = d["stats"], d["bins"]
     model = d["model"]
     lines = ["# 固件体检报告", ""]
+    demo = str(rep.get("demo_notice") or "").strip()
+    if demo:
+        # 合成样例必须一眼看出来：这不是真实固件的结论
+        lines += [f"> **演示数据**：{demo}", ""]
     t = rep.get("time") or time.strftime("%Y-%m-%d %H:%M")
     elapsed = st.get("elapsed")
     lines.append(f"- 分析时间：{t} 起" + (f"，用时 {elapsed} 秒" if elapsed else ""))
@@ -439,7 +443,15 @@ def build(outdir: str, state: dict | None = None) -> str:
             ver_txt = f"{ver} 个有可靠版本" if ver else "都还没有可靠版本"
             lines.append(f"- **组件版本**：识别到 {len(comps)} 个组件名称，{ver_txt}；"
                          "没有版本的组件，公告适用性只能「待核对」。")
-        lines.append("- **公告**：本轮还没有接入公告数据源，没有做公告匹配。")
+        ad = d["comps"].get("advisory_data") or {}
+        if ad.get("count"):
+            matched = sum(1 for m in (d["comps"].get("advisories") or {}).values()
+                          if m.get("status") == "matched")
+            lines.append(f"- **公告**：本地有 {ad['count']} 条结构化公告记录，"
+                         f"本轮 {matched} 个组件与公告适用条件匹配；"
+                         "匹配只说明版本落在公告区间内，不等于漏洞可利用。")
+        else:
+            lines.append("- **公告**：本轮没有公告数据源，没有做公告匹配。")
     if unp:
         rp = unp.get("repaired") or {}
         if rp.get("copied"):
@@ -502,7 +514,9 @@ def _md_to_html(md: str, title: str) -> str:
         elif line.strip() == ">":
             out.append("<blockquote></blockquote>")
         elif line.lstrip().startswith("- "):
-            out.append(f"<li>{_inline(line.lstrip()[2:], _html)}</li>")
+            indent = len(line) - len(line.lstrip(" "))
+            sub = ' class="sub"' if indent >= 2 else ""
+            out.append(f"<li{sub}>{_inline(line.lstrip()[2:], _html)}</li>")
         elif _re.match(r"^\d+\. ", line.strip()):
             out.append(f"<li>{_inline(_re.sub(r'^\d+\. ', '', line.strip()), _html)}</li>")
         else:
@@ -521,11 +535,12 @@ def _md_to_html(md: str, title: str) -> str:
  table{{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}}
  th,td{{border:1px solid #e5e7eb;padding:6px 9px;text-align:left;vertical-align:top;
        word-break:break-word;overflow-wrap:anywhere}}
- th{{background:#f9fafb}}
+ th{{background:#f9fafb;white-space:nowrap}}
  td:first-child{{white-space:nowrap}}
  code{{background:#f3f4f6;padding:1px 5px;border-radius:4px;font-size:13px}}
  blockquote{{margin:12px 0;padding:10px 14px;background:#f9fafb;border-left:4px solid #d1d5db}}
  li{{margin:4px 0}}
+ li.sub{{margin-left:22px;color:#374151}}
  a{{color:#1d4ed8}}
  .meta{{color:#6b7280;font-size:13px}}
 </style></head><body>

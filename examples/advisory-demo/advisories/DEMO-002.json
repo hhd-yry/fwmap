@@ -1,0 +1,25 @@
+{
+ "id": "DEMO-002",
+ "publisher": "示例厂商（演示数据）",
+ "source": {
+  "type": "local",
+  "url": "",
+  "snapshot": "2026-11-29"
+ },
+ "product": {
+  "vendor": null,
+  "name": "demo-edge",
+  "aliases": []
+ },
+ "versions": {
+  "scheme": "numeric_dotted",
+  "introduced": "1.0",
+  "fixed": "2.1",
+  "include_introduced": true,
+  "include_fixed": false
+ },
+ "conditions": [],
+ "severity": "medium",
+ "summary": "演示「版本正好等于修复版本」：2.1 已修复，本公告不适用。",
+ "advice": "无需处理（已含修复）"
+}

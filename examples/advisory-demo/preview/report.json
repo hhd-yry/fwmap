@@ -1,0 +1,59 @@
+{
+ "rootfs": "rootfs",
+ "time": "2026-11-29 13:00",
+ "agent": false,
+ "dyn_requested": false,
+ "binaries": [
+  {
+   "path": "sbin/demo-httpd",
+   "role": "http_server",
+   "endpoints": 2,
+   "chains": 2,
+   "chain_list": [
+    {
+     "function": "demo_cgi",
+     "address": "00401000",
+     "source_api": "get_cgi",
+     "source_param": "host",
+     "sink": "_system",
+     "sink_category": "ci",
+     "sink_args": "local_38",
+     "via": "local_38",
+     "hops": 1,
+     "verdict": "keep",
+     "missing_evidence": [
+      "没有动态验证"
+     ]
+    },
+    {
+     "function": "demo_cgi_form",
+     "address": "00401100",
+     "source_api": "get_cgi",
+     "source_param": "name",
+     "sink": "sprintf",
+     "sink_category": "bof",
+     "sink_args": "local_20,param2",
+     "via": "param2",
+     "hops": 1,
+     "verdict": "keep",
+     "missing_evidence": [
+      "没有动态验证"
+     ]
+    }
+   ]
+  }
+ ],
+ "agent_rows": [],
+ "knowledge": {},
+ "stats": {
+  "chains": 2,
+  "kept": 2,
+  "known": 0,
+  "confirmed": 0,
+  "exec": 0,
+  "unprotected": 0,
+  "elapsed": 0.4,
+  "oneline": "演示数据"
+ },
+ "demo_notice": "本页由 examples/advisory-demo 生成：组件、版本、公告均为虚构，用来演示「匹配 / 范围不匹配 / 待核对 / 未覆盖」四种状态。"
+}

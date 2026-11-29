@@ -1,0 +1,251 @@
+{
+ "rootfs": "rootfs",
+ "sources": {
+  "package_db": "usr/lib/opkg/status",
+  "os_release": "etc/openwrt_release"
+ },
+ "structural": true,
+ "components": [
+  {
+   "name": "demo-component",
+   "version": "2.0",
+   "version_text": "2.0",
+   "status": "confirmed",
+   "evidence": [
+    {
+     "type": "package_db",
+     "path": "usr/lib/opkg/status",
+     "field": "Package/Version",
+     "line": 2
+    }
+   ],
+   "aliases": []
+  },
+  {
+   "name": "demo-cond",
+   "version": "1.5",
+   "version_text": "1.5",
+   "status": "confirmed",
+   "evidence": [
+    {
+     "type": "package_db",
+     "path": "usr/lib/opkg/status",
+     "field": "Package/Version",
+     "line": 14
+    }
+   ],
+   "aliases": []
+  },
+  {
+   "name": "demo-conflict",
+   "version": null,
+   "version_text": "1.0 / 1.5",
+   "status": "conflict",
+   "evidence": [
+    {
+     "type": "package_db",
+     "path": "usr/lib/opkg/status",
+     "field": "Package/Version",
+     "line": 21
+    },
+    {
+     "type": "os_release",
+     "path": "etc/openwrt_release",
+     "field": "DISTRIB_ID/DISTRIB_RELEASE",
+     "line": 2
+    }
+   ],
+   "aliases": []
+  },
+  {
+   "name": "demo-edge",
+   "version": "2.1",
+   "version_text": "2.1",
+   "status": "confirmed",
+   "evidence": [
+    {
+     "type": "package_db",
+     "path": "usr/lib/opkg/status",
+     "field": "Package/Version",
+     "line": 6
+    }
+   ],
+   "aliases": []
+  },
+  {
+   "name": "demo-other",
+   "version": "9.9",
+   "version_text": "9.9",
+   "status": "confirmed",
+   "evidence": [
+    {
+     "type": "package_db",
+     "path": "usr/lib/opkg/status",
+     "field": "Package/Version",
+     "line": 25
+    }
+   ],
+   "aliases": []
+  },
+  {
+   "name": "demo-twin",
+   "version": "2.0",
+   "version_text": "2.0",
+   "status": "confirmed",
+   "evidence": [
+    {
+     "type": "package_db",
+     "path": "usr/lib/opkg/status",
+     "field": "Package/Version",
+     "line": 10
+    }
+   ],
+   "aliases": []
+  },
+  {
+   "name": "demo-unknown",
+   "version": null,
+   "version_text": null,
+   "status": "name_only",
+   "evidence": [
+    {
+     "type": "package_db",
+     "path": "usr/lib/opkg/status",
+     "field": "Package/Version",
+     "line": 17
+    }
+   ],
+   "aliases": []
+  }
+ ],
+ "coverage": {
+  "package_db": true,
+  "os_release": true,
+  "note": "读到结构化元数据，版本可直接回查原字段"
+ },
+ "advisories": {
+  "demo-component": {
+   "status": "matched",
+   "text": "与 `DEMO-001` 匹配",
+   "items": [
+    {
+     "id": "DEMO-001",
+     "publisher": "示例厂商（演示数据）",
+     "status": "matched",
+     "short": "",
+     "reason": "版本 2.0 落在 >= 1.0 且 < 2.1",
+     "range_text": ">= 1.0 且 < 2.1",
+     "conditions": [],
+     "advice": "升级到 2.1 或以上",
+     "severity": "high",
+     "source": {
+      "path": "examples/advisory-demo/advisories/DEMO-001.json",
+      "url": "",
+      "snapshot": "2026-11-29"
+     }
+    }
+   ],
+   "reason": "版本 2.0 落在 >= 1.0 且 < 2.1"
+  },
+  "demo-cond": {
+   "status": "needs_check",
+   "text": "待核对（有未核实条件）",
+   "items": [
+    {
+     "id": "DEMO-004",
+     "publisher": "示例厂商（演示数据）",
+     "status": "needs_check",
+     "short": "有未核实条件",
+     "reason": "版本在区间内，但有未核实条件：仅当 WAN 管理页开启远程访问时可达",
+     "range_text": ">= 1.0 且 < 2.0",
+     "conditions": [
+      "仅当 WAN 管理页开启远程访问时可达"
+     ],
+     "advice": "确认远程管理是否开启",
+     "severity": "medium",
+     "source": {
+      "path": "examples/advisory-demo/advisories/DEMO-004.json",
+      "url": "",
+      "snapshot": "2026-11-29"
+     }
+    }
+   ],
+   "reason": "版本在区间内，但有未核实条件：仅当 WAN 管理页开启远程访问时可达"
+  },
+  "demo-conflict": {
+   "status": "needs_check",
+   "text": "待核对（版本冲突）",
+   "items": [],
+   "reason": "同一组件出现多个版本，无法确定按哪个比对"
+  },
+  "demo-edge": {
+   "status": "out_of_range",
+   "text": "`DEMO-002` 版本范围不匹配",
+   "items": [
+    {
+     "id": "DEMO-002",
+     "publisher": "示例厂商（演示数据）",
+     "status": "out_of_range",
+     "short": "已达到修复版本",
+     "reason": "版本 2.1 已达到修复版本（>= 1.0 且 < 2.1）",
+     "range_text": ">= 1.0 且 < 2.1",
+     "conditions": [],
+     "advice": "无需处理（已含修复）",
+     "severity": "medium",
+     "source": {
+      "path": "examples/advisory-demo/advisories/DEMO-002.json",
+      "url": "",
+      "snapshot": "2026-11-29"
+     }
+    }
+   ],
+   "reason": "版本 2.1 已达到修复版本（>= 1.0 且 < 2.1）"
+  },
+  "demo-other": {
+   "status": "not_covered",
+   "text": "本次数据未覆盖",
+   "items": [],
+   "reason": "本地公告数据里没有这个组件的记录（不代表没有公告）"
+  },
+  "demo-twin": {
+   "status": "needs_check",
+   "text": "待核对（产品身份未确认）",
+   "items": [
+    {
+     "id": "DEMO-003",
+     "publisher": "另一家厂商（演示数据）",
+     "status": "needs_check",
+     "short": "产品身份未确认",
+     "reason": "公告限定厂商 `Another Vendor`，本次没有确认组件的厂商，不能按同名直接套用",
+     "range_text": ">= 1.0 且 < 9.0",
+     "conditions": [],
+     "advice": "先确认产品厂商，再判断适用性",
+     "severity": "high",
+     "source": {
+      "path": "examples/advisory-demo/advisories/DEMO-003.json",
+      "url": "",
+      "snapshot": "2026-11-29"
+     }
+    }
+   ],
+   "reason": "公告限定厂商 `Another Vendor`，本次没有确认组件的厂商，不能按同名直接套用"
+  },
+  "demo-unknown": {
+   "status": "needs_check",
+   "text": "待核对（缺版本）",
+   "items": [],
+   "reason": "只有组件名称，没有可靠版本"
+  }
+ },
+ "advisory_data": {
+  "count": 4,
+  "path": "data/advisories",
+  "ids": [
+   "DEMO-001",
+   "DEMO-002",
+   "DEMO-003",
+   "DEMO-004"
+  ],
+  "note": "公告记录是本地结构化数据；只按产品名与版本区间判断，不按描述全文猜关联"
+ }
+}

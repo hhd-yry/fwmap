@@ -1,0 +1,25 @@
+{
+ "id": "DEMO-004",
+ "publisher": "示例厂商（演示数据）",
+ "source": {
+  "type": "local",
+  "url": "",
+  "snapshot": "2026-11-29"
+ },
+ "product": {
+  "vendor": null,
+  "name": "demo-cond",
+  "aliases": []
+ },
+ "versions": {
+  "scheme": "numeric_dotted",
+  "introduced": "1.0",
+  "fixed": "2.0",
+  "include_introduced": true,
+  "include_fixed": false
+ },
+ "conditions": ["仅当 WAN 管理页开启远程访问时可达"],
+ "severity": "medium",
+ "summary": "演示「带额外适用条件」：版本在区间内，但条件本轮无法核实，只能待核对。",
+ "advice": "确认远程管理是否开启"
+}
