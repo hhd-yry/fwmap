@@ -86,7 +86,7 @@ def cmd_auto(args) -> int:
         print(f"{next_step()} 解包 {os.path.basename(src)}"
               f"（约 {os.path.getsize(src) // 1024} KB）…")
         res = U.unpack(src, os.path.join(outdir, "rootfs"),
-                       chat=lambda _m, **_k: OFFLINE_PLAN, log=print)
+                       chat=lambda _m, **_k: OFFLINE_PLAN, log=_log)
         run["unpack"] = {k: res.get(k) for k in
                          ("ok", "tool", "rootfs", "repaired", "reason",
                           "missing_tools")}
@@ -154,6 +154,17 @@ def cmd_auto(args) -> int:
     html = os.path.join(outdir, "report.html")
     if triage_ok:
         stage("triage", True, f"耗时 {int(time.time() - t_tri)} 秒")
+
+    # 记下**实际加载的权重**（不是命令行写了什么）：评审要求能核对这一点。
+    if args.llm:
+        try:
+            from .agent import llm as _llm
+            loaded = str(getattr(_llm._MODEL, "name_or_path", "") or "")
+            run["llm"] = {"configured": _llm.find_model(None),
+                          "loaded": loaded or "(未知)",
+                          "endpoint": _llm.endpoint() or ""}
+        except Exception:                                     # noqa: BLE001
+            run["llm"] = {"configured": "", "loaded": "(未记录)"}
     run["files"]["report_html"] = html if os.path.exists(html) else ""
     run["files"]["report_json"] = os.path.join(outdir, "report.json") \
         if os.path.exists(os.path.join(outdir, "report.json")) else ""

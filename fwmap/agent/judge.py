@@ -181,6 +181,11 @@ def judge(chain: dict, res: dict) -> dict:
             return {"verdict": REFUTED, "confidence": conf, "source_kind": kind,
                     "reason": f"命令串前有转义/白名单：{check_ev[:140]}"}
         if san == "no":
+            # 说"没有校验"也必须指出它看的是哪一行（提示词要求填 sink 那一句）。
+            # 指不出来 = 这条判词没有依据，宁可标"待核对"，也不要让一句话变成 CONFIRMED。
+            if not check_ev:
+                return {"verdict": REVIEW, "confidence": "low", "source_kind": kind,
+                        "reason": "模型称没有转义，但没指出依据语句（无法复核）"}
             if kind in REMOTE_KINDS:
                 return {"verdict": CONFIRMED, "confidence": conf, "source_kind": kind,
                         "reason": f"输入来自 {kind}，未见转义/白名单，直达 `{chain.get('sink')}`"}
@@ -200,6 +205,10 @@ def judge(chain: dict, res: dict) -> dict:
                 "reason": f"危险调用前有上界检查：{check_ev[:140]}"}
 
     if bc == "no":
+        if not check_ev:
+            # 同上：说"没有上界检查"也要指出依据（提示词要求填 sink 那一句）。
+            return {"verdict": REVIEW, "confidence": "low", "source_kind": kind,
+                    "reason": "模型称没有上界检查，但没指出依据语句（无法复核）"}
         if _sink_has_constant_size(chain):
             return {"verdict": REFUTED, "confidence": conf, "source_kind": kind,
                     "reason": "sink 的长度实参是常数"}

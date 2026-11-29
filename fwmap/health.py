@@ -25,6 +25,7 @@ def _cat_label(cat: str) -> str:
 def build(outdir: str) -> str:
     rep = _load(os.path.join(outdir, "report.json"))
     unp = _load(os.path.join(outdir, "unpack.json"))
+    run = _load(os.path.join(outdir, "run.json"))
     if not rep:
         return "# 体检报告\n\n还没跑过分析（缺 report.json）。请先运行 `fwmap auto <固件>`。\n"
 
@@ -34,9 +35,14 @@ def build(outdir: str) -> str:
     lines = ["# 固件体检报告", ""]
     lines.append(f"- 生成时间：{rep.get('time') or time.strftime('%Y-%m-%d %H:%M')}")
     if unp and unp.get("image"):
+        kb = unp.get("size_kb") or (unp.get("evidence") or {}).get("size_kb")
+        size_txt = f"{kb} KB，" if kb else ""
         lines.append(f"- 输入固件：`{os.path.basename(str(unp['image']))}`"
-                     f"（{unp.get('size_kb', '—')} KB，用 {unp.get('tool') or '未知工具'} 解包）")
+                     f"（{size_txt}用 {unp.get('tool') or '未知工具'} 解包）")
     lines.append(f"- 分析对象：{len(bins)} 个二进制")
+    if run and (run.get("llm") or {}).get("loaded"):
+        lines.append(f"- 模型复核：`{os.path.basename(str(run['llm']['loaded']))}`"
+                     "（实际加载的权重）")
 
     # 一、检查了什么
     lines += ["", "## 一、检查了什么", ""]

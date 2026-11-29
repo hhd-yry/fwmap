@@ -65,6 +65,32 @@ def main() -> int:
                 J._reassign_breaks_taint({"sink": "system", "via": "c", "source_param": "q"},
                                          "c = other_buf;"))
 
+    # 5) "没有检查"也必须给依据：指不出语句就降 REVIEW，不能一句话判 CONFIRMED
+    ci_no = {"sink_category": "ci", "sink": "_system", "via": "p",
+             "source_api": "get_cgi", "source_param": "ntp_server"}
+    r = J.judge(ci_no, {"facts": {"sanitized": "no", "bounds_check": "no",
+                                  "reassigned": "no"},
+                        "evidence": {"check": "", "reassign": ""},
+                        "agreement": 1.0})
+    ok &= check("没有转义且没有依据 → REVIEW", r["verdict"] == J.REVIEW, r)
+
+    r = J.judge(ci_no, {"facts": {"sanitized": "no", "bounds_check": "no",
+                                  "reassigned": "no"},
+                        "evidence": {"check": 'sprintf(local_38,"ntpclient -h %s",p)',
+                                     "reassign": ""},
+                        "agreement": 1.0})
+    ok &= check("没有转义但指出了依据 → 才允许 CONFIRMED",
+                r["verdict"] == J.CONFIRMED, r)
+
+    bof_no = {"sink_category": "bof", "sink": "sprintf", "via": "p",
+              "source_api": "get_cgi", "source_param": "x",
+              "sink_args": 'buf,"%s",p'}
+    r = J.judge(bof_no, {"facts": {"sanitized": "no", "bounds_check": "no",
+                                   "reassigned": "no"},
+                         "evidence": {"check": "", "reassign": ""},
+                         "agreement": 1.0})
+    ok &= check("没有上界检查且没有依据 → REVIEW", r["verdict"] == J.REVIEW, r)
+
     print()
     print("PASS（裁决回归）" if ok else "FAIL")
     return 0 if ok else 1

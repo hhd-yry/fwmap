@@ -54,7 +54,7 @@ Answer with ONE json object:
   "reassign_stmt": <index or -1>,
   "sanitized": "no",
   "bounds_check": "yes | no | unclear",
-  "check_stmt": <index of the check, or -1>,
+  "check_stmt": <index of the check; if there is NO check, the index of the sink statement [{hit}]>,
   "why": "<at most 20 words>"
 }}
 
@@ -84,7 +84,7 @@ Answer with ONE json object:
   "reassign_stmt": <index or -1>,
   "sanitized": "yes | no | unclear",
   "bounds_check": "no",
-  "check_stmt": <index of the escaping/validation, or -1>,
+  "check_stmt": <index of the escaping/validation; if there is NONE, the index of the sink statement [{hit}]>,
   "why": "<at most 20 words>"
 }}
 

@@ -41,13 +41,18 @@ def find_model(model_path: str | None = None, verbose: bool = False) -> str:
         cands.append(env)
     cands.append(DEFAULT_MODEL)
     pkg_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    found: list[str] = []
     for base in (os.path.join(pkg_root, "tools", "models"),
                  os.path.join(os.path.dirname(pkg_root), "tools", "models"),
                  os.path.expanduser("~/.cache/huggingface/hub")):
         try:
-            cands.extend(sorted(_glob.glob(os.path.join(base, "*Qwen*"))))
+            found.extend(_glob.glob(os.path.join(base, "*Qwen*")))
         except Exception:
             pass
+    # 同目录里有多个模型时**优先大的**：实测 7B 的判定质量明显高于 1.5B。
+    # 真装不下会由 fit_model 退回小的（并在日志里说明换了哪个）。
+    found.sort(key=lambda p: (-model_size_gb(p), p))
+    cands.extend(found)
     for c in cands:
         if c and os.path.isdir(c):
             return c
