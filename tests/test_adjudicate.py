@@ -83,6 +83,15 @@ def main() -> int:
     ok &= check("计数：已排除 1", counts[V.REFUTED] == 1, counts)
     ok &= check("计数：未完成 1", counts[V.UNFINISHED] == 1, counts)
 
+    # 降级模型（不是配置里那一个）给出的「已排除」不作数
+    downgraded = A.from_report(rep, trust_refuted=False)
+    ok &= check("降级模型：排除降为疑似",
+                all(v["status"] != V.REFUTED for v in downgraded),
+                [v["status"] for v in downgraded])
+    ok &= check("降级模型：写明需要人工核对",
+                any("降级模型" in "".join(str(g) for g in v["gaps"])
+                    for v in downgraded), [v["gaps"] for v in downgraded])
+
     # ---- 落盘 + 列表页 + 首页计数
     if os.path.isdir(SCRATCH):
         shutil.rmtree(SCRATCH, ignore_errors=True)

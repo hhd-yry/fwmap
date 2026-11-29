@@ -83,8 +83,14 @@ def _model_state(rep: dict, run: dict | None, judged: int) -> dict:
     loaded = str(llm.get("loaded") or "").strip()
     configured = str(llm.get("configured") or "").strip()
     if loaded and loaded not in ("(未知)", "(未记录)"):
-        return {"kind": "loaded", "name": _short_model(loaded),
-                "path": loaded, "detail": "本次运行实际加载的权重"}
+        name = _short_model(loaded)
+        conf = _short_model(configured) if configured else ""
+        degraded = bool(conf and conf != name)
+        detail = "本次运行实际加载的权重"
+        if degraded:
+            detail += f"；配置的是 {conf}，本次加载的是 {name}"
+        return {"kind": "loaded", "name": name, "path": loaded,
+                "detail": detail, "configured": conf, "degraded": degraded}
     if judged:
         if configured:
             return {"kind": "requested", "name": _short_model(configured),
@@ -308,6 +314,8 @@ def _findings(d: dict) -> dict:
         "groups": groups,
         "fns": _uniq([f for g in groups for f in g["fns"]]),
         "other_verdict": other_verdict,
+        "refuted": other_verdict.get("REFUTED", 0),
+        "review": other_verdict.get("REVIEW", 0),
         "pending": {"n": len(pend), "ci": len(p_ci), "bof": len(p_bof),
                     "ci_config": len(p_cfg)},
     }
@@ -415,6 +423,12 @@ def build(outdir: str, state: dict | None = None) -> str:
     elif model["kind"] == "unrecorded":
         lines.append(f"- 模型：{model['detail']}")
 
+    if model.get("degraded"):
+        lines += ["", f"> **模型降级**：配置的是 {model.get('configured')}，"
+                      f"本次实际加载 {model.get('name')}。"
+                      "下面凡是由模型读代码得出的结论（包括「已排除」），"
+                      "强度都按实际加载的这个模型看。"]
+
     # ---- 摘要：先说这台设备有什么问题，再说边界
     if status in ("partial", "failed"):
         lines += ["", _partial_line(run)]
@@ -432,6 +446,18 @@ def build(outdir: str, state: dict | None = None) -> str:
     elif f["unevidenced"]:
         lines.append(f"**结论**　模型给了 {f['unevidenced']} 条判词，但都没有留下依据语句，"
                      "无法复核，报告不据此下结论。")
+    elif d["judged_n"]:
+        vc = d.get("verdict_counts") or {}
+        bits = []
+        if vc.get("suspected"):
+            bits.append(f"{vc['suspected']} 条疑似")
+        if vc.get("refuted"):
+            bits.append(f"{vc['refuted']} 条已排除")
+        if vc.get("unfinished"):
+            bits.append(f"{vc['unfinished']} 条未完成")
+        lines.append("**结论**　逐项裁决：" + "、".join(bits or ["没有可下的结论"])
+                     + "；没有判出「缺陷成立」。这些结论依赖模型读代码，"
+                       "本次没有动态验证。")
     elif model["kind"] == "off":
         lines.append(f"**结论**　本次没有开启模型复核，只做了静态筛查："
                      f"保留 {_phrase(n_kept)}线索，都没有判词，"

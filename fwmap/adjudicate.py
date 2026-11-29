@@ -43,7 +43,8 @@ def _claim(c: dict) -> str:
     return CLAIM_ANY.format(src=src, param=param, sink=sink)
 
 
-def _one(idx: int, binary: str, row: dict, material: dict | None = None) -> dict:
+def _one(idx: int, binary: str, row: dict, material: dict | None = None,
+         trust_refuted: bool = True) -> dict:
     c = row.get("chain") or {}
     j = row.get("judge") or {}
     ev = row.get("evidence") or {}
@@ -84,6 +85,12 @@ def _one(idx: int, binary: str, row: dict, material: dict | None = None) -> dict
         status, reason, gaps, by = _legacy(internal, j, evidence)
 
     action = ACTIONS.get(status, "见判断依据。")
+    if not trust_refuted and status == V.REFUTED:
+        # 降级模型（不是配置里那一个）给出的「已排除」不作数，留作疑似
+        status = V.SUSPECTED
+        reason = "由降级模型判为「已排除」，未经复核：" + str(reason)
+        gaps = list(gaps) + ["降级模型的排除结论需要人工核对"]
+        action = ACTIONS[V.SUSPECTED]
     return {
         "id": f"R{idx}",
         "claim": _claim(c),
@@ -116,21 +123,23 @@ def _legacy(internal: str, j: dict, evidence: list) -> tuple[str, str, list, str
     return (V.UNFINISHED, reason, [reason], "流程（没有可用判词）")
 
 
-def from_report(rep: dict, material_for=None) -> list[dict]:
+def from_report(rep: dict, material_for=None, trust_refuted: bool = True) -> list[dict]:
     """按 binaries[].agent_rows 的顺序生成裁决，编号与详情页的 #agent-N 对齐。
 
     `material_for(binary, row)` 可以返回同次材料（代码/日志/要求），
     这时具体检查会先判，能给出成立或排除，而不只是映射旧判词。
+    `trust_refuted=False` 用于降级模型：它给出的「已排除」不直接作数。
     """
     out: list[dict] = []
     for b in rep.get("binaries") or []:
         for row in b.get("agent_rows") or []:
             mat = material_for(str(b.get("path") or ""), row) if material_for else None
-            out.append(_one(len(out) + 1, str(b.get("path") or ""), row, mat))
+            out.append(_one(len(out) + 1, str(b.get("path") or ""), row, mat,
+                            trust_refuted))
     if not out:
         for row in rep.get("agent_rows") or []:
             mat = material_for("", row) if material_for else None
-            out.append(_one(len(out) + 1, "", row, mat))
+            out.append(_one(len(out) + 1, "", row, mat, trust_refuted))
     return out
 
 

@@ -26,11 +26,12 @@ STALE_FILES = ("run.json", "体检报告.md", "体检报告.html", "report.html"
                "report.json", "components.json", "verdicts.json", "verdicts.html")
 
 
-def write_verdicts(outdir: str, run_id: str = "") -> tuple[int, dict]:
+def write_verdicts(outdir: str, run_id: str = "", trust_refuted: bool = True) -> tuple[int, dict]:
     """把本次判词转成 verdicts.json 并渲染 verdicts.html。
 
     **无论有没有裁决都落盘**：空结果也是一次结果，不能靠「文件不存在」表达，
-    否则复用输出目录时会读到上一次的裁决。
+    否则复用输出目录时会读到上一次的裁决。`trust_refuted=False` 时，
+    降级模型给出的「已排除」会降为疑似。
     """
     from . import adjudicate as _ADJ
     from . import verdict as _V
@@ -39,7 +40,7 @@ def write_verdicts(outdir: str, run_id: str = "") -> tuple[int, dict]:
     vs = []
     if os.path.isfile(rep_path):
         with open(rep_path, encoding="utf-8-sig") as fh:
-            vs = _ADJ.from_report(json.load(fh))
+            vs = _ADJ.from_report(json.load(fh), trust_refuted=trust_refuted)
     payload = {"schema": 2, "run": run_id or os.path.basename(outdir), "items": vs}
     with open(os.path.join(outdir, "verdicts.json"), "w", encoding="utf-8") as fh:
         json.dump(payload, fh, ensure_ascii=False, indent=1)
@@ -248,7 +249,12 @@ def cmd_auto(args) -> int:
     # 逐项裁决：把本次判词转成可核对的记录（只读本次结果，不再问模型）
     adj_ok = True
     try:
-        n, c = write_verdicts(outdir, str(run.get("started_at") or ""))
+        llm = run.get("llm") or {}
+        conf = os.path.basename(str(llm.get("configured") or ""))
+        loaded = os.path.basename(str(llm.get("loaded") or ""))
+        trust = (not conf) or (conf == loaded)
+        n, c = write_verdicts(outdir, str(run.get("started_at") or ""),
+                              trust_refuted=trust)
         stage("adjudicate", True,
               (f"{n} 条：疑似 {c.get('suspected', 0)}、"
                f"已排除 {c.get('refuted', 0)}、未完成 {c.get('unfinished', 0)}")
