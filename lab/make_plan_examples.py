@@ -18,7 +18,7 @@ sys.path.insert(0, ROOT)
 
 from fwmap.agent import loop_cli  # noqa: E402
 
-OUT = os.path.join(ROOT, "docs", "示例-2026-11-28")
+OUT = os.path.join(ROOT, "docs", "archive", "示例-2026-11-28")
 
 
 def _fixture(tmp, with_form=False) -> tuple[str, str]:

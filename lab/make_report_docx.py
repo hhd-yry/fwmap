@@ -13,8 +13,8 @@ from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
 
 ROOT = r"C:\deepseek\fwmap-tool"
-IMG_DIR = os.path.join(ROOT, "docs", "实验报告-图片")
-OUT = os.path.join(ROOT, "docs", "实验报告-DIR-615-2026-11-28.docx")
+IMG_DIR = os.path.join(ROOT, "docs", "archive", "实验报告-图片")
+OUT = os.path.join(ROOT, "docs", "archive", "实验报告-DIR-615-2026-11-28.docx")
 
 SRC = [
     (r"C:\Users\23760\.dsh\attachments\v1\objects\05"
@@ -211,8 +211,8 @@ def main() -> int:
     heading(doc, "七、数据与复现")
     para(doc, "运行记录：/tmp/p3/result.json、/tmp/p3/handoff.md（模型版）；"
               "/tmp/p2/result.json（规则版）。")
-    para(doc, "根因分析：docs/根因-2026-11-28-strlen-NULL.md；"
-              "完整操作手册：docs/手把手-完整一遍-2026-11-28.md。")
+    para(doc, "根因分析：docs/archive/根因-2026-11-28-strlen-NULL.md；"
+              "完整操作手册：docs/archive/手把手-完整一遍-2026-11-28.md。")
 
     doc.save(OUT)
     print(f"已生成：{OUT}  {os.path.getsize(OUT)} 字节")

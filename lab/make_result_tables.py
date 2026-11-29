@@ -3,7 +3,7 @@
     py -3 lab/make_result_tables.py
 
 输入：`lab/recordings/{temp00,temp07,anon}/*.json`
-输出：`docs/实验数据表-2026-11-28.md`
+输出：`docs/archive/实验数据表-2026-11-28.md`
 """
 
 import glob
@@ -14,7 +14,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REC = os.path.join(ROOT, "lab", "recordings")
-OUT = os.path.join(ROOT, "docs", "实验数据表-2026-11-28.md")
+OUT = os.path.join(ROOT, "docs", "archive", "实验数据表-2026-11-28.md")
 TARGET = "/login.cgi"
 
 GROUPS = [

@@ -15,7 +15,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TESTS = os.path.join(ROOT, "tests")
 OUT = (sys.argv[1] if len(sys.argv) > 1
-       else os.path.join(ROOT, "docs", "测试登记表-2026-11-28.md"))
+       else os.path.join(ROOT, "docs", "archive", "测试登记表-2026-11-28.md"))
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
@@ -70,7 +70,7 @@ def main() -> int:
         "- 每个测试文件自带 `check()`，打印 `ok`/`FAIL` 行并以退出码表示整体结果；",
         "- 「检查数」= 打印 `ok` 的行数，失败数同理；",
         "- 全部测试只用临时文件、替身与固定记录，**不需要 GPU、固件、网络**；",
-        "- 需要真机/模拟器的实验不在这张表里，见 `docs/实验数据表-2026-11-28.md`。",
+        "- 需要真机/模拟器的实验不在这张表里，见 `docs/archive/实验数据表-2026-11-28.md`。",
     ]
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as fh:

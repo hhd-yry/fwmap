@@ -2,7 +2,7 @@
 
 这里不解真实 CVE 库（换了机器可能没有），用一个假 Index 顶替 ——
 测的是**取名字、抠路由、判定、不改写她的结论**这几件事。
-真实数据的效果见 docs/评估-Mango-Agent.md。
+真实数据的效果见 docs/archive/评估-Mango-Agent.md。
 """
 
 import json

@@ -55,10 +55,10 @@ def main() -> int:
     print(f"\n=== 含 {needle!r} / 地址 / 函数的输出行（{len(hits)} 行）===")
     for ln in hits[:60]:
         print(" ", ln)
-    with open(os.path.join(ROOT, "docs", f"xref-{needle}.txt"), "w",
+    with open(os.path.join(ROOT, "docs", "archive", f"xref-{needle}.txt"), "w",
               encoding="utf-8") as fh:
         fh.write(out)
-    print(f"\n完整输出已写入 docs/xref-{needle}.txt")
+    print(f"\n完整输出已写入 docs/archive/xref-{needle}.txt")
     return 0
 
 

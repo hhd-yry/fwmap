@@ -1,5 +1,7 @@
 # fwmap
 
+主文档从[定位与能力边界](docs/定位与能力边界.md)开始。
+
 > 从一个**已解包的固件 rootfs** 出发，自动收敛到「先看哪个二进制、哪些外部输入能流到危险函数」，
 > 再回答两个收尾问题：**这是不是别人已经报过**（离线 42 万条 CVE）、**它现在真的打得动吗**（qemu 里真跑）。
 
@@ -121,7 +123,7 @@ python -m fwmap autopilot <rootfs> --llm
 > 这个工具是**漏斗和验证器**，不是挖掘机 —— 它能把「人工翻上千个文件」变成
 > 「看十几条带证据的线索」，也能明确告诉你「这里没有」，但它不替你做最终判断。
 >
-> 完整过程见 [`docs/全过程命令实录.md`](docs/全过程命令实录.md)。
+> 完整过程见 [`docs/archive/全过程命令实录.md`](docs/archive/全过程命令实录.md)。
 
 ---
 
@@ -278,7 +280,7 @@ python -m fwmap verify ... --source local                # 强制离线
 | 可复现 | 否 | 是（报告写明快照日期） |
 | 结论 | 9 已公开 / 6 未命中 | 完全一致 |
 
-详见 [`docs/离线NVD.md`](docs/离线NVD.md)。
+详见 [`docs/archive/离线NVD.md`](docs/archive/离线NVD.md)。
 
 > **`unknown` 不等于新漏洞。** 它只说明按这个名字在 NVD 里查不到；大量固件漏洞从未申请 CVE，
 > 或公告只写型号和 URL。结论必须人工复核。
@@ -345,7 +347,7 @@ PoC 按汇的类别选载荷：
 
 在真固件（Edimax BR-6478AC）上把 webs 跑起来的完整踩坑记录、以及
 NVRAM（`/dev/mtdblock0` ← `etc/config.bin`）怎么补，见
-[`docs/动态验证-固件起机.md`](docs/动态验证-固件起机.md)。
+[`docs/archive/动态验证-固件起机.md`](docs/archive/动态验证-固件起机.md)。
 ### 打不中的头号原因：URL 和参数名不对
 
 动态验证打空，多数时候不是"没有漏洞"，是**打错了地方**。三个来源按可信度取：
@@ -371,7 +373,9 @@ NVRAM（`/dev/mtdblock0` ← `etc/config.bin`）怎么补，见
 
 ---
 
-## 评测结果
+## 历史专项评测
+
+下面是早期专项测试。当前离线交互评测的套件、分母和结果见[评测结论](docs/评测结论.md)。
 
 **二进制排序（M1）**：在 5 个未参与调参的固件上，人工认定的目标二进制全部进入前二，其中 4 次排名第一。
 
@@ -389,11 +393,11 @@ NVRAM（`/dev/mtdblock0` ← `etc/config.bin`）怎么补，见
 **动态验证**：在 Ubuntu + qemu-user-static 上把 Edimax 的 `webs` 真跑起来 ——
 命令注入已复现（`/etc/passwd` 真的被拷出来）、溢出阈值 ≈800 字节，
 并用**对照组**证明了不是环境碰巧。细节见
-[`docs/动态验证-固件起机.md`](docs/动态验证-固件起机.md) 与
-[`docs/全过程命令实录.md`](docs/全过程命令实录.md)。
+[`docs/archive/动态验证-固件起机.md`](docs/archive/动态验证-固件起机.md) 与
+[`docs/archive/全过程命令实录.md`](docs/archive/全过程命令实录.md)。
 
 > 精确 `ra` 偏移与 PC 可控**尚未**拿下（Boa 每连接 fork，qemu 的 gdbstub 跟不到子进程），
-> 状态见 [`docs/L2-返回地址可控.md`](docs/L2-返回地址可控.md)。
+> 状态见 [`docs/archive/L2-返回地址可控.md`](docs/archive/L2-返回地址可控.md)。
 
 **动态验证（合成靶子）**：`examples/合成靶子.c` 故意 `strcpy` 溢出 64 字节栈缓冲区，
 64 字节不崩、200 字节被访问违例打死（`0xC0000005`），用来证明执行链路本身可用。
@@ -571,7 +575,7 @@ fwmap-tool/
 ├── ghidra_scripts/         13 个 Ghidra 脚本
 ├── tests/                  8 套回归测试
 ├── examples/               示例报告、合成靶子
-├── docs/                   专题文档（离线 NVD / 固件起机 / L2 / A 轮）
+├── docs/                   五篇主文档和 archive/ 历史材料
 ├── 使用手册.md              详细用法
 └── README.md
 ```
@@ -616,7 +620,7 @@ fwmap-tool/
 4. **端点可达性未闭环。** 未注册路由且无交叉引用的死代码仍可能出现在候选中。
 5. **框架归纳存在边界。** 当前归纳规则针对 Tenda/D-Link 一类写法；在 GoAhead 等框架上识别率显著下降。
 6. **鉴权判定只看证据存在性。** `unprotected` 是未鉴权候选，父级函数或前置代理鉴权无法完全排除；`protected` 不保证鉴权实现正确（弱比较、可预测 token 查不出来）。
-7. **动态验证需要 Linux + root。** chroot 起机、绑 80 端口都要 root；真正跑起来还常需要补 NVRAM（见 `docs/动态验证-固件起机.md`）。
+7. **动态验证需要 Linux + root。** chroot 起机、绑 80 端口都要 root；真正跑起来还常需要补 NVRAM（见 `docs/archive/动态验证-固件起机.md`）。
 8. **`bof` 只到阈值，未到 PC 可控。** fork 型目标（Boa）崩溃在子进程，qemu gdbstub 跟不到，精确 `ra` 偏移仍未拿下。
 9. **`fmt` 类尚未验证。** 只标可疑，没做 `%x` 泄漏验证。
 10. **解包务必在 Linux 上做。** Windows 解 squashfs 会把符号链接变成 0 字节文件，`/bin/sh` 变空，固件里所有 `system()` 都会 `ENOEXEC`；`fwmap check` 会拦这种情况。
@@ -637,15 +641,13 @@ fwmap-tool/
 
 ## 文档
 
-- [使用手册.md](使用手册.md)：完整用法、字段含义、常见问题
-- [docs/离线NVD.md](docs/离线NVD.md)：把 NIST 官方 42 万条 CVE 做成断网可用的本地库
-- [docs/智能体-autopilot.md](docs/智能体-autopilot.md)：让工具自己决定下一步（工具注册表 + 决策循环）
-- [docs/融合对接指南.md](docs/融合对接指南.md)：把别人的工具接进来（manifest + 自测，对方不用改代码）
-- [docs/评估-Mango-Agent.md](docs/评估-Mango-Agent.md)：同学那套 IDA 证据审查 Agent 的实测评估，以及我们和它怎么接
-- [docs/动态验证-固件起机.md](docs/动态验证-固件起机.md)：把固件在 qemu 里真正跑起来的六个坑，以及 NVRAM 怎么补
-- [docs/L2-返回地址可控.md](docs/L2-返回地址可控.md)：溢出阈值与「PC 可控」还差什么
-- [docs/A轮-筛查未报过的handler.md](docs/A轮-筛查未报过的handler.md)：7 个从未进过 CVE 的 handler 的筛查结论
-- [案例-负结果-Tenda19.html](案例-负结果-Tenda19.html)：Tenda AC15 的完整分析记录
+- [定位与能力边界](docs/定位与能力边界.md)　输入、输出和适用场景
+- [架构与入口](docs/架构与入口.md)　界面、模块与证据的流向
+- [评测结论](docs/评测结论.md)　固定材料、完整流程与检索实验的结果
+- [复现手册](docs/复现手册.md)　从已有归档重算评测结果
+- [已知限制](docs/已知限制.md)　输入覆盖、运行状态与结论的解释
+
+历史材料见 [docs/archive/](docs/archive/)。
 
 ---
 

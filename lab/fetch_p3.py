@@ -13,7 +13,7 @@ except ImportError:
 import vm
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DEST = os.path.join(ROOT, "docs", "示例-2026-11-28", "端到端-模型跑")
+DEST = os.path.join(ROOT, "docs", "archive", "示例-2026-11-28", "端到端-模型跑")
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 

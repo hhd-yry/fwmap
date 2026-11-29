@@ -177,4 +177,4 @@ python -m fwmap doctor
 
 ---
 
-相关：[`fwmap/nvd.py`](../fwmap/nvd.py) · [`fwmap/verify.py`](../fwmap/verify.py) · [`tests/test_nvd.py`](../tests/test_nvd.py)
+相关：[`fwmap/nvd.py`](../../fwmap/nvd.py) · [`fwmap/verify.py`](../../fwmap/verify.py) · [`tests/test_nvd.py`](../../tests/test_nvd.py)
