@@ -192,6 +192,15 @@ def cmd_auth(args) -> int:
     return auth_main(argv)
 
 
+def _cmd_summary(args) -> int:
+    """从已有的 report.json 生成一页中文体检报告（不重跑分析）。"""
+    from . import health
+
+    path = health.write(args.outdir)
+    print(f"[+] 体检报告：{path}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     _setup_console()
     p = argparse.ArgumentParser(prog="fwmap", description="固件攻击面地图")
@@ -444,6 +453,22 @@ def main(argv: list[str] | None = None) -> int:
     up.add_argument("--json", help="结果写到这个文件")
     up.set_defaults(func=lambda a: __import__(
         "fwmap.cli_unpack", fromlist=["cmd_unpack"]).cmd_unpack(a))
+
+    au = sub.add_parser("auto",
+                        help="一个入口：固件镜像或已解包目录 → 自动出 HTML 报告")
+    au.add_argument("input", help="固件镜像（.bin/.img/.trx）或已解包目录")
+    au.add_argument("-o", "--out", required=True, help="输出目录")
+    au.add_argument("--binaries", type=int, default=1,
+                    help="深入分析几个目标二进制（默认 1，最省时间）")
+    au.add_argument("--llm", action="store_true",
+                    help="允许本地模型参与复核（没有模型也能跑，只是不出复核意见）")
+    au.add_argument("--no-verify", action="store_true", help="跳过离线 CVE 查重")
+    au.set_defaults(func=lambda a: __import__(
+        "fwmap.cli_auto", fromlist=["cmd_auto"]).cmd_auto(a))
+
+    su = sub.add_parser("summary", help="从已有 report.json 生成一页中文体检报告")
+    su.add_argument("outdir", help="auto/triage 的输出目录（含 report.json）")
+    su.set_defaults(func=lambda a: _cmd_summary(a))
 
     sv = sub.add_parser("serve", help="把本机模型变成 HTTP 服务，给别的机器用（如虚拟机）")
     sv.add_argument("--host", default="127.0.0.1",

@@ -67,8 +67,16 @@ def main() -> int:
     z = os.path.join(tmp, "fw.zip")
     open(z, "wb").write(b"PK\x03\x04")
     got, why = app.looks_like_rootfs(z)
-    ok &= check("压缩包要提示先解包", got is False and "解包" in why, why)
-    ok &= check("提示里说清 Windows 解不了", "Windows" in why, why)
+    ok &= check("固件镜像可以直接选（会自动解包）", got is True, why)
+
+    txt = os.path.join(tmp, "note.txt")
+    open(txt, "w", encoding="utf-8").write("hi")
+    got, why = app.looks_like_rootfs(txt)
+    ok &= check("非固件文件要拦下来", got is False and "固件镜像" in why, why)
+
+    cmd = app.build_cmd("report", z, os.path.join(tmp, "o"))
+    ok &= check("选镜像时命令走 auto（解包+分析+报告一条龙）",
+                "auto" in cmd and "triage" not in cmd, cmd)
 
     ok &= check("路径不存在要报出来", app.looks_like_rootfs(os.path.join(tmp, "nope"))[0] is False)
 

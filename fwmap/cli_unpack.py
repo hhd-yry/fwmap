@@ -20,8 +20,13 @@ def cmd_unpack(args) -> int:
             json.dump(out, fh, ensure_ascii=False, indent=1)
         print(f"\n已写出：{args.json}")
     if not out["ok"]:
-        print("\n[!] 没解开。这台固件的壳目前处理不了 ——"
-              " 这不是「固件坏了」，是能力边界。")
+        if out.get("missing_tools"):
+            print("\n[!] 这台机器**没有装解包工具**：" + "、".join(out["missing_tools"]))
+            print("    这不是固件的问题，装一个就能继续（Windows 上装 7-Zip 最省事，"
+                  "装完不用加 PATH）。")
+        else:
+            print("\n[!] 没解开。这台固件的壳目前处理不了 ——"
+                  " 这不是「固件坏了」，是能力边界。")
         return 1
     print(f"\n[+] rootfs: {out['rootfs']}  （用 {out['tool']} 解出来的）")
     return 0

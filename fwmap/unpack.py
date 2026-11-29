@@ -66,6 +66,29 @@ TOOLS = {
     },
 }
 
+# 常见安装位置：Windows 上 7-Zip 装完不写 PATH，只查 PATH 会误判成"这台机器没有"。
+TOOL_PATHS = {
+    "7z": [
+        r"C:\Program Files\7-Zip\7z.exe",
+        r"C:\Program Files (x86)\7-Zip\7z.exe",
+        os.path.expandvars(r"%LOCALAPPDATA%\Programs\7-Zip\7z.exe"),
+        os.path.expandvars(r"%ProgramFiles%\7-Zip\7za.exe"),
+        r"C:\ProgramData\chocolatey\bin\7z.exe",
+    ],
+}
+
+
+def find_tool(name: str) -> str | None:
+    """先查 PATH，再查常见安装位置。返回可执行文件绝对路径或 None。"""
+    hit = shutil.which(name)
+    if hit:
+        return hit
+    for cand in TOOL_PATHS.get(name, []):
+        if cand and os.path.exists(cand):
+            return cand
+    return None
+
+
 PROMPT = """你在判断一个固件镜像该怎么解包。已知信息：
 
 {evidence}
@@ -188,7 +211,7 @@ def plan(pack: dict, chat=None) -> list[dict]:
         return []
     order = ["binwalk", "7z", "unsquashfs"]
     return [{"tool": t, "why": "模型没给方案，按兜底顺序"} for t in order
-            if shutil.which(t) or t == "7z"]
+            if find_tool(t)]
 
 
 def looks_like_rootfs(path: str) -> dict:
@@ -208,6 +231,82 @@ def looks_like_rootfs(path: str) -> dict:
     ok = len(hit) >= 2 and elf > 0
     return {"ok": ok, "dirs": sorted(hit), "elf_hint": elf,
             "reason": "" if ok else f"只看到 {len(hit)} 个标准目录、{elf} 个疑似可执行"}
+
+
+def _list_symlinks(image: str, exe: str) -> list[str]:
+    """用 7z 的名单找出哪些条目是符号链接（`Mode = lrwxrwxrwx`）。"""
+    try:
+        proc = subprocess.run([exe, "l", "-slt", image], capture_output=True,
+                              timeout=120)
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    text = proc.stdout.decode("utf-8", "replace")
+    out, cur, mode = [], None, ""
+    for line in text.splitlines() + [""]:
+        if line.startswith("Path = "):
+            if cur and mode.startswith("l"):
+                out.append(cur)
+            cur, mode = line[7:].strip(), ""
+        elif line.startswith("Mode = "):
+            mode = line[7:].strip()
+        elif not line.strip():
+            if cur and mode.startswith("l"):
+                out.append(cur)
+            cur, mode = None, ""
+    return out
+
+
+def recover_symlinks(image: str, root: str, exe: str | None = None,
+                     log=print) -> dict:
+    """把 7z 解成 0 字节文件的符号链接精确还原。
+
+    7z 在 Windows 上不还原 squashfs/cramfs 里的符号链接，写成 0 字节文件；
+    `/bin/sh`、`/lib/ld-uClibc.so.0` 这种一旦丢了，固件里所有 `system()` 都会 ENOEXEC。
+    但 **7z 自己知道目标**：`7z e -so <镜像> <路径>` 会把链接目标的名字打出来。
+    所以这里按名单逐个取回目标，精确重建，不靠猜。
+    """
+    exe = exe or find_tool("7z")
+    if not exe or not os.path.isdir(root):
+        return {"linked": 0, "copied": 0, "failed": 0, "targets": 0}
+    paths = _list_symlinks(image, exe)
+    linked = copied = failed = 0
+    for arc in paths:
+        rel = arc.replace("\\", "/").lstrip("/")
+        local = os.path.join(root, *rel.split("/"))
+        if not os.path.exists(local) or os.path.getsize(local) > 0:
+            continue                       # 不是空占位，跳过（别覆盖真文件）
+        try:
+            proc = subprocess.run([exe, "e", "-so", image, rel],
+                                  capture_output=True, timeout=60)
+            target = proc.stdout.decode("utf-8", "replace").strip()
+        except (OSError, subprocess.TimeoutExpired):
+            failed += 1
+            continue
+        if not target or "\n" in target or len(target) > 200:
+            continue
+        try:
+            os.remove(local)
+            os.symlink(target, local)
+            linked += 1
+        except OSError:
+            # 普通 Windows 账户建不了符号链接：退一步用目标文件的副本，
+            # 让固件仍然能跑；报告里如实写明是副本而不是链接。
+            base = os.path.dirname(local)
+            real = target if os.path.isabs(target) else os.path.join(base, target)
+            real = os.path.normpath(real)
+            try:
+                if os.path.exists(real) and os.path.isfile(real):
+                    shutil.copy2(real, local)
+                    copied += 1
+                else:
+                    failed += 1
+            except OSError:
+                failed += 1
+    if linked or copied:
+        log(f"[unpack] 符号链接还原：建链接 {linked} 个、用副本替代 {copied} 个"
+            + (f"、失败 {failed} 个" if failed else ""))
+    return {"linked": linked, "copied": copied, "failed": failed,
+            "targets": len(paths)}
 
 
 def repair_symlinks(root: str, max_size: int = 64) -> dict:
@@ -277,10 +376,13 @@ def _run_tool(tool: str, image: str, outdir: str, timeout: int = 300) -> dict:
     if not spec:
         return {"ok": False, "error": "未知工具"}
     exe = spec["cmd"][0]
-    if shutil.which(exe) is None:
-        return {"ok": False, "error": f"这台机器没有 {exe}"}
+    found = find_tool(exe)
+    if found is None:
+        # 分清两件事：**工具没装** 与 **这层壳解不了**。混在一起会让人误判固件。
+        return {"ok": False, "error": f"没装 {exe}（缺工具，不是固件的问题）",
+                "missing": True}
     os.makedirs(outdir, exist_ok=True)
-    cmd = [c.format(image=image, out=outdir) for c in spec["cmd"]]
+    cmd = [found] + [c.format(image=image, out=outdir) for c in spec["cmd"][1:]]
     try:
         proc = subprocess.run(cmd, capture_output=True, timeout=timeout)
     except subprocess.TimeoutExpired:
@@ -324,20 +426,32 @@ def unpack(image: str, outdir: str, *, chat=None, log=print, tools=None) -> dict
         tool = a["tool"]
         log(f"[unpack] 试 {tool} —— {a.get('why', '')}")
         res = _run_tool(tool, image, os.path.join(outdir, tool), timeout=600)
-        tried.append({"tool": tool, **{k: res.get(k) for k in ("ok", "dir", "error")}})
+        tried.append({"tool": tool, **{k: res.get(k) for k in
+                                       ("ok", "dir", "error", "missing")}})
         if res["ok"]:
             log(f"[unpack] {tool} 成功 → {res['dir']}（{res['verdict']['dirs']}）")
-            # 7z 的两个老毛病：符号链接变成小文本文件、执行位丢失。
+            # 7z 的三个老毛病：符号链接变成 0 字节文件、链接目标丢失、执行位丢失。
             # 不补的话解出来的固件"能看不能跑"—— 动态链接的程序全都起不来。
+            rec = recover_symlinks(image, res["dir"], exe=find_tool("7z"))
             sym = repair_symlinks(res["dir"])
             ex = fix_exec_bits(res["dir"])
-            if sym["fixed"] or ex:
-                log(f"[unpack] 自动修复：还原符号链接 {sym['fixed']} 个、补执行位 {ex} 个")
+            if rec["linked"] or rec["copied"] or sym["fixed"] or ex:
+                log(f"[unpack] 自动修复汇总：链接 {rec['linked']}、副本 {rec['copied']}、"
+                    f"补执行位 {ex}")
             return {"image": image, "ok": True, "tool": tool, "rootfs": res["dir"],
-                    "repaired": {"symlinks": sym["fixed"], "exec_bits": ex},
+                    "repaired": {"symlinks": rec["linked"] + sym["fixed"],
+                                 "copied": rec["copied"], "exec_bits": ex},
                     "attempts": tried, "evidence": pack, "unsolvable": False}
         log(f"[unpack] {tool} 没成：{str(res.get('error'))[:90]}")
 
+    missing = [t["tool"] for t in tried if t.get("missing")]
+    if tried and len(missing) == len(tried):
+        log("[unpack] 试过的工具**这台机器一个都没装** —— 这不是固件的问题，"
+            "装一个就能继续（Windows 上装 7-Zip 最省事）")
+        return {"image": image, "ok": False, "attempts": tried, "rootfs": None,
+                "evidence": pack, "unsolvable": False, "missing_tools": missing,
+                "reason": "missing_tools"}
     log("[unpack] 所有方案都没解开 —— 这台固件的壳目前处理不了")
     return {"image": image, "ok": False, "attempts": tried, "rootfs": None,
-            "evidence": pack, "unsolvable": False}
+            "evidence": pack, "unsolvable": False, "missing_tools": [],
+            "reason": "unpack_failed"}

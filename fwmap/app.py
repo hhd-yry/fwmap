@@ -55,6 +55,12 @@ def build_cmd(mode: str, target: str, outdir: str, *, binary: str = "",
         if llm:
             cmd.append("--agent")
         return cmd
+    # 选的是**原始固件镜像**：一个入口把解包 + 四层分析 + 报告全做完。
+    if os.path.isfile(target):
+        cmd = [py, "-m", "fwmap", "auto", target, "-o", outdir]
+        if llm:
+            cmd.append("--llm")
+        return cmd
     if mode == "auto":
         cmd = [py, "-m", "fwmap", "autopilot", target, "--port", str(port)]
         if binary:
@@ -123,22 +129,26 @@ def save_config(cfg: dict) -> None:
 
 
 def looks_like_rootfs(path: str) -> tuple[bool, str]:
-    """快速判断选的东西像不像一个解包好的 rootfs。
+    """选的东西能不能直接开跑：**原始固件镜像**或已解包目录都算合法。
 
-    这里不追求严格，只为了在按错路径时早一点提示 —— 真正的判断由 `fwmap check` 做。
+    早期版本只认解包目录，把"选压缩包"当错误 —— 对第一次用的人来说，
+    他手里只有那个 .bin。现在镜像会自动解包（`fwmap auto`），所以这里放行。
     """
     p = Path(path)
     if not p.exists():
         return False, "路径不存在"
     if p.is_file():
-        if p.suffix.lower() in {".zip", ".bin", ".img", ".trx", ".chk", ".sqfs", ".squashfs"}:
-            return False, ("这是个固件包，还没解包。请先在 Linux / WSL 上解包，"
-                           "然后选解出来的目录（Windows 解 squashfs 会把符号链接弄成 0 字节）")
-        return False, "这是一个文件，请选解包后的目录"
+        if p.suffix.lower() in FIRMWARE_SUFFIXES:
+            return True, ""
+        return False, ("这是一个文件，但不像固件镜像（.bin/.img/.trx/.chk）。"
+                       "也可以选解包后的目录。")
     names = {x.name for x in p.iterdir()}
     if {"bin", "etc"} & names or {"usr", "lib"} <= names:
         return True, ""
     return False, "这个目录里没有 bin/ 或 etc/，看起来不是解包后的 rootfs"
+
+
+FIRMWARE_SUFFIXES = {".zip", ".bin", ".img", ".trx", ".chk", ".sqfs", ".squashfs"}
 
 
 class App(tk.Tk):
@@ -196,6 +206,7 @@ class App(tk.Tk):
         ttk.Entry(row, textvariable=self.target, font=(ui, 10)).pack(
             side="left", fill="x", expand=True)
         ttk.Button(row, text="选择…", command=self._choose).pack(side="left", padx=(8, 0))
+        ttk.Button(row, text="选固件文件…", command=self._choose_file).pack(side="left", padx=(6, 0))
 
         self.hint = ttk.Label(pad, text="", foreground="#b42318", font=(ui, 9))
         self.hint.pack(anchor="w")
@@ -277,6 +288,16 @@ class App(tk.Tk):
     # ---------------------------------------------------------------- 交互
     def _choose(self) -> None:
         p = filedialog.askdirectory(title="选解包后的固件目录")
+        if p:
+            self.target.set(p)
+            self._validate()
+
+    def _choose_file(self) -> None:
+        """选**原始固件镜像**：程序会自己解包，用户不需要先准备 rootfs。"""
+        p = filedialog.askopenfilename(
+            title="选固件镜像（会自动解包）",
+            filetypes=[("固件镜像", "*.bin *.img *.trx *.chk *.zip *.sqfs *.squashfs"),
+                       ("所有文件", "*.*")])
         if p:
             self.target.set(p)
             self._validate()
