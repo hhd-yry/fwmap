@@ -57,9 +57,12 @@ def main() -> int:
     # ---- 三份归档共同的数字口径
     for label, text in texts.items():
         ok &= check(f"[{label}] 候选 39 条", "候选链 39 条" in text)
-        ok &= check(f"[{label}] 保留 35 条候选", "本轮静态保留 35 条候选" in text)
+        ok &= check(f"[{label}] 保留 35 条线索", "静态筛查保留了 35 条线索" in text)
+        ok &= check(f"[{label}] 开头就说检查范围", "检查范围：" in text and "未含动态检查" in text)
         ok &= check(f"[{label}] 不再写「35 条压成 8 条」式表述",
                     "压成" not in text and "筛掉" not in text)
+        ok &= check(f"[{label}] 不命令普通用户先读代码",
+                    "先核对上面" not in text and "需要你判断" not in text)
 
     # ---- 没开模型：说「未开启」，不出现判词表
     t = texts.get("no-model", "")
@@ -68,37 +71,51 @@ def main() -> int:
         ok &= check("[no-model] 不给条目编判词", "[1](report.html" not in t)
         ok &= check("[no-model] 不提复核额度（没开模型谈不上额度）",
                     "复核额度" not in t)
-        ok &= check("[no-model] 35 条都算未复核", "35 条候选都没有模型判词" in t)
+        ok &= check("[no-model] 说清只有静态记录",
+                    "这些线索只有静态筛查记录" in t)
 
     # ---- 旧判词没有依据：说清楚「没法按依据复核」，绝不写「均已附依据」
     t = texts.get("no-evidence", "")
     if t:
         ok &= check("[no-evidence] 判词标明没有依据语句",
-                    "没有记录依据语句" in t)
+                    "没有留下依据语句" in t)
         ok &= check("[no-evidence] 不谎称附了依据",
-                    "都写明了依据位置" not in t)
-        ok &= check("[no-evidence] 8 条仍未完成复核之外的 27 条",
-                    "其余 27 条本轮未由模型复核" in t)
+                    "都写明了依据位置" not in t and "给出了判断和代码位置" not in t)
+        ok &= check("[no-evidence] 8 条之外仍有 27 条静态线索",
+                    "其余 27 条只有静态筛查记录" in t)
         ok &= check("[no-evidence] 没有记录实际权重时说「未记录」",
                     "没有记录加载了哪个权重" in t)
         ok &= check("[no-evidence] 不凭空补模型名",
                     "Qwen" not in t)
 
-    # ---- 新判词带依据：一句话结论 + 依据位置 + 27 条未复核
+    # ---- 新判词带依据：首屏能读完 + 27 条未复核
     t = texts.get("with-7b", "")
     if t:
-        ok &= check("[7b] 结论句与评审口径一致",
-                    "本轮静态保留 35 条候选，7B 复核其中 8 条。这 8 条都写明了依据位置，"
-                    "建议优先人工核对。其余 27 条本轮未由模型复核。" in t, t[:200])
+        ok &= check("[7b] 首屏结论句",
+                    "本次分析了 1 个程序，静态筛查保留了 35 条线索。"
+                    "7B 模型为其中 8 条给出了判断和代码位置，其余 27 条只有静态筛查记录。"
+                    in t, t[:600])
+        ok &= check("[7b] 首屏说运行时检查",
+                    "**运行时检查**" in t and "本次未运行动态检查，没有运行时证据" in t)
+        ok &= check("[7b] 首屏给出结束方式",
+                    "本次体检到这里就完成了" in t and "设备维护方" in t)
+        ok &= check("[7b] 首屏有组件信息", "**组件信息**" in t and "版本未知" in t)
+        ok &= check("[7b] 两个入口都在", "#二8条带代码依据的线索" in t
+                    and "#三其余27条静态线索" in t)
         ok &= check("[7b] 复核额度说明", "默认上限 8 条" in t)
         ok &= check("[7b] 未复核数 27", "其余 27 条没有模型判词" in t)
         ok &= check("[7b] 依据语句带位置", "（语句 #48）" in t)
-        ok &= check("[7b] 内部枚举不直接露给用户",
-                    "CONFIRMED" not in t)
+        head = t.split("## 一、")[0]
+        ok &= check("[7b] 首屏不露内部枚举", "CONFIRMED" not in head, head[-200:])
+        ok &= check("[7b] 判词仍译为优先核对", "优先人工核对" in t)
         ok &= check("[7b] 写明依据只证明起点",
                     "不能证明整条路径" in t)
         ok &= check("[7b] 每条都能跳到技术详情",
                     "](" in t and "report.html#agent-1" in t)
+        ok &= check("[7b] 页内入口指向存在的标题",
+                    all(f'id="{h[1:]}"' in health._md_to_html(t, "x")
+                        for h in __import__("re").findall(
+                            r'href="(#[^"]+)"', health._md_to_html(t, "x"))))
 
     # ---- 真实公告录入后：样例页要能看到公告，但缺版本仍不许判「适用」
     if os.path.isfile(os.path.join(ROOT, "data", "advisories", "CVE-2021-42374.json")):
@@ -129,12 +146,12 @@ def main() -> int:
     with_7b = os.path.join(ROOT, ARCHIVES["with-7b"])
     if os.path.isfile(os.path.join(with_7b, "report.json")):
         t = health.build(with_7b, state={"status": "partial"})
-        ok &= check("显式状态覆盖磁盘状态", "本次状态：部分完成" in t)
+        ok &= check("显式状态覆盖磁盘状态", "本次体检部分完成" in t)
         t = health.build(with_7b, state={"status": "completed",
                                          "llm": {"loaded": r"D:\m\Qwen2.5-Coder-7B-Instruct"}})
         ok &= check("显式权重覆盖磁盘记录", "Qwen2.5-Coder-7B-Instruct" in t)
         newest = health.build(with_7b)
-        ok &= check("不传状态时读 run.json", "本次状态：已完成" in newest)
+        ok &= check("不传状态时读 run.json", "本次体检已完成" in newest)
         with open(os.path.join(with_7b, "run.json"), encoding="utf-8-sig") as fh:
             run_state = json.load(fh)
         ok &= check("正常入口（传状态）与事后重建逐字一致",
@@ -169,6 +186,93 @@ def main() -> int:
     t = health.build(dst)
     ok &= check("失败运行不说「没跑过」", "中途失败" in t and "还没跑过分析" not in t)
 
+    # ---- 运行时状态：五种记录各说各的，不把缺失当「没有」
+    def mk(name: str, rep_over: dict, run_over: dict | None = None,
+           drop: tuple = ()) -> str:
+        dst = os.path.join(SCRATCH, name)
+        os.makedirs(dst, exist_ok=True)
+        rep = {"rootfs": "rootfs", "time": "2026-11-29 16:00", "agent": False,
+               "dyn_requested": False, "binaries": [], "agent_rows": [],
+               "stats": {"chains": 0, "kept": 0, "known": 0, "confirmed": 0,
+                         "elapsed": 1.0, "oneline": "x"}}
+        rep.update(rep_over)
+        for k in drop:
+            rep.pop(k, None)
+        with open(os.path.join(dst, "report.json"), "w", encoding="utf-8") as fh:
+            json.dump(rep, fh, ensure_ascii=False)
+        if run_over is not None:
+            with open(os.path.join(dst, "run.json"), "w", encoding="utf-8") as fh:
+                json.dump(run_over, fh, ensure_ascii=False)
+        return dst
+
+    d1 = mk("rt-notrun", {"dyn_requested": False})
+    ok &= check("未请求：写「没有运行时证据」",
+                "本次未运行动态检查，没有运行时证据" in health.build(d1))
+    d2 = mk("rt-requested", {"dyn_requested": True})
+    ok &= check("已请求没结果：写「执行结果未记录」",
+                "执行结果未记录" in health.build(d2))
+    d3 = mk("rt-failed", {"dyn_requested": True,
+                          "binaries": [{"dyn_error": "qemu-user 不在 PATH"}]})
+    ok &= check("失败：写「动态检查未完成」并给原因",
+                "动态检查未完成" in health.build(d3)
+                and "qemu-user" in health.build(d3))
+    d4 = mk("rt-unknown", {}, drop=("dyn_requested",))
+    ok &= check("字段缺失：写「旧归档没有记录」",
+                "旧归档没有记录" in health.build(d4))
+    d5 = mk("rt-conflict", {"dyn_requested": False,
+                            "binaries": [{"dyn": {"label": "qemu-mipsel",
+                                                  "counts": {"exec-confirmed": 1}}}]})
+    ok &= check("记录冲突：写「归档记录不一致」",
+                "归档记录不一致" in health.build(d5))
+    d6 = mk("rt-image", {"dyn_requested": False},
+            {"status": "completed", "input_kind": "image"})
+    ok &= check("镜像入口：补一句入口原因",
+                "原始镜像入口" in health.build(d6))
+    d7 = mk("rt-dir", {"dyn_requested": False},
+            {"status": "completed", "input_kind": "dir"})
+    ok &= check("目录入口：不硬写镜像入口原因",
+                "原始镜像入口" not in health.build(d7))
+
+    # ---- 0 条也要说清楚：是「范围内检出 0 条」，不是「全都安全」
+    d8 = mk("zero", {"stats": {"chains": 0, "kept": 0, "known": 0, "confirmed": 0,
+                               "elapsed": 1.0}})
+    t = health.build(d8)
+    ok &= check("0 条：写「没有检出静态线索」",
+                "本次范围内没有检出静态线索" in t, t[:400])
+    ok &= check("0 条：不说「都有模型判词」", "保留的线索都有模型判词" not in t)
+    ok &= check("0 条：提醒不等于固件没问题", "不等于固件没有问题" in t)
+
+    d11 = mk("rt-observed", {"dyn_requested": True,
+                             "stats": {"chains": 1, "kept": 1, "known": 0,
+                                       "confirmed": 0, "elapsed": 1.0},
+                             "binaries": [{"dyn": {"label": "qemu-mipsel",
+                                                   "counts": {"no-effect": 2},
+                                                   "results": []}}]})
+    t = health.build(d11)
+    ok &= check("有观察：写清对象与结果",
+                "qemu-mipsel" in t and "no-effect 2" in t, t[:600])
+    ok &= check("有观察：限定作用范围，不提升其余线索",
+                "只支持被观察的那几条链" in t)
+    ok &= check("有观察：线索数量不变", "静态筛查保留了 1 条线索" in t)
+
+    # ---- 开了模型但没有有效判词：两件事分开说
+    d10 = mk("noresult", {"agent": True,
+                          "binaries": [{"agent_error": "模型加载失败"}]})
+    t = health.build(d10)
+    ok &= check("开了模型没判词：说清没产出", "没有产出判词" in t, t[:500])
+    ok &= check("开了模型没判词：带上原因", "模型加载失败" in t)
+
+    # ---- 部分完成：列出已产出与未完成阶段
+    d9 = mk("partial", {"stats": {"chains": 1, "kept": 1, "known": 0, "confirmed": 0,
+                                  "elapsed": 1.0}},
+            {"status": "partial",
+             "stages": [{"name": "unpack", "ok": True},
+                        {"name": "triage", "ok": False, "detail": "boom"}]})
+    t = health.build(d9)
+    ok &= check("部分完成：开头就说没全做完", "本次没有全部完成" in t)
+    ok &= check("部分完成：列出已产出", "已产出 解包" in t)
+    ok &= check("部分完成：列出未完成", "静态分析 没有完成" in t)
+
     # ---- 合成样例：页首必须标「演示数据」，四种公告状态都能在页面上看到
     demo = os.path.join(ROOT, "examples", "advisory-demo", "out")
     if os.path.isfile(os.path.join(demo, "report.json")):
@@ -179,6 +283,16 @@ def main() -> int:
             ok &= check(f"[demo] 出现「{word}」", word in t, word)
         ok &= check("[demo] 公告来源可查", "advisories/DEMO-001.json" in t)
         ok &= check("[demo] 不泄漏本机绝对路径", "C:\\" not in t and "C:/" not in t)
+
+    # ---- 缺技术详情：不能留下假装能点的序号
+    if os.path.isfile(os.path.join(with_7b, "report.json")):
+        dst = _copy(ARCHIVES["with-7b"], "no-detail",
+                    ("report.json", "run.json", "components.json"))
+        t = health.build(dst)
+        ok &= check("缺详情：不生成跳转链接", "report.html#agent-1" not in t)
+        ok &= check("缺详情：说明序号不能跳", "序号不能跳转" in t)
+        ok &= check("缺详情：细节页标注缺失", "report.html` 缺失" in t)
+        ok &= check("缺详情：依据语句还在", "（语句 #48）" in t)
 
     # ---- 编号对齐：第一行「未完成复核」时，首页不能把它算进判词序号
     dst = os.path.join(SCRATCH, "mixed")
@@ -207,6 +321,10 @@ def main() -> int:
                      "unprotected": 0, "elapsed": 1.0, "oneline": "x"}}
     with open(os.path.join(dst, "report.json"), "w", encoding="utf-8") as fh:
         json.dump(rep, fh, ensure_ascii=False)
+    # 详情用同一份 report.json 现场渲染：编号与锚点是同一套
+    detail_html = triage.render(rep)
+    with open(os.path.join(dst, "report.html"), "w", encoding="utf-8") as fh:
+        fh.write(detail_html)
     t = health.build(dst, state={"status": "completed"})
     ok &= check("首页判词按原始记录编号", "[2](report.html#agent-2)" in t
                 and "[3](report.html#agent-3)" in t, t[:1200])
@@ -216,6 +334,21 @@ def main() -> int:
     html = triage.render(rep)
     for i in (1, 2, 3):
         ok &= check(f"详情有三行，第 {i} 行有锚点", f"id='agent-{i}'" in html)
+
+    # 首页的链接与详情的卡片必须是同一条记录（编号 + 函数都对得上）
+    import re as _re
+    hrefs = _re.findall(r'href="report\.html#(agent-\d+)"', health._md_to_html(t, "x"))
+    ok &= check("首页链接都能在详情里找到",
+                len(hrefs) == 2 and all(f"id='{a}'" in detail_html for a in hrefs), hrefs)
+    parts = _re.split(r"<div class='card' id='(agent-\d+)'>", detail_html)
+    fn_of = {}
+    for k in range(1, len(parts) - 1, 2):
+        m = _re.search(r"<b class='mono'>([^<]+)</b>", parts[k + 1])
+        if m:
+            fn_of[parts[k]] = m.group(1)
+    ok &= check("链接指向的卡片函数与首页那一行一致",
+                fn_of.get("agent-2") == "f1" and fn_of.get("agent-3") == "f2",
+                (fn_of, hrefs))
 
     # ---- HTML：链接可点、不泄漏 markdown 记号、拒绝 javascript: 链接
     if "with-7b" in texts:

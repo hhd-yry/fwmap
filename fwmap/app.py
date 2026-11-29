@@ -151,6 +151,50 @@ def looks_like_rootfs(path: str) -> tuple[bool, str]:
 FIRMWARE_SUFFIXES = {".zip", ".bin", ".img", ".trx", ".chk", ".sqfs", ".squashfs"}
 
 
+def target_kind(path: str) -> str:
+    """目标属于哪一类：none / image / dir / bad_file / missing。"""
+    t = str(path or "").strip()
+    if not t:
+        return "none"
+    p = Path(t)
+    if p.is_file():
+        return "image" if p.suffix.lower() in FIRMWARE_SUFFIXES else "bad_file"
+    return "dir" if p.is_dir() else "missing"
+
+
+def capability(kind: str) -> dict:
+    """当前目标能做什么、不能做什么 —— 开跑前就要说清。
+
+    `image` 这一条是关键：原始镜像入口不接动态检查。以前那个勾选框能勾上、
+    点了却被忽略，等于界面在撒谎。这里让它禁用并就地解释。
+    """
+    if kind == "image":
+        return {
+            "cap": "本次可做静态分析和组件识别。动态检查未接入此入口；"
+                   "打开虚拟机后，这次分析也不会自动交给它。",
+            "buttons": "「一键分析」和「完整报告」都走同一条入口："
+                       "解包 → 静态四层 → 组件 → 首页。",
+            "dyn": "disabled", "dyn_text": "动态验证（原始镜像入口不做）",
+        }
+    if kind == "dir":
+        return {
+            "cap": "本次可做静态分析和组件识别；「完整报告」还可带动态检查"
+                   "（需要 Linux + qemu）。",
+            "buttons": "一键分析：静态四层 + 结论摘要；"
+                       "完整报告：同一批分析 + 逐条技术详情。",
+            "dyn": "normal", "dyn_text": "动态验证（只在「完整报告」生效）",
+        }
+    if kind == "none":
+        return {
+            "cap": "选择固件文件或已解包目录后显示检查范围。",
+            "buttons": "", "dyn": "disabled", "dyn_text": "动态验证（要 Linux）",
+        }
+    return {
+        "cap": "这个路径还不能直接分析。",
+        "buttons": "", "dyn": "disabled", "dyn_text": "动态验证（要 Linux）",
+    }
+
+
 def find_run_report(outdir: str, started_at: float = 0.0) -> str:
     """定位**本次运行**的首页：只认输出目录顶层的固定文件名，绝不递归。
 
@@ -201,6 +245,7 @@ class App(tk.Tk):
         self._build()
         self._prefill_model()
         self._tidy_out()
+        self._validate()          # 初始状态：还没选目标时也要显示检查范围提示
 
     def _prefill_model(self) -> None:
         """上次选的 → 环境变量 → 包内 tools/models → 常见缓存，尽量别让人重选。"""
@@ -247,6 +292,11 @@ class App(tk.Tk):
 
         self.hint = ttk.Label(pad, text="", foreground="#b42318", font=(ui, 9))
         self.hint.pack(anchor="w")
+        # 「当前操作支持什么」：开跑前就要说清，不能等跑完才解释。
+        self.cap = ttk.Label(pad, text="", foreground="#475467", font=(ui, 9),
+                             wraplength=940, justify="left")
+        self.cap.pack(anchor="w", pady=(2, 0))
+        self.target.trace_add("write", lambda *_: self._validate())
 
         opts = ttk.Frame(pad)
         opts.pack(fill="x", pady=(10, 4))
@@ -255,8 +305,9 @@ class App(tk.Tk):
         ttk.Checkbutton(opts, text="用本地模型复核（整轮约 12 分钟起）",
                         variable=self.llm).pack(side="left", padx=(12, 0))
         self.dyn = tk.BooleanVar(value=False)
-        ttk.Checkbutton(opts, text="动态验证（要 Linux）",
-                        variable=self.dyn).pack(side="left", padx=(10, 0))
+        self.chk_dyn = ttk.Checkbutton(opts, text="动态验证（要 Linux）",
+                                       variable=self.dyn)
+        self.chk_dyn.pack(side="left", padx=(10, 0))
         ttk.Label(opts, text="  端口").pack(side="left")
         self.port = tk.IntVar(value=80)          # 和命令行默认值保持一致
         ttk.Spinbox(opts, from_=80, to=65535, width=7, textvariable=self.port).pack(side="left")
@@ -295,6 +346,11 @@ class App(tk.Tk):
         self.b_open = ttk.Button(btns, text="打开输出目录", command=self._open_out,
                                  state="disabled")
         self.b_open.pack(side="right")
+
+        # 两个分析按钮对当前目标各做什么：按钮下面就地写一行
+        self.btn_hint = ttk.Label(pad, text="", foreground="#667085", font=(ui, 9),
+                                  wraplength=940, justify="left")
+        self.btn_hint.pack(anchor="w", pady=(4, 0))
 
         self.pb = ttk.Progressbar(pad, mode="indeterminate")
         self.pb.pack(fill="x", pady=(12, 6))
@@ -351,7 +407,8 @@ class App(tk.Tk):
     def _validate_model(self, quiet: bool = False) -> bool:
         path = self.model.get().strip()
         if not path:
-            self.model_hint.configure(text="不填 = 只跑规则，结论一样", foreground="#667085")
+            self.model_hint.configure(text="不填 = 只出静态报告，没有本次模型判词",
+                                      foreground="#667085")
             return True
         ok, msg = looks_like_model(path)
         if ok:
@@ -384,9 +441,23 @@ class App(tk.Tk):
         save_config(cfg)
 
     def _validate(self) -> bool:
-        ok, why = looks_like_rootfs(self.target.get().strip())
+        t = self.target.get().strip()
+        ok, why = looks_like_rootfs(t) if t else (False, "")
         self.hint.configure(text="" if ok else why)
+        self._sync_capability()
         return ok
+
+    def _target_kind(self) -> str:
+        return target_kind(self.target.get())
+
+    def _sync_capability(self) -> None:
+        """按当前目标刷新能力提示；动态勾选框随之启用或禁用。"""
+        cap = capability(self._target_kind())
+        self.cap.configure(text=cap["cap"])
+        self.btn_hint.configure(text=cap["buttons"])
+        if cap["dyn"] != "normal" and self.dyn.get():
+            self.dyn.set(False)          # 旧勾选不能留成一次没生效的承诺
+        self.chk_dyn.configure(state=cap["dyn"], text=cap["dyn_text"])
 
     def _start(self, mode: str) -> None:
         if self.proc:
@@ -406,7 +477,7 @@ class App(tk.Tk):
                 messagebox.showwarning(
                     "没选模型", "勾了「用本地模型复核」，但上面没选模型目录。\n\n"
                               "要么选一个（含 config.json 的目录），要么取消勾选 —— "
-                              "不勾也能跑，结论一样。")
+                              "不勾也能生成静态报告，只是没有本次模型判词。")
                 return
             if not self._validate_model():
                 return
@@ -504,12 +575,20 @@ class App(tk.Tk):
         report = self._find_report()
         # doctor 的退出码 1 表示「有缺项」，不是失败 —— 别把红色警告当成程序崩了
         missing = self.last_mode == "doctor" and code == 1
-        if code == 0 or missing:
-            tail = "（有缺项，看上面的 [MISS] 行）" if missing else ""
+        # 部分完成也会返回非零，但报告是有的：按「部分完成」说，别只说退出码
+        partial = (code != 0 and not missing and bool(report)
+                   and self._run_status() == "部分完成")
+        if code == 0 or missing or partial:
+            if partial:
+                tail = "（部分完成：有的阶段没跑完，报告里已标出）"
+            else:
+                tail = "（有缺项，看上面的 [MISS] 行）" if missing else ""
             where = f"。输出在 {self.last_outdir}" if self.last_outdir else ""
-            self.status.set(f"完成，用时 {secs:.0f} 秒{tail}{where}")
-            self._log(f"\n[+] 完成，用时 {secs:.0f} 秒{tail}\n",
-                      "err" if missing else "ok")
+            self.status.set(
+                f"{'部分完成' if partial else '完成'}，用时 {secs:.0f} 秒{tail}{where}")
+            self._log(f"\n[+] {'部分完成' if partial else '完成'}，"
+                      f"用时 {secs:.0f} 秒{tail}\n",
+                      "err" if (missing or partial) else "ok")
             if report:
                 self._log(f"[+] 报告：{report}\n", "ok")
         else:
@@ -527,11 +606,11 @@ class App(tk.Tk):
                 self._log(f"    {hint}\n", "err")
         self.b_report_open.configure(state="normal" if report else "disabled")
 
-        # 一键分析以前只出 survey.json，屏幕上就几行滚动的字 —— 太容易让人觉得「没跑」。
-        # 跑完弹一个结论框，顺便把结论页（survey.html）亮出来。
-        if code == 0 and self.last_mode == "auto":
+        # 跑完给一个明确的结束点：以前只出 survey.json，屏幕上就几行滚动的字，
+        # 新手不知道已经好了。
+        if self.last_mode == "auto" and report:
             self._show_summary()
-        if code != 0:
+        if code != 0 and not partial:
             self._cleanup_empty_run()
 
     def _cleanup_empty_run(self) -> None:
@@ -591,19 +670,48 @@ class App(tk.Tk):
         return ("\n".join("· " + x for x in lines)
                 + "\n\n（「打开报告」能看这一页；逐条链的明细用「完整报告」。）")
 
+    def _completion_text(self) -> tuple[str, str]:
+        """跑完说什么：完成与部分完成分开，不写死首页节号。"""
+        data: dict = {}
+        if self.last_outdir:
+            try:
+                with open(Path(self.last_outdir) / "run.json", encoding="utf-8-sig") as fh:
+                    data = json.load(fh)
+            except (OSError, ValueError):
+                data = {}
+        status = str(data.get("status") or "")
+        if status == "completed":
+            return ("分析完成",
+                    "报告已经生成。\n\n"
+                    "点右下角「打开报告」打开体检首页；想结束这次体检，"
+                    "把整个输出目录保存下来就行。")
+        if status in ("partial", "failed"):
+            label = {"unpack": "解包", "triage": "静态分析",
+                     "components": "组件识别", "summary": "体检首页"}
+            stages = data.get("stages") or []
+            done = [label.get(str(s.get("name")), str(s.get("name")))
+                    for s in stages if s.get("ok")]
+            miss = [label.get(str(s.get("name")), str(s.get("name")))
+                    for s in stages if not s.get("ok")]
+            text = "本次没有全部完成。\n\n"
+            if done:
+                text += "已产出：" + "、".join(done) + "。\n"
+            if miss:
+                text += "未完成：" + "、".join(miss) + "。\n"
+            text += "\n已经生成的部分仍可打开；未完成的阶段没有结果，不代表没有问题。"
+            return ("部分完成", text)
+        return ("分析结束", "")
+
     def _show_summary(self) -> None:
         text = self._summary_text()
+        title = "分析完成"
         if not text:
-            # 一键分析现在出的是体检首页，不再写 survey.json。
-            # 没有这句提示，用户跑完只看到日志停住，不知道已经完成。
-            if not self._find_report():
-                return
-            text = ("分析完成，报告已经生成。\n\n"
-                    "点右下角「打开报告」打开体检首页；\n"
-                    "首页第二节是模型判词和每条的依据语句。")
+            title, text = self._completion_text()
+        if not text:
+            return
         self._log("\n" + text + "\n", "ok")
         try:
-            messagebox.showinfo("分析完成", text)
+            messagebox.showinfo(title, text)
         except tk.TclError:
             pass
 

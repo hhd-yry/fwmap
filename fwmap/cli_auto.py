@@ -63,6 +63,7 @@ def cmd_auto(args) -> int:
 
     run = {
         "input": os.path.abspath(src),
+        "input_kind": "image" if os.path.isfile(src) else "dir",
         "outdir": outdir,
         "started_at": time.strftime("%Y-%m-%d %H:%M:%S"),
         "status": "running",

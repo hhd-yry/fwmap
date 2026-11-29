@@ -80,6 +80,33 @@ def main() -> int:
 
     ok &= check("路径不存在要报出来", app.looks_like_rootfs(os.path.join(tmp, "nope"))[0] is False)
 
+    # 2.5) 开跑前的能力提示：原始镜像入口不接动态检查
+    ok &= check("文件 → image", app.target_kind(z) == "image", app.target_kind(z))
+    ok &= check("目录 → dir", app.target_kind(rootfs) == "dir")
+    ok &= check("非固件文件 → bad_file", app.target_kind(txt) == "bad_file")
+    ok &= check("不存在 → missing",
+                app.target_kind(os.path.join(tmp, "nope")) == "missing")
+    ok &= check("没选 → none", app.target_kind("") == "none")
+
+    cap_img = app.capability("image")
+    ok &= check("镜像：说明动态检查未接入", "未接入此入口" in cap_img["cap"], cap_img)
+    ok &= check("镜像：动态选项禁用", cap_img["dyn"] == "disabled", cap_img)
+    ok &= check("镜像：两个按钮同一入口", "同一条入口" in cap_img["buttons"], cap_img)
+    cap_dir = app.capability("dir")
+    ok &= check("目录：说明完整报告可带动态检查", "动态检查" in cap_dir["cap"], cap_dir)
+    ok &= check("目录：动态选项可用", cap_dir["dyn"] == "normal", cap_dir)
+    ok &= check("目录：两个按钮分别说明", "一键分析" in cap_dir["buttons"]
+                and "完整报告" in cap_dir["buttons"], cap_dir)
+    cap_none = app.capability("none")
+    ok &= check("没选目标：先说会显示检查范围", "检查范围" in cap_none["cap"], cap_none)
+    ok &= check("没选目标：动态选项禁用", cap_none["dyn"] == "disabled", cap_none)
+    ok &= check("坏路径：不承诺任何检查", "不能直接分析" in app.capability("bad_file")["cap"],
+                app.capability("bad_file"))
+
+    # 镜像入口即使传了 dyn，命令里也不能出现 —— 界面禁用之外的第二道闸
+    cmd_img = app.build_cmd("report", z, os.path.join(tmp, "o2"), dyn=True)
+    ok &= check("镜像入口的命令不带 --dyn", "--dyn" not in cmd_img, cmd_img)
+
     # 3) 子进程环境：不带 UTF-8 就会出乱码（这个坑踩过）
     env = app.child_env()
     ok &= check("子进程带 PYTHONUTF8", env.get("PYTHONUTF8") == "1")
@@ -223,6 +250,28 @@ def main() -> int:
     ok &= check("结论里提醒去看报告", "打开报告" in text or "完整报告" in text, text)
     ok &= check("没有 survey.json 时返回空",
                 app.App._summary_text(types.SimpleNamespace(last_outdir=tmp)) == "")
+
+    # 3.7) 跑完弹什么：完成与部分完成分开说，不写死首页节号
+    done_dir = os.path.join(tmp, "run-done")
+    os.makedirs(done_dir)
+    with open(os.path.join(done_dir, "run.json"), "w", encoding="utf-8") as fh:
+        json.dump({"status": "completed",
+                   "stages": [{"name": "unpack", "ok": True}]}, fh)
+    title, text = app.App._completion_text(types.SimpleNamespace(last_outdir=done_dir))
+    ok &= check("完成提示：标题", title == "分析完成", title)
+    ok &= check("完成提示：告诉用户点哪里", "打开报告" in text, text)
+    ok &= check("完成提示：不再写死节号", "第" not in text and "节" not in text, text)
+
+    part_dir = os.path.join(tmp, "run-part")
+    os.makedirs(part_dir)
+    with open(os.path.join(part_dir, "run.json"), "w", encoding="utf-8") as fh:
+        json.dump({"status": "partial",
+                   "stages": [{"name": "unpack", "ok": True},
+                              {"name": "triage", "ok": False}]}, fh)
+    title, text = app.App._completion_text(types.SimpleNamespace(last_outdir=part_dir))
+    ok &= check("部分完成：标题", title == "部分完成", title)
+    ok &= check("部分完成：列出已产出", "解包" in text, text)
+    ok &= check("部分完成：列出未完成", "静态分析" in text and "未完成" in text, text)
 
     # 这个测试会造一个 300 MB 的假权重，跑完必须删干净 —— 忘了删会堆出几十 GB。
     import shutil

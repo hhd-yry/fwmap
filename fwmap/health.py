@@ -1,7 +1,8 @@
 """把 report.json 翻译成一页中文「体检报告」。
 
 给第一次用的人看：他不需要懂 ELF、不需要知道 M2/M3 是什么，
-只需要知道 **检查了什么、哪些值得先看、依据在哪、哪些没查到**。
+读完开头就能回答三件事——**查到了什么、有没有运行时证据、现在要不要自己读代码**。
+要深入的人再从后面的判词表与技术详情拿到原始依据。
 
 这一页刻意把「模型复核」说成**额度**而不是筛选：
 静态保留 35 条，模型只看了其中 8 条，剩下 27 条**没有判词**，不是被排除了。
@@ -10,6 +11,7 @@
 """
 import json
 import os
+import re
 import time
 
 CAT_LABEL = {"ci": "命令注入", "bof": "缓冲区溢出", "fmt": "格式化字符串"}
@@ -177,6 +179,7 @@ def collect(outdir: str, state: dict | None = None) -> dict:
         "judged_n": len(judged), "with_ev": len(with_ev),
         "unreviewed": unreviewed, "gap_note": gap_note, "pending": pending,
         "model": _model_state(rep, state, len(judged)),
+        "runtime": _runtime_state(rep, state),
     }
 
 
@@ -195,6 +198,90 @@ def _clip(text: str, width: int = 90) -> str:
     return (s[:width] + "…") if len(s) > width else s
 
 
+def _slug(text: str) -> str:
+    """标题 → 页内锚点。链接和标题都走同一个函数，改文案也不会指错地方。"""
+    return re.sub(r"[\s、，。：；·（）()【】\[\]「」\"'#?]+", "", str(text))
+
+
+STAGE_LABEL = {"unpack": "解包", "triage": "静态分析", "components": "组件识别",
+               "summary": "体检首页", "dyn": "动态检查", "llm": "模型复核"}
+
+
+def _sec_judged(n: int) -> str:
+    return f"二、{n} 条带代码依据的线索" if n else "二、模型判词"
+
+
+def _sec_pending(n: int) -> str:
+    return f"三、其余 {n} 条静态线索" if n else "三、静态线索"
+
+
+def _partial_line(run: dict) -> str:
+    """部分完成时，说清做出了什么、缺了什么；不把「没做」说成「没问题」。"""
+    stages = run.get("stages") or []
+    if not stages:
+        return "**本次没有全部完成**：运行记录里没有阶段明细，只能看已经生成的文件。"
+    done = [STAGE_LABEL.get(str(s.get("name")), str(s.get("name")))
+            for s in stages if s.get("ok")]
+    miss = [STAGE_LABEL.get(str(s.get("name")), str(s.get("name")))
+            for s in stages if not s.get("ok")]
+    text = "**本次没有全部完成**："
+    text += f"已产出 {'、'.join(done)}；" if done else "没有产出任何阶段；"
+    if miss:
+        text += f"{'、'.join(miss)} 没有完成。"
+    text += "已生成的部分仍可查看，未完成的阶段没有结果，不代表没有问题。"
+    return text
+
+
+def _runtime_state(rep: dict, run: dict | None) -> dict:
+    """本次到底有没有运行时证据：五种情况分开写，不把缺失当「没有」。
+
+    只看记录里写了什么：
+    - 有动态结果 → 写清观察了什么；
+    - 明确请求过但没结果 → 「执行结果未记录」；
+    - 明确没请求 → 「未运行动态检查」；
+    - 请求标志与结果冲突 → 「记录不一致」；
+    - 字段缺失 → 「旧归档未记录」。
+    """
+    run = run or {}
+    bins = rep.get("binaries") or []
+    dyn = [b["dyn"] for b in bins if b.get("dyn")]
+    errs = [str(b.get("dyn_error")) for b in bins if b.get("dyn_error")]
+    requested = rep.get("dyn_requested")
+    entry = str(run.get("input_kind") or "")
+
+    if requested is False and dyn:
+        return {"kind": "inconsistent", "short": "归档记录不一致",
+                "detail": "报告里一处写没请求动态检查，一处又有动态结果；"
+                          "无法判定本次到底执行了什么，以下结论按静态部分看。"}
+    if dyn:
+        counts: dict = {}
+        for d in dyn:
+            for k, v in (d.get("counts") or {}).items():
+                counts[k] = counts.get(k, 0) + int(v or 0)
+        label = dyn[0].get("label") or "未知运行时"
+        obs = "、".join(f"{k} {v}" for k, v in sorted(counts.items())) or "无计数"
+        return {"kind": "observed", "short": "有运行时观察",
+                "detail": f"本次在 {label} 上真发了请求，记录到的结果：{obs}。"
+                          "这些观察只支持被观察的那几条链，不能提升其余线索的结论。"}
+    if errs:
+        return {"kind": "failed", "short": "动态检查未完成",
+                "detail": f"本次尝试了动态检查但没跑完：{errs[0][:160]}。"
+                          "静态结果仍然有效，不要把它当成「没有运行时问题」。"}
+    if requested is True:
+        return {"kind": "requested", "short": "动态检查结果未记录",
+                "detail": "本次已请求动态检查，执行结果未记录；"
+                          "这不等于检查过，也不等于没检查。"}
+    if requested is False:
+        detail = ("本次未运行动态检查，没有运行时证据。"
+                  "现有记录无法判定上述线索是否会在设备运行时造成影响。")
+        if entry == "image":
+            detail += "本次从原始镜像入口运行，该入口不接入动态检查。"
+        return {"kind": "not_run", "short": "未运行动态检查", "detail": detail}
+    return {"kind": "unknown", "short": "动态检查状态未记录",
+            "detail": "旧归档没有记录本次是否运行动态检查，无法判断有没有运行时证据。"}
+
+
+
 def build(outdir: str, state: dict | None = None) -> str:
     d = collect(outdir, state)
     if d["empty"]:
@@ -207,27 +294,34 @@ def build(outdir: str, state: dict | None = None) -> str:
 
     rep, unp, run = d["rep"], d["unp"], d["run"]
     st, bins = d["stats"], d["bins"]
-    model = d["model"]
+    model, runtime = d["model"], d["runtime"]
+    # 技术详情不在时（只拷了首页文件），序号不能装成能点
+    has_detail = os.path.isfile(os.path.join(outdir, "report.html"))
     lines = ["# 固件体检报告", ""]
     demo = str(rep.get("demo_notice") or "").strip()
     if demo:
         # 合成样例必须一眼看出来：这不是真实固件的结论
         lines += [f"> **演示数据**：{demo}", ""]
-    t = rep.get("time") or time.strftime("%Y-%m-%d %H:%M")
-    elapsed = st.get("elapsed")
-    lines.append(f"- 分析时间：{t} 起" + (f"，用时 {elapsed} 秒" if elapsed else ""))
-    if unp and unp.get("image"):
-        kb = unp.get("size_kb") or (unp.get("evidence") or {}).get("size_kb")
-        size_txt = f"{kb} KB，" if kb else ""
-        lines.append(f"- 输入固件：`{os.path.basename(str(unp['image']))}`"
-                     f"（{size_txt}用 {unp.get('tool') or '未知工具'} 解包）")
+
+    image = str((unp or {}).get("image") or "").strip()
+    name = os.path.basename(image) if image else "固件"
     status = str(run.get("status") or "")
     status_txt = {"completed": "已完成", "partial": "部分完成",
                   "failed": "未完成"}.get(status, "")
-    if status_txt:
-        fin = str(run.get("finished_at") or "")
-        lines.append(f"- 本次状态：{status_txt}" + (f"（{fin[-8:]} 结束）" if fin else ""))
-    lines.append(f"- 分析对象：{len(bins)} 个二进制")
+    lines += [f"**{name} · 本次体检{status_txt or '状态未记录'}**", ""]
+
+    t = rep.get("time") or time.strftime("%Y-%m-%d %H:%M")
+    elapsed = st.get("elapsed")
+    lines.append(f"- 分析时间：{t} 起" + (f"，用时 {elapsed} 秒" if elapsed else ""))
+    eps = sum(int(b.get("endpoints") or 0) for b in bins)
+    scope = f"{len(bins)} 个程序" + (f"、{eps} 个网页入口" if eps else "")
+    scope += "；静态分析 + 组件识别" + {
+        "observed": " + 动态检查",
+        "not_run": "，未含动态检查",
+        "failed": "，动态检查未完成",
+        "requested": "，动态检查结果未记录",
+    }.get(runtime["kind"], "")
+    lines.append(f"- 检查范围：{scope}")
     if model["kind"] == "loaded":
         lines.append(f"- 模型：`{os.path.basename(model['path'])}`（{model['detail']}）")
     elif model["kind"] == "off":
@@ -240,39 +334,65 @@ def build(outdir: str, state: dict | None = None) -> str:
     elif model["kind"] == "unrecorded":
         lines.append(f"- 模型：{model['detail']}")
 
-    # ---- 一句话结论（用户最先读到的三行）
-    lines += ["", "## 一句话结论", ""]
-    kept_txt = f"{_phrase(d['kept_n'])}候选" if d["kept_n"] is not None \
-        else "若干条候选（本次未记录条数）"
+    # ---- 摘要：普通用户读完这一段就能收尾
+    if status in ("partial", "failed"):
+        lines += ["", _partial_line(run)]
+    lines.append("")
+    n_kept, n_j, n_un = d["kept_n"], d["judged_n"], d["unreviewed"]
     who = f"{model['name']} " if model["name"] != "模型" else "模型"
-    if d["judged_n"]:
-        s = f"本轮静态保留 {kept_txt}，{who}复核其中 {d['judged_n']} 条。"
-        if d["with_ev"] == d["judged_n"]:
-            s += f"这 {d['judged_n']} 条都写明了依据位置，建议优先人工核对。"
-        elif d["with_ev"]:
-            s += (f"其中 {d['with_ev']} 条附了依据位置，"
-                  f"{d['judged_n'] - d['with_ev']} 条没有记录依据语句。")
-        else:
-            s += (f"这 {d['judged_n']} 条**没有记录依据语句**，"
-                  "没法按依据复核，只能当历史记录。")
-        if d["unreviewed"] is not None:
-            s += f"其余 {d['unreviewed']} 条本轮未由模型复核。"
-        if d["unfinished"]:
-            s += f"另有 {len(d['unfinished'])} 条连模型回答都没拿到，单列为「未完成复核」。"
-        lines.append(s)
-        lines.append("")
-        if d["with_ev"] == d["judged_n"]:
-            lines.append("> 「优先人工核对」是**排序**，不是结论：这 %d 条都还没有动态验证，"
-                         "也没有人逐条读过。" % d["judged_n"])
-        else:
-            lines.append("> 这批判词是历史记录，**没有依据语句**，不能按依据复核；"
-                         "「优先人工核对」只表示规则当时放行了它们。")
-    elif model["kind"] == "no_result":
-        lines.append(f"本轮静态保留 {kept_txt}，但模型复核**没有产出判词**"
-                     f"（{model['detail']}）。下面的条目都只有规则结论。")
+    if not n_kept:
+        found = (f"本次分析了 {len(bins)} 个程序，本次范围内没有检出静态线索。"
+                 if n_kept == 0 else "本次没有留下线索计数，无法判断查到了多少条。")
     else:
-        lines.append(f"本轮静态保留 {kept_txt}，**没有开启模型复核**："
-                     "下面的条目都只有规则结论，没有模型判词。")
+        found = f"本次分析了 {len(bins)} 个程序，静态筛查保留了 {n_kept} 条线索。"
+        if n_j:
+            if d["with_ev"] == n_j:
+                found += f"{who}模型为其中 {n_j} 条给出了判断和代码位置"
+            elif d["with_ev"]:
+                found += (f"{who}模型为其中 {n_j} 条给出了判断，"
+                          f"其中 {d['with_ev']} 条留有代码位置")
+            else:
+                found += (f"{who}模型为其中 {n_j} 条给出了判断，"
+                          "但没有留下依据语句")
+            found += (f"，其余 {n_un} 条只有静态筛查记录。" if n_un
+                      else "。")
+        elif model["kind"] == "off":
+            found += "本次没有开启模型复核，这些线索只有静态筛查记录。"
+        elif model["kind"] == "no_result":
+            found += "模型复核没有产出判词，这些线索只有静态筛查记录。"
+        else:
+            found += "这些线索只有静态筛查记录。"
+    lines.append(found)
+
+    lines += ["", f"**运行时检查**　{runtime['detail']}"]
+
+    lines += ["", "**你可以做什么**　可以保存这份报告，本次体检到这里就完成了。"
+                  "需要进一步判断时，把报告和技术详情一起交给设备维护方。"]
+    links = []
+    if n_j:
+        links.append(f"[{n_j} 条带代码依据的线索](#{_slug(_sec_judged(n_j))})")
+    if d["pending"]:
+        links.append(f"[其余 {len(d['pending'])} 条静态线索](#{_slug(_sec_pending(len(d['pending'])))})")
+    if links:
+        lines.append("")
+        lines.append("想深入时再看：" + " · ".join(links) + "。")
+
+    if d["comps"]:
+        comps = d["comps"].get("components") or []
+        if comps:
+            versions = sum(1 for c in comps if c.get("status") == "confirmed")
+            matched = sum(1 for m in (d["comps"].get("advisories") or {}).values()
+                          if m.get("status") == "matched")
+            if matched:
+                txt = (f"识别到 {len(comps)} 个组件，其中 {matched} 个与公告适用条件匹配；"
+                       "版本落在公告区间内不等于漏洞可利用。")
+            elif versions == 0:
+                txt = (f"识别到 {len(comps)} 个组件名称，版本未知；"
+                       "现有信息不足以判断相关公告是否适用于这份固件。")
+            else:
+                txt = (f"识别到 {len(comps)} 个组件，其中 {versions} 个有可靠版本；"
+                       "公告是否适用见下文。")
+            lines += ["", f"**组件信息**　{txt}"]
 
     # ---- 一、检查了什么
     lines += ["", "## 一、检查了什么", ""]
@@ -316,8 +436,8 @@ def build(outdir: str, state: dict | None = None) -> str:
             lines.append(f"| `{b.get('path')}` | {b.get('role') or '—'} | "
                          f"{b.get('endpoints', '—')} | {b.get('chains', '—')} |")
 
-    # ---- 二、模型给了判词的条目
-    lines += ["", "## 二、模型给了判词的条目", ""]
+    # ---- 二、带代码依据的线索
+    lines += ["", f"## {_sec_judged(d['judged_n'])}", ""]
     if not d["rows"]:
         if model["kind"] == "off":
             lines.append("- 本轮没有开启模型复核，这一节为空（不是「检查过、没问题」）。")
@@ -327,7 +447,11 @@ def build(outdir: str, state: dict | None = None) -> str:
             lines.append("- 本轮没有产生模型判词。")
     else:
         if d["with_ev"] == d["judged_n"]:
-            lines.append("点序号能跳到技术详情里的同一条记录；从「依据语句」往下读，就是复核的起点：")
+            if has_detail:
+                lines.append("点序号能跳到技术详情里的同一条记录；"
+                             "从「依据语句」往下读，就是复核的起点：")
+            else:
+                lines.append("从「依据语句」往下读，就是复核的起点：")
         elif not d["with_ev"]:
             lines.append("这批判词没有留下依据语句，只能看规则当时记录了什么：")
         else:
@@ -356,10 +480,14 @@ def build(outdir: str, state: dict | None = None) -> str:
                 f"({c.get('source_param')})" if c.get("source_param") else "")
             fn = (f"`{c.get('function')}` @ {c.get('address') or '—'}"
                   f" · {_cat_label(c.get('sink_category'))}")
-            lines.append(f"| [{rid}](report.html#agent-{rid}) | {fn} | "
+            num = f"[{rid}](report.html#agent-{rid})" if has_detail else str(rid)
+            lines.append(f"| {num} | {fn} | "
                          f"`{kind}` → `{c.get('sink')}` | "
                          f"**{verdict}**：{ev_txt} |")
         lines.append("")
+        if not has_detail:
+            lines.append("> 这次归档没有保留技术详情文件（`report.html`），"
+                         "序号不能跳转；依据语句仍在上表里。")
         if d["with_ev"] == d["judged_n"]:
             lines.append("> 「依据语句」证明的是**模型从哪里开始看**；它不能证明整条路径"
                          "没有别的检查，也不代表漏洞已经确认。")
@@ -374,12 +502,18 @@ def build(outdir: str, state: dict | None = None) -> str:
             lines.append(f"> 另有 {len(d['unfinished'])} 条模型没有返回可用回答"
                          "（材料没取到或解析失败），单列为「未完成复核」，不当作判词。")
 
-    # ---- 三、没有模型判词的候选
-    lines += ["", "## 三、没有模型判词的候选", ""]
+    # ---- 三、其余静态线索
+    lines += ["", f"## {_sec_pending(len(d['pending']))}", ""]
     if not d["pending"]:
-        lines.append("- 保留的候选都有模型判词。")
-        if model["kind"] == "off":
-            lines.append("- 但本轮没有开启模型复核，这一节为空不代表已排除。")
+        if d["kept_n"] == 0:
+            lines.append("- 本次范围内没有检出静态线索（0 条）。")
+            lines.append("- 这只说明这套规则在这个范围里没报，不等于固件没有问题。")
+        elif d["judged_n"]:
+            lines.append("- 保留的线索都有模型判词。")
+            if model["kind"] == "off":
+                lines.append("- 但本次没有开启模型复核，这一节为空不代表已排除。")
+        else:
+            lines.append("- 本次没有产生需要列出的静态线索。")
     else:
         lines.append(f"这 {_phrase(len(d['pending']))}只有静态规则结论，模型没有看过。")
         if model["kind"] == "off":
@@ -418,28 +552,30 @@ def build(outdir: str, state: dict | None = None) -> str:
     else:
         lines.append("- 本次没有生成组件清单（旧归档或未跑组件识别）。")
 
-    # ---- 五、我该怎么办
-    lines += ["", "## 五、我该怎么办", ""]
+    # ---- 五、想进一步调查时（写给要动手的人）
+    lines += ["", "## 五、想进一步调查时", ""]
+    lines.append("下面这段是给要动手的人看的；只想结束这次体检的话，看到这里就够了。")
+    lines.append("")
     steps = []
     if d["judged_n"]:
-        steps.append(f"**先核对上面 {d['judged_n']} 条**：按「依据语句」在技术详情 ③ 里"
+        steps.append(f"**核对模型指出的 {d['judged_n']} 条**：按「依据语句」在技术详情里"
                      "找到同一条记录，从那一行往下读，确认外部输入真的能到危险调用。")
     if d["pending"]:
         biggest = max(d["by_cat"].items(), key=lambda kv: len(kv[1]))[0] if d["by_cat"] else ""
-        head = "**逐条看这 %d 条**" % len(d["pending"]) if model["kind"] == "off" \
-            else "**再看没有判词的 %d 条**" % len(d["pending"])
-        steps.append(head + "：按类型挑"
+        steps.append(f"**看没有判词的 {len(d['pending'])} 条**：按类型挑"
                      + (f"，{biggest}这一类最多" if biggest else "")
                      + "；它们只有规则结论，需要自己翻代码。")
-    steps.append("**不要当成已确认漏洞**：本轮没有动态验证；"
-                 "「优先人工核对」只是先看哪里的排序。")
-    steps.append("**想跑起来验证**：动态验证需要 Linux + qemu（Windows 上做不了），"
+    steps.append("**这些判词不是已确认漏洞**：内部值 `CONFIRMED` 只表示"
+                 "规则当时放行，仍需人工核对或动态验证。")
+    steps.append("**想跑起来验证**：动态验证需要 Linux + qemu，"
+                 "在工作目录用 `fwmap triage <rootfs> --dyn` 单独跑；"
                  "报告里会标「未验证」而不是「没有漏洞」。")
     for i, s in enumerate(steps, 1):
         lines.append(f"{i}. {s}")
 
-    # ---- 六、哪些没查到 / 不能当结论的地方
-    lines += ["", "## 六、哪些没查到 / 不能当结论的地方", ""]
+    # ---- 六、这次没有覆盖的部分
+    lines += ["", "## 六、这次没有覆盖的部分", ""]
+    lines.append(f"- **运行时检查**：{runtime['short']}（详细说明见开头）。")
     if d["unreviewed"]:
         lines.append(f"- **复核额度**：只有 {d['judged_n']} 条交给了模型"
                      f"（默认上限 8 条），其余 {d['unreviewed']} 条没有模型判词，"
@@ -450,8 +586,6 @@ def build(outdir: str, state: dict | None = None) -> str:
     if d["unfinished"]:
         lines.append(f"- **未完成复核**：{len(d['unfinished'])} 条没有拿到模型回答，"
                      "这几条既不是「有判词」也不是「已排除」。")
-    lines.append("- **没有动态验证**：本轮没有真的把请求打给固件，"
-                 "所以没有一条是「已证实可利用」。")
     lines.append("- 查重只覆盖离线 NVD 快照；「未命中」**不等于新漏洞**，也可能只是没人报过。")
     if d["comps"]:
         comps = d["comps"].get("components") or []
@@ -465,7 +599,7 @@ def build(outdir: str, state: dict | None = None) -> str:
             matched = sum(1 for m in (d["comps"].get("advisories") or {}).values()
                           if m.get("status") == "matched")
             lines.append(f"- **公告**：本地有 {ad['count']} 条结构化公告记录，"
-                         f"本轮 {matched} 个组件与公告适用条件匹配；"
+                         f"本轮 {matched or '没有'} 个组件与公告适用条件匹配；"
                          "匹配只说明版本落在公告区间内，不等于漏洞可利用。")
         else:
             lines.append("- **公告**：本轮没有公告数据源，没有做公告匹配。")
@@ -480,13 +614,16 @@ def build(outdir: str, state: dict | None = None) -> str:
 
     # ---- 七、要看细节（相对链接：整个目录搬走也能打开）
     lines += ["", "## 七、要看细节", ""]
-    lines.append("- 完整技术报告：[report.html](report.html)")
+    if has_detail:
+        lines.append("- 完整技术报告：[report.html](report.html)")
+    else:
+        lines.append("- 完整技术报告：本次归档没有保留（`report.html` 缺失）")
     lines.append("- 机器可读结果：[report.json](report.json)")
     if unp:
         lines.append("- 解包过程证据：[unpack.json](unpack.json)")
     lines.append("")
     lines.append("> 一句话：每条判词都能指回一句真实代码；"
-                 "「未复核」和「未验证」都是真没做，不是没问题。")
+                 "「未复核」和「未运行」都是真没做，不是没问题。")
     return "\n".join(lines) + "\n"
 
 
@@ -523,9 +660,11 @@ def _md_to_html(md: str, title: str) -> str:
         if line.startswith("# "):
             out.append(f"<h1>{_inline(line[2:], _html)}</h1>")
         elif line.startswith("## "):
-            out.append(f"<h2>{_inline(line[3:], _html)}</h2>")
+            txt = line[3:]
+            out.append(f'<h2 id="{_slug(txt)}">{_inline(txt, _html)}</h2>')
         elif line.startswith("### "):
-            out.append(f"<h3>{_inline(line[4:], _html)}</h3>")
+            txt = line[4:]
+            out.append(f'<h3 id="{_slug(txt)}">{_inline(txt, _html)}</h3>')
         elif line.startswith("> "):
             out.append(f"<blockquote>{_inline(line[2:], _html)}</blockquote>")
         elif line.strip() == ">":
