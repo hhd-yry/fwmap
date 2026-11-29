@@ -156,7 +156,7 @@
      "publisher": "示例厂商（演示数据）",
      "status": "needs_check",
      "short": "有未核实条件",
-     "reason": "版本在区间内，但有未核实条件：仅当 WAN 管理页开启远程访问时可达",
+     "reason": "版本 1.5 在区间内，但公告还有额外适用条件未核实",
      "range_text": ">= 1.0 且 < 2.0",
      "conditions": [
       "仅当 WAN 管理页开启远程访问时可达"
@@ -170,7 +170,7 @@
      }
     }
    ],
-   "reason": "版本在区间内，但有未核实条件：仅当 WAN 管理页开启远程访问时可达"
+   "reason": "版本 1.5 在区间内，但公告还有额外适用条件未核实"
   },
   "demo-conflict": {
    "status": "needs_check",

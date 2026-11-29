@@ -125,7 +125,8 @@ def main() -> int:
     ok &= check("公告来源是相对路径", "advisories/DEMO-001.json" in md and "C:\\" not in md)
     ok &= check("组件侧给出处", "`usr/lib/opkg/status : 第 2 行`" in md)
     ok &= check("公告侧给区间", "适用区间 >= 1.0 且 < 2.1" in md)
-    ok &= check("条件未核实要说出来", "未核实条件：仅当 WAN 管理页开启远程访问时可达" in md)
+    ok &= check("条件未核实要说出来", "额外适用条件未核实" in md
+                and "额外条件：仅当 WAN 管理页开启远程访问时可达" in md)
 
     shutil.rmtree(SCRATCH, ignore_errors=True)
     print("")

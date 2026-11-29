@@ -179,8 +179,9 @@ def judge_one(comp: dict, version: str, rec: dict) -> tuple[str, str, str]:
                 "产品身份未确认")
     conds = [str(c) for c in (rec.get("conditions") or []) if str(c).strip()]
     if conds:
+        # 条件原文在下面的「额外条件」一行里给，这里只说「为什么还不能定」
         return (NEEDS_CHECK,
-                "版本在区间内，但有未核实条件：" + "；".join(conds),
+                f"版本 {version} 在区间内，但公告还有额外适用条件未核实",
                 "有未核实条件")
     return MATCHED, f"版本 {version} 落在 {range_text(spec)}", ""
 
