@@ -36,11 +36,20 @@ def load_config(path: str | None = None) -> dict:
     except (OSError, ValueError):
         return {}
     cfg["_path"] = p
+    # 本机私有配置（含密码）单独放一个文件，不进版本库
+    local = os.path.join(os.path.dirname(p), "vm.local.json")
+    try:
+        with open(local, encoding="utf-8-sig") as fh:
+            cfg.update(json.load(fh) or {})
+        cfg["_local"] = local
+    except (OSError, ValueError):
+        pass
     return cfg
 
 
 def _pass(cfg: dict) -> str:
-    return os.environ.get(cfg.get("password_env") or "FWMAP_VM_PASS", "")
+    return (os.environ.get(cfg.get("password_env") or "FWMAP_VM_PASS", "")
+            or str(cfg.get("password") or ""))
 
 
 def available(cfg: dict | None = None) -> tuple[bool, str]:

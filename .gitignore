@@ -34,3 +34,6 @@ docs/**/实验报告-图片/
 
 # office 预览临时目录
 .dsh-office-*/
+
+# 本机 VM 凭据（不进版本库）
+data/vm.local.json
