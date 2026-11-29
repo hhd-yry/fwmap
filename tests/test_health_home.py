@@ -7,6 +7,7 @@
 """
 import json
 import os
+import re
 import shutil
 import sys
 
@@ -114,8 +115,8 @@ def main() -> int:
                     "](" in t and "report.html#agent-1" in t)
         ok &= check("[7b] 页内入口指向存在的标题",
                     all(f'id="{h[1:]}"' in health._md_to_html(t, "x")
-                        for h in __import__("re").findall(
-                            r'href="(#[^"]+)"', health._md_to_html(t, "x"))))
+                        for h in re.findall(r'href="(#[^"]+)"',
+                                            health._md_to_html(t, "x"))))
 
     # ---- 真实公告录入后：样例页要能看到公告，但缺版本仍不许判「适用」
     if os.path.isfile(os.path.join(ROOT, "data", "advisories", "CVE-2021-42374.json")):
@@ -336,14 +337,13 @@ def main() -> int:
         ok &= check(f"详情有三行，第 {i} 行有锚点", f"id='agent-{i}'" in html)
 
     # 首页的链接与详情的卡片必须是同一条记录（编号 + 函数都对得上）
-    import re as _re
-    hrefs = _re.findall(r'href="report\.html#(agent-\d+)"', health._md_to_html(t, "x"))
+    hrefs = re.findall(r'href="report\.html#(agent-\d+)"', health._md_to_html(t, "x"))
     ok &= check("首页链接都能在详情里找到",
                 len(hrefs) == 2 and all(f"id='{a}'" in detail_html for a in hrefs), hrefs)
-    parts = _re.split(r"<div class='card' id='(agent-\d+)'>", detail_html)
+    parts = re.split(r"<div class='card' id='(agent-\d+)'>", detail_html)
     fn_of = {}
     for k in range(1, len(parts) - 1, 2):
-        m = _re.search(r"<b class='mono'>([^<]+)</b>", parts[k + 1])
+        m = re.search(r"<b class='mono'>([^<]+)</b>", parts[k + 1])
         if m:
             fn_of[parts[k]] = m.group(1)
     ok &= check("链接指向的卡片函数与首页那一行一致",
