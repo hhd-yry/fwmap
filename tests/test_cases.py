@@ -143,6 +143,20 @@ def main() -> int:
                 bad.append(h)
         ok &= check(f"{case.upper()} 的 {len(hrefs)} 个材料链接都有效", hrefs and not bad, bad)
 
+    # ---- 对照表（不加载模型时也要能出表）
+    spec = importlib.util.spec_from_file_location(
+        "cases_compare", os.path.join(CASES, "compare.py"))
+    cmp_mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cmp_mod)
+    cmp_out = os.path.join(SCRATCH, "cmp")
+    rc = cmp_mod.main(["--no-model", "--out", cmp_out])
+    ok &= check("对照表能生成（不加载模型）", rc == 0, rc)
+    table = open(os.path.join(cmp_out, "compare.md"), encoding="utf-8").read()
+    ok &= check("三例各一行",
+                all(f"| {c} |" in table for c in ("A", "B", "C")), table[:400])
+    ok &= check("未跑模型时如实标注", table.count("（未运行）") == 3, table[:400])
+    ok &= check("对照表落 JSON", os.path.isfile(os.path.join(cmp_out, "compare.json")))
+
     shutil.rmtree(SCRATCH, ignore_errors=True)
     print("")
     print("全部通过" if ok else "有失败项")

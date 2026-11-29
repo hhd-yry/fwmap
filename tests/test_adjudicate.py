@@ -105,6 +105,21 @@ def main() -> int:
     ok &= check("首页链到明细", "[明细](verdicts.html)" in home)
     ok &= check("首页仍说没有动态验证", "没有运行时证据" in home)
 
+    # ---- 正常入口的那一步：只给 report.json，也应该产出裁决与列表页
+    dst = os.path.join(SCRATCH, "run")
+    os.makedirs(dst, exist_ok=True)
+    with open(os.path.join(dst, "report.json"), "w", encoding="utf-8") as fh:
+        json.dump(rep, fh, ensure_ascii=False)
+    from fwmap import cli_auto
+    n, c = cli_auto.write_verdicts(dst)
+    ok &= check("入口一步产出 5 条裁决", n == 5 and c.get(V.SUSPECTED) == 3, (n, c))
+    ok &= check("入口一步写了 verdicts.json",
+                os.path.isfile(os.path.join(dst, "verdicts.json")))
+    ok &= check("入口一步写了 verdicts.html",
+                os.path.isfile(os.path.join(dst, "verdicts.html")))
+    home2 = health.build(dst, state={"status": "completed"})
+    ok &= check("同一次运行首页认出裁决", "逐项裁决 5 条" in home2)
+
     shutil.rmtree(SCRATCH, ignore_errors=True)
     print("")
     print("全部通过" if ok else "有失败项")

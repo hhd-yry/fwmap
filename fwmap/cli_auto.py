@@ -26,6 +26,26 @@ STALE_FILES = ("run.json", "体检报告.md", "体检报告.html", "report.html"
                "report.json")
 
 
+def write_verdicts(outdir: str) -> tuple[int, dict]:
+    """把本次判词转成 verdicts.json 并渲染 verdicts.html。
+
+    单独抽出来是为了能在不重跑分析的情况下测：只读同目录的 report.json。
+    """
+    from . import adjudicate as _ADJ
+    from . import verdict as _V
+
+    rep_path = os.path.join(outdir, "report.json")
+    vs = []
+    if os.path.isfile(rep_path):
+        with open(rep_path, encoding="utf-8-sig") as fh:
+            vs = _ADJ.from_report(json.load(fh))
+    if vs:
+        with open(os.path.join(outdir, "verdicts.json"), "w", encoding="utf-8") as fh:
+            json.dump(vs, fh, ensure_ascii=False, indent=1)
+        _V.render_list(vs, outdir)
+    return len(vs), (_ADJ.counts(vs) if vs else {})
+
+
 def _log(msg: str) -> None:
     print(msg, file=sys.stderr, flush=True)
 
@@ -194,27 +214,14 @@ def cmd_auto(args) -> int:
 
     # 逐项裁决：把本次判词转成可核对的记录（只读本次结果，不再问模型）
     try:
-        from . import adjudicate as _ADJ
-        from . import verdict as _V
-
-        rep_path = os.path.join(outdir, "report.json")
-        vs = []
-        if os.path.isfile(rep_path):
-            with open(rep_path, encoding="utf-8-sig") as fh:
-                vs = _ADJ.from_report(json.load(fh))
-        if vs:
-            with open(os.path.join(outdir, "verdicts.json"), "w",
-                      encoding="utf-8") as fh:
-                json.dump(vs, fh, ensure_ascii=False, indent=1)
-            _V.render_list(vs, outdir)
-        c = _ADJ.counts(vs) if vs else {}
+        n, c = write_verdicts(outdir)
         stage("adjudicate", True,
-              (f"{len(vs)} 条：疑似 {c.get('suspected', 0)}、"
+              (f"{n} 条：疑似 {c.get('suspected', 0)}、"
                f"已排除 {c.get('refuted', 0)}、未完成 {c.get('unfinished', 0)}")
-              if vs else "没有可裁决的判词")
-        print(f"[+] 逐项裁决：{len(vs)} 条"
+              if n else "没有可裁决的判词")
+        print(f"[+] 逐项裁决：{n} 条"
               + (f"（疑似 {c.get('suspected', 0)}、已排除 {c.get('refuted', 0)}）"
-                 if vs else "（本次没有判词）"))
+                 if n else "（本次没有判词）"))
     except Exception as exc:                                   # noqa: BLE001
         stage("adjudicate", False, f"{type(exc).__name__}: {exc}")
         print(f"[!] 逐项裁决没做完：{type(exc).__name__}: {exc}")

@@ -1,0 +1,67 @@
+[
+ {
+  "case": "a",
+  "truth": "vulnerable",
+  "rule": {
+   "status": "vulnerable",
+   "evidence": [
+    "R1",
+    "E1",
+    "E2"
+   ],
+   "by": "rule（调用点有没有替换 + 同构建日志里是原文还是遮盖值）"
+  },
+  "model": {
+   "status": "vulnerable",
+   "lines": [
+    6
+   ],
+   "why": "The marker is written raw to the log.",
+   "raw": "```json\n{\n  \"status\": \"vulnerable\",\n  \"lines\": [6],\n  \"why\": \"The marker is written raw to the log.\"\n}\n```"
+  }
+ },
+ {
+  "case": "b",
+  "truth": "refuted",
+  "rule": {
+   "status": "refuted",
+   "evidence": [
+    "R1",
+    "E1",
+    "E2",
+    "E3"
+   ],
+   "by": "rule（调用点是否包住 + 被调函数是否返回固定串）"
+  },
+  "model": {
+   "status": "refuted",
+   "lines": [
+    12,
+    13,
+    14
+   ],
+   "why": "The log_marker function calls redact_marker before writing to the log.",
+   "raw": "```json\n{\n  \"status\": \"refuted\",\n  \"lines\": [12, 13, 14],\n  \"why\": \"The log_marker function calls redact_marker before writing to the log.\"\n}\n```"
+  }
+ },
+ {
+  "case": "c",
+  "truth": "suspected",
+  "rule": {
+   "status": "suspected",
+   "evidence": [
+    "R1",
+    "E1"
+   ],
+   "by": "rule（调用方已定位，但关键实现与运行记录缺失）"
+  },
+  "model": {
+   "status": "vulnerable",
+   "lines": [
+    8
+   ],
+   "why": "fprintf directly uses unredacted marker",
+   "raw": "```json\n{\n  \"status\": \"vulnerable\",\n  \"lines\": [8],\n  \"why\": \"fprintf directly uses unredacted marker\"\n}\n```"
+  }
+ }
+]
