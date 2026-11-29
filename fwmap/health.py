@@ -180,6 +180,9 @@ def collect(outdir: str, state: dict | None = None) -> dict:
         "unreviewed": unreviewed, "gap_note": gap_note, "pending": pending,
         "model": _model_state(rep, state, len(judged)),
         "runtime": _runtime_state(rep, state),
+        "findings": _findings({
+            "rows": judged, "pending": pending,
+        }),
     }
 
 
@@ -230,6 +233,71 @@ def _partial_line(run: dict) -> str:
         text += f"{'、'.join(miss)} 没有完成。"
     text += "已生成的部分仍可查看，未完成的阶段没有结果，不代表没有问题。"
     return text
+
+
+def _uniq(seq):
+    seen, out = set(), []
+    for x in seq:
+        if x not in seen:
+            seen.add(x)
+            out.append(x)
+    return out
+
+
+def _findings(d: dict) -> dict:
+    """把判词压成「这台设备有什么问题」，而不是「有几条线索」。
+
+    只聚合模型给出判断、规则放行的条目（CONFIRMED）；其余判词另计。
+    每组说清：几条、落在哪些函数、模型在依据行上没看到什么。
+    """
+    rows = d["rows"]
+    ci, bof, other = [], [], []
+    confirmed = unevidenced = 0
+    other_verdict = {}
+    for r in rows:
+        c, j = r.get("chain") or {}, r.get("judge") or {}
+        v = j.get("verdict")
+        if v != "CONFIRMED":
+            other_verdict[v] = other_verdict.get(v, 0) + 1
+            continue
+        if not str(((r.get("evidence") or {}).get("check")) or "").strip():
+            # 没有依据语句的旧判词不进结论：指不出哪一行，就不能说「没看到检查」
+            unevidenced += 1
+            continue
+        confirmed += 1
+        cat = c.get("sink_category")
+        (ci if cat == "ci" else bof if cat in ("bof", "fmt") else other).append(c)
+
+    groups = []
+    if ci:
+        groups.append({
+            "kind": "ci", "n": len(ci),
+            "where": "把网页参数拼进 `_system` 命令串",
+            "fns": _uniq([c.get("function") for c in ci if c.get("function")]),
+            "missing": "没有看到转义或白名单",
+        })
+    if bof:
+        groups.append({
+            "kind": "bof", "n": len(bof),
+            "where": "把网页参数拼进 `sprintf` 这类固定长度写操作",
+            "fns": _uniq([c.get("function") for c in bof if c.get("function")]),
+            "missing": "没有看到长度上界检查",
+        })
+
+    pend = d["pending"]
+    p_ci = [c for c in pend if c.get("sink_category") == "ci"]
+    p_bof = [c for c in pend if c.get("sink_category") in ("bof", "fmt")]
+    p_cfg = [c for c in p_ci
+             if str(c.get("source_api") or "").startswith(("nvram", "acosNvram"))]
+    return {
+        "confirmed": confirmed,
+        "unevidenced": unevidenced,
+        "groups": groups,
+        "fns": _uniq([f for g in groups for f in g["fns"]]),
+        "other_verdict": other_verdict,
+        "pending": {"n": len(pend), "ci": len(p_ci), "bof": len(p_bof),
+                    "ci_config": len(p_cfg)},
+    }
 
 
 def _runtime_state(rep: dict, run: dict | None) -> dict:
@@ -334,35 +402,50 @@ def build(outdir: str, state: dict | None = None) -> str:
     elif model["kind"] == "unrecorded":
         lines.append(f"- 模型：{model['detail']}")
 
-    # ---- 摘要：普通用户读完这一段就能收尾
+    # ---- 摘要：先说这台设备有什么问题，再说边界
     if status in ("partial", "failed"):
         lines += ["", _partial_line(run)]
     lines.append("")
     n_kept, n_j, n_un = d["kept_n"], d["judged_n"], d["unreviewed"]
-    who = f"{model['name']} " if model["name"] != "模型" else "模型"
-    if not n_kept:
-        found = (f"本次分析了 {len(bins)} 个程序，本次范围内没有检出静态线索。"
-                 if n_kept == 0 else "本次没有留下线索计数，无法判断查到了多少条。")
+    f = d["findings"]
+    if f["groups"]:
+        lead = "；".join(f"{g['n']} 条{g['where']}（{g['missing']}）"
+                        for g in f["groups"])
+        lines.append(f"**结论**　静态分析在 {len(f['fns'])} 个函数里发现 "
+                     f"{f['confirmed']} 条外部输入直达危险调用的路径：{lead}。"
+                     "这是读代码得出的判断，不是运行结果。")
+        lines += ["", "**建议**　先限制管理界面的访问来源（只在内网开放），"
+                      "再考虑升级固件。要确认能不能真的被利用，需要动态验证或人工审计。"]
+    elif f["unevidenced"]:
+        lines.append(f"**结论**　模型给了 {f['unevidenced']} 条判词，但都没有留下依据语句，"
+                     "无法复核，报告不据此下结论。")
+    elif model["kind"] == "off":
+        lines.append(f"**结论**　本次没有开启模型复核，只做了静态筛查："
+                     f"保留 {_phrase(n_kept)}线索，都没有判词，"
+                     "报告不给出「有没有问题」的结论。")
+    elif n_kept == 0:
+        lines.append("**结论**　本次范围内没有检出静态线索；这不等于固件没有问题。")
     else:
-        found = f"本次分析了 {len(bins)} 个程序，静态筛查保留了 {n_kept} 条线索。"
-        if n_j:
-            if d["with_ev"] == n_j:
-                found += f"{who}模型为其中 {n_j} 条给出了判断和代码位置"
-            elif d["with_ev"]:
-                found += (f"{who}模型为其中 {n_j} 条给出了判断，"
-                          f"其中 {d['with_ev']} 条留有代码位置")
-            else:
-                found += (f"{who}模型为其中 {n_j} 条给出了判断，"
-                          "但没有留下依据语句")
-            found += (f"，其余 {n_un} 条只有静态筛查记录。" if n_un
-                      else "。")
-        elif model["kind"] == "off":
-            found += "本次没有开启模型复核，这些线索只有静态筛查记录。"
-        elif model["kind"] == "no_result":
-            found += "模型复核没有产出判词，这些线索只有静态筛查记录。"
-        else:
-            found += "这些线索只有静态筛查记录。"
-    lines.append(found)
+        lines.append("**结论**　本次没有拿到可用的模型判词，"
+                     f"保留的 {_phrase(n_kept)}线索都只有静态记录，"
+                     "报告不给出「有没有问题」的结论。")
+
+    counts = (f"本次共 {_num(d['candidates'])}候选、静态保留 {_phrase(n_kept)}；"
+              f"模型复核 {n_j} 条")
+    if n_un:
+        counts += f"，其余 {n_un} 条本轮没复核"
+    lines += ["", counts + "。"]
+    p = f["pending"]
+    if p["n"]:
+        bits = []
+        if p["ci"]:
+            bits.append(f"{p['ci']} 条命令注入")
+        if p["bof"]:
+            bits.append(f"{p['bof']} 条缓冲区溢出")
+        cfg = (f"；其中 {p['ci_config']} 条来自设备配置 nvram"
+               if p["ci_config"] else "")
+        lines += ["", f"**还没看的**　其余 {p['n']} 条没复核（{'、'.join(bits)}{cfg}）。"
+                      "没看 ≠ 没问题。"]
 
     lines += ["", f"**运行时检查**　{runtime['detail']}"]
 
@@ -598,9 +681,10 @@ def build(outdir: str, state: dict | None = None) -> str:
         if ad.get("count"):
             matched = sum(1 for m in (d["comps"].get("advisories") or {}).values()
                           if m.get("status") == "matched")
+            m_txt = (f"{matched} 个组件与公告适用条件匹配" if matched
+                     else "没有组件与公告适用条件匹配")
             lines.append(f"- **公告**：本地有 {ad['count']} 条结构化公告记录，"
-                         f"本轮 {matched or '没有'} 个组件与公告适用条件匹配；"
-                         "匹配只说明版本落在公告区间内，不等于漏洞可利用。")
+                         f"本轮{m_txt}；匹配只说明版本落在公告区间内，不等于漏洞可利用。")
         else:
             lines.append("- **公告**：本轮没有公告数据源，没有做公告匹配。")
     if unp:

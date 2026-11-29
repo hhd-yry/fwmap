@@ -58,7 +58,7 @@ def main() -> int:
     # ---- 三份归档共同的数字口径
     for label, text in texts.items():
         ok &= check(f"[{label}] 候选 39 条", "候选链 39 条" in text)
-        ok &= check(f"[{label}] 保留 35 条线索", "静态筛查保留了 35 条线索" in text)
+        ok &= check(f"[{label}] 保留 35 条线索", "静态保留 35 条" in text)
         ok &= check(f"[{label}] 开头就说检查范围", "检查范围：" in text and "未含动态检查" in text)
         ok &= check(f"[{label}] 不再写「35 条压成 8 条」式表述",
                     "压成" not in text and "筛掉" not in text)
@@ -73,7 +73,7 @@ def main() -> int:
         ok &= check("[no-model] 不提复核额度（没开模型谈不上额度）",
                     "复核额度" not in t)
         ok &= check("[no-model] 说清只有静态记录",
-                    "这些线索只有静态筛查记录" in t)
+                    "只做了静态筛查" in t and "都没有判词" in t)
 
     # ---- 旧判词没有依据：说清楚「没法按依据复核」，绝不写「均已附依据」
     t = texts.get("no-evidence", "")
@@ -83,7 +83,9 @@ def main() -> int:
         ok &= check("[no-evidence] 不谎称附了依据",
                     "都写明了依据位置" not in t and "给出了判断和代码位置" not in t)
         ok &= check("[no-evidence] 8 条之外仍有 27 条静态线索",
-                    "其余 27 条只有静态筛查记录" in t)
+                    "其余 27 条本轮没复核" in t)
+        ok &= check("[no-evidence] 依据缺失时不给结论",
+                    "都没有留下依据语句" in t and "不据此下结论" in t)
         ok &= check("[no-evidence] 没有记录实际权重时说「未记录」",
                     "没有记录加载了哪个权重" in t)
         ok &= check("[no-evidence] 不凭空补模型名",
@@ -92,10 +94,16 @@ def main() -> int:
     # ---- 新判词带依据：首屏能读完 + 27 条未复核
     t = texts.get("with-7b", "")
     if t:
-        ok &= check("[7b] 首屏结论句",
-                    "本次分析了 1 个程序，静态筛查保留了 35 条线索。"
-                    "7B 模型为其中 8 条给出了判断和代码位置，其余 27 条只有静态筛查记录。"
-                    in t, t[:600])
+        ok &= check("[7b] 首屏先给结论",
+                    "**结论**" in t and "5 个函数里发现 8 条" in t
+                    and "这是读代码得出的判断，不是运行结果" in t, t[:900])
+        ok &= check("[7b] 结论分了类型",
+                    "2 条把网页参数拼进 `_system` 命令串" in t
+                    and "6 条把网页参数拼进 `sprintf`" in t)
+        ok &= check("[7b] 说清缺什么检查",
+                    "没有看到转义或白名单" in t and "没有看到长度上界检查" in t)
+        ok &= check("[7b] 给出可执行建议",
+                    "**建议**" in t and "限制管理界面" in t and "动态验证" in t)
         ok &= check("[7b] 首屏说运行时检查",
                     "**运行时检查**" in t and "本次未运行动态检查，没有运行时证据" in t)
         ok &= check("[7b] 首屏给出结束方式",
@@ -254,7 +262,7 @@ def main() -> int:
                 "qemu-mipsel" in t and "no-effect 2" in t, t[:600])
     ok &= check("有观察：限定作用范围，不提升其余线索",
                 "只支持被观察的那几条链" in t)
-    ok &= check("有观察：线索数量不变", "静态筛查保留了 1 条线索" in t)
+    ok &= check("有观察：线索数量不变", "静态保留 1 条" in t)
 
     # ---- 开了模型但没有有效判词：两件事分开说
     d10 = mk("noresult", {"agent": True,
