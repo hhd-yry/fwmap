@@ -20,7 +20,7 @@ CAT_LABEL = {"ci": "命令注入", "bof": "缓冲区溢出", "fmt": "格式化�
 # CONFIRMED 只表示「模型没找到它要的那种检查、规则放行」，
 # 不等于漏洞已确认；首页一律叫「优先人工核对」。
 VERDICT_LABEL = {
-    "CONFIRMED": "优先人工核对",
+    "CONFIRMED": "疑似（优先核对）",
     "REVIEW": "需人工判断",
     "REFUTED": "已有检查（规则排除）",
     "UNPROVEN": "未判定",
