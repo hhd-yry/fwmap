@@ -235,13 +235,14 @@ class App(tk.Tk):
         pad = ttk.Frame(self, padding=(16, 12))
         pad.pack(fill="both", expand=True)
 
-        ttk.Label(pad, text="① 选固件（解包后的目录）", font=(ui, 11, "bold")).pack(anchor="w")
+        ttk.Label(pad, text="① 选固件镜像（.bin/.img），或已解包的目录",
+                  font=(ui, 11, "bold")).pack(anchor="w")
         row = ttk.Frame(pad)
         row.pack(fill="x", pady=(6, 2))
         self.target = tk.StringVar()
         ttk.Entry(row, textvariable=self.target, font=(ui, 10)).pack(
             side="left", fill="x", expand=True)
-        ttk.Button(row, text="选择…", command=self._choose).pack(side="left", padx=(8, 0))
+        ttk.Button(row, text="选目录…", command=self._choose).pack(side="left", padx=(8, 0))
         ttk.Button(row, text="选固件文件…", command=self._choose_file).pack(side="left", padx=(6, 0))
 
         self.hint = ttk.Label(pad, text="", foreground="#b42318", font=(ui, 9))
@@ -251,7 +252,7 @@ class App(tk.Tk):
         opts.pack(fill="x", pady=(10, 4))
         ttk.Label(opts, text="② 选项（一般不用改）", font=(ui, 11, "bold")).pack(side="left")
         self.llm = tk.BooleanVar(value=False)
-        ttk.Checkbutton(opts, text="用本地模型复核（慢，20 分钟起）",
+        ttk.Checkbutton(opts, text="用本地模型复核（整轮约 12 分钟起）",
                         variable=self.llm).pack(side="left", padx=(12, 0))
         self.dyn = tk.BooleanVar(value=False)
         ttk.Checkbutton(opts, text="动态验证（要 Linux）",
@@ -317,13 +318,13 @@ class App(tk.Tk):
         self.log.tag_configure("dim", foreground="#94a3b8")
         self.log.configure(state="disabled")
 
-        self.status = tk.StringVar(value="选一个解包后的固件目录，然后按「一键分析」。")
+        self.status = tk.StringVar(value="选厂商的固件镜像（或已解包的目录），然后按「一键分析」。")
         ttk.Label(pad, textvariable=self.status, font=(ui, 9),
                   foreground="#475467").pack(anchor="w", pady=(8, 0))
 
     # ---------------------------------------------------------------- 交互
     def _choose(self) -> None:
-        p = filedialog.askdirectory(title="选解包后的固件目录")
+        p = filedialog.askdirectory(title="选已解包的固件目录（想直接给镜像就用右边的按钮）")
         if p:
             self.target.set(p)
             self._validate()
@@ -393,7 +394,7 @@ class App(tk.Tk):
         target = self.target.get().strip()
         if mode != "doctor":
             if not target:
-                messagebox.showwarning("还没选目标", "先选一个解包后的固件目录。")
+                messagebox.showwarning("还没选目标", "先选固件镜像文件，或已解包的目录。")
                 return
             if not self._validate():
                 if not messagebox.askyesno("看起来不对", self.hint.cget("text") + "\n\n还是要试吗？"):
@@ -593,7 +594,13 @@ class App(tk.Tk):
     def _show_summary(self) -> None:
         text = self._summary_text()
         if not text:
-            return
+            # 一键分析现在出的是体检首页，不再写 survey.json。
+            # 没有这句提示，用户跑完只看到日志停住，不知道已经完成。
+            if not self._find_report():
+                return
+            text = ("分析完成，报告已经生成。\n\n"
+                    "点右下角「打开报告」打开体检首页；\n"
+                    "首页第二节是模型判词和每条的依据语句。")
         self._log("\n" + text + "\n", "ok")
         try:
             messagebox.showinfo("分析完成", text)
