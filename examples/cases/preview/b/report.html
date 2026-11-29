@@ -12,8 +12,6 @@
 </style></head><body>
 <h1>逐项裁决报告</h1>
 <p class="note"><b>演示示例</b>：自建示例：材料、组件与测试标识均为虚构，用于验收「工具能否根据证据作出并说明判断」。</p>
-<div class="card"><h2>此条告警已排除 · 诊断程序把测试标识原样写入诊断日志</h2>
-<p><b>位置</b>：<code>bin/diagd</code> → <code>log_marker</code> → @ 0x401120</p><p><b>判断依据</b>：写入日志的实参在调用点被 <code>redact_marker()</code> 包住，而这个函数只返回固定串 <code>[redacted]</code>；同构建自检日志里也是 <code>marker=[redacted]</code>。</p><p><b>可核对材料</b>：<a href="material/requirement.html#L1">要求 R1</a> · <a href="material/decompiled.html#L13">反证 E1</a> · <a href="material/decompiled.html#L8">反证 E2</a> · <a href="material/selftest.html#L2">佐证 E3</a></p><p><b>适用范围</b>：只覆盖 <code>log_marker()</code> 这一条写入路径；<code>log_boot()</code> 等其它日志路径没有核对，不因本条排除而一并排除。</p><p><b>用户动作</b>：无需处理；已排除的记录保留编号，日后可以重新打开。</p><p><b>判断来源</b>：rule（调用点是否包住 + 被调函数是否返回固定串）</p>
-</div>
+<div class="card" id="B"><h2>此条告警已排除 · 诊断程序把测试标识原样写入诊断日志</h2><p><b>位置</b>：<code>bin/diagd</code> → <code>log_marker</code> → @ 0x401120</p><p><b>判断依据</b>：写入日志的实参在调用点被 <code>redact_marker()</code> 包住，而这个函数只返回固定串 <code>[redacted]</code>；同构建自检日志里也是 <code>marker=[redacted]</code>。</p><p><b>可核对材料</b>：<a href="material/requirement.html#L1">要求 R1</a> · <a href="material/decompiled.html#L13">反证 E1</a> · <a href="material/decompiled.html#L8">反证 E2</a> · <a href="material/selftest.html#L2">佐证 E3</a></p><p><b>适用范围</b>：只覆盖 <code>log_marker()</code> 这一条写入路径；<code>log_boot()</code> 等其它日志路径没有核对，不因本条排除而一并排除。</p><p><b>用户动作</b>：无需处理；已排除的记录保留编号，日后可以重新打开。</p><p><b>判断来源</b>：rule（调用点是否包住 + 被调函数是否返回固定串）</p></div>
 <p class="note">卡片里的「可核对材料」直接跳到原始文件的行；材料是只读的，判断不在这里重算。</p>
 </body></html>

@@ -37,7 +37,7 @@ ROLE_LABEL = {
     "corroborate": "佐证",
 }
 
-REQUIRED = ("id", "claim", "status", "reason", "location", "evidence")
+REQUIRED = ("id", "claim", "status", "reason", "location")
 
 
 def validate(v: dict) -> list[str]:
@@ -45,7 +45,10 @@ def validate(v: dict) -> list[str]:
     bad = [k for k in REQUIRED if not v.get(k)]
     if v.get("status") not in STATUS_LABEL:
         bad.append("status(非法值)")
-    if not isinstance(v.get("evidence"), list) or not v.get("evidence"):
+    if not isinstance(v.get("evidence"), list):
+        bad.append("evidence(不是列表)")
+    elif not v.get("evidence") and v.get("status") in (VULNERABLE, REFUTED):
+        # 成立与排除必须有依据；疑似/未完成允许只写缺口
         bad.append("evidence(空)")
     for ev in v.get("evidence") or []:
         if not ev.get("path"):
@@ -81,6 +84,8 @@ def _loc(v: dict) -> str:
 
 def _href(ev: dict) -> str:
     p = str(ev.get("path") or "")
+    if ev.get("anchor"):
+        return f"{p}#{ev['anchor']}"
     line = ev.get("line")
     return p + (f"#L{line}" if line else "")
 
@@ -162,6 +167,59 @@ def _loc_html(v: dict) -> str:
     return " → ".join(bits) if bits else "（未记录位置）"
 
 
+def _card_html(v: dict) -> str:
+    label = STATUS_LABEL.get(v.get("status"), v.get("status"))
+    links = []
+    for ev in v.get("evidence") or []:
+        role = ROLE_LABEL.get(ev.get("role"), ev.get("role") or "材料")
+        name = html.escape(str(ev.get("id") or role))
+        links.append(f'<a href="{html.escape(_href(ev))}">{role} {name}</a>')
+    rows = [f'<p><b>位置</b>：{_loc_html(v)}</p>',
+            f'<p><b>判断依据</b>：{_md_inline(v.get("reason"))}</p>',
+            f'<p><b>可核对材料</b>：{" · ".join(links) or "（无）"}</p>']
+    if v.get("gaps"):
+        rows.append("<p><b>缺的事实</b>："
+                    + _md_inline("；".join(str(g) for g in v["gaps"])) + "</p>")
+    if v.get("coverage"):
+        rows.append(f'<p><b>适用范围</b>：{_md_inline(v["coverage"])}</p>')
+    if v.get("action"):
+        rows.append(f'<p><b>用户动作</b>：{_md_inline(v["action"])}</p>')
+    if v.get("decided_by"):
+        rows.append(f'<p><b>判断来源</b>：{_md_inline(v["decided_by"])}</p>')
+    return (f'<div class="card" id="{html.escape(str(v.get("id") or ""))}">'
+            f'<h2>{label} · {_md_inline(v.get("claim"))}</h2>'
+            + "".join(rows) + "</div>")
+
+
+def render_list(vs: list[dict], outdir: str, *, title: str = "逐项裁决",
+                demo_note: str = "") -> str:
+    """把一批准裁决渲染成一页，便于从首页一次看全。"""
+    cards = "\n".join(_card_html(v) for v in vs)
+    note = (f'<p class="note"><b>说明</b>：{html.escape(demo_note)}</p>'
+            if demo_note else "")
+    page = f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<title>{html.escape(title)}</title>
+<style>
+ body{{font-family:"Microsoft YaHei",system-ui,sans-serif;max-width:900px;margin:32px auto;
+      padding:0 18px;line-height:1.8;color:#1f2937}}
+ h1{{font-size:22px;border-bottom:2px solid #e5e7eb;padding-bottom:8px}}
+ .card{{border:1px solid #e5e7eb;border-radius:8px;padding:14px 18px;background:#fcfcfd;
+      margin:14px 0}}
+ .card h2{{font-size:17px;margin:0 0 8px}}
+ .note{{background:#fff7ed;border-left:4px solid #f59e0b;padding:8px 12px}}
+ code{{background:#f3f4f6;padding:1px 5px;border-radius:4px;font-size:13px}}
+ a{{color:#1d4ed8}}
+</style></head><body>
+<h1>{html.escape(title)}</h1>
+{note}
+{cards}
+</body></html>"""
+    path = os.path.join(outdir, "verdicts.html")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(page)
+    return path
+
+
 def render_report(v: dict, outdir: str, *, demo_note: str = "") -> dict:
     """从已保存的裁决生成一页报告（不重新判断）。"""
     md = ["# 逐项裁决报告", ""]
@@ -175,24 +233,6 @@ def render_report(v: dict, outdir: str, *, demo_note: str = "") -> dict:
     with open(md_path, "w", encoding="utf-8") as fh:
         fh.write(text)
 
-    label = STATUS_LABEL.get(v.get("status"), v.get("status"))
-    links = []
-    for ev in v.get("evidence") or []:
-        role = ROLE_LABEL.get(ev.get("role"), ev.get("role") or "材料")
-        name = html.escape(str(ev.get("id") or role))
-        links.append(f'<a href="{html.escape(_href(ev))}">{role} {name}</a>')
-    rows = [f'<p><b>位置</b>：{_loc_html(v)}</p>',
-            f'<p><b>判断依据</b>：{_md_inline(v.get("reason"))}</p>',
-            f'<p><b>可核对材料</b>：{" · ".join(links)}</p>']
-    if v.get("gaps"):
-        rows.append("<p><b>缺的事实</b>："
-                    + _md_inline("；".join(str(g) for g in v["gaps"])) + "</p>")
-    if v.get("coverage"):
-        rows.append(f'<p><b>适用范围</b>：{_md_inline(v["coverage"])}</p>')
-    if v.get("action"):
-        rows.append(f'<p><b>用户动作</b>：{_md_inline(v["action"])}</p>')
-    if v.get("decided_by"):
-        rows.append(f'<p><b>判断来源</b>：{html.escape(str(v["decided_by"]))}</p>')
     note = (f'<p class="note"><b>演示示例</b>：{html.escape(demo_note)}</p>'
             if demo_note else "")
     page = f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
@@ -209,9 +249,7 @@ def render_report(v: dict, outdir: str, *, demo_note: str = "") -> dict:
 </style></head><body>
 <h1>逐项裁决报告</h1>
 {note}
-<div class="card"><h2>{label} · {html.escape(str(v.get("claim") or ""))}</h2>
-{"".join(rows)}
-</div>
+{_card_html(v)}
 <p class="note">卡片里的「可核对材料」直接跳到原始文件的行；材料是只读的，判断不在这里重算。</p>
 </body></html>"""
     html_path = os.path.join(outdir, "report.html")

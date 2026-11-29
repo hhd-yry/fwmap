@@ -192,6 +192,33 @@ def cmd_auto(args) -> int:
         stage("components", False, f"{type(exc).__name__}: {exc}")
         print(f"[!] 组件识别没做完：{type(exc).__name__}: {exc}")
 
+    # 逐项裁决：把本次判词转成可核对的记录（只读本次结果，不再问模型）
+    try:
+        from . import adjudicate as _ADJ
+        from . import verdict as _V
+
+        rep_path = os.path.join(outdir, "report.json")
+        vs = []
+        if os.path.isfile(rep_path):
+            with open(rep_path, encoding="utf-8-sig") as fh:
+                vs = _ADJ.from_report(json.load(fh))
+        if vs:
+            with open(os.path.join(outdir, "verdicts.json"), "w",
+                      encoding="utf-8") as fh:
+                json.dump(vs, fh, ensure_ascii=False, indent=1)
+            _V.render_list(vs, outdir)
+        c = _ADJ.counts(vs) if vs else {}
+        stage("adjudicate", True,
+              (f"{len(vs)} 条：疑似 {c.get('suspected', 0)}、"
+               f"已排除 {c.get('refuted', 0)}、未完成 {c.get('unfinished', 0)}")
+              if vs else "没有可裁决的判词")
+        print(f"[+] 逐项裁决：{len(vs)} 条"
+              + (f"（疑似 {c.get('suspected', 0)}、已排除 {c.get('refuted', 0)}）"
+                 if vs else "（本次没有判词）"))
+    except Exception as exc:                                   # noqa: BLE001
+        stage("adjudicate", False, f"{type(exc).__name__}: {exc}")
+        print(f"[!] 逐项裁决没做完：{type(exc).__name__}: {exc}")
+
     # 一页中文首页（本次运行的入口页）。
     # 状态必须**先算好再传给渲染**：正常入口是「先出首页、后写 run.json」，
     # 首页自己去读盘只会读到 running，和事后 `fwmap summary` 重建的结果对不上。

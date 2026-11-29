@@ -114,6 +114,14 @@ def collect(outdir: str, state: dict | None = None) -> dict:
     if state is None:
         state = _load(os.path.join(outdir, "run.json")) or {}
     comps = _load(os.path.join(outdir, "components.json"))
+    vs = _load(os.path.join(outdir, "verdicts.json")) or []
+    if vs and not os.path.isfile(os.path.join(outdir, "verdicts.html")):
+        try:
+            from . import verdict as _V
+
+            _V.render_list(vs, outdir)
+        except Exception:                                      # noqa: BLE001
+            pass
     if comps and "advisories" not in comps:
         # 旧归档的 components.json 没有公告判断：渲染时按当前本地公告数据补一次，
         # 这样「事后重建」也能看到新录入的公告，而不用重跑固件分析。
@@ -180,6 +188,9 @@ def collect(outdir: str, state: dict | None = None) -> dict:
         "unreviewed": unreviewed, "gap_note": gap_note, "pending": pending,
         "model": _model_state(rep, state, len(judged)),
         "runtime": _runtime_state(rep, state),
+        "verdicts": vs,
+        "verdict_counts": {k: sum(1 for v in vs if v.get("status") == k)
+                           for k in ("vulnerable", "suspected", "refuted", "unfinished")},
         "findings": _findings({
             "rows": judged, "pending": pending,
         }),
@@ -207,7 +218,8 @@ def _slug(text: str) -> str:
 
 
 STAGE_LABEL = {"unpack": "解包", "triage": "静态分析", "components": "组件识别",
-               "summary": "体检首页", "dyn": "动态检查", "llm": "模型复核"}
+               "adjudicate": "逐项裁决", "summary": "体检首页",
+               "dyn": "动态检查", "llm": "模型复核"}
 
 
 def _sec_judged(n: int) -> str:
@@ -430,10 +442,25 @@ def build(outdir: str, state: dict | None = None) -> str:
                      f"保留的 {_phrase(n_kept)}线索都只有静态记录，"
                      "报告不给出「有没有问题」的结论。")
 
-    counts = (f"本次共 {_num(d['candidates'])}候选、静态保留 {_phrase(n_kept)}；"
-              f"模型复核 {n_j} 条")
-    if n_un:
-        counts += f"，其余 {n_un} 条本轮没复核"
+    vc = d.get("verdict_counts") or {}
+    vn = sum(vc.values()) if vc else 0
+    if vn:
+        bits = []
+        for k, label in (("vulnerable", "成立"), ("suspected", "疑似"),
+                         ("refuted", "已排除"), ("unfinished", "未完成")):
+            if vc.get(k):
+                bits.append(f"{vc[k]} 条{label}")
+        counts = (f"本次共 {_num(d['candidates'])}候选、静态保留 {_phrase(n_kept)}；"
+                  f"逐项裁决 {vn} 条：" + "、".join(bits))
+        if os.path.isfile(os.path.join(outdir, "verdicts.html")):
+            counts += "（[明细](verdicts.html)）"
+        if n_un:
+            counts += f"；其余 {n_un} 条没有判词"
+    else:
+        counts = (f"本次共 {_num(d['candidates'])}候选、静态保留 {_phrase(n_kept)}；"
+                  f"模型复核 {n_j} 条")
+        if n_un:
+            counts += f"，其余 {n_un} 条本轮没复核"
     lines += ["", counts + "。"]
     p = f["pending"]
     if p["n"]:

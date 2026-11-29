@@ -12,8 +12,6 @@
 </style></head><body>
 <h1>逐项裁决报告</h1>
 <p class="note"><b>演示示例</b>：自建示例：材料、组件与测试标识均为虚构，用于验收「工具能否根据证据作出并说明判断」。</p>
-<div class="card"><h2>缺陷成立 · 诊断程序把测试标识原样写入诊断日志</h2>
-<p><b>位置</b>：<code>bin/diagd</code> → <code>log_marker</code> → @ 0x401120</p><p><b>判断依据</b>：写入日志的实参就是测试标识本身，调用点没有替换；同构建的自检日志里出现了完整标识 <code>DEMO-TEST-MARKER</code>。</p><p><b>可核对材料</b>：<a href="material/requirement.html#L1">要求 R1</a> · <a href="material/decompiled.html#L6">支持 E1</a> · <a href="material/selftest.html#L2">支持 E2</a></p><p><b>适用范围</b>：只覆盖 <code>log_marker()</code> 这一条写入路径；<code>log_boot()</code> 等其它路径没有核对。</p><p><b>用户动作</b>：可以把这项交给该组件维护者：位置、写入行为和实际输出都已定位。</p><p><b>判断来源</b>：rule（调用点有没有替换 + 同构建日志里是原文还是遮盖值）</p>
-</div>
+<div class="card" id="A"><h2>缺陷成立 · 诊断程序把测试标识原样写入诊断日志</h2><p><b>位置</b>：<code>bin/diagd</code> → <code>log_marker</code> → @ 0x401120</p><p><b>判断依据</b>：写入日志的实参就是测试标识本身，调用点没有替换；同构建的自检日志里出现了完整标识 <code>DEMO-TEST-MARKER</code>。</p><p><b>可核对材料</b>：<a href="material/requirement.html#L1">要求 R1</a> · <a href="material/decompiled.html#L6">支持 E1</a> · <a href="material/selftest.html#L2">支持 E2</a></p><p><b>适用范围</b>：只覆盖 <code>log_marker()</code> 这一条写入路径；<code>log_boot()</code> 等其它路径没有核对。</p><p><b>用户动作</b>：可以把这项交给该组件维护者：位置、写入行为和实际输出都已定位。</p><p><b>判断来源</b>：rule（调用点有没有替换 + 同构建日志里是原文还是遮盖值）</p></div>
 <p class="note">卡片里的「可核对材料」直接跳到原始文件的行；材料是只读的，判断不在这里重算。</p>
 </body></html>
