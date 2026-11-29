@@ -14,6 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from fwmap import health  # noqa: E402
+from fwmap import triage  # noqa: E402
 
 ARCHIVES = {
     "no-model": "out/DIR-615C2.bin-auto-20261129-121720",
@@ -99,6 +100,17 @@ def main() -> int:
         ok &= check("[7b] 每条都能跳到技术详情",
                     "](" in t and "report.html#agent-1" in t)
 
+    # ---- 真实公告录入后：样例页要能看到公告，但缺版本仍不许判「适用」
+    if os.path.isfile(os.path.join(ROOT, "data", "advisories", "CVE-2021-42374.json")):
+        t = texts.get("with-7b", "")
+        if t:
+            ok &= check("[7b] 真实公告出现在样例页", "CVE-2021-42374" in t)
+            ok &= check("[7b] 缺版本仍判待核对", "待核对（缺版本）" in t)
+            ok &= check("[7b] 公告给出了区间与原文",
+                        "< 1.34.0" in t and "CVE-2021-42374 原文" in t)
+            ok &= check("[7b] 没有把缺版本写成已匹配",
+                        "与 `CVE-2021-42374` 匹配" not in t)
+
     # ---- 组件段落：不再自相矛盾
     for label, text in texts.items():
         ok &= check(f"[{label}] 不再写「没有做组件级版本识别」",
@@ -167,6 +179,43 @@ def main() -> int:
             ok &= check(f"[demo] 出现「{word}」", word in t, word)
         ok &= check("[demo] 公告来源可查", "advisories/DEMO-001.json" in t)
         ok &= check("[demo] 不泄漏本机绝对路径", "C:\\" not in t and "C:/" not in t)
+
+    # ---- 编号对齐：第一行「未完成复核」时，首页不能把它算进判词序号
+    dst = os.path.join(SCRATCH, "mixed")
+    os.makedirs(dst, exist_ok=True)
+    chains = [{"function": f"f{i}", "address": f"0040100{i}", "source_api": "get_cgi",
+               "source_param": f"p{i}", "sink": "_system", "sink_category": "ci",
+               "verdict": "keep", "hops": 1, "via": "local_38"} for i in range(3)]
+    rows = [{"chain": chains[0], "facts": None, "evidence": {}, "agreement": 0.0,
+             "judge": {"verdict": "UNPROVEN", "confidence": "none",
+                       "reason": "反编译失败"}}]
+    for i in (1, 2):
+        rows.append({"chain": chains[i],
+                     "facts": {"sanitized": "no", "bounds_check": "no",
+                               "reassigned": "no", "check_stmt": 3, "why": "x"},
+                     "evidence": {"check": "_system(local_38)", "check_idx": 9},
+                     "agreement": 1.0,
+                     "judge": {"verdict": "CONFIRMED", "confidence": "high",
+                               "reason": "输入来自 http_param"}})
+    rep = {"rootfs": "rootfs", "time": "2026-11-29 13:00", "agent": True,
+           "binaries": [{"path": "sbin/httpd", "role": "http_server", "arch": "mips",
+                         "size": 1000, "score": 0.9, "m2_strategy": "test",
+                         "endpoint_list": [], "endpoints": 1, "chains": 3,
+                         "chain_list": chains}],
+           "agent_rows": rows,
+           "stats": {"chains": 3, "kept": 3, "known": 0, "confirmed": 2, "exec": 0,
+                     "unprotected": 0, "elapsed": 1.0, "oneline": "x"}}
+    with open(os.path.join(dst, "report.json"), "w", encoding="utf-8") as fh:
+        json.dump(rep, fh, ensure_ascii=False)
+    t = health.build(dst, state={"status": "completed"})
+    ok &= check("首页判词按原始记录编号", "[2](report.html#agent-2)" in t
+                and "[3](report.html#agent-3)" in t, t[:1200])
+    ok &= check("首页不再把第二条重新编成 1", "[1](report.html#agent-1)" not in t)
+    ok &= check("编号与条目对得上", "| [2](report.html#agent-2) | `f1`" in t)
+    ok &= check("未完成复核占号要说清楚", "原始编号" in t and "不从 1 开始" in t)
+    html = triage.render(rep)
+    for i in (1, 2, 3):
+        ok &= check(f"详情有三行，第 {i} 行有锚点", f"id='agent-{i}'" in html)
 
     # ---- HTML：链接可点、不泄漏 markdown 记号、拒绝 javascript: 链接
     if "with-7b" in texts:

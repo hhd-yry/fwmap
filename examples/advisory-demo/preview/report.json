@@ -60,5 +60,5 @@
   "elapsed": 0.4,
   "oneline": "演示数据"
  },
- "demo_notice": "本页由 examples/advisory-demo 生成：组件、版本、公告均为虚构，用来演示「匹配 / 范围不匹配 / 待核对 / 未覆盖」四种状态。"
+ "demo_notice": "本页由 examples/advisory-demo 生成：组件、版本、公告均为虚构，用来演示「匹配 / 产品不匹配 / 范围不匹配 / 待核对 / 未覆盖」五种状态。"
 }

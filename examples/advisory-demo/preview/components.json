@@ -31,7 +31,7 @@
      "type": "package_db",
      "path": "usr/lib/opkg/status",
      "field": "Package/Version",
-     "line": 14
+     "line": 18
     }
    ],
    "aliases": []
@@ -46,7 +46,7 @@
      "type": "package_db",
      "path": "usr/lib/opkg/status",
      "field": "Package/Version",
-     "line": 21
+     "line": 25
     },
     {
      "type": "os_release",
@@ -73,6 +73,22 @@
    "aliases": []
   },
   {
+   "name": "demo-fork",
+   "version": "2.0",
+   "version_text": "2.0",
+   "status": "confirmed",
+   "evidence": [
+    {
+     "type": "package_db",
+     "path": "usr/lib/opkg/status",
+     "field": "Package/Version",
+     "line": 14
+    }
+   ],
+   "aliases": [],
+   "vendor": "Some Other Vendor"
+  },
+  {
    "name": "demo-other",
    "version": "9.9",
    "version_text": "9.9",
@@ -82,7 +98,7 @@
      "type": "package_db",
      "path": "usr/lib/opkg/status",
      "field": "Package/Version",
-     "line": 25
+     "line": 29
     }
    ],
    "aliases": []
@@ -112,7 +128,7 @@
      "type": "package_db",
      "path": "usr/lib/opkg/status",
      "field": "Package/Version",
-     "line": 17
+     "line": 21
     }
    ],
    "aliases": []
@@ -201,22 +217,16 @@
    ],
    "reason": "版本 2.1 已达到修复版本（>= 1.0 且 < 2.1）"
   },
-  "demo-other": {
-   "status": "not_covered",
-   "text": "本次数据未覆盖",
-   "items": [],
-   "reason": "本地公告数据里没有这个组件的记录（不代表没有公告）"
-  },
-  "demo-twin": {
-   "status": "needs_check",
-   "text": "待核对（产品身份未确认）",
+  "demo-fork": {
+   "status": "product_mismatch",
+   "text": "`DEMO-003` 产品不匹配",
    "items": [
     {
      "id": "DEMO-003",
      "publisher": "另一家厂商（演示数据）",
-     "status": "needs_check",
-     "short": "产品身份未确认",
-     "reason": "公告限定厂商 `Another Vendor`，本次没有确认组件的厂商，不能按同名直接套用",
+     "status": "product_mismatch",
+     "short": "产品不匹配",
+     "reason": "组件厂商 `Some Other Vendor` 与公告厂商 `Another Vendor` 不同，不是同一个产品",
      "range_text": ">= 1.0 且 < 9.0",
      "conditions": [],
      "advice": "先确认产品厂商，再判断适用性",
@@ -228,7 +238,36 @@
      }
     }
    ],
-   "reason": "公告限定厂商 `Another Vendor`，本次没有确认组件的厂商，不能按同名直接套用"
+   "reason": "组件厂商 `Some Other Vendor` 与公告厂商 `Another Vendor` 不同，不是同一个产品"
+  },
+  "demo-other": {
+   "status": "not_covered",
+   "text": "本次数据未覆盖",
+   "items": [],
+   "reason": "本地公告数据里没有这个组件的记录（不代表没有公告）"
+  },
+  "demo-twin": {
+   "status": "needs_check",
+   "text": "身份待核对",
+   "items": [
+    {
+     "id": "DEMO-005",
+     "publisher": "另一家厂商（演示数据）",
+     "status": "needs_check",
+     "short": "身份待核对",
+     "reason": "公告限定厂商 `Another Vendor`，本次没有确认组件厂商，要先确认产品身份才谈得上版本区间",
+     "range_text": ">= 1.0 且 < 9.0",
+     "conditions": [],
+     "advice": "先确认产品厂商，再判断适用性",
+     "severity": "high",
+     "source": {
+      "path": "examples/advisory-demo/advisories/DEMO-005.json",
+      "url": "",
+      "snapshot": "2026-11-29"
+     }
+    }
+   ],
+   "reason": "公告限定厂商 `Another Vendor`，本次没有确认组件厂商，要先确认产品身份才谈得上版本区间"
   },
   "demo-unknown": {
    "status": "needs_check",
@@ -238,13 +277,14 @@
   }
  },
  "advisory_data": {
-  "count": 4,
+  "count": 5,
   "path": "data/advisories",
   "ids": [
    "DEMO-001",
    "DEMO-002",
    "DEMO-003",
-   "DEMO-004"
+   "DEMO-004",
+   "DEMO-005"
   ],
   "note": "公告记录是本地结构化数据；只按产品名与版本区间判断，不按描述全文猜关联"
  }

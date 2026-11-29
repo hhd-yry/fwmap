@@ -5,7 +5,9 @@
   产品身份、适用区间、端点是否包含、额外条件。缺的项就写未知，不补。
 - 版本只按「数字点分」比较（`1.2.3`、`1.19.4-1`、`2010.11.4-1`）。
   带字母的厂商后缀（`2.0rc1`、`1.2.3-beta`）无法可靠排序 → 进「待核对」。
-- 四种状态各有具体理由：匹配 / 版本范围不匹配 / 适用性待核对 / 本次数据未覆盖。
+- 五种状态各有具体理由：匹配 / 产品不匹配 / 版本范围不匹配 / 适用性待核对 / 本次数据未覆盖。
+  判断顺序是**先产品身份、再版本区间**：先比版本会把「不同厂商的同名产品」说成
+  「版本范围不匹配」，读起来像已经核实过适用性。
 
 记录格式（一个文件一条，或一个数组）：
 
@@ -30,19 +32,22 @@ import os
 import re
 
 MATCHED = "matched"           # 与公告适用条件匹配
+PRODUCT_MISMATCH = "product_mismatch"  # 已知是不同厂商的产品
 OUT_OF_RANGE = "out_of_range"  # 版本明确在范围外
-NEEDS_CHECK = "needs_check"    # 适用性待核对（缺版本/冲突/条件未知/格式不可比）
+NEEDS_CHECK = "needs_check"    # 适用性待核对（缺版本/冲突/身份未确认/条件未知/格式不可比）
 NOT_COVERED = "not_covered"    # 本次数据未覆盖（没有对应公告）
 
 STATUS_LABEL = {
     MATCHED: "与公告适用条件匹配",
+    PRODUCT_MISMATCH: "该公告产品不匹配",
     OUT_OF_RANGE: "该公告版本范围不匹配",
     NEEDS_CHECK: "适用性待核对",
     NOT_COVERED: "本次数据未覆盖",
 }
 
 # 聚合一个组件的多条公告时，谁说了算：宁可「待核对」，也不替用户拍板
-_PRIORITY = {NEEDS_CHECK: 0, MATCHED: 1, OUT_OF_RANGE: 2, NOT_COVERED: 3}
+_PRIORITY = {NEEDS_CHECK: 0, MATCHED: 1, PRODUCT_MISMATCH: 2,
+             OUT_OF_RANGE: 3, NOT_COVERED: 4}
 
 
 def default_dir() -> str:
@@ -144,7 +149,26 @@ def _item(rec: dict, status: str, reason: str, short: str = "") -> dict:
 
 
 def judge_one(comp: dict, version: str, rec: dict) -> tuple[str, str, str]:
-    """单条公告对单个组件：返回 (状态, 理由, 短标签)。"""
+    """单条公告对单个组件：返回 (状态, 理由, 短标签)。
+
+    **先确认产品身份，再比较版本**：先比版本会得出「版本范围不匹配」，
+    读起来像已经核实过这条公告适用——其实连是不是同一个产品都还没确认。
+    """
+    prod = rec.get("product") or {}
+    rec_vendor = _norm(prod.get("vendor"))
+    comp_vendor = _norm(comp.get("vendor"))
+    if rec_vendor:
+        if not comp_vendor:
+            return (NEEDS_CHECK,
+                    f"公告限定厂商 `{prod.get('vendor')}`，本次没有确认组件厂商，"
+                    "要先确认产品身份才谈得上版本区间",
+                    "身份待核对")
+        if comp_vendor != rec_vendor:
+            return (PRODUCT_MISMATCH,
+                    f"组件厂商 `{comp.get('vendor')}` 与公告厂商 "
+                    f"`{prod.get('vendor')}` 不同，不是同一个产品",
+                    "产品不匹配")
+
     ver = parse_version(version)
     spec = rec.get("versions") or {}
     if ver is None:
@@ -171,12 +195,6 @@ def judge_one(comp: dict, version: str, rec: dict) -> tuple[str, str, str]:
                     f"版本 {version} 已达到修复版本（{range_text(spec)}）",
                     "已达到修复版本")
 
-    vendor = _norm((rec.get("product") or {}).get("vendor"))
-    if vendor and _norm(comp.get("vendor")) != vendor:
-        return (NEEDS_CHECK,
-                f"公告限定厂商 `{(rec.get('product') or {}).get('vendor')}`，"
-                "本次没有确认组件的厂商，不能按同名直接套用",
-                "产品身份未确认")
     conds = [str(c) for c in (rec.get("conditions") or []) if str(c).strip()]
     if conds:
         # 条件原文在下面的「额外条件」一行里给，这里只说「为什么还不能定」
@@ -191,13 +209,20 @@ def _summary(status: str, items: list[dict]) -> str:
         ids = [i["id"] for i in items if i["status"] == MATCHED]
         return (f"与 `{ids[0]}` 匹配" if len(ids) == 1
                 else f"与 `{ids[0]}` 等 {len(ids)} 条公告匹配")
+    if status == PRODUCT_MISMATCH:
+        ids = [i["id"] for i in items if i["status"] == PRODUCT_MISMATCH]
+        base = f"`{ids[0]}` 产品不匹配"
+        return base if len(ids) == 1 else f"{base}（共 {len(ids)} 条）"
     if status == OUT_OF_RANGE:
         ids = [i["id"] for i in items if i["status"] == OUT_OF_RANGE]
         base = f"`{ids[0]}` 版本范围不匹配"
         return base if len(ids) == 1 else f"{base}（共 {len(ids)} 条）"
     if status == NEEDS_CHECK:
         short = next((i.get("short") for i in items if i.get("short")), "")
-        return f"待核对（{short}）" if short else "待核对"
+        if not short:
+            return "待核对"
+        # 短标签本身就是一句完整的话（如「身份待核对」）时不再套一层括号
+        return short if "待核对" in short else f"待核对（{short}）"
     return "本次数据未覆盖"
 
 
@@ -207,14 +232,17 @@ def match_one(comp: dict, records: list[dict]) -> dict:
     st = comp.get("status")
 
     if st == "conflict":
-        return {"status": NEEDS_CHECK, "text": "待核对（版本冲突）", "items": [],
-                "reason": "同一组件出现多个版本，无法确定按哪个比对"}
+        why = "同一组件出现多个版本，无法确定按哪个比对"
+        return {"status": NEEDS_CHECK, "text": "待核对（版本冲突）",
+                "items": [_item(r, NEEDS_CHECK, why, "版本冲突") for r in hits],
+                "reason": why}
     version = comp.get("version") if st == "confirmed" else None
     if not version:
-        reason = ("有同名公告，但没有可靠版本，无法比对区间" if hits
-                  else "只有组件名称，没有可靠版本")
-        return {"status": NEEDS_CHECK, "text": "待核对（缺版本）", "items": [],
-                "reason": reason}
+        why = "没有可靠版本，无法比对公告的适用区间"
+        # 有同名公告时把公告本身列出来：用户至少能看到「查到的是哪一条、区间是什么」
+        return {"status": NEEDS_CHECK, "text": "待核对（缺版本）",
+                "items": [_item(r, NEEDS_CHECK, why, "缺版本") for r in hits],
+                "reason": why if hits else "只有组件名称，没有可靠版本"}
     if not hits:
         return {"status": NOT_COVERED, "text": "本次数据未覆盖", "items": [],
                 "reason": "本地公告数据里没有这个组件的记录（不代表没有公告）"}

@@ -246,7 +246,7 @@ def scan(root: str, max_binaries: int = 20) -> dict:
     }
 
 
-# 公告适用性的四种状态（第二份交付会按公告条件填进来）。
+# 公告适用性的五种状态（见 advisories.py；缺版本/冲突时用这里的兜底）
 ADV_MATCHED = "matched"        # 与公告适用条件匹配
 ADV_OUT = "out_of_range"       # 版本明确在范围外
 ADV_CHECK = "needs_check"      # 适用性待核对（缺版本 / 版本冲突 / 条件未知）
@@ -307,8 +307,10 @@ def _advisory_detail(comps: list[dict], adv: dict) -> list[str]:
             if it.get("advice"):
                 out.append(f"  - 厂商建议：{it['advice']}")
             loc = src.get("url") or src.get("path")
-            if loc:
-                out.append(f"  - 公告来源：`{_rel(loc) if not src.get('url') else loc}`")
+            if src.get("url"):
+                out.append(f"  - 公告来源：[{it.get('id')} 原文]({src['url']})")
+            elif loc:
+                out.append(f"  - 公告来源：`{_rel(loc)}`")
     return out
 
 

@@ -112,6 +112,15 @@ def collect(outdir: str, state: dict | None = None) -> dict:
     if state is None:
         state = _load(os.path.join(outdir, "run.json")) or {}
     comps = _load(os.path.join(outdir, "components.json"))
+    if comps and "advisories" not in comps:
+        # 旧归档的 components.json 没有公告判断：渲染时按当前本地公告数据补一次，
+        # 这样「事后重建」也能看到新录入的公告，而不用重跑固件分析。
+        try:
+            from . import advisories as _A
+
+            comps = _A.attach(dict(comps), _A.load())
+        except Exception:                                      # noqa: BLE001
+            pass
     if not rep:
         return {"empty": True, "rep": None, "unp": unp, "run": state, "comps": comps}
 
@@ -123,8 +132,11 @@ def collect(outdir: str, state: dict | None = None) -> dict:
     rows = list(rep.get("agent_rows") or [])
     if not rows:
         rows = [r for b in bins for r in (b.get("agent_rows") or [])]
-    judged = [r for r in rows if _has_verdict(r)]
-    unfinished = [r for r in rows if not _has_verdict(r)]
+    # 编号必须和技术详情一致：详情按**全部** agent_rows 编号（含未完成复核的行），
+    # 首页若把未完成的行过滤掉再重新编号，链接会整体错位一条。
+    judged, unfinished = [], []
+    for idx, r in enumerate(rows, 1):
+        (judged if _has_verdict(r) else unfinished).append({**r, "_idx": idx})
     with_ev = [r for r in judged
                if str(((r.get("evidence") or {}).get("check")) or "").strip()]
 
@@ -320,10 +332,15 @@ def build(outdir: str, state: dict | None = None) -> str:
             lines.append("这批判词没有留下依据语句，只能看规则当时记录了什么：")
         else:
             lines.append("有几条判词没有留下依据语句（表里已标出），其余从「依据语句」往下读：")
+        if d["unfinished"]:
+            lines.append("")
+            lines.append("序号沿用本次复核记录的原始编号：未完成复核的行也占一个号，"
+                         "所以下表可能不从 1 开始（与详情页一致）。")
         lines.append("")
         lines.append("| # | 函数（类型） | 数据流 | 判词 · 依据语句 |")
         lines.append("|---|---|---|---|")
         for i, r in enumerate(d["rows"], 1):
+            rid = r.get("_idx") or i
             c = r.get("chain") or {}
             j = r.get("judge") or {}
             ev = r.get("evidence") or {}
@@ -339,7 +356,7 @@ def build(outdir: str, state: dict | None = None) -> str:
                 f"({c.get('source_param')})" if c.get("source_param") else "")
             fn = (f"`{c.get('function')}` @ {c.get('address') or '—'}"
                   f" · {_cat_label(c.get('sink_category'))}")
-            lines.append(f"| [{i}](report.html#agent-{i}) | {fn} | "
+            lines.append(f"| [{rid}](report.html#agent-{rid}) | {fn} | "
                          f"`{kind}` → `{c.get('sink')}` | "
                          f"**{verdict}**：{ev_txt} |")
         lines.append("")

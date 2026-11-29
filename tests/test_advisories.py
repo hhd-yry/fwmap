@@ -69,8 +69,26 @@ def main() -> int:
                 (st, short))
     st, _, short = A.judge_one(comp, "1.5",
                                _rec(product={"name": "x", "vendor": "Other"}))
-    ok &= check("同名不同厂商 → 待核对", st == A.NEEDS_CHECK and short == "产品身份未确认",
+    ok &= check("厂商缺失 → 身份待核对", st == A.NEEDS_CHECK and short == "身份待核对",
                 (st, short))
+
+    # ---- 先判身份，再比版本：不同厂商不能报「版本范围不匹配」
+    other = {"name": "x", "vendor": "B", "version": "3.0", "status": "confirmed"}
+    rec_a = _rec(product={"name": "x", "vendor": "A"},
+                 versions={"introduced": "1.0", "fixed": "2.0"})
+    st, why, short = A.judge_one(other, "3.0", rec_a)
+    ok &= check("同名不同厂商 + 版本在区间外 → 产品不匹配（不是版本不匹配）",
+                st == A.PRODUCT_MISMATCH, (st, why))
+    ok &= check("理由说清是厂商不同", "不同，不是同一个产品" in why, why)
+    st, _, _ = A.judge_one({"name": "x", "vendor": "A", "version": "3.0",
+                            "status": "confirmed"}, "3.0", rec_a)
+    ok &= check("厂商一致 + 版本在区间外 → 版本范围不匹配", st == A.OUT_OF_RANGE, st)
+    st, _, _ = A.judge_one({"name": "x", "vendor": "A", "version": "1.5",
+                            "status": "confirmed"}, "1.5", rec_a)
+    ok &= check("厂商一致 + 版本在区间内 → 匹配", st == A.MATCHED, st)
+    st, _, _ = A.judge_one({"name": "x", "vendor": "a", "version": "1.5",
+                            "status": "confirmed"}, "1.5", rec_a)
+    ok &= check("厂商比较不分大小写", st == A.MATCHED, st)
 
     # ---- 四种状态：缺版本 / 冲突 / 无公告 / 匹配
     st = A.match_one({"name": "demo-unknown", "version": None, "status": "name_only"}, [])
@@ -106,18 +124,27 @@ def main() -> int:
     ok &= check("三种记录写法都能读", ids == {"ONE", "L1", "L2", "W1"}, ids)
     ok &= check("坏文件跳过不炸", len(A.load(os.path.join(SCRATCH, "broken.json"))) == 0)
 
-    # ---- 端到端：演示固件的七种情形（含行号回归）
+    # ---- 端到端：演示固件的八种情形（含行号回归）
     comp = C.scan(os.path.join(DEMO, "rootfs"))
+    for c in comp["components"]:
+        if c["name"] == "demo-fork":
+            c["vendor"] = "Some Other Vendor"     # 与 build.py 一致：演示已知厂商
     A.attach(comp, A.load(os.path.join(DEMO, "advisories")))
     got = {c["name"]: comp["advisories"][c["name"].lower()]["status"] for c in comp["components"]}
     want = {"demo-component": A.MATCHED, "demo-edge": A.OUT_OF_RANGE,
             "demo-twin": A.NEEDS_CHECK, "demo-cond": A.NEEDS_CHECK,
             "demo-unknown": A.NEEDS_CHECK, "demo-conflict": A.NEEDS_CHECK,
-            "demo-other": A.NOT_COVERED}
-    ok &= check("演示固件七种状态都能出现", got == want, got)
+            "demo-fork": A.PRODUCT_MISMATCH, "demo-other": A.NOT_COVERED}
+    ok &= check("演示固件八种状态都能出现", got == want, got)
+    ok &= check("厂商缺失显示「身份待核对」",
+                comp["advisories"]["demo-twin"]["text"] == "身份待核对",
+                comp["advisories"]["demo-twin"])
+    ok &= check("厂商不同显示「产品不匹配」",
+                comp["advisories"]["demo-fork"]["text"] == "`DEMO-003` 产品不匹配",
+                comp["advisories"]["demo-fork"])
     lines = {c["name"]: c["evidence"][0]["line"] for c in comp["components"]}
-    ok &= check("没有 Version 的包不沿用上一块的行号", lines.get("demo-unknown") == 17, lines)
-    ok &= check("有 Version 的包指向 Version 行", lines.get("demo-cond") == 14, lines)
+    ok &= check("没有 Version 的包不沿用上一块的行号", lines.get("demo-unknown") == 21, lines)
+    ok &= check("有 Version 的包指向 Version 行", lines.get("demo-cond") == 18, lines)
 
     md = C.render_markdown(comp, heading=None)
     for word in ("与 `DEMO-001` 匹配", "版本范围不匹配", "待核对（缺版本）", "本次数据未覆盖"):
@@ -127,6 +154,31 @@ def main() -> int:
     ok &= check("公告侧给区间", "适用区间 >= 1.0 且 < 2.1" in md)
     ok &= check("条件未核实要说出来", "额外适用条件未核实" in md
                 and "额外条件：仅当 WAN 管理页开启远程访问时可达" in md)
+
+    # ---- 真实公告：录入之后，真实固件的 busybox（无版本）仍应判「缺版本」
+    real = A.load()
+    ok &= check("真实公告已录入", any(r.get("id") == "CVE-2021-42374" for r in real),
+                [r.get("id") for r in real])
+    if any(r.get("id") == "CVE-2021-42374" for r in real):
+        busy = {"name": "busybox", "version": None, "status": "name_only"}
+        m = A.match_one(busy, real)
+        ok &= check("真实固件缺版本时仍判待核对",
+                    m["status"] == A.NEEDS_CHECK and "缺版本" in m["text"], m)
+        ok &= check("缺版本时也要把公告本身列出来",
+                    any(i["id"] == "CVE-2021-42374" for i in m["items"]), m)
+        ver = {"name": "busybox", "version": "1.19.4-1", "status": "confirmed",
+               "vendor": "busybox"}
+        m = A.match_one(ver, real)
+        ok &= check("1.19.4 在受影响区间内，但有未核实条件",
+                    m["status"] == A.NEEDS_CHECK and "未核实条件" in m["text"], m)
+        m = A.match_one({"name": "busybox", "version": "1.34.0", "status": "confirmed",
+                         "vendor": "busybox"}, real)
+        ok &= check("1.34.0 是修复版本 → 范围外",
+                    m["status"] == A.OUT_OF_RANGE, m)
+        m = A.match_one({"name": "busybox", "version": "1.19.4-1", "status": "confirmed"},
+                        real)
+        ok &= check("没确认厂商时先停在身份待核对",
+                    m["status"] == A.NEEDS_CHECK and m["text"] == "身份待核对", m)
 
     shutil.rmtree(SCRATCH, ignore_errors=True)
     print("")

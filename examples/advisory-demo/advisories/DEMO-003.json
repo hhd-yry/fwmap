@@ -8,7 +8,7 @@
  },
  "product": {
   "vendor": "Another Vendor",
-  "name": "demo-twin",
+  "name": "demo-fork",
   "aliases": []
  },
  "versions": {
@@ -20,6 +20,6 @@
  },
  "conditions": [],
  "severity": "high",
- "summary": "演示「同名不同产品」：组件名相同，但公告限定 Another Vendor，不能按同名直接套用。",
+ "summary": "演示「同名不同产品」：组件名相同，但公告限定 Another Vendor；本例的组件厂商已知且不同，应判产品不匹配。",
  "advice": "先确认产品厂商，再判断适用性"
 }

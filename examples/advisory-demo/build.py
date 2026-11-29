@@ -1,8 +1,8 @@
-"""生成组件公告演示页：虚构组件 + 虚构公告，覆盖四种展示状态。
+"""生成组件公告演示页：虚构组件 + 虚构公告，覆盖五种展示状态。
 
     python examples/advisory-demo/build.py
 
-产物写到本目录的 `out/`：`体检报告.html` 可直接打开。数据全部虚构，
+产物写到本目录的 `preview/`：`体检报告.html` 可直接打开。数据全部虚构，
 页首有「演示数据」标记；不要把这批组件或公告当成真实产品记录。
 """
 import json
@@ -23,7 +23,7 @@ ROOTFS = os.path.join(HERE, "rootfs")
 ADV_DIR = os.path.join(HERE, "advisories")
 
 DEMO_NOTICE = ("本页由 examples/advisory-demo 生成：组件、版本、公告均为虚构，"
-               "用来演示「匹配 / 范围不匹配 / 待核对 / 未覆盖」四种状态。")
+               "用来演示「匹配 / 产品不匹配 / 范围不匹配 / 待核对 / 未覆盖」五种状态。")
 
 
 def demo_report() -> dict:
@@ -66,6 +66,11 @@ def _relative(p: str) -> str:
 def main() -> int:
     os.makedirs(OUT, exist_ok=True)
     comp = C.scan(ROOTFS)
+    # 真实流程目前不产出组件厂商；这里给一个组件注入厂商，
+    # 只为了演示「同名但厂商不同 → 产品不匹配」这一支。
+    for c in comp["components"]:
+        if c["name"] == "demo-fork":
+            c["vendor"] = "Some Other Vendor"
     A.attach(comp, A.load(ADV_DIR))
 
     # 演示产物要能入库：组件清单里不写本机绝对路径
@@ -105,14 +110,14 @@ def main() -> int:
     want = {"demo-component": A.MATCHED, "demo-edge": A.OUT_OF_RANGE,
             "demo-twin": A.NEEDS_CHECK, "demo-cond": A.NEEDS_CHECK,
             "demo-unknown": A.NEEDS_CHECK, "demo-conflict": A.NEEDS_CHECK,
-            "demo-other": A.NOT_COVERED}
+            "demo-fork": A.PRODUCT_MISMATCH, "demo-other": A.NOT_COVERED}
     got = {c["name"]: (comp["advisories"].get(c["name"].lower()) or {}).get("status")
            for c in comp["components"]}
     bad = {k: (v, got.get(k)) for k, v in want.items() if got.get(k) != v}
     if bad:
         print(f"\n[!] 演示状态与预期不符：{bad}")
         return 1
-    print("\n七种情形与预期一致（含同名不同产品、缺版本、版本冲突）。")
+    print("\n八种情形与预期一致（含产品不匹配、身份待核对、缺版本、版本冲突）。")
     return 0
 
 

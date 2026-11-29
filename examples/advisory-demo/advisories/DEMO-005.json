@@ -1,0 +1,25 @@
+{
+ "id": "DEMO-005",
+ "publisher": "另一家厂商（演示数据）",
+ "source": {
+  "type": "local",
+  "url": "",
+  "snapshot": "2026-11-29"
+ },
+ "product": {
+  "vendor": "Another Vendor",
+  "name": "demo-twin",
+  "aliases": []
+ },
+ "versions": {
+  "scheme": "numeric_dotted",
+  "introduced": "1.0",
+  "fixed": "9.0",
+  "include_introduced": true,
+  "include_fixed": false
+ },
+ "conditions": [],
+ "severity": "high",
+ "summary": "演示「厂商缺失」：公告限定 Another Vendor，但本次没有取得组件厂商，只能显示身份待核对。",
+ "advice": "先确认产品厂商，再判断适用性"
+}

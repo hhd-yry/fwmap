@@ -19,7 +19,7 @@
  .meta{color:#6b7280;font-size:13px}
 </style></head><body>
 <h1>固件体检报告</h1>
-<blockquote><b>演示数据</b>：本页由 examples/advisory-demo 生成：组件、版本、公告均为虚构，用来演示「匹配 / 范围不匹配 / 待核对 / 未覆盖」四种状态。</blockquote>
+<blockquote><b>演示数据</b>：本页由 examples/advisory-demo 生成：组件、版本、公告均为虚构，用来演示「匹配 / 产品不匹配 / 范围不匹配 / 待核对 / 未覆盖」五种状态。</blockquote>
 <li>分析时间：2026-11-29 13:00 起，用时 0.4 秒</li>
 <li>输入固件：<code>demo-firmware.bin</code>（1024 KB，用 演示 解包）</li>
 <li>本次状态：已完成（13:00:01 结束）</li>
@@ -75,7 +75,7 @@
 <li>来源：读到结构化元数据，版本可直接回查原字段</li>
 <li>包清单：<code>usr/lib/opkg/status</code></li>
 <li>版本清单：<code>etc/openwrt_release</code></li>
-<li>组件 7 个：有版本 5、版本冲突 1、仅名称 1</li>
+<li>组件 8 个：有版本 6、版本冲突 1、仅名称 1</li>
 <table><tr>
 <th>组件</th>
 <th>版本</th>
@@ -96,7 +96,7 @@
 <td><code>demo-cond</code></td>
 <td>1.5</td>
 <td>有版本</td>
-<td><code>usr/lib/opkg/status : 第 14 行</code> Package/Version</td>
+<td><code>usr/lib/opkg/status : 第 18 行</code> Package/Version</td>
 <td>待核对（有未核实条件）</td>
 <td>—</td>
 </tr>
@@ -104,7 +104,7 @@
 <td><code>demo-conflict</code></td>
 <td>未知</td>
 <td>版本冲突</td>
-<td><code>usr/lib/opkg/status : 第 21 行</code> Package/Version</td>
+<td><code>usr/lib/opkg/status : 第 25 行</code> Package/Version</td>
 <td>待核对（版本冲突）</td>
 <td>—</td>
 </tr>
@@ -117,10 +117,18 @@
 <td>—</td>
 </tr>
 <tr>
+<td><code>demo-fork</code></td>
+<td>2.0</td>
+<td>有版本</td>
+<td><code>usr/lib/opkg/status : 第 14 行</code> Package/Version</td>
+<td><code>DEMO-003</code> 产品不匹配</td>
+<td>—</td>
+</tr>
+<tr>
 <td><code>demo-other</code></td>
 <td>9.9</td>
 <td>有版本</td>
-<td><code>usr/lib/opkg/status : 第 25 行</code> Package/Version</td>
+<td><code>usr/lib/opkg/status : 第 29 行</code> Package/Version</td>
 <td>本次数据未覆盖</td>
 <td>—</td>
 </tr>
@@ -129,14 +137,14 @@
 <td>2.0</td>
 <td>有版本</td>
 <td><code>usr/lib/opkg/status : 第 10 行</code> Package/Version</td>
-<td>待核对（产品身份未确认）</td>
+<td>身份待核对</td>
 <td>—</td>
 </tr>
 <tr>
 <td><code>demo-unknown</code></td>
 <td>未知</td>
 <td>名称候选，版本未知</td>
-<td><code>usr/lib/opkg/status : 第 17 行</code> Package/Version</td>
+<td><code>usr/lib/opkg/status : 第 21 行</code> Package/Version</td>
 <td>待核对（缺版本）</td>
 <td>—</td>
 </tr>
@@ -147,7 +155,7 @@
 <li class="sub">判断：版本 2.0 落在 &gt;= 1.0 且 &lt; 2.1</li>
 <li class="sub">厂商建议：升级到 2.1 或以上</li>
 <li class="sub">公告来源：<code>examples/advisory-demo/advisories/DEMO-001.json</code></li>
-<li><code>demo-cond</code> <b>1.5</b>（依据 <code>usr/lib/opkg/status : 第 14 行</code> Package/Version）→ <b>待核对（有未核实条件）</b></li>
+<li><code>demo-cond</code> <b>1.5</b>（依据 <code>usr/lib/opkg/status : 第 18 行</code> Package/Version）→ <b>待核对（有未核实条件）</b></li>
 <li class="sub">公告 <code>DEMO-004</code> · 示例厂商（演示数据） · 快照 2026-11-29 · 适用区间 &gt;= 1.0 且 &lt; 2.0</li>
 <li class="sub">判断：版本 1.5 在区间内，但公告还有额外适用条件未核实</li>
 <li class="sub">额外条件：仅当 WAN 管理页开启远程访问时可达</li>
@@ -158,11 +166,16 @@
 <li class="sub">判断：版本 2.1 已达到修复版本（&gt;= 1.0 且 &lt; 2.1）</li>
 <li class="sub">厂商建议：无需处理（已含修复）</li>
 <li class="sub">公告来源：<code>examples/advisory-demo/advisories/DEMO-002.json</code></li>
-<li><code>demo-twin</code> <b>2.0</b>（依据 <code>usr/lib/opkg/status : 第 10 行</code> Package/Version）→ <b>待核对（产品身份未确认）</b></li>
+<li><code>demo-fork</code> <b>2.0</b>（依据 <code>usr/lib/opkg/status : 第 14 行</code> Package/Version）→ <b><code>DEMO-003</code> 产品不匹配</b></li>
 <li class="sub">公告 <code>DEMO-003</code> · 另一家厂商（演示数据） · 快照 2026-11-29 · 适用区间 &gt;= 1.0 且 &lt; 9.0</li>
-<li class="sub">判断：公告限定厂商 <code>Another Vendor</code>，本次没有确认组件的厂商，不能按同名直接套用</li>
+<li class="sub">判断：组件厂商 <code>Some Other Vendor</code> 与公告厂商 <code>Another Vendor</code> 不同，不是同一个产品</li>
 <li class="sub">厂商建议：先确认产品厂商，再判断适用性</li>
 <li class="sub">公告来源：<code>examples/advisory-demo/advisories/DEMO-003.json</code></li>
+<li><code>demo-twin</code> <b>2.0</b>（依据 <code>usr/lib/opkg/status : 第 10 行</code> Package/Version）→ <b>身份待核对</b></li>
+<li class="sub">公告 <code>DEMO-005</code> · 另一家厂商（演示数据） · 快照 2026-11-29 · 适用区间 &gt;= 1.0 且 &lt; 9.0</li>
+<li class="sub">判断：公告限定厂商 <code>Another Vendor</code>，本次没有确认组件厂商，要先确认产品身份才谈得上版本区间</li>
+<li class="sub">厂商建议：先确认产品厂商，再判断适用性</li>
+<li class="sub">公告来源：<code>examples/advisory-demo/advisories/DEMO-005.json</code></li>
 <h2>五、我该怎么办</h2>
 <li><b>逐条看这 2 条</b>：按类型挑，命令注入这一类最多；它们只有规则结论，需要自己翻代码。</li>
 <li><b>不要当成已确认漏洞</b>：本轮没有动态验证；「优先人工核对」只是先看哪里的排序。</li>
@@ -171,8 +184,8 @@
 <li><b>没有模型判词</b>：本轮没有开启模型复核，2 条候选都只有规则结论，不能当成已排除。</li>
 <li><b>没有动态验证</b>：本轮没有真的把请求打给固件，所以没有一条是「已证实可利用」。</li>
 <li>查重只覆盖离线 NVD 快照；「未命中」<b>不等于新漏洞</b>，也可能只是没人报过。</li>
-<li><b>组件版本</b>：识别到 7 个组件名称，5 个有可靠版本；没有版本的组件，公告适用性只能「待核对」。</li>
-<li><b>公告</b>：本地有 4 条结构化公告记录，本轮 1 个组件与公告适用条件匹配；匹配只说明版本落在公告区间内，不等于漏洞可利用。</li>
+<li><b>组件版本</b>：识别到 8 个组件名称，6 个有可靠版本；没有版本的组件，公告适用性只能「待核对」。</li>
+<li><b>公告</b>：本地有 5 条结构化公告记录，本轮 1 个组件与公告适用条件匹配；匹配只说明版本落在公告区间内，不等于漏洞可利用。</li>
 <li>覆盖范围取决于输入：解包不全、脚本驱动的固件、陌生框架都会缩小覆盖。</li>
 <h2>七、要看细节</h2>
 <li>完整技术报告：<a href="report.html">report.html</a></li>
