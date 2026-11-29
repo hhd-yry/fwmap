@@ -80,9 +80,15 @@ def main() -> int:
     ok &= check("冲突时两个出处都保留", len(hit["evidence"]) == 2, hit["evidence"])
     ok &= check("冲突时不替用户选版本", hit["version"] is None, hit)
 
-    # 渲染：必须写清"公告未覆盖"，不能让人以为查过了
+    # 渲染：没有公告数据时不能写成"已匹配"；有版本 / 版本冲突要分开说
     md = K.render_markdown(r)
-    ok &= check("报告里明说公告匹配未完成", "公告匹配：**未完成**" in md)
+    ok &= check("有版本但没有公告数据 → 本次数据未覆盖",
+                "本次数据未覆盖" in md, md[:500])
+    md4 = K.render_markdown(r4)
+    ok &= check("版本冲突 → 公告适用性待核对",
+                "待核对（版本冲突）" in md4, md4[:500])
+    ok &= check("不再断言没做组件级版本识别",
+                "没有做组件级版本识别" not in md)
 
     shutil.rmtree(tmp, ignore_errors=True)
     print()

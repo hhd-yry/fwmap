@@ -185,26 +185,31 @@ def cmd_auto(args) -> int:
         stage("components", False, f"{type(exc).__name__}: {exc}")
         print(f"[!] 组件识别没做完：{type(exc).__name__}: {exc}")
 
-    # 一页中文首页（本次运行的入口页）
+    # 一页中文首页（本次运行的入口页）。
+    # 状态必须**先算好再传给渲染**：正常入口是「先出首页、后写 run.json」，
+    # 首页自己去读盘只会读到 running，和事后 `fwmap summary` 重建的结果对不上。
     from . import health
     home = ""
+    if not triage_ok:
+        run["status"] = "partial" if os.path.exists(html) else "failed"
+    elif os.path.exists(html):
+        run["status"] = "completed"
+    else:
+        run["status"] = "partial"
+    run["finished_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
     try:
-        paths = health.write(outdir)
+        paths = health.write(outdir, state=run)
         home = paths["html"]
         run["files"]["home_html"] = home
         run["files"]["home_md"] = paths["md"]
         stage("summary", True)
     except Exception as exc:                                   # noqa: BLE001
+        # 首页没生成出来就不能算 completed（用户点开是空的）
+        if run["status"] == "completed":
+            run["status"] = "partial"
         stage("summary", False, f"{type(exc).__name__}: {exc}")
         print(f"[!] 一页版体检报告没生成：{type(exc).__name__}: {exc}")
 
-    if not triage_ok:
-        run["status"] = "partial" if os.path.exists(html) else "failed"
-    elif os.path.exists(html) and home:
-        run["status"] = "completed"
-    else:
-        run["status"] = "partial"
-    run["finished_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
     _write_run(outdir, run)
 
     print("")

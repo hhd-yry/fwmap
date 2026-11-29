@@ -241,8 +241,32 @@ def scan(root: str, max_binaries: int = 20) -> dict:
     }
 
 
-def render_markdown(result: dict) -> str:
-    lines = ["## 组件与版本依据", ""]
+# 公告适用性的四种状态（第二份交付会按公告条件填进来）。
+ADV_MATCHED = "matched"        # 与公告适用条件匹配
+ADV_OUT = "out_of_range"       # 版本明确在范围外
+ADV_CHECK = "needs_check"      # 适用性待核对（缺版本 / 版本冲突 / 条件未知）
+ADV_NONE = "not_covered"       # 本次数据未覆盖（没有对应公告源）
+
+
+def advisory_state(comp: dict, match: dict | None = None) -> tuple[str, str]:
+    """这个组件现在能不能说「公告适用」：先看版本，再看有没有公告数据。
+
+    版本都没有的时候不写「未覆盖」——那会让人以为是公告库缺一条；
+    真正的问题是**没版本可比**，所以写「待核对」并说明缺什么。
+    """
+    st = comp.get("status")
+    if st == "conflict":
+        return ADV_CHECK, "待核对（版本冲突）"
+    if st != "confirmed":
+        return ADV_CHECK, "待核对（缺版本）"
+    if not match:
+        return ADV_NONE, "本次数据未覆盖"
+    return str(match.get("status") or ADV_CHECK), str(match.get("text") or "待核对")
+
+
+def render_markdown(result: dict, advisories: dict | None = None,
+                    heading: str | None = "## 组件与版本依据") -> str:
+    lines = [heading, ""] if heading else []
     cov = result.get("coverage") or {}
     lines.append(f"- 来源：{cov.get('note')}")
     if result.get("sources", {}).get("package_db"):
@@ -257,8 +281,8 @@ def render_markdown(result: dict) -> str:
                  f"版本冲突 {len(conflict)}、仅名称 {len(unknown)}")
     lines.append("")
     if comps:
-        lines.append("| 组件 | 版本 | 状态 | 依据（相对路径 : 字段） | 别名 |")
-        lines.append("|---|---|---|---|---|")
+        lines.append("| 组件 | 版本 | 版本状态 | 依据（相对路径 : 字段） | 公告适用性 | 别名 |")
+        lines.append("|---|---|---|---|---|---|")
         for c in comps[:20]:
             ev = c["evidence"][0]
             pos = f"{ev['path']}"
@@ -266,12 +290,14 @@ def render_markdown(result: dict) -> str:
                 pos += f" : 第 {ev['line']} 行"
             status = {"confirmed": "有版本", "conflict": "版本冲突",
                       "name_only": "名称候选，版本未知"}[c["status"]]
+            # `confirmed` 只表示版本有依据，和候选判词不是一回事。
+            adv = advisory_state(c, (advisories or {}).get(str(c["name"]).lower()))
             aliases = c.get("aliases") or []
             alias_txt = (f"另 {len(aliases)} 个同内容副本" if aliases else "—")
             lines.append(f"| `{c['name']}` | {c['version'] or '未知'} | {status} | "
-                         f"`{pos}` {ev.get('field') or ''} | {alias_txt} |")
+                         f"`{pos}` {ev.get('field') or ''} | {adv[1]} | {alias_txt} |")
         if len(comps) > 20:
-            lines.append(f"| … | 另有 {len(comps) - 20} 个 | | | |")
+            lines.append(f"| … | 另有 {len(comps) - 20} 个 | | | | |")
         aliased = [c for c in comps if c.get("aliases")]
         if aliased:
             sample = aliased[0]
@@ -279,9 +305,10 @@ def render_markdown(result: dict) -> str:
             lines.append(f"> 已按**内容指纹**归并同一实体：例如 `{sample['name']}` 另有 "
                          f"{len(sample['aliases'])} 个同内容副本"
                          f"（如 `{sample['aliases'][0]}`），不重复计为独立组件。")
-    lines.append("")
-    lines.append("- 公告匹配：**未完成**（本轮公告数据未覆盖这些组件；"
-                 "组件与版本已按出处列出，供人工核对）。")
+    if comps and not confirmed:
+        lines.append("")
+        lines.append(f"- 公告适用性：**待核对** —— 这 {len(comps)} 个组件都没有可靠版本，"
+                     "没法比对公告的适用区间。")
     return "\n".join(lines)
 
 

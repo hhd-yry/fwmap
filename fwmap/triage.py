@@ -545,9 +545,11 @@ code{background:#f2f4f7;padding:1px 5px;border-radius:4px;font-size:12.5px}
         L.append("<h2>③ LLM 复核</h2>")
         L.append("<div class='note'>LLM 只回答“危险调用前有没有真正的保护”，"
                  "并且必须引用语句编号,裁决由规则给出。</div>")
-        for r in res["agent_rows"]:
+        for i, r in enumerate(res["agent_rows"], 1):
             c, j = r["chain"], r["judge"]
-            L.append("<div class='card'>")
+            # id 给体检首页用：那里每条的序号链到 `report.html#agent-3`，
+            # 点一下就能落到同一条记录（首页与详情各说各的，用户没法对）。
+            L.append(f"<div class='card' id='agent-{i}'>")
             L.append(f"<div>{_badge(j['verdict'])} "
                      f"<b class='mono'>{e(c['function'])}</b> "
                      f"<span class='mono'>{e(c['source_api'])}({e(c.get('source_param') or '')}) → {e(c['sink'])}</span></div>")

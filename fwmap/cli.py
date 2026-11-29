@@ -196,6 +196,10 @@ def _cmd_summary(args) -> int:
     """从已有的 report.json 生成一页中文体检首页（不重跑分析）。"""
     from . import health
 
+    if not os.path.isdir(args.outdir):
+        print(f"[!] 这个目录不存在：{args.outdir}")
+        print("    传 fwmap 的输出目录（里面有 report.json / run.json）。")
+        return 2
     paths = health.write(args.outdir)
     print(f"[+] 体检首页：{paths['html']}")
     print(f"    同源 Markdown：{paths['md']}")
