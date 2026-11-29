@@ -109,8 +109,10 @@ def convert(md_path, docx_path):
             p = doc.add_paragraph(style="List Bullet")
             _add_runs(p, raw[2:].strip())
         elif re.match(r"^\d+\. ", raw):
-            p = doc.add_paragraph(style="List Number")
-            _add_runs(p, re.sub(r"^\d+\. ", "", raw))
+            # 保留作者写的编号：Word 的 List Number 会跨列表连续编号（1-5 之后接着 6-9）
+            p = doc.add_paragraph()
+            p.paragraph_format.left_indent = Pt(12)
+            _add_runs(p, raw.strip())
         elif raw.strip() == "---":
             pass
         elif raw.strip():

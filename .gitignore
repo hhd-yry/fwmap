@@ -31,3 +31,6 @@ docs/**/实验报告-图片/
 
 # fwmap plan 的运行产物（默认写在 --out-dir）
 /handoff.md
+
+# office 预览临时目录
+.dsh-office-*/
