@@ -5,11 +5,11 @@
 > **缺陷成立 · 诊断程序把测试标识原样写入诊断日志**
 >
 > 位置：`bin/diagd` → `log_marker` → @ 0x401120
-> 判断依据：写入日志的实参就是测试标识本身，调用点没有替换；同构建的自检日志里出现了完整标识 `DEMO-TEST-MARKER`。
-> 可核对材料：[要求 R1](material/requirement.html#L1) · [支持 E1](material/decompiled.html#L6) · [支持 E2](material/selftest.html#L2)
-> 适用范围：只覆盖 `log_marker()` 这一条写入路径；`log_boot()` 等其它路径没有核对。
+> 判断依据：写入日志的实参就是字段本身，调用点没有替换；同构建正常日志里出现了完整字段值。
+> 可核对材料：[支持 E1](material/decompiled.html#L6) · [佐证 E2](material/selftest.html#L2)
+> 适用范围：只覆盖 `diagd` 的这条写入路径；同一个程序里的其它日志路径没有核对，不因这一条而一并排除。
 > 用户动作：可以把这项交给该组件维护者：位置、写入行为和实际输出都已定位。
-> 判断来源：rule（调用点有没有替换 + 同构建日志里是原文还是遮盖值）
+> 判断来源：rule（调用行 + 正常日志）
 
 ## 怎么核对
 

@@ -23,13 +23,14 @@ OFFLINE_PLAN = ('{"attempts": [{"tool": "binwalk"}, {"tool": "7z"}, '
 
 # 上一次运行留下的报告：复用目录时必须先清掉，否则会被当成这次的结果
 STALE_FILES = ("run.json", "体检报告.md", "体检报告.html", "report.html",
-               "report.json")
+               "report.json", "components.json", "verdicts.json", "verdicts.html")
 
 
-def write_verdicts(outdir: str) -> tuple[int, dict]:
+def write_verdicts(outdir: str, run_id: str = "") -> tuple[int, dict]:
     """把本次判词转成 verdicts.json 并渲染 verdicts.html。
 
-    单独抽出来是为了能在不重跑分析的情况下测：只读同目录的 report.json。
+    **无论有没有裁决都落盘**：空结果也是一次结果，不能靠「文件不存在」表达，
+    否则复用输出目录时会读到上一次的裁决。
     """
     from . import adjudicate as _ADJ
     from . import verdict as _V
@@ -39,10 +40,14 @@ def write_verdicts(outdir: str) -> tuple[int, dict]:
     if os.path.isfile(rep_path):
         with open(rep_path, encoding="utf-8-sig") as fh:
             vs = _ADJ.from_report(json.load(fh))
+    payload = {"schema": 2, "run": run_id or os.path.basename(outdir), "items": vs}
+    with open(os.path.join(outdir, "verdicts.json"), "w", encoding="utf-8") as fh:
+        json.dump(payload, fh, ensure_ascii=False, indent=1)
+    page = os.path.join(outdir, "verdicts.html")
     if vs:
-        with open(os.path.join(outdir, "verdicts.json"), "w", encoding="utf-8") as fh:
-            json.dump(vs, fh, ensure_ascii=False, indent=1)
         _V.render_list(vs, outdir)
+    elif os.path.isfile(page):
+        os.remove(page)          # 没有裁决就不留上一轮的明细页
     return len(vs), (_ADJ.counts(vs) if vs else {})
 
 
@@ -213,16 +218,18 @@ def cmd_auto(args) -> int:
         print(f"[!] 组件识别没做完：{type(exc).__name__}: {exc}")
 
     # 逐项裁决：把本次判词转成可核对的记录（只读本次结果，不再问模型）
+    adj_ok = True
     try:
-        n, c = write_verdicts(outdir)
+        n, c = write_verdicts(outdir, str(run.get("started_at") or ""))
         stage("adjudicate", True,
               (f"{n} 条：疑似 {c.get('suspected', 0)}、"
                f"已排除 {c.get('refuted', 0)}、未完成 {c.get('unfinished', 0)}")
               if n else "没有可裁决的判词")
         print(f"[+] 逐项裁决：{n} 条"
               + (f"（疑似 {c.get('suspected', 0)}、已排除 {c.get('refuted', 0)}）"
-                 if n else "（本次没有判词）"))
+                 if n else "（本次没有判词，已写空结果）"))
     except Exception as exc:                                   # noqa: BLE001
+        adj_ok = False
         stage("adjudicate", False, f"{type(exc).__name__}: {exc}")
         print(f"[!] 逐项裁决没做完：{type(exc).__name__}: {exc}")
 
@@ -234,7 +241,8 @@ def cmd_auto(args) -> int:
     if not triage_ok:
         run["status"] = "partial" if os.path.exists(html) else "failed"
     elif os.path.exists(html):
-        run["status"] = "completed"
+        # 裁决阶段失败也要算部分完成：报告里少了逐项结论，不能说「完成」
+        run["status"] = "completed" if adj_ok else "partial"
     else:
         run["status"] = "partial"
     run["finished_at"] = time.strftime("%Y-%m-%d %H:%M:%S")

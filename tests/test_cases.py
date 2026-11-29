@@ -55,7 +55,7 @@ def main() -> int:
     mod = _load_build()
 
     # ---- A：要求 + 无替换的调用 + 显示原文的日志 → 成立
-    va = mod.judge_a(os.path.join(MAT, "a"))
+    va = mod.judge_material(os.path.join(MAT, "a"))
     ok &= check("A 判「缺陷成立」", va["status"] == V.VULNERABLE, va["status"])
     ok &= check("A 裁决完整", V.validate(va) == [], V.validate(va))
     ok &= check("A 引用了原始日志里的完整标识",
@@ -65,15 +65,15 @@ def main() -> int:
     ok &= check("A 说明可交付维护者", "维护者" in va["action"], va["action"])
 
     # ---- B：调用点被包住 + 被调函数返回固定串 → 排除
-    vb = mod.judge_b(os.path.join(MAT, "b"))
+    vb = mod.judge_material(os.path.join(MAT, "b"))
     ok &= check("B 判「已排除」", vb["status"] == V.REFUTED, vb["status"])
     ok &= check("B 有两条反证",
                 sum(1 for e in vb["evidence"] if e["role"] == "counter") == 2,
                 vb["evidence"])
-    ok &= check("B 写明排除范围", "log_boot" in vb["coverage"], vb["coverage"])
+    ok &= check("B 写明排除范围", "其它日志路径" in vb["coverage"], vb["coverage"])
 
     # ---- C：缺实现、缺运行日志 → 存疑，且缺口写清楚
-    vc = mod.judge_c(os.path.join(MAT, "c"))
+    vc = mod.judge_material(os.path.join(MAT, "c"))
     ok &= check("C 判「疑似漏洞」", vc["status"] == V.SUSPECTED, vc["status"])
     ok &= check("C 列出缺实现", any("format_marker" in g for g in vc["gaps"]), vc["gaps"])
     ok &= check("C 列出缺运行日志", any("日志" in g for g in vc["gaps"]), vc["gaps"])
@@ -83,11 +83,11 @@ def main() -> int:
     a2 = _copy("a", "a-no-raw-log")
     _patch(os.path.join(a2, "selftest.log"), "marker=DEMO-TEST-MARKER", "marker=[redacted]")
     ok &= check("A 去掉原文日志 → 降为疑似",
-                mod.judge_a(a2)["status"] == V.SUSPECTED, mod.judge_a(a2)["status"])
+                mod.judge_material(a2)["status"] == V.SUSPECTED, mod.judge_material(a2)["status"])
 
     b2 = _copy("b", "b-no-impl")
     _patch(os.path.join(b2, "decompiled.txt"), '    return "[redacted]";\n', "")
-    vb2 = mod.judge_b(b2)
+    vb2 = mod.judge_material(b2)
     ok &= check("B 去掉实现 → 降为疑似", vb2["status"] == V.SUSPECTED, vb2["status"])
     ok &= check("B 降级后写明缺什么", any("redact_marker" in g for g in vb2["gaps"]),
                 vb2["gaps"])
@@ -95,7 +95,7 @@ def main() -> int:
     c2 = _copy("c", "c-with-log")
     with open(os.path.join(c2, "selftest.log"), "w", encoding="utf-8") as fh:
         fh.write("2026-11-28T10:00:01Z diagd: marker=[redacted]\n")
-    vc2 = mod.judge_c(c2)
+    vc2 = mod.judge_material(c2)
     ok &= check("C 补了日志仍缺实现 → 还是疑似",
                 vc2["status"] == V.SUSPECTED and len(vc2["gaps"]) == 1, vc2["gaps"])
     ok &= check("C 缺口只剩实现", any("实现" in g for g in vc2["gaps"]), vc2["gaps"])
@@ -112,7 +112,7 @@ def main() -> int:
         fh.write(head + "void log_marker" + log_fn + "\nchar *redact_marker" + red_fn
                  + "void log_boot" + boot)
     ok &= check("调换函数顺序后 B 结论不变",
-                mod.judge_b(b3)["status"] == V.REFUTED, mod.judge_b(b3)["status"])
+                mod.judge_material(b3)["status"] == V.REFUTED, mod.judge_material(b3)["status"])
 
     # ---- 三例一起生成，索引分清三种状态
     out = os.path.join(SCRATCH, "out")

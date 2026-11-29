@@ -18,6 +18,13 @@ CLAIM_ANY = "`{src}{param}` 的值进入 `{sink}`"
 GAP_STATIC = "没有运行验证，不能确认能否被利用"
 GAP_CONTEXT = "没有核对这条路径在设备上的调用约束（是否需要登录、是否可达）"
 
+ACTIONS = {
+    V.VULNERABLE: "可以交给该组件维护者处理；位置与证据都已定位。",
+    V.REFUTED: "无需处理；保留编号，日后可重新打开。",
+    V.SUSPECTED: "可交维护者核对；要确认可利用性需要动态验证。",
+    V.UNFINISHED: "需要补齐材料（判词或依据行）。",
+}
+
 
 def _param(c: dict) -> str:
     p = c.get("source_param")
@@ -36,7 +43,7 @@ def _claim(c: dict) -> str:
     return CLAIM_ANY.format(src=src, param=param, sink=sink)
 
 
-def _one(idx: int, binary: str, row: dict) -> dict:
+def _one(idx: int, binary: str, row: dict, material: dict | None = None) -> dict:
     c = row.get("chain") or {}
     j = row.get("judge") or {}
     ev = row.get("evidence") or {}
@@ -50,41 +57,33 @@ def _one(idx: int, binary: str, row: dict) -> dict:
     if isinstance(ev.get("check_idx"), int) and ev["check_idx"] >= 0:
         loc["stmt"] = ev["check_idx"]
 
-    evidence = []
-    if check:
-        evidence.append({
-            "id": "E1",
-            "role": "support" if internal == "CONFIRMED" else "counter",
-            "path": "report.html",
-            "anchor": f"agent-{idx}",
-            "excerpt": check[:160],
-        })
+    # 有同次材料时，先让具体检查判；它能给出成立/排除，而不只是映射旧判词
+    core = None
+    if material:
+        from . import logcheck
 
-    if internal == "CONFIRMED":
-        status = V.SUSPECTED
-        reason = j.get("reason") or "模型未见检查，规则按输入类别放行"
-        gaps = [GAP_STATIC, GAP_CONTEXT]
-        action = "可交维护者核对；要确认可利用性需要动态验证。"
-        by = "model+rule（模型指出未见检查并给出行，规则按输入类别放行）"
-    elif internal == "REFUTED":
-        status = V.REFUTED
-        reason = j.get("reason") or "模型指出了检查，规则核对后排除"
-        gaps = []
-        action = "无需处理；保留编号，日后可重新打开。"
-        by = "model+rule（模型指出检查行，规则核对）"
-    elif internal == "REVIEW":
-        status = V.SUSPECTED
-        reason = j.get("reason") or "模型判断不了，需要人工"
-        gaps = [reason]
-        action = "需要人工核对这条链的上下文。"
-        by = "model（判词为需人工）+ rule"
+        core = logcheck.judge(material.get("material") or {},
+                              material.get("requirement"))
+
+    if core:
+        status = core["status"]
+        reason = core["reason"]
+        evidence = core["evidence"]
+        gaps = core["gaps"]
+        by = core["decided_by"]
     else:
-        status = V.UNFINISHED
-        reason = j.get("reason") or "没有拿到可用判词"
-        gaps = [reason]
-        action = "需要补齐材料（模型判词或依据行）。"
-        by = "流程（没有可用判词）"
+        evidence = []
+        if check:
+            evidence.append({
+                "id": "E1",
+                "role": "support" if internal == "CONFIRMED" else "counter",
+                "path": "report.html",
+                "anchor": f"agent-{idx}",
+                "excerpt": check[:160],
+            })
+        status, reason, gaps, by = _legacy(internal, j, evidence)
 
+    action = ACTIONS.get(status, "见判断依据。")
     return {
         "id": f"R{idx}",
         "claim": _claim(c),
@@ -101,15 +100,37 @@ def _one(idx: int, binary: str, row: dict) -> dict:
     }
 
 
-def from_report(rep: dict) -> list[dict]:
-    """按 binaries[].agent_rows 的顺序生成裁决，编号与详情页的 #agent-N 对齐。"""
+def _legacy(internal: str, j: dict, evidence: list) -> tuple[str, str, list, str]:
+    """没有同次材料时：只把旧判词映射成状态（这是退路，不是判断）。"""
+    if internal == "CONFIRMED":
+        return (V.SUSPECTED, j.get("reason") or "模型未见检查，规则按输入类别放行",
+                [GAP_STATIC, GAP_CONTEXT],
+                "model+rule（模型指出未见检查并给出行，规则按输入类别放行）")
+    if internal == "REFUTED":
+        return (V.REFUTED, j.get("reason") or "模型指出了检查，规则核对后排除", [],
+                "model+rule（模型指出检查行，规则核对）")
+    if internal == "REVIEW":
+        reason = j.get("reason") or "模型判断不了，需要人工"
+        return (V.SUSPECTED, reason, [reason], "model（判词为需人工）+ rule")
+    reason = j.get("reason") or "没有拿到可用判词"
+    return (V.UNFINISHED, reason, [reason], "流程（没有可用判词）")
+
+
+def from_report(rep: dict, material_for=None) -> list[dict]:
+    """按 binaries[].agent_rows 的顺序生成裁决，编号与详情页的 #agent-N 对齐。
+
+    `material_for(binary, row)` 可以返回同次材料（代码/日志/要求），
+    这时具体检查会先判，能给出成立或排除，而不只是映射旧判词。
+    """
     out: list[dict] = []
     for b in rep.get("binaries") or []:
         for row in b.get("agent_rows") or []:
-            out.append(_one(len(out) + 1, str(b.get("path") or ""), row))
+            mat = material_for(str(b.get("path") or ""), row) if material_for else None
+            out.append(_one(len(out) + 1, str(b.get("path") or ""), row, mat))
     if not out:
         for row in rep.get("agent_rows") or []:
-            out.append(_one(len(out) + 1, "", row))
+            mat = material_for("", row) if material_for else None
+            out.append(_one(len(out) + 1, "", row, mat))
     return out
 
 

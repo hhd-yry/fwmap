@@ -114,11 +114,11 @@ def collect(outdir: str, state: dict | None = None) -> dict:
     if state is None:
         state = _load(os.path.join(outdir, "run.json")) or {}
     comps = _load(os.path.join(outdir, "components.json"))
-    vs = _load(os.path.join(outdir, "verdicts.json")) or []
+    from . import verdict as _V
+    vs = _V.load_items(os.path.join(outdir, "verdicts.json"),
+                       str((state or {}).get("started_at") or ""))
     if vs and not os.path.isfile(os.path.join(outdir, "verdicts.html")):
         try:
-            from . import verdict as _V
-
             _V.render_list(vs, outdir)
         except Exception:                                      # noqa: BLE001
             pass

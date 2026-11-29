@@ -111,14 +111,34 @@ def main() -> int:
     with open(os.path.join(dst, "report.json"), "w", encoding="utf-8") as fh:
         json.dump(rep, fh, ensure_ascii=False)
     from fwmap import cli_auto
-    n, c = cli_auto.write_verdicts(dst)
+    n, c = cli_auto.write_verdicts(dst, "RUN-1")
     ok &= check("入口一步产出 5 条裁决", n == 5 and c.get(V.SUSPECTED) == 3, (n, c))
-    ok &= check("入口一步写了 verdicts.json",
-                os.path.isfile(os.path.join(dst, "verdicts.json")))
+    payload = json.load(open(os.path.join(dst, "verdicts.json"), encoding="utf-8"))
+    ok &= check("裁决文件记了本次运行", payload.get("run") == "RUN-1", payload)
+    ok &= check("裁决文件带条目", len(payload.get("items") or []) == 5)
     ok &= check("入口一步写了 verdicts.html",
                 os.path.isfile(os.path.join(dst, "verdicts.html")))
-    home2 = health.build(dst, state={"status": "completed"})
+    home2 = health.build(dst, state={"status": "completed", "started_at": "RUN-1"})
     ok &= check("同一次运行首页认出裁决", "逐项裁决 5 条" in home2)
+    home3 = health.build(dst, state={"status": "completed", "started_at": "RUN-2"})
+    ok &= check("别的运行的裁决不会带进来", "逐项裁决" not in home3, home3[:600])
+
+    # ---- 空结果也要落盘：不能靠「文件不存在」表达
+    empty = os.path.join(SCRATCH, "empty")
+    os.makedirs(empty, exist_ok=True)
+    with open(os.path.join(empty, "report.json"), "w", encoding="utf-8") as fh:
+        json.dump({"binaries": [], "agent_rows": [],
+                   "stats": {"chains": 0, "kept": 0, "known": 0, "elapsed": 1.0}}, fh)
+    n2, c2 = cli_auto.write_verdicts(empty, "RUN-9")
+    ok &= check("空结果也写 verdicts.json", os.path.isfile(os.path.join(empty, "verdicts.json")))
+    empty_payload = json.load(open(os.path.join(empty, "verdicts.json"), encoding="utf-8"))
+    ok &= check("空结果写明是空", empty_payload.get("items") == [] and n2 == 0, empty_payload)
+    ok &= check("空结果不留明细页", not os.path.isfile(os.path.join(empty, "verdicts.html")))
+
+    # ---- 复用目录：旧裁决属于上一次运行，先清掉
+    gone = cli_auto._clear_stale(dst)
+    ok &= check("清理清单包含裁决文件",
+                "verdicts.json" in gone and "verdicts.html" in gone, gone)
 
     shutil.rmtree(SCRATCH, ignore_errors=True)
     print("")

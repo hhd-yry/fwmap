@@ -62,6 +62,27 @@ def load(path: str) -> dict:
         return json.load(fh)
 
 
+def load_items(path: str, run_id: str = "") -> list[dict]:
+    """读裁决清单，兼容两种落盘格式：裸列表（旧）与 {run, items}（新）。
+
+    给了 run_id 且文件里记的是另一次运行，就当作没有——复用输出目录时
+    不能把上一轮的裁决带进来。
+    """
+    try:
+        with open(path, encoding="utf-8-sig") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return []
+    if isinstance(data, list):
+        return data
+    if isinstance(data, dict):
+        if run_id and data.get("run") and str(data["run"]) != str(run_id):
+            return []
+        items = data.get("items")
+        return items if isinstance(items, list) else []
+    return []
+
+
 def save(path: str, v: dict) -> None:
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:
