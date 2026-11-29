@@ -1,0 +1,13 @@
+{
+ "id": "A-1",
+ "kind": "log-leak",
+ "claim": "诊断程序把测试标识原样写入诊断日志",
+ "location": {
+  "path": "bin/diagd",
+  "function": "log_marker",
+  "addr": "0x401120"
+ },
+ "sink": "fprintf(g_log, \"marker=%s\\n\", ...)",
+ "why_suspicious": "写日志的调用里出现了来自测试标识的参数；只看这一行，像是原样落盘。",
+ "source": "自建示例：examples/case-b"
+}

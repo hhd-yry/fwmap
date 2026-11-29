@@ -1,0 +1,46 @@
+{
+ "id": "A-1",
+ "demo": true,
+ "claim": "诊断程序把测试标识原样写入诊断日志",
+ "status": "refuted",
+ "reason": "写入日志的实参在调用点被 `redact_marker()` 包住，而这个函数只返回固定串 `[redacted]`；同构建自检日志里也是 `marker=[redacted]`。",
+ "location": {
+  "path": "bin/diagd",
+  "function": "log_marker",
+  "addr": "0x401120"
+ },
+ "evidence": [
+  {
+   "id": "R1",
+   "role": "requirement",
+   "path": "material/requirement.html",
+   "line": 1,
+   "excerpt": "诊断日志不得输出测试标识原文"
+  },
+  {
+   "id": "E1",
+   "role": "counter",
+   "path": "material/decompiled.html",
+   "line": 13,
+   "excerpt": "fprintf(g_log, \"marker=%s\\n\", redact_marker(m));"
+  },
+  {
+   "id": "E2",
+   "role": "counter",
+   "path": "material/decompiled.html",
+   "line": 8,
+   "excerpt": "return \"[redacted]\";"
+  },
+  {
+   "id": "E3",
+   "role": "corroborate",
+   "path": "material/selftest.html",
+   "line": 2,
+   "excerpt": "2026-11-28T10:00:01Z diagd: marker=[redacted]"
+  }
+ ],
+ "gaps": [],
+ "coverage": "只覆盖 `log_marker()` 这一条写入路径；`log_boot()` 等其它日志路径没有核对，不因本条排除而一并排除。",
+ "action": "无需处理；已排除的记录保留编号，日后可以重新打开。",
+ "decided_by": "rule（调用点是否包住 + 被调函数是否返回固定串）"
+}

@@ -1,0 +1,19 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<title>逐项裁决报告</title>
+<style>
+ body{font-family:"Microsoft YaHei",system-ui,sans-serif;max-width:900px;margin:32px auto;
+      padding:0 18px;line-height:1.8;color:#1f2937}
+ h1{font-size:22px;border-bottom:2px solid #e5e7eb;padding-bottom:8px}
+ .card{border:1px solid #e5e7eb;border-radius:8px;padding:14px 18px;background:#fcfcfd}
+ .card h2{font-size:18px;margin:0 0 10px}
+ .note{background:#fff7ed;border-left:4px solid #f59e0b;padding:8px 12px}
+ code{background:#f3f4f6;padding:1px 5px;border-radius:4px;font-size:13px}
+ a{color:#1d4ed8}
+</style></head><body>
+<h1>逐项裁决报告</h1>
+<p class="note"><b>演示示例</b>：自建示例：案例 B（误报被排除）。材料与测试标识均为虚构，用于验收「工具能否根据反证排除一条告警」。</p>
+<div class="card"><h2>此条告警已排除 · 诊断程序把测试标识原样写入诊断日志</h2>
+<p><b>位置</b>：<code>bin/diagd</code> → <code>log_marker</code> → @ 0x401120</p><p><b>判断依据</b>：写入日志的实参在调用点被 <code>redact_marker()</code> 包住，而这个函数只返回固定串 <code>[redacted]</code>；同构建自检日志里也是 <code>marker=[redacted]</code>。</p><p><b>可核对材料</b>：<a href="material/requirement.html#L1">要求 R1</a> · <a href="material/decompiled.html#L13">反证 E1</a> · <a href="material/decompiled.html#L8">反证 E2</a> · <a href="material/selftest.html#L2">佐证 E3</a></p><p><b>适用范围</b>：只覆盖 <code>log_marker()</code> 这一条写入路径；<code>log_boot()</code> 等其它日志路径没有核对，不因本条排除而一并排除。</p><p><b>用户动作</b>：无需处理；已排除的记录保留编号，日后可以重新打开。</p><p><b>判断来源</b>：rule（调用点是否包住 + 被调函数是否返回固定串）</p>
+</div>
+<p class="note">卡片里的「可核对材料」直接跳到原始文件的行；材料是只读的，判断不在这里重算。</p>
+</body></html>

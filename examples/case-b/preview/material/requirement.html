@@ -1,0 +1,20 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<title>requirement.md</title>
+<style>
+ body{font-family:Consolas,"Microsoft YaHei",monospace;margin:24px auto;max-width:1100px;
+      padding:0 18px;background:#fff;color:#1f2937}
+ h1{font-family:"Microsoft YaHei";font-size:18px}
+ table{border-collapse:collapse;width:100%}
+ td{vertical-align:top;padding:1px 6px;font-size:13px}
+ td.n{width:3em;text-align:right;color:#98a2b3;user-select:none}
+ td.n a{color:#98a2b3;text-decoration:none}
+ tr:target{background:#fff7cc}
+ code{white-space:pre-wrap;word-break:break-all}
+</style></head><body>
+<h1>requirement.md</h1>
+<table><tr><td class="n"><a id="L1" href="#L1">1</a></td><td><code># 要求 R1：诊断日志必须遮盖测试标识</code></td></tr>
+<tr><td class="n"><a id="L2" href="#L2">2</a></td><td><code>&nbsp;</code></td></tr>
+<tr><td class="n"><a id="L3" href="#L3">3</a></td><td><code>诊断程序在写诊断日志时，不得输出测试标识的原文；写入前必须替换为固定串 `[redacted]`。</code></td></tr>
+<tr><td class="n"><a id="L4" href="#L4">4</a></td><td><code>&nbsp;</code></td></tr>
+<tr><td class="n"><a id="L5" href="#L5">5</a></td><td><code>适用于本仓库 `examples/case-b` 里的自建诊断组件 `diagd`。测试标识是虚构的，不对应任何真实秘密。</code></td></tr></table>
+</body></html>
