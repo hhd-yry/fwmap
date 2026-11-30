@@ -83,6 +83,9 @@ def cmd_auto(args) -> int:
         print(f"[!] 找不到这个文件或目录：{src}")
         return 2
     os.makedirs(outdir, exist_ok=True)
+    if getattr(args, "vm_only", False) and os.listdir(outdir):
+        print("[!] 固件运行检查需要单独的空输出目录，请另选 -o 路径。")
+        return 2
     stale = _clear_stale(outdir)
     if stale:
         print(f"[i] 输出目录里有上次的 {len(stale)} 个结果文件，已清掉（避免看错报告）")
@@ -162,6 +165,22 @@ def cmd_auto(args) -> int:
     else:
         stage("unpack", True, "输入已是解包目录")
 
+    from . import busybox_check, health
+    print(f"{next_step()} 固件运行检查（BusyBox）…", flush=True)
+    run["vm"] = busybox_check.check(root)
+    vm_ok = run["vm"]["ok"]
+    vm_detail = "BusyBox echo 校验通过" if vm_ok else run["vm"]["reason"]
+    stage("vm", vm_ok, vm_detail)
+    print(f"[{'+' if vm_ok else '!'}] {vm_detail}", flush=True)
+    if getattr(args, "vm_only", False):
+        run.update(mode="vm-only", status="completed" if vm_ok else "partial",
+                   finished_at=time.strftime("%Y-%m-%d %H:%M:%S"))
+        paths = health.write(outdir, state=run)
+        run["files"].update(home_html=paths["html"], home_md=paths["md"])
+        stage("summary", True)
+        print(f"[+] 本次首页：{paths['html']}")
+        return 0 if vm_ok else 1
+
     print(f"{next_step()} 四层分析（扫描 → 端点 → 数据流 → 查重）…（这一步最慢）")
     from .triage import triage
 
@@ -218,34 +237,6 @@ def cmd_auto(args) -> int:
         stage("components", False, f"{type(exc).__name__}: {exc}")
         print(f"[!] 组件识别没做完：{type(exc).__name__}: {exc}")
 
-    # 正常观察：用户已有 Linux VM 时，跑一次固件自带的 busybox，读构建标识
-    try:
-        from . import vm as _vm
-
-        cfg = _vm.load_config()
-        okv, whyv = _vm.available(cfg)
-        bb = os.path.join(root, "bin", "busybox")
-        if okv and os.path.isfile(bb):
-            obs = _vm.observe_elf(root, "bin/busybox", "mips", cfg=cfg)
-            if obs.get("ok"):
-                run["vm"] = {"ok": True, "program": obs["program"], "arch": obs["arch"],
-                             "output": obs["output"][:600],
-                             "image_sha256": obs["image_sha256"],
-                             "session": obs["session"]}
-                stage("vm", True, "bin/busybox 已运行")
-                print("[+] 正常运行观察：bin/busybox 已在 VM 里跑过一次")
-            else:
-                run["vm"] = {"ok": False, "reason": obs.get("reason", "")}
-                stage("vm", True, "跳过：" + run["vm"]["reason"][:80])
-                print(f"[i] 正常运行观察跳过：{run['vm']['reason'][:120]}")
-        else:
-            run["vm"] = {"ok": False, "reason": whyv or "rootfs 里没有 bin/busybox"}
-            stage("vm", True, "跳过：" + run["vm"]["reason"][:80])
-    except Exception as exc:                                   # noqa: BLE001
-        # 观察失败不影响静态报告，也不把总状态降级
-        run["vm"] = {"ok": False, "reason": f"{type(exc).__name__}: {exc}"}
-        stage("vm", True, "跳过：" + run["vm"]["reason"][:80])
-
     # 逐项裁决：把本次判词转成可核对的记录（只读本次结果，不再问模型）
     adj_ok = True
     try:
@@ -270,7 +261,6 @@ def cmd_auto(args) -> int:
     # 一页中文首页（本次运行的入口页）。
     # 状态必须**先算好再传给渲染**：正常入口是「先出首页、后写 run.json」，
     # 首页自己去读盘只会读到 running，和事后 `fwmap summary` 重建的结果对不上。
-    from . import health
     home = ""
     if not triage_ok:
         run["status"] = "partial" if os.path.exists(html) else "failed"

@@ -371,8 +371,37 @@ def _runtime_state(rep: dict, run: dict | None) -> dict:
 
 
 
+def _vm_lines(vm: dict) -> list[str]:
+    if not vm:
+        return []
+    if "layout" not in vm and vm.get("ok"):
+        raw = " ".join(str(vm.get("output") or "").split())
+        m = re.search(r"(BusyBox v[\d.]+ \([^)]*\))", raw)
+        seen = m.group(1) if m else raw[:120]
+        return ["", f"**运行时观察**　在 Linux VM 里运行了 `{vm.get('program')}`，"
+                f"它报告 `{seen}`。这条观察不改变上面的静态结论。"]
+    if vm.get("ok"):
+        lines = ["", "**运行时观察**　BusyBox 在 VM 中返回了本次 echo 校验值。"]
+    else:
+        lines = ["", "**运行时观察未完成**　" + _clip(vm.get("reason") or "未记录原因", 200)]
+    for label, field in (("程序架构", "arch"), ("BusyBox 版本", "output"),
+                         ("模拟器", "qemu_version"), ("程序 SHA-256", "program_sha256")):
+        if vm.get(field):
+            lines.append(f"- {label}　`{_clip(vm[field], 180)}`")
+    if vm.get("layout"):
+        lines += ["", "**解包目录中的文件**", "", "| 路径 | 实际类型 |", "| --- | --- |"]
+        lines += [f"| `{name}` | {kind} |" for name, kind in vm["layout"].items()]
+    if vm.get("cleanup_note"):
+        lines += ["", _clip(vm["cleanup_note"], 160)]
+    return lines
+
+
 def build(outdir: str, state: dict | None = None) -> str:
     d = collect(outdir, state)
+    run = d.get("run") or {}
+    if run.get("mode") == "vm-only" and run.get("vm"):
+        return "\n".join(["# 固件运行检查", "", f"输入　`{_clip(run.get('input'), 240)}`",
+                          *_vm_lines(run["vm"]), "", "[本次运行记录](run.json)", ""])
     if d["empty"]:
         why = str((d.get("run") or {}).get("status") or "")
         if why in ("partial", "failed"):
@@ -503,14 +532,7 @@ def build(outdir: str, state: dict | None = None) -> str:
 
     lines += ["", f"**运行时检查**　{runtime['detail']}"]
 
-    vm = d.get("vm_obs") or {}
-    if vm.get("ok"):
-        raw = " ".join(str(vm.get("output") or "").split())
-        m = re.search(r"(BusyBox v[\d.]+ \([^)]*\))", raw)
-        seen = m.group(1) if m else raw[:120]
-        lines += ["", f"**运行时观察**　在 Linux VM 里运行了 `{vm.get('program')}`，"
-                      f"它报告 `{seen}`。这条观察只说明该程序能在该环境正常启动，"
-                      "不改变上面的静态结论。"]
+    lines += _vm_lines(d.get("vm_obs") or {})
 
     lines += ["", "**你可以做什么**　可以保存这份报告，本次体检到这里就完成了。"
                   "需要进一步判断时，把报告和技术详情一起交给设备维护方。"]

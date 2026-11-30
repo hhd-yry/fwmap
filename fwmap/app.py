@@ -50,6 +50,8 @@ def build_cmd(mode: str, target: str, outdir: str, *, binary: str = "",
     autopilot 另外还有 --llm-model，两处都给上，省得某个模式漏掉。
     """
     py = sys.executable
+    if mode == "vm":
+        return [py, "-m", "fwmap", "auto", target, "-o", outdir, "--vm-only"]
     if mode == "doctor":
         cmd = [py, "-m", "fwmap", "doctor"]
         if llm:
@@ -170,8 +172,7 @@ def capability(kind: str) -> dict:
     """
     if kind == "image":
         return {
-            "cap": "本次可做静态分析和组件识别。动态检查未接入此入口；"
-                   "打开虚拟机后，这次分析也不会自动交给它。",
+            "cap": "镜像分析包含静态分析、组件识别和 VM 中的 BusyBox 运行检查。漏洞触发验证未接入此入口。",
             "buttons": "「一键分析」和「完整报告」都走同一条入口："
                        "解包 → 静态四层 → 组件 → 首页。",
             "dyn": "disabled", "dyn_text": "动态验证（原始镜像入口不做）",
@@ -338,6 +339,8 @@ class App(tk.Tk):
         self.b_report.pack(side="left", padx=8)
         self.b_doctor = ttk.Button(btns, text="检查环境", command=lambda: self._start("doctor"))
         self.b_doctor.pack(side="left")
+        self.b_vm = ttk.Button(btns, text="固件运行检查", command=lambda: self._start("vm"))
+        self.b_vm.pack(side="left", padx=6)
         self.b_stop = ttk.Button(btns, text="停止", command=self._stop, state="disabled")
         self.b_stop.pack(side="left", padx=8)
         self.b_report_open = ttk.Button(btns, text="打开报告", command=self._open_report,
@@ -472,7 +475,7 @@ class App(tk.Tk):
                     return
 
         model = self.model.get().strip()
-        if self.llm.get():
+        if mode != "vm" and self.llm.get():
             if not model:
                 messagebox.showwarning(
                     "没选模型", "勾了「用本地模型复核」，但上面没选模型目录。\n\n"
@@ -724,7 +727,7 @@ class App(tk.Tk):
 
     def _busy(self, running: bool) -> None:
         state = "disabled" if running else "normal"
-        for b in (self.b_auto, self.b_report, self.b_doctor):
+        for b in (self.b_auto, self.b_report, self.b_doctor, self.b_vm):
             b.configure(state=state)
         self.b_stop.configure(state="normal" if running else "disabled")
         self.b_open.configure(state="normal" if self.last_outdir else "disabled")
