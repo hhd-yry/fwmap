@@ -211,7 +211,9 @@ def check(rootfs: str, profile_name: str | None = None, cfg: dict | None = None,
         outcome = "service_exit"
     observation.update(result)
     observation["outcome"] = outcome
-    observation["outcome_text"] = OUTCOME_TEXT.get(outcome, "检查未完成")
+    check = (profile.get("checks") or [{}])[0]
+    ok_text = check.get("ok_text") if outcome == "page_ok" else None
+    observation["outcome_text"] = ok_text or OUTCOME_TEXT.get(outcome, "检查未完成")
     observation["ok"] = outcome in ("page_ok", "login_page", "other_page",
                                     "auth_page_ok", "crash_observed", "no_crash",
                                     "process_alive", "process_exit", "process_signaled")

@@ -134,9 +134,14 @@ def _request(port, check, budget):
                                if k.lower() in ("server", "content-type")])
         result["stage"] = "classify"
         text = body.decode("latin-1", "replace").upper()
+        accept = [int(x) for x in (check.get("accept_status") or [])
+                  if str(x).isdigit()]
         if any(m.upper() in text for m in check.get("login_markers") or []):
             result["page"] = "login_page"
         elif any(m.upper() in text for m in check.get("markers") or []):
+            result["page"] = "page_ok"
+        elif accept and result.get("status") in accept:
+            # 有些服务根路径不给首页（404 是它的正常应答），按档案声明接受
             result["page"] = "page_ok"
         else:
             result["page"] = "other_page"

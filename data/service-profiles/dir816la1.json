@@ -1,0 +1,36 @@
+{
+ "schema": 1,
+ "name": "dir816la1",
+ "version": 1,
+ "display": "D-Link DIR-816L A1（busybox httpd）",
+ "arch": "mips",
+ "qemu": "/usr/bin/qemu-mips-static",
+ "firmware": {
+  "model": "DIR-816L A1",
+  "binary": "usr/sbin/httpd",
+  "elf_sha256": "8dc8fbaf8812afdb87af9ee482b9312be04eb56c759a1d5fd93708f468210ece",
+  "args_default": ["-f", "-h", "/webs/www", "-p", "80"]
+ },
+ "service": {
+  "binary": "usr/sbin/httpd",
+  "args": ["-f", "-h", "/webs/www", "-p", "80"],
+  "port": 80
+ },
+ "prep": {
+  "dirs": ["/var/run", "/var/tmp", "/tmp"],
+  "chmod": ["/usr/sbin/httpd", "/bin", "/sbin", "/usr/bin", "/usr/sbin"]
+ },
+ "checks": [
+  {
+   "id": "web.root",
+   "method": "GET",
+   "path": "/",
+   "accept_status": [404],
+   "ok_text": "静态服务已响应（根路径返回 404）",
+   "login_markers": ["LOGIN"],
+   "markers": [],
+   "budget": {"connect": 3, "read": 5, "total": 15}
+  }
+ ],
+ "notes": "第二份固件：MIPS 大端、busybox httpd；根路径没有首页，404 是该服务的正常应答，按档案接受。"
+}

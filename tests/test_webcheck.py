@@ -133,6 +133,15 @@ def main() -> int:
                                                     "diagnostic": True}))
         ok &= check(f"环境诊断 {diag} 正确归类", obs["outcome"] == diag, obs)
         ok &= check(f"环境诊断 {diag} 视为已完成", obs["ok"] is True, obs)
+    # 档案可以自定义「页面已响应」的文案（第二份固件：根路径 404 也算正常）
+    import copy
+    typed = copy.deepcopy(profiles)
+    typed["dir615c2"]["checks"][0]["ok_text"] = "自定义响应文案"
+    webcheck.load_profiles = lambda folder=None: typed
+    obs = webcheck.check(root, "dir615c2", cfg=cfg,
+                         runner=runner_factory({"outcome": "page_ok"}))
+    ok &= check("ok_text 覆盖默认文案", obs["outcome_text"] == "自定义响应文案", obs)
+    webcheck.load_profiles = lambda folder=None: profiles
     sample = webcheck.check(root, "dir615c2", cfg=cfg,
                              runner=runner_factory(cases["page_ok"]))
     ok &= check("观察记录带档案摘要",
