@@ -14,7 +14,8 @@ TOKEN = re.compile(r"\*\*(.+?)\*\*|`([^`]+)`")
 def _set_font(run, size=None, mono=False):
     name = "Consolas" if mono else "Microsoft YaHei"
     run.font.name = name
-    run._element.rPr.rFonts.set(qn("w:eastAsia"), name)
+    # 代码块里也会混中文；eastAsia 必须给中文字体，否则渲染器找不到字形会显示乱码
+    run._element.rPr.rFonts.set(qn("w:eastAsia"), "Microsoft YaHei")
     if size:
         run.font.size = Pt(size)
 
