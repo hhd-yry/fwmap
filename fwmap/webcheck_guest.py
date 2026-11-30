@@ -24,7 +24,8 @@ MARKER_LIMIT = 16 * 1024
 def _classify(path):
     try:
         mode = Path(path).lstat().st_mode
-    except FileNotFoundError:
+    except (FileNotFoundError, NotADirectoryError):
+        # var 是普通文件时，var/etc/... 的父路径不是目录，应视为「不存在」而不是「读不了」
         return "missing"
     except OSError:
         return "unreadable"

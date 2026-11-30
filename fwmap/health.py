@@ -442,6 +442,17 @@ def _web_lines(web: dict, recorded: bool = False) -> list[str]:
         lines.append(f"- 服务进程已退出（退出码 {service['exit']}）")
     if web.get("build_verified") is False and web.get("build_note"):
         lines.append("- **构建未核实**：" + _clip(web["build_note"], 120))
+    before_layout = web.get("layout_before") or {}
+    after_layout = web.get("layout_after") or {}
+    if before_layout or after_layout:
+        lines += ["", "| 关键路径 | 运行前 | 运行后 | 结论 |", "| --- | --- | --- | --- |"]
+        for name in ("var", "dev/null", "etc/nvram.default", "var/etc/nvram.conf"):
+            if name in before_layout or name in after_layout:
+                was = before_layout.get(name, "未记录")
+                now = after_layout.get(name, "未记录")
+                verdict = "检查过，未改动" if was == now else "本次改动"
+                lines.append(f"| `{name}` | {was} | {now} | {verdict} |")
+        lines.append("- 「检查过，未改动」只表示看过、无需改，不代表「修复成功」。")
     for item in (web.get("changes") or [])[:6]:
         lines.append(f"- 环境变更 `{item.get('path')}`：{item.get('from')} → {item.get('to')}"
                      f"（{item.get('source')}）")
