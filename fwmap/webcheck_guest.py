@@ -143,6 +143,9 @@ def _request(port, check, budget):
                              if m.upper() in text][:5]
     except socket.timeout:
         result.update(stage="read", error="timeout")
+    except http.client.RemoteDisconnected:
+        # 请求发出后对端直接断开：与「一开始就连不上」是两件事
+        result.update(stage="read", error="disconnected")
     except (ConnectionRefusedError, ConnectionResetError):
         result.update(stage="connect", error="refused")
     except OSError as exc:
@@ -210,6 +213,21 @@ def _login(port, auth, budget):
     return info
 
 
+def _process_state(service: dict) -> str:
+    """进程存活观测的四种状态：仍在运行 / 正常退出 / 信号退出 / 未知。"""
+    if service.get("alive_after") is True:
+        return "process_alive"
+    signal_no = service.get("signal")
+    if signal_no:
+        return "process_signaled"
+    code = service.get("exit")
+    if code == 0:
+        return "process_exit"
+    if code is not None:
+        return "process_exit"          # 非零退出也算「退出」，具体码另存
+    return "process_unknown"
+
+
 def _work(workdir, rootfs_tgz, profile_path, session, result_path):
     profile = json.loads(Path(profile_path).read_text(encoding="utf-8"))
     root = Path(workdir) / "root"
@@ -247,12 +265,12 @@ def _work(workdir, rootfs_tgz, profile_path, session, result_path):
               "service": {"pid": proc.pid, "alive_after": None,
                           "exit": None, "signal": None}}
     try:
-        if not _wait_port(int(service.get("port") or 80), time.time() + budget["total"]):
+        check = (profile.get("checks") or [{}])[0]
+        port = int(service.get("port") or 80)
+        if not _wait_port(port, time.time() + budget["total"]):
             result.update(outcome="not_listening", error="端口未监听",
                           stage="listen")
         else:
-            check = (profile.get("checks") or [{}])[0]
-            port = int(service.get("port") or 80)
             auth = profile.get("auth")
             if auth:
                 result["auth"] = _login(port, auth, budget)
@@ -263,7 +281,8 @@ def _work(workdir, rootfs_tgz, profile_path, session, result_path):
                 "other_page": "other_page",
             }.get(request.get("page"), "failed")
             if request.get("error"):
-                result["outcome"] = {"refused": "refused", "timeout": "timeout"} \
+                result["outcome"] = {"refused": "refused", "timeout": "timeout",
+                                     "disconnected": "disconnected"} \
                     .get(request["error"], "failed")
             if auth:
                 if not (result.get("auth") or {}).get("ok"):
@@ -278,11 +297,10 @@ def _work(workdir, rootfs_tgz, profile_path, session, result_path):
             result["service"]["exit"] = proc.returncode
             if proc.returncode < 0:
                 result["service"]["signal"] = -proc.returncode
-        # 环境诊断：只回答「这条请求之后进程还在不在」，不判定可利用性。
+        # 进程存活观测：只回答「这条请求之后进程处于什么状态」，不判定可利用性。
         if check.get("expect") == "service_exit":
-            died = result["service"]["alive_after"] is False
             result["diagnostic"] = True
-            result["outcome"] = "crash_observed" if died else "no_crash"
+            result["outcome"] = _process_state(result["service"])
     finally:
         try:
             os.killpg(os.getpgid(proc.pid), signal.SIGKILL)

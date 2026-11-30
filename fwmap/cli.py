@@ -496,6 +496,7 @@ def main(argv: list[str] | None = None) -> int:
     ed.add_argument("a", help="第一次运行的输出目录")
     ed.add_argument("b", help="第二次运行的输出目录")
     ed.add_argument("-o", "--out", default=None, help="把对照写成 Markdown 文件")
+    ed.add_argument("--json", default=None, help="把对照的结构化结果写成 JSON")
     ed.set_defaults(func=lambda a: __import__(
         "fwmap.envdiff", fromlist=["main"]).main(a))
 

@@ -21,7 +21,8 @@ def main() -> int:
     res = evidence.attach(verdicts, {"outcome": "login_page"})
     ok &= check("默认关闭", evidence.mode() == "off")
     ok &= check("关闭时不改状态", res["verdicts"] == verdicts and not res["changed"])
-    ok &= check("关闭时写明原因", any("默认关闭" in n for n in res["notes"]), res["notes"])
+    ok &= check("关闭时写明「不参与裁决」",
+                any("不参与裁决" in n for n in res["notes"]), res["notes"])
 
     os.environ[evidence.MODE_ENV] = "on"
     for outcome in ("page_ok", "login_page", "refused", "timeout", "service_exit",

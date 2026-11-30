@@ -127,7 +127,7 @@ def main() -> int:
     finally:
         webcheck.vm.available = real_available
 
-    for diag in ("crash_observed", "no_crash"):
+    for diag in ("process_alive", "process_exit", "process_signaled"):
         obs = webcheck.check(root, "dir615c2", cfg=cfg,
                              runner=runner_factory({"outcome": diag,
                                                     "diagnostic": True}))

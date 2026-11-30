@@ -398,26 +398,33 @@ def _vm_lines(vm: dict) -> list[str]:
 
 
 def _web_lines(web: dict, recorded: bool = False) -> list[str]:
-    """网页服务健康检查这一段：只讲观察到的事实，不改任何告警结论。"""
+    """网页服务 / 进程存活观测这一段：只讲观察到的事实，不改任何告警结论。"""
     if not web:
         if recorded:
             return ["", "**网页服务**　当时未记录（这次运行早于网页服务检查）。"]
         return []
     outcome = str(web.get("outcome") or "not_run")
     text = web.get("outcome_text") or ""
+    diagnostic = bool(web.get("diagnostic")) or outcome in (
+        "crash_observed", "no_crash", "process_alive", "process_exit",
+        "process_signaled", "process_unknown")
+    label = "进程存活观测" if diagnostic else "网页服务"
     if outcome == "not_run":
         why = _clip(web.get("reason") or "未记录原因", 200)
-        return ["", f"**网页服务**　未检查：{why}"]
-    lines = ["", f"**网页服务**　{text}"]
+        return ["", f"**{label}**　未检查：{why}"]
+    lines = ["", f"**{label}**　{text}"]
     facts = []
     if web.get("status"):
         facts.append(f"HTTP {web['status']}")
     if web.get("bytes"):
-        facts.append(f"{web['bytes']} 字节")
+        sampled = int(web["bytes"])
+        facts.append(f"采样 {sampled} 字节")
     if web.get("elapsed_ms"):
         facts.append(f"{web['elapsed_ms']} 毫秒")
     if facts:
         lines.append("- " + " · ".join(facts))
+    if web.get("bytes") and int(web["bytes"]) >= 16384:
+        lines.append("- 采样已到 16 KiB 上限：实际页面可能更大，长度不能直接当页面大小")
     if web.get("connected") is False:
         lines.append("- 连接未建立（请求没有发出）")
     elif web.get("sent") is False:
@@ -430,7 +437,11 @@ def _web_lines(web: dict, recorded: bool = False) -> list[str]:
     if service.get("signal"):
         lines.append(f"- 服务进程收到信号 {service['signal']} 后退出")
     elif service.get("alive_after") is True:
-        lines.append("- 请求之后服务进程仍在运行")
+        lines.append("- 观察时服务进程仍在运行")
+    elif service.get("exit") is not None:
+        lines.append(f"- 服务进程已退出（退出码 {service['exit']}）")
+    if web.get("build_verified") is False and web.get("build_note"):
+        lines.append("- **构建未核实**：" + _clip(web["build_note"], 120))
     for item in (web.get("changes") or [])[:6]:
         lines.append(f"- 环境变更 `{item.get('path')}`：{item.get('from')} → {item.get('to')}"
                      f"（{item.get('source')}）")
@@ -438,8 +449,8 @@ def _web_lines(web: dict, recorded: bool = False) -> list[str]:
         tail = " ".join(str(web["log_tail"]).split())[:160]
         if tail:
             lines.append(f"- 服务端日志：`{tail}`")
-    if web.get("diagnostic") or outcome in ("crash_observed", "no_crash"):
-        lines.append("- **这是环境诊断**：只说明进程在这条请求之后还在不在，"
+    if diagnostic:
+        lines.append("- **这是进程存活观测**：只说明请求之后进程处于什么状态，"
                      "不判断能否利用，也不是漏洞验证。")
     else:
         lines.append("- 这条观察只说明服务当时是否响应，不改变任何告警的裁决。")

@@ -39,6 +39,11 @@ OUTCOME_TEXT = {
     "auth_page_login": "登录后仍返回登录页",
     "crash_observed": "服务在该请求后退出（环境诊断，不是漏洞验证）",
     "no_crash": "请求之后服务仍在运行（环境诊断）",
+    "process_alive": "观察时服务仍在运行",
+    "process_exit": "服务在请求后退出",
+    "process_signaled": "服务在请求后收到信号退出",
+    "process_unknown": "进程状态未知",
+    "disconnected": "请求发出后连接被断开",
 }
 
 
@@ -174,7 +179,14 @@ def check(rootfs: str, profile_name: str | None = None, cfg: dict | None = None,
     observation["profile"] = {"name": profile.get("name"),
                               "version": profile.get("version", 1),
                               "digest": profile_digest(profile)}
-    observation["program_sha256"] = _binary_sha256(root, profile)
+    actual = _binary_sha256(root, profile)
+    expected = (profile.get("firmware") or {}).get("elf_sha256")
+    observation["program_sha256"] = actual
+    observation["build_verified"] = bool(expected) and expected == actual
+    if not expected:
+        observation["build_note"] = "档案没有登记程序摘要：构建未核实"
+    observation["diagnostic"] = bool(profile.get("diagnostic")
+                                     or (profile.get("checks") or [{}])[0].get("expect"))
     observation["arch"] = profile.get("arch") or "mips"
     cfg = vm.load_config() if cfg is None else cfg
     ready, why = vm.available(cfg)
@@ -201,5 +213,6 @@ def check(rootfs: str, profile_name: str | None = None, cfg: dict | None = None,
     observation["outcome"] = outcome
     observation["outcome_text"] = OUTCOME_TEXT.get(outcome, "检查未完成")
     observation["ok"] = outcome in ("page_ok", "login_page", "other_page",
-                                    "auth_page_ok", "crash_observed", "no_crash")
+                                    "auth_page_ok", "crash_observed", "no_crash",
+                                    "process_alive", "process_exit", "process_signaled")
     return observation

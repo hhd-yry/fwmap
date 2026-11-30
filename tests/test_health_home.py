@@ -309,8 +309,9 @@ def main() -> int:
                       "service": {"alive_after": False, "signal": 11}}})
     t19 = health.build(d19)
     ok &= check("诊断：写出结论", "服务在该请求后退出" in t19, t19[:800])
-    ok &= check("诊断：明确不是漏洞验证",
-                "这是环境诊断" in t19 and "不是漏洞验证" in t19, t19[:900])
+    ok &= check("诊断：标题用「进程存活观测」", "**进程存活观测**" in t19, t19[:400])
+    ok &= check("诊断：明确是进程存活观测、不是漏洞验证",
+                "这是进程存活观测" in t19 and "不是漏洞验证" in t19, t19[:900])
     ok &= check("诊断：写出信号", "11" in t19)
     d16 = mk("no-web", {"dyn_requested": False}, {"status": "completed"})
     t16 = health.build(d16)

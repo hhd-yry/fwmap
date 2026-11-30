@@ -27,8 +27,7 @@ def attach(verdicts: list[dict], web: dict | None = None,
 
     outcome = str(web.get("outcome") or "not_run")
     if current != "on":
-        notes.append("运行观察未参与裁决（默认关闭；设 "
-                     f"{MODE_ENV}=on 可打开，但仍需命中具体检查规则）。")
+        notes.append("运行观察已记录，不参与裁决：目前还没有能命中具体主张的规则。")
         return {"mode": current, "verdicts": verdicts, "changed": [], "notes": notes}
 
     # 打开后也只做「前提说明」，不改状态：这是刻意的产品约束。
