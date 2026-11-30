@@ -6,7 +6,7 @@
 自己决定，界面上不出现。要调参的才去命令行。
 
 两个按钮对应两种交付物：
-- 「一键分析」= `autopilot`：工具自己决定下一步，最后给一段结论；
+- 「一键分析」= `auto`：解包 + 四层分析 + 逐项裁决 + 运行检查 + 一页报告（镜像与目录同一流程；`autopilot` 仍可从命令行用）；
 - 「完整报告」= `triage`：四层全跑，出一份能贴进报告的 HTML。
 
 只用标准库（tkinter），不装任何东西。子进程一律带 PYTHONUTF8=1 ——
@@ -57,23 +57,16 @@ def build_cmd(mode: str, target: str, outdir: str, *, binary: str = "",
         if llm:
             cmd.append("--agent")
         return cmd
-    # 选的是**原始固件镜像**：一个入口把解包 + 四层分析 + 报告全做完。
-    if os.path.isfile(target):
+    # 镜像与已解包目录走同一条「一键分析」：解包 + 四层分析 + 裁决 + 运行检查 + 报告。
+    # （autopilot 仍可从命令行使用，但 GUI 只保留一条主线，避免两个入口讲不同的故事。）
+    if os.path.isfile(target) or mode == "auto":
         cmd = [py, "-m", "fwmap", "auto", target, "-o", outdir]
-        if llm:
-            cmd.append("--llm")
-        return cmd
-    if mode == "auto":
-        cmd = [py, "-m", "fwmap", "autopilot", target, "--port", str(port)]
-        if binary:
-            cmd += ["--binary", binary]
         if llm:
             cmd.append("--llm")
             if model:
                 cmd += ["--llm-model", model]
-        if limit:
-            cmd += ["--limit", str(limit)]
-        cmd += ["-o", os.path.join(outdir, "survey.json")]
+        if binary:
+            cmd += ["--binaries", binary]
         return cmd
     if mode == "report":
         cmd = [py, "-m", "fwmap", "triage", target, "-o", outdir]

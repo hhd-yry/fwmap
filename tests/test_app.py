@@ -29,15 +29,15 @@ def main() -> int:
 
     # 1) 三种模式拼出来的命令
     auto = app.build_cmd("auto", r"C:\fw\root", r"C:\out\x", port=9090)
-    ok &= check("一键分析 = autopilot", "autopilot" in auto and r"C:\fw\root" in auto, auto)
-    ok &= check("端口传下去了", "--port" in auto and "9090" in auto, auto)
-    ok &= check("调查日志写进输出目录",
-                auto[-1].endswith("survey.json") and r"C:\out\x" in auto[-1], auto[-1])
+    ok &= check("一键分析：目录也走 auto（与镜像同一条流程）",
+                "auto" in auto and "autopilot" not in auto and r"C:\fw\root" in auto, auto)
+    ok &= check("一键分析：输出目录直接给 auto",
+                r"C:\out\x" in auto and not any("survey.json" in str(x) for x in auto), auto)
     ok &= check("没勾模型就不加 --llm", "--llm" not in auto, auto)
-    auto2 = app.build_cmd("auto", "r", "o", binary="bin/webs", llm=True, limit=30)
-    ok &= check("指定二进制", "--binary" in auto2 and "bin/webs" in auto2, auto2)
+    auto2 = app.build_cmd("auto", "r", "o", llm=True)
     ok &= check("勾了模型才加 --llm", "--llm" in auto2, auto2)
-    ok &= check("limit 能透传", "--limit" in auto2 and "30" in auto2, auto2)
+    ok &= check("一键分析不再拼 autopilot 的参数",
+                "--port" not in auto2 and "--limit" not in auto2, auto2)
 
     rep = app.build_cmd("report", r"C:\fw\root", r"C:\out\y")
     ok &= check("完整报告 = triage", "triage" in rep and r"C:\out\y" in rep, rep)
