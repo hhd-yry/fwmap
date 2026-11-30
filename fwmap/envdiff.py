@@ -52,6 +52,7 @@ def _side(run_dir: str) -> dict:
         "changes": web.get("changes") or [],
         "has_web": bool(web),
         "diagnostic": bool(web.get("diagnostic")),
+        "signal": (web.get("service") or {}).get("signal"),
     }
 
 
@@ -163,6 +164,14 @@ def markdown(cmp: dict) -> str:
               f"| 耗时 | {_cell(a['elapsed_ms'])} ms | {_cell(b['elapsed_ms'])} ms |",
               "", "可比：**是**" if cmp["comparable"] else "可比：**否**（关键条件缺失）"]
 
+    for row in cmp["env_diff"]:
+        if "nvram" in row["path"]:
+            def _seen(side):
+                text = _cell(side["outcome_text"])
+                return text + (f"（信号 {side['signal']}）" if side.get("signal") else "")
+            lines += ["", f"**条件与观察**　A 侧 `{row['path']}` 为 {row['a']}，观察到"
+                          f"「{_seen(a)}」；B 侧为 {row['b']}，观察到「{_seen(b)}」。"]
+            break
     if cmp["notes"]:
         lines += ["", "## 四、要注意的", ""]
         for note in cmp["notes"]:
