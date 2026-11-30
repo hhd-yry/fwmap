@@ -172,7 +172,7 @@ def capability(kind: str) -> dict:
     """
     if kind == "image":
         return {
-            "cap": "镜像分析包含静态分析、组件识别和 VM 中的 BusyBox 运行检查。漏洞触发验证未接入此入口。",
+            "cap": "镜像分析包含静态分析、组件识别、VM 中的 BusyBox 运行检查，以及已登记固件的网页服务健康检查。漏洞触发验证未接入此入口。",
             "buttons": "「一键分析」和「完整报告」都走同一条入口："
                        "解包 → 静态四层 → 组件 → 首页。",
             "dyn": "disabled", "dyn_text": "动态验证（原始镜像入口不做）",

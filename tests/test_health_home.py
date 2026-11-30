@@ -1,4 +1,4 @@
-﻿"""体检首页：数字口径、判词口径、旧归档降级、搬迁后仍能打开。
+"""体检首页：数字口径、判词口径、旧归档降级、搬迁后仍能打开。
 
 用**留存的真实产物**验收，不重跑固件分析（重跑一次 10 分钟起，也没必要）。
 三个归档分别代表：没开模型 / 有判词但没留依据 / 有判词且能定位依据。
@@ -253,6 +253,59 @@ def main() -> int:
     ok &= check("有观察：说明不改变静态结论", "不改变上面的静态结论" in t)
     ok &= check("有观察：仍如实说没有动态验证",
                 "本次未运行动态检查" in t)
+
+    # ---- 网页服务健康检查：单独一段，只讲事实，不改裁决
+    d13 = mk("web-obs", {"dyn_requested": False},
+             {"status": "completed",
+              "web": {"ok": True, "outcome": "login_page",
+                      "outcome_text": "已到达登录页，登录后功能未测",
+                      "status_code": 200, "bytes": 6129, "elapsed_ms": 812,
+                      "status": 200, "connected": True, "sent": True,
+                      "service": {"alive_after": True}}})
+    t = health.build(d13)
+    ok &= check("网页：写出结论文案", "网页服务" in t and "已到达登录页" in t, t[:900])
+    ok &= check("网页：写出状态码与字节数", "HTTP 200" in t and "6129 字节" in t)
+    ok &= check("网页：说明请求后进程仍在", "服务进程仍在运行" in t)
+    ok &= check("网页：明确不改裁决", "不改变任何告警的裁决" in t)
+
+    d14 = mk("web-refused", {"dyn_requested": False},
+             {"status": "partial",
+              "web": {"ok": False, "outcome": "refused",
+                      "outcome_text": "连接未建立", "connected": False,
+                      "sent": False, "reason": "连接被拒绝"}})
+    t = health.build(d14)
+    ok &= check("网页：连接失败如实写", "网页服务" in t and "连接未建立" in t, t[:900])
+    ok &= check("网页：连接失败时写「请求没有发出」", "连接未建立（请求没有发出）" in t)
+
+    d15 = mk("web-skip", {"dyn_requested": False},
+             {"status": "completed",
+              "web": {"ok": False, "outcome": "not_run",
+                      "outcome_text": "HTTP 检查未完成",
+                      "reason": "未登记构建：没有匹配的服务档案"}})
+    t = health.build(d15)
+    ok &= check("网页：未检查时写原因", "网页服务" in t and "未检查" in t
+                and "未登记构建" in t, t[:900])
+
+    d16 = mk("no-web", {"dyn_requested": False}, {"status": "completed"})
+    ok &= check("没有网页记录时不出现这一段",
+                "网页服务" not in health.build(d16))
+
+    # ---- 「固件运行检查」单独页：BusyBox 与网页服务两段都要在
+    d17 = mk("vm-only-page", {"dyn_requested": False},
+             {"status": "completed", "mode": "vm-only",
+              "input": "C:\\fw\\DIR-615C2.bin",
+              "vm": {"ok": True, "program": "bin/busybox", "arch": "mips",
+                     "output": "BusyBox v1.01 (2010.10.12-10:05+0000)"},
+              "web": {"ok": True, "outcome": "login_page",
+                      "outcome_text": "已到达登录页，登录后功能未测",
+                      "status": 200, "bytes": 6131, "elapsed_ms": 10,
+                      "connected": True, "sent": True,
+                      "service": {"alive_after": True}}})
+    t = health.build(d17)
+    ok &= check("运行检查页：标题正确", t.startswith("# 固件运行检查"), t[:80])
+    ok &= check("运行检查页：有 BusyBox 段", "运行时观察" in t and "BusyBox v1.01" in t)
+    ok &= check("运行检查页：有网页服务段",
+                "网页服务" in t and "已到达登录页" in t and "6131 字节" in t, t)
 
     # ---- 0 条也要说清楚：是「范围内检出 0 条」，不是「全都安全」
     d8 = mk("zero", {"stats": {"chains": 0, "kept": 0, "known": 0, "confirmed": 0,

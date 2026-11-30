@@ -195,6 +195,7 @@ def collect(outdir: str, state: dict | None = None) -> dict:
         "model": _model_state(rep, state, len(judged)),
         "runtime": _runtime_state(rep, state),
         "vm_obs": dict((state or {}).get("vm") or {}),
+        "web_obs": dict((state or {}).get("web") or {}),
         "verdicts": vs,
         "verdict_counts": {k: sum(1 for v in vs if v.get("status") == k)
                            for k in ("vulnerable", "suspected", "refuted", "unfinished")},
@@ -396,12 +397,53 @@ def _vm_lines(vm: dict) -> list[str]:
     return lines
 
 
+def _web_lines(web: dict) -> list[str]:
+    """网页服务健康检查这一段：只讲观察到的事实，不改任何告警结论。"""
+    if not web:
+        return []
+    outcome = str(web.get("outcome") or "not_run")
+    text = web.get("outcome_text") or ""
+    if outcome == "not_run":
+        why = _clip(web.get("reason") or "未记录原因", 200)
+        return ["", f"**网页服务**　未检查：{why}"]
+    lines = ["", f"**网页服务**　{text}"]
+    facts = []
+    if web.get("status"):
+        facts.append(f"HTTP {web['status']}")
+    if web.get("bytes"):
+        facts.append(f"{web['bytes']} 字节")
+    if web.get("elapsed_ms"):
+        facts.append(f"{web['elapsed_ms']} 毫秒")
+    if facts:
+        lines.append("- " + " · ".join(facts))
+    if web.get("connected") is False:
+        lines.append("- 连接未建立（请求没有发出）")
+    elif web.get("sent") is False:
+        lines.append("- 连接已建立，但请求没有发出")
+    service = web.get("service") or {}
+    if service.get("signal"):
+        lines.append(f"- 服务进程收到信号 {service['signal']} 后退出")
+    elif service.get("alive_after") is True:
+        lines.append("- 请求之后服务进程仍在运行")
+    for item in (web.get("changes") or [])[:6]:
+        lines.append(f"- 环境变更 `{item.get('path')}`：{item.get('from')} → {item.get('to')}"
+                     f"（{item.get('source')}）")
+    if web.get("log_tail"):
+        tail = " ".join(str(web["log_tail"]).split())[:160]
+        if tail:
+            lines.append(f"- 服务端日志：`{tail}`")
+    lines.append("- 这条观察只说明服务当时是否响应，不改变任何告警的裁决。")
+    return lines
+
+
 def build(outdir: str, state: dict | None = None) -> str:
     d = collect(outdir, state)
     run = d.get("run") or {}
     if run.get("mode") == "vm-only" and run.get("vm"):
         return "\n".join(["# 固件运行检查", "", f"输入　`{_clip(run.get('input'), 240)}`",
-                          *_vm_lines(run["vm"]), "", "[本次运行记录](run.json)", ""])
+                          *_vm_lines(run["vm"]),
+                          *_web_lines(run.get("web") or {}),
+                          "", "[本次运行记录](run.json)", ""])
     if d["empty"]:
         why = str((d.get("run") or {}).get("status") or "")
         if why in ("partial", "failed"):
@@ -533,6 +575,8 @@ def build(outdir: str, state: dict | None = None) -> str:
     lines += ["", f"**运行时检查**　{runtime['detail']}"]
 
     lines += _vm_lines(d.get("vm_obs") or {})
+
+    lines += _web_lines(d.get("web_obs") or {})
 
     lines += ["", "**你可以做什么**　可以保存这份报告，本次体检到这里就完成了。"
                   "需要进一步判断时，把报告和技术详情一起交给设备维护方。"]

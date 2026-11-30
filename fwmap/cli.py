@@ -481,6 +481,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="允许本地模型参与复核（没有模型也能跑，只是不出复核意见）")
     au.add_argument("--no-verify", action="store_true", help="跳过离线 CVE 查重")
     au.add_argument("--vm-only", action="store_true", help="只做固件运行检查并生成体检首页")
+    au.add_argument("--no-web", action="store_true",
+                    help="跳过网页服务健康检查（只做 BusyBox 与静态分析）")
     au.set_defaults(func=lambda a: __import__(
         "fwmap.cli_auto", fromlist=["cmd_auto"]).cmd_auto(a))
 

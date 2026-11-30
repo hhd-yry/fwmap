@@ -172,8 +172,26 @@ def cmd_auto(args) -> int:
     vm_detail = "BusyBox echo 校验通过" if vm_ok else run["vm"]["reason"]
     stage("vm", vm_ok, vm_detail)
     print(f"[{'+' if vm_ok else '!'}] {vm_detail}", flush=True)
+
+    # 网页服务健康检查：只有匹配到服务档案时才做；永不因此改变任何告警裁决。
+    if not getattr(args, "no_web", False):
+        from . import webcheck
+        print(f"{next_step()} 网页服务健康检查（HTTP）…", flush=True)
+        try:
+            run["web"] = webcheck.check(root)
+        except Exception as exc:                               # noqa: BLE001
+            run["web"] = {"ok": False, "outcome": "not_run",
+                          "outcome_text": "HTTP 检查未完成",
+                          "reason": f"{type(exc).__name__}: {exc}"}
+        web = run["web"]
+        stage("web", bool(web.get("ok")), web.get("outcome_text") or web.get("reason") or "")
+        print(f"[{'+' if web.get('ok') else 'i'}] "
+              f"{web.get('outcome_text') or web.get('reason') or '未完成'}", flush=True)
+
     if getattr(args, "vm_only", False):
-        run.update(mode="vm-only", status="completed" if vm_ok else "partial",
+        run.update(mode="vm-only",
+                   status="completed" if (vm_ok and run.get("web", {}).get("ok", True))
+                   else "partial",
                    finished_at=time.strftime("%Y-%m-%d %H:%M:%S"))
         paths = health.write(outdir, state=run)
         run["files"].update(home_html=paths["html"], home_md=paths["md"])

@@ -1,0 +1,37 @@
+{
+ "schema": 1,
+ "name": "dir615c2",
+ "version": 1,
+ "display": "D-Link DIR-615 C2",
+ "arch": "mips",
+ "qemu": "/usr/bin/qemu-mips-static",
+ "firmware": {
+  "model": "DIR-615C2",
+  "binary": "sbin/httpd",
+  "elf_sha256": "2bc18062ab4555d2523c66f32237eed302655a6ebb7273051bf992e3065ec519",
+  "args_default": ["-h", "/www", "-p", "80"]
+ },
+ "service": {
+  "binary": "sbin/httpd",
+  "args": ["-h", "/www", "-p", "80"],
+  "port": 80
+ },
+ "prep": {
+  "dirs": ["/var/run", "/var/tmp", "/tmp"],
+  "copy": [
+   {"from": "/etc/nvram.default", "to": "/var/etc/nvram.conf", "mode": "0666"}
+  ],
+  "chmod": ["/sbin/httpd", "/bin", "/sbin", "/usr/bin", "/usr/sbin"]
+ },
+ "checks": [
+  {
+   "id": "web.home",
+   "method": "GET",
+   "path": "/",
+   "login_markers": ["D-LINK", "LOGIN"],
+   "markers": ["LOGIN", "D-LINK"],
+   "budget": {"connect": 3, "read": 5, "total": 15}
+  }
+ ],
+ "notes": "登录页本身就是该构建的预期健康结果；本检查不发送任何参数，不涉及登录。"
+}
