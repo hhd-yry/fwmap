@@ -127,6 +127,12 @@ def main() -> int:
     finally:
         webcheck.vm.available = real_available
 
+    sample = webcheck.check(root, "dir615c2", cfg=cfg,
+                             runner=runner_factory(cases["page_ok"]))
+    ok &= check("观察记录带档案摘要",
+                len(str((sample.get("profile") or {}).get("digest") or "")) == 64,
+                sample.get("profile"))
+
     print("")
     print("全部通过" if ok else "有失败项")
     return 0 if ok else 1

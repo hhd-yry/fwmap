@@ -145,6 +145,15 @@ def _run_remote(cfg: dict, root: Path, profile: dict, session: str,
             pass
 
 
+def profile_digest(profile: dict) -> str:
+    """档案内容的摘要：用来判断两次运行是不是同一版准备。"""
+    import hashlib
+    clean = {k: v for k, v in profile.items() if not k.startswith("_")}
+    raw = json.dumps(clean, ensure_ascii=False, sort_keys=True,
+                     separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
+
+
 def check(rootfs: str, profile_name: str | None = None, cfg: dict | None = None,
           runner=None) -> dict:
     """返回一条观察记录；失败也返回记录，不抛异常。"""
@@ -158,7 +167,8 @@ def check(rootfs: str, profile_name: str | None = None, cfg: dict | None = None,
         observation["reason"] = why
         return observation
     observation["profile"] = {"name": profile.get("name"),
-                              "version": profile.get("version", 1)}
+                              "version": profile.get("version", 1),
+                              "digest": profile_digest(profile)}
     observation["program_sha256"] = _binary_sha256(root, profile)
     observation["arch"] = profile.get("arch") or "mips"
     cfg = vm.load_config() if cfg is None else cfg

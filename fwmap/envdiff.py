@@ -34,6 +34,8 @@ def _side(run_dir: str) -> dict:
         "elapsed_ms": web.get("elapsed_ms"),
         "program_sha256": web.get("program_sha256") or run.get("input_sha256") or "",
         "profile": (web.get("profile") or {}).get("name") or UNRECORDED,
+        "profile_version": (web.get("profile") or {}).get("version") or UNRECORDED,
+        "profile_digest": (web.get("profile") or {}).get("digest") or "",
         "layout_before": web.get("layout_before") or {},
         "layout_after": web.get("layout_after") or {},
         "changes": web.get("changes") or [],
@@ -57,6 +59,14 @@ def compare(a_dir: str, b_dir: str) -> dict:
     if not a["has_web"] or not b["has_web"]:
         notes.append("至少一侧没有网页服务记录：无法对照，需要先各自完成一次检查。")
     if a["has_web"] and b["has_web"]:
+        if a["profile_digest"] and b["profile_digest"]:
+            if a["profile_digest"] != b["profile_digest"]:
+                notes.append(f"两次运行用的不是同一版服务准备配置"
+                             f"（{a['profile']} v{a['profile_version']} vs "
+                             f"{b['profile']} v{b['profile_version']}）："
+                             "记录只能说明各自条件下的结果。")
+        else:
+            notes.append("档案摘要当时未记录：无法确认两次是不是同一版准备。")
         if not same_input:
             notes.append("两次运行的程序摘要不同（或未记录）：属于跨构建比较，"
                          "不能把差异归因到单一变量。")
@@ -95,7 +105,10 @@ def markdown(cmp: dict) -> str:
     lines.append("| --- | --- | --- |")
     lines.append(f"| 程序 SHA-256 | `{_cell(a['program_sha256'])[:16]}…` | "
                  f"`{_cell(b['program_sha256'])[:16]}…` |")
-    lines.append(f"| 服务档案 | {_cell(a['profile'])} | {_cell(b['profile'])} |")
+    lines.append(f"| 服务档案 | {_cell(a['profile'])}（版本 {_cell(a['profile_version'])}） | "
+                 f"{_cell(b['profile'])}（版本 {_cell(b['profile_version'])}） |")
+    lines.append(f"| 档案摘要 | {_cell(a['profile_digest'])[:12]}… | "
+                 f"{_cell(b['profile_digest'])[:12]}… |")
     lines.append("")
     lines.append("相同：**是**" if cmp["same_input"] else "相同：**否**（或未记录）")
 
