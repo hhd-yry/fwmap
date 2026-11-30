@@ -34,14 +34,27 @@ def write_verdicts(outdir: str, run_id: str = "", trust_refuted: bool = True) ->
     降级模型给出的「已排除」会降为疑似。
     """
     from . import adjudicate as _ADJ
+    from . import materials as _M
     from . import verdict as _V
 
     rep_path = os.path.join(outdir, "report.json")
     vs = []
+    applied: list[str] = []
     if os.path.isfile(rep_path):
         with open(rep_path, encoding="utf-8-sig") as fh:
-            vs = _ADJ.from_report(json.load(fh), trust_refuted=trust_refuted)
-    payload = {"schema": 2, "run": run_id or os.path.basename(outdir), "items": vs}
+            rep = json.load(fh)
+        provider = None
+        items = []
+        if _M.enabled():
+            items = _M.load(os.path.join(outdir, "materials"))
+            if items:
+                provider = _M.provider(items)
+                applied = [item["name"] for item in items]
+                _M.render(items, outdir)
+        vs = _ADJ.from_report(rep, material_for=provider,
+                              trust_refuted=trust_refuted)
+    payload = {"schema": 3, "run": run_id or os.path.basename(outdir),
+               "materials": applied, "items": vs}
     with open(os.path.join(outdir, "verdicts.json"), "w", encoding="utf-8") as fh:
         json.dump(payload, fh, ensure_ascii=False, indent=1)
     page = os.path.join(outdir, "verdicts.html")

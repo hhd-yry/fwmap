@@ -492,6 +492,11 @@ def main(argv: list[str] | None = None) -> int:
     su.add_argument("outdir", help="auto/triage 的输出目录（含 report.json）")
     su.set_defaults(func=lambda a: _cmd_summary(a))
 
+    mt = sub.add_parser("materials", help="把 materials/ 里的材料应用到已有裁决（可停用）")
+    mt.add_argument("outdir", help="auto/triage 的输出目录（含 report.json 与 materials/）")
+    mt.set_defaults(func=lambda a: __import__(
+        "fwmap.cli_materials", fromlist=["main"]).main(a))
+
     ed = sub.add_parser("envdiff", help="对照两次运行的环境与观察（网页服务记录）")
     ed.add_argument("a", help="第一次运行的输出目录")
     ed.add_argument("b", help="第二次运行的输出目录")
