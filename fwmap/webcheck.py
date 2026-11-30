@@ -37,6 +37,8 @@ OUTCOME_TEXT = {
     "auth_page_ok": "登录后管理页已响应",
     "auth_failed": "登录未成功（没拿到会话）",
     "auth_page_login": "登录后仍返回登录页",
+    "crash_observed": "服务在该请求后退出（环境诊断，不是漏洞验证）",
+    "no_crash": "请求之后服务仍在运行（环境诊断）",
 }
 
 
@@ -199,5 +201,5 @@ def check(rootfs: str, profile_name: str | None = None, cfg: dict | None = None,
     observation["outcome"] = outcome
     observation["outcome_text"] = OUTCOME_TEXT.get(outcome, "检查未完成")
     observation["ok"] = outcome in ("page_ok", "login_page", "other_page",
-                                    "auth_page_ok")
+                                    "auth_page_ok", "crash_observed", "no_crash")
     return observation

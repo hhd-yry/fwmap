@@ -113,8 +113,15 @@ def _request(port, check, budget):
         conn.connect()
         result["connected"] = True
         result["stage"] = "send"
-        conn.request(check.get("method", "GET"), check.get("path", "/"),
-                     headers={"User-Agent": "fwmap-webcheck"})
+        method = check.get("method", "GET")
+        body = check.get("body")
+        headers = {"User-Agent": "fwmap-webcheck"}
+        if body is not None:
+            headers["Content-Type"] = (check.get("content_type")
+                                        or "application/x-www-form-urlencoded")
+            conn.request(method, check.get("path", "/"), body=body, headers=headers)
+        else:
+            conn.request(method, check.get("path", "/"), headers=headers)
         result["sent"] = True
         result["stage"] = "read"
         conn.sock.settimeout(budget["read"])
@@ -271,6 +278,11 @@ def _work(workdir, rootfs_tgz, profile_path, session, result_path):
             result["service"]["exit"] = proc.returncode
             if proc.returncode < 0:
                 result["service"]["signal"] = -proc.returncode
+        # 环境诊断：只回答「这条请求之后进程还在不在」，不判定可利用性。
+        if check.get("expect") == "service_exit":
+            died = result["service"]["alive_after"] is False
+            result["diagnostic"] = True
+            result["outcome"] = "crash_observed" if died else "no_crash"
     finally:
         try:
             os.killpg(os.getpgid(proc.pid), signal.SIGKILL)

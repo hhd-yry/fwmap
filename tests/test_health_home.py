@@ -300,6 +300,18 @@ def main() -> int:
                 "登录后管理页已响应" in t18, t18[:800])
     ok &= check("登录页检查：写出登录成功与账号",
                 "登录：成功" in t18 and "admin" in t18, t18[:800])
+    # 环境诊断：必须写清「不是漏洞验证」
+    d19 = mk("web-diag", {"dyn_requested": False},
+             {"status": "completed",
+              "web": {"ok": True, "outcome": "crash_observed", "diagnostic": True,
+                      "outcome_text": "服务在该请求后退出（环境诊断，不是漏洞验证）",
+                      "status": None, "bytes": 0, "connected": True, "sent": True,
+                      "service": {"alive_after": False, "signal": 11}}})
+    t19 = health.build(d19)
+    ok &= check("诊断：写出结论", "服务在该请求后退出" in t19, t19[:800])
+    ok &= check("诊断：明确不是漏洞验证",
+                "这是环境诊断" in t19 and "不是漏洞验证" in t19, t19[:900])
+    ok &= check("诊断：写出信号", "11" in t19)
     d16 = mk("no-web", {"dyn_requested": False}, {"status": "completed"})
     t16 = health.build(d16)
     ok &= check("旧归档没有网页记录 → 写「当时未记录」",

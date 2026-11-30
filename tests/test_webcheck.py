@@ -127,6 +127,12 @@ def main() -> int:
     finally:
         webcheck.vm.available = real_available
 
+    for diag in ("crash_observed", "no_crash"):
+        obs = webcheck.check(root, "dir615c2", cfg=cfg,
+                             runner=runner_factory({"outcome": diag,
+                                                    "diagnostic": True}))
+        ok &= check(f"环境诊断 {diag} 正确归类", obs["outcome"] == diag, obs)
+        ok &= check(f"环境诊断 {diag} 视为已完成", obs["ok"] is True, obs)
     sample = webcheck.check(root, "dir615c2", cfg=cfg,
                              runner=runner_factory(cases["page_ok"]))
     ok &= check("观察记录带档案摘要",

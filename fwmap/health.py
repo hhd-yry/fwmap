@@ -438,7 +438,11 @@ def _web_lines(web: dict, recorded: bool = False) -> list[str]:
         tail = " ".join(str(web["log_tail"]).split())[:160]
         if tail:
             lines.append(f"- 服务端日志：`{tail}`")
-    lines.append("- 这条观察只说明服务当时是否响应，不改变任何告警的裁决。")
+    if web.get("diagnostic") or outcome in ("crash_observed", "no_crash"):
+        lines.append("- **这是环境诊断**：只说明进程在这条请求之后还在不在，"
+                     "不判断能否利用，也不是漏洞验证。")
+    else:
+        lines.append("- 这条观察只说明服务当时是否响应，不改变任何告警的裁决。")
     return lines
 
 
