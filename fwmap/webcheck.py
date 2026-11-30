@@ -34,6 +34,9 @@ OUTCOME_TEXT = {
     "not_listening": "端口未监听",
     "service_exit": "服务已退出",
     "not_run": "HTTP 检查未完成",
+    "auth_page_ok": "登录后管理页已响应",
+    "auth_failed": "登录未成功（没拿到会话）",
+    "auth_page_login": "登录后仍返回登录页",
 }
 
 
@@ -195,5 +198,6 @@ def check(rootfs: str, profile_name: str | None = None, cfg: dict | None = None,
     observation.update(result)
     observation["outcome"] = outcome
     observation["outcome_text"] = OUTCOME_TEXT.get(outcome, "检查未完成")
-    observation["ok"] = outcome in ("page_ok", "login_page", "other_page")
+    observation["ok"] = outcome in ("page_ok", "login_page", "other_page",
+                                    "auth_page_ok")
     return observation

@@ -286,6 +286,20 @@ def main() -> int:
     ok &= check("网页：未检查时写原因", "网页服务" in t and "未检查" in t
                 and "未登记构建" in t, t[:900])
 
+    # 登录后检查：首页要写出登录结果与账号
+    d18 = mk("web-auth", {"dyn_requested": False},
+             {"status": "completed",
+              "web": {"ok": True, "outcome": "auth_page_ok",
+                      "outcome_text": "登录后管理页已响应",
+                      "status": 200, "bytes": 16384, "elapsed_ms": 20,
+                      "connected": True, "sent": True,
+                      "auth": {"requested": True, "ok": True, "username": "admin"},
+                      "service": {"alive_after": True}}})
+    t18 = health.build(d18)
+    ok &= check("登录页检查：写出「登录后管理页已响应」",
+                "登录后管理页已响应" in t18, t18[:800])
+    ok &= check("登录页检查：写出登录成功与账号",
+                "登录：成功" in t18 and "admin" in t18, t18[:800])
     d16 = mk("no-web", {"dyn_requested": False}, {"status": "completed"})
     t16 = health.build(d16)
     ok &= check("旧归档没有网页记录 → 写「当时未记录」",

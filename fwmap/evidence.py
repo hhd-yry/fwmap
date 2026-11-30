@@ -32,10 +32,11 @@ def attach(verdicts: list[dict], web: dict | None = None,
         return {"mode": current, "verdicts": verdicts, "changed": [], "notes": notes}
 
     # 打开后也只做「前提说明」，不改状态：这是刻意的产品约束。
-    if outcome in ("page_ok", "login_page"):
+    if outcome in ("page_ok", "login_page", "auth_page_ok"):
         notes.append("服务可访问只说明运行前提成立；它不能证明任何一条告警可利用，"
                      "也不改变任何裁决。")
-    elif outcome in ("refused", "timeout", "not_listening", "service_exit"):
+    elif outcome in ("refused", "timeout", "not_listening", "service_exit",
+                    "auth_failed", "auth_page_login"):
         notes.append("本次没拿到服务响应：只补充「验证缺口」，不据此排除任何告警。")
     else:
         notes.append("运行观察没有可用的结论，不改变任何裁决。")

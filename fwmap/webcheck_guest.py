@@ -149,6 +149,60 @@ def _request(port, check, budget):
     return result
 
 
+def _login(port, auth, budget):
+    """按档案声明的登录方式做一次登录，返回可核对的结果。
+
+    只支持「表单 + base64 字段」这一种（DIR-615 的形态）；不猜、不爆破：
+    用户名/密码来自档案，缺省就是固件自带的默认值。
+    """
+    import base64
+    import re
+    import urllib.parse
+
+    landing = auth.get("landing") or "/"
+    info = {"requested": True, "ok": False, "stage": "landing",
+            "username": auth.get("username") or ""}
+    try:
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=budget["connect"])
+        conn.request("GET", landing)
+        page = conn.getresponse().read(MARKER_LIMIT)
+        conn.close()
+        pattern = auth.get("graph_id_regex") or r'name="graph_id" value="([^"]*)"'
+        found = re.search(pattern.encode(), page)
+        graph_id = found.group(1).decode("latin-1") if found else ""
+        info["graph_id"] = bool(graph_id)
+
+        form = {
+            "html_response_page": auth.get("response_page") or "login.asp",
+            "login_name": base64.b64encode(info["username"].encode()).decode(),
+            "login_pass": base64.b64encode(str(auth.get("password") or "").encode()).decode(),
+            "graph_id": graph_id,
+            "graph_code": "",
+        }
+        form.update(auth.get("extra_fields") or {})
+        info["stage"] = "post"
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=budget["connect"])
+        conn.request("POST", auth.get("path") or "/login.cgi",
+                     body=urllib.parse.urlencode(form),
+                     headers={"Content-Type": "application/x-www-form-urlencoded"})
+        resp = conn.getresponse()
+        body = resp.read(MARKER_LIMIT).decode("latin-1", "replace")
+        info.update(status=resp.status, bytes=len(body),
+                    cookie=any(k.lower() == "set-cookie" for k, _v in resp.getheaders()))
+        conn.close()
+        info["stage"] = "verify"
+        marker = auth.get("success_marker") or "index.asp"
+        info["ok"] = marker in body
+        info["error"] = None if info["ok"] else f"响应里没有 {marker}"
+    except socket.timeout:
+        info.update(stage="post", error="timeout")
+    except (ConnectionRefusedError, ConnectionResetError):
+        info.update(stage="connect", error="refused")
+    except OSError as exc:
+        info.update(error=f"{type(exc).__name__}: {exc}"[:160])
+    return info
+
+
 def _work(workdir, rootfs_tgz, profile_path, session, result_path):
     profile = json.loads(Path(profile_path).read_text(encoding="utf-8"))
     root = Path(workdir) / "root"
@@ -191,7 +245,11 @@ def _work(workdir, rootfs_tgz, profile_path, session, result_path):
                           stage="listen")
         else:
             check = (profile.get("checks") or [{}])[0]
-            request = _request(int(service.get("port") or 80), check, budget)
+            port = int(service.get("port") or 80)
+            auth = profile.get("auth")
+            if auth:
+                result["auth"] = _login(port, auth, budget)
+            request = _request(port, check, budget)
             result.update(request)
             result["outcome"] = {
                 "login_page": "login_page", "page_ok": "page_ok",
@@ -200,6 +258,13 @@ def _work(workdir, rootfs_tgz, profile_path, session, result_path):
             if request.get("error"):
                 result["outcome"] = {"refused": "refused", "timeout": "timeout"} \
                     .get(request["error"], "failed")
+            if auth:
+                if not (result.get("auth") or {}).get("ok"):
+                    result["outcome"] = "auth_failed"
+                elif result["outcome"] == "page_ok":
+                    result["outcome"] = "auth_page_ok"
+                elif result["outcome"] == "login_page":
+                    result["outcome"] = "auth_page_login"
         proc.poll()
         result["service"]["alive_after"] = proc.poll() is None
         if proc.returncode is not None:

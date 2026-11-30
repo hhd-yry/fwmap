@@ -422,6 +422,10 @@ def _web_lines(web: dict, recorded: bool = False) -> list[str]:
         lines.append("- 连接未建立（请求没有发出）")
     elif web.get("sent") is False:
         lines.append("- 连接已建立，但请求没有发出")
+    auth = web.get("auth") or {}
+    if auth.get("requested"):
+        who = f"（账号 `{auth.get('username')}`）" if auth.get("username") else ""
+        lines.append(f"- 登录：{'成功' if auth.get('ok') else '失败'}{who}")
     service = web.get("service") or {}
     if service.get("signal"):
         lines.append(f"- 服务进程收到信号 {service['signal']} 后退出")

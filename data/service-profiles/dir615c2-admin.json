@@ -1,0 +1,46 @@
+{
+ "schema": 1,
+ "name": "dir615c2-admin",
+ "version": 1,
+ "display": "D-Link DIR-615 C2（登录后检查管理页）",
+ "variant": true,
+ "arch": "mips",
+ "qemu": "/usr/bin/qemu-mips-static",
+ "firmware": {
+  "model": "DIR-615C2",
+  "binary": "sbin/httpd",
+  "elf_sha256": "2bc18062ab4555d2523c66f32237eed302655a6ebb7273051bf992e3065ec519",
+  "args_default": ["-h", "/www", "-p", "80"]
+ },
+ "service": {
+  "binary": "sbin/httpd",
+  "args": ["-h", "/www", "-p", "80"],
+  "port": 80
+ },
+ "prep": {
+  "dirs": ["/var/run", "/var/tmp", "/tmp"],
+  "copy": [
+   {"from": "/etc/nvram.default", "to": "/var/etc/nvram.conf", "mode": "0666"}
+  ],
+  "chmod": ["/sbin/httpd", "/bin", "/sbin", "/usr/bin", "/usr/sbin"]
+ },
+ "auth": {
+  "path": "/login.cgi",
+  "landing": "/",
+  "username": "admin",
+  "password": "",
+  "success_marker": "index.asp",
+  "response_page": "login.asp"
+ },
+ "checks": [
+  {
+   "id": "web.admin",
+   "method": "GET",
+   "path": "/st_device.asp",
+   "login_markers": ["LOG_PASS"],
+   "markers": ["IS_AP_M", "TEMP_WLAN_ENABLE"],
+   "budget": {"connect": 3, "read": 5, "total": 15}
+  }
+ ],
+ "notes": "只读：登录后取一次管理页，用于验证会话是否成立；不修改任何设置。"
+}
