@@ -44,7 +44,8 @@ def add_material(run, name="diagd", bind=None, field="marker", code=None, log=No
         json.dumps(bind or {"binary": "sbin/httpd", "function": "log_marker"},
                    ensure_ascii=False))
     (open(os.path.join(base, "requirement.json"), "w", encoding="utf-8")).write(
-        json.dumps({"id": "R1", "field": field, "must": "redact"}, ensure_ascii=False))
+        json.dumps({"id": "R1", "field": field, "must": "redact",
+                    "applies_to": "diagd"}, ensure_ascii=False))
     (open(os.path.join(base, "decompiled.txt"), "w", encoding="utf-8")).write(
         code if code is not None else
         'void log_marker(const char *m)\n{\n    fprintf(g_log, "marker=%s\\n", m);\n}\n')
@@ -107,6 +108,11 @@ def main() -> int:
                 json.load(open(os.path.join(run5, "verdicts.json"),
                                encoding="utf-8"))["materials"] == ["diagd"])
 
+    # 5a) 材料规则自己的主张，不沿用数据流模板
+    item0 = json.load(open(os.path.join(run5, "verdicts.json"), encoding="utf-8"))["items"][0]
+    ok &= check("主张来自要求（遮盖），不是溢出模板",
+                "遮盖" in item0["claim"] and "长度" not in item0["claim"], item0["claim"])
+    ok &= check("主张写明组件", "diagd" in item0["claim"], item0["claim"])
     # 5b) requirement.json 带 BOM 也能读（Windows 记事本常见）
     for name in ("bind.json", "requirement.json"):
         path = os.path.join(run5, "materials", "diagd", name)

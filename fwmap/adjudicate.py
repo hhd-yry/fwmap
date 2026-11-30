@@ -67,6 +67,13 @@ def _one(idx: int, binary: str, row: dict, material: dict | None = None,
                               material.get("requirement"))
 
     if core:
+        req = (material or {}).get("requirement") or {}
+        field = str(req.get("field") or "")
+        comp = str((material or {}).get("material", {}).get("component") or "该程序")
+        if field:
+            # 材料规则的主张来自「要求」，不是数据流模板（模板会说成溢出/注入）
+            claim = f"`{comp}` 把要求遮盖的 `{field}` 写进诊断日志且未遮盖"
+            c = dict(c, claim_override=claim)
         status = core["status"]
         reason = core["reason"]
         evidence = core["evidence"]
@@ -93,7 +100,7 @@ def _one(idx: int, binary: str, row: dict, material: dict | None = None,
         action = ACTIONS[V.SUSPECTED]
     return {
         "id": f"R{idx}",
-        "claim": _claim(c),
+        "claim": c.get("claim_override") or _claim(c),
         "status": status,
         "reason": reason,
         "location": loc,

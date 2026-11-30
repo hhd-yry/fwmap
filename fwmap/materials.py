@@ -55,6 +55,8 @@ def load(materials_dir: str) -> list[dict]:
             "bind": bind if isinstance(bind, dict) else {},
             "requirement": requirement,
             "material": {
+                "component": ((requirement or {}).get("applies_to")
+                              or (bind or {}).get("binary") or ""),
                 "code": _read_lines(entry / "decompiled.txt"),
                 "log": _read_lines(entry / "selftest.log"),
                 "paths": {"code": f"materials/{entry.name}/decompiled.html",
