@@ -23,13 +23,13 @@ def attach(verdicts: list[dict], web: dict | None = None,
     notes: list[str] = []
     if not web:
         notes.append("本次没有网页服务观察，运行证据为空。")
-        return {"verdicts": verdicts, "changed": [], "notes": notes}
+        return {"mode": current, "verdicts": verdicts, "changed": [], "notes": notes}
 
     outcome = str(web.get("outcome") or "not_run")
     if current != "on":
         notes.append("运行观察未参与裁决（默认关闭；设 "
                      f"{MODE_ENV}=on 可打开，但仍需命中具体检查规则）。")
-        return {"verdicts": verdicts, "changed": [], "notes": notes}
+        return {"mode": current, "verdicts": verdicts, "changed": [], "notes": notes}
 
     # 打开后也只做「前提说明」，不改状态：这是刻意的产品约束。
     if outcome in ("page_ok", "login_page"):
@@ -39,4 +39,4 @@ def attach(verdicts: list[dict], web: dict | None = None,
         notes.append("本次没拿到服务响应：只补充「验证缺口」，不据此排除任何告警。")
     else:
         notes.append("运行观察没有可用的结论，不改变任何裁决。")
-    return {"verdicts": verdicts, "changed": [], "notes": notes}
+    return {"mode": current, "verdicts": verdicts, "changed": [], "notes": notes}
