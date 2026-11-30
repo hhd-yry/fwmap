@@ -187,6 +187,15 @@ def cmd_auto(args) -> int:
         stage("web", bool(web.get("ok")), web.get("outcome_text") or web.get("reason") or "")
         print(f"[{'+' if web.get('ok') else 'i'}] "
               f"{web.get('outcome_text') or web.get('reason') or '未完成'}", flush=True)
+        # 运行观察与裁决的接线：默认关闭；即便打开，也只写说明、不改状态。
+        try:
+            from . import evidence as _evidence
+            run["evidence"] = _evidence.attach([], web)
+            if run["evidence"].get("notes"):
+                print(f"[i] 运行证据：{run['evidence']['notes'][0][:100]}")
+        except Exception as exc:                           # noqa: BLE001
+            run["evidence"] = {"mode": "unknown",
+                               "notes": [f"{type(exc).__name__}: {exc}"]}
 
     if getattr(args, "vm_only", False):
         run.update(mode="vm-only",

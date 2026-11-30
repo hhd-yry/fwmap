@@ -397,9 +397,11 @@ def _vm_lines(vm: dict) -> list[str]:
     return lines
 
 
-def _web_lines(web: dict) -> list[str]:
+def _web_lines(web: dict, recorded: bool = False) -> list[str]:
     """网页服务健康检查这一段：只讲观察到的事实，不改任何告警结论。"""
     if not web:
+        if recorded:
+            return ["", "**网页服务**　当时未记录（这次运行早于网页服务检查）。"]
         return []
     outcome = str(web.get("outcome") or "not_run")
     text = web.get("outcome_text") or ""
@@ -442,7 +444,7 @@ def build(outdir: str, state: dict | None = None) -> str:
     if run.get("mode") == "vm-only" and run.get("vm"):
         return "\n".join(["# 固件运行检查", "", f"输入　`{_clip(run.get('input'), 240)}`",
                           *_vm_lines(run["vm"]),
-                          *_web_lines(run.get("web") or {}),
+                          *_web_lines(run.get("web") or {}, recorded=True),
                           "", "[本次运行记录](run.json)", ""])
     if d["empty"]:
         why = str((d.get("run") or {}).get("status") or "")
@@ -576,7 +578,7 @@ def build(outdir: str, state: dict | None = None) -> str:
 
     lines += _vm_lines(d.get("vm_obs") or {})
 
-    lines += _web_lines(d.get("web_obs") or {})
+    lines += _web_lines(d.get("web_obs") or {}, recorded=bool(d.get("run")))
 
     lines += ["", "**你可以做什么**　可以保存这份报告，本次体检到这里就完成了。"
                   "需要进一步判断时，把报告和技术详情一起交给设备维护方。"]

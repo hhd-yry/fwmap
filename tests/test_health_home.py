@@ -287,8 +287,13 @@ def main() -> int:
                 and "未登记构建" in t, t[:900])
 
     d16 = mk("no-web", {"dyn_requested": False}, {"status": "completed"})
-    ok &= check("没有网页记录时不出现这一段",
-                "网页服务" not in health.build(d16))
+    t16 = health.build(d16)
+    ok &= check("旧归档没有网页记录 → 写「当时未记录」",
+                "网页服务" in t16 and "当时未记录" in t16, t16[:600])
+
+    d16b = mk("no-run", {"dyn_requested": False}, None)
+    ok &= check("没有 run.json 时不出现这一段",
+                "网页服务" not in health.build(d16b))
 
     # ---- 「固件运行检查」单独页：BusyBox 与网页服务两段都要在
     d17 = mk("vm-only-page", {"dyn_requested": False},
