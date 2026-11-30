@@ -178,7 +178,7 @@ def cmd_auto(args) -> int:
         from . import webcheck
         print(f"{next_step()} 网页服务健康检查（HTTP）…", flush=True)
         try:
-            run["web"] = webcheck.check(root)
+            run["web"] = webcheck.check(root, getattr(args, "web_profile", None))
         except Exception as exc:                               # noqa: BLE001
             run["web"] = {"ok": False, "outcome": "not_run",
                           "outcome_text": "HTTP 检查未完成",

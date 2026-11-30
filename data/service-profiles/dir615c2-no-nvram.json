@@ -1,0 +1,35 @@
+{
+ "schema": 1,
+ "name": "dir615c2-no-nvram",
+ "version": 1,
+ "display": "D-Link DIR-615 C2（不做 nvram 准备，用于对照）",
+ "variant": true,
+ "arch": "mips",
+ "qemu": "/usr/bin/qemu-mips-static",
+ "firmware": {
+  "model": "DIR-615C2",
+  "binary": "sbin/httpd",
+  "elf_sha256": "2bc18062ab4555d2523c66f32237eed302655a6ebb7273051bf992e3065ec519",
+  "args_default": ["-h", "/www", "-p", "80"]
+ },
+ "service": {
+  "binary": "sbin/httpd",
+  "args": ["-h", "/www", "-p", "80"],
+  "port": 80
+ },
+ "prep": {
+  "dirs": ["/var/run", "/var/tmp", "/tmp"],
+  "chmod": ["/sbin/httpd", "/bin", "/sbin", "/usr/bin", "/usr/sbin"]
+ },
+ "checks": [
+  {
+   "id": "web.home",
+   "method": "GET",
+   "path": "/",
+   "login_markers": ["D-LINK", "LOGIN"],
+   "markers": ["LOGIN", "D-LINK"],
+   "budget": {"connect": 3, "read": 5, "total": 15}
+  }
+ ],
+ "notes": "对照用：只建目录，不放 nvram 配置。用于验证「环境差异」是否能被记录与对照，不代表推荐配置。"
+}

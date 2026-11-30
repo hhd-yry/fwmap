@@ -75,6 +75,8 @@ def match_profile(root: Path, name: str | None = None,
                 return None, "程序摘要与档案不符（可能不是同一构建）"
         return profile, ""
     for profile in profiles.values():
+        if profile.get("variant"):
+            continue                    # 变体档案只按名字显式使用，不参与自动匹配
         expected = (profile.get("firmware") or {}).get("elf_sha256")
         if expected and _binary_sha256(root, profile) == expected:
             return profile, ""

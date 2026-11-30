@@ -483,12 +483,21 @@ def main(argv: list[str] | None = None) -> int:
     au.add_argument("--vm-only", action="store_true", help="只做固件运行检查并生成体检首页")
     au.add_argument("--no-web", action="store_true",
                     help="跳过网页服务健康检查（只做 BusyBox 与静态分析）")
+    au.add_argument("--web-profile", default=None,
+                    help="指定服务档案名（默认按程序摘要自动匹配）")
     au.set_defaults(func=lambda a: __import__(
         "fwmap.cli_auto", fromlist=["cmd_auto"]).cmd_auto(a))
 
     su = sub.add_parser("summary", help="从已有 report.json 生成一页中文体检报告")
     su.add_argument("outdir", help="auto/triage 的输出目录（含 report.json）")
     su.set_defaults(func=lambda a: _cmd_summary(a))
+
+    ed = sub.add_parser("envdiff", help="对照两次运行的环境与观察（网页服务记录）")
+    ed.add_argument("a", help="第一次运行的输出目录")
+    ed.add_argument("b", help="第二次运行的输出目录")
+    ed.add_argument("-o", "--out", default=None, help="把对照写成 Markdown 文件")
+    ed.set_defaults(func=lambda a: __import__(
+        "fwmap.envdiff", fromlist=["main"]).main(a))
 
     cp = sub.add_parser("components", help="识别组件与版本，并给出每条版本的原始出处")
     cp.add_argument("rootfs")

@@ -57,6 +57,17 @@ def main() -> int:
     _, why = webcheck.match_profile(pathlib.Path(root), "nope")
     ok &= check("未知档案名给原因", why.startswith("没有名为"), why)
 
+    # 变体档案不参与自动匹配（否则实验配置会悄悄变成默认）
+    variant = dict(profiles["dir615c2"])
+    variant["variant"] = True
+    variant["name"] = "dir615c2-variant"
+    auto_profiles = {"dir615c2-variant": variant, "dir615c2": profiles["dir615c2"]}
+    webcheck.load_profiles = lambda folder=None: auto_profiles
+    picked, _ = webcheck.match_profile(pathlib.Path(root))
+    ok &= check("自动匹配跳过变体档案", picked is not None
+                and picked.get("name") == "dir615c2", picked and picked.get("name"))
+    webcheck.load_profiles = lambda folder=None: profiles
+
     # 摘要不符时按设计拒绝
     other = dict(profiles["dir615c2"])
     other["firmware"] = dict(other["firmware"], elf_sha256="0" * 64)
