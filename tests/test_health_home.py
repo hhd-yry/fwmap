@@ -249,7 +249,7 @@ def main() -> int:
                      "output": "BusyBox v1.01 (2010.10.12-10:05+0000) multi-call binary"}})
     t = health.build(d12)
     ok &= check("有观察：写出程序与构建标识",
-                "运行时观察" in t and "bin/busybox" in t and "BusyBox v1.01" in t, t[:900])
+                "程序运行校验" in t and "bin/busybox" in t and "BusyBox v1.01" in t, t[:900])
     ok &= check("有观察：说明不改变静态结论", "不改变上面的静态结论" in t)
     ok &= check("有观察：仍如实说没有动态验证",
                 "本次没有取得任何运行时观察" in t)
@@ -366,7 +366,7 @@ def main() -> int:
                       "service": {"alive_after": True}}})
     t = health.build(d17)
     ok &= check("运行检查页：标题正确", t.startswith("# 固件运行检查"), t[:80])
-    ok &= check("运行检查页：有 BusyBox 段", "运行时观察" in t and "BusyBox v1.01" in t)
+    ok &= check("运行检查页：有 BusyBox 段", "程序运行校验" in t and "BusyBox v1.01" in t)
     ok &= check("运行检查页：有网页服务段",
                 "网页服务" in t and "已到达登录页" in t and "6131 字节" in t, t)
 

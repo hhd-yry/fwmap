@@ -445,12 +445,13 @@ def _vm_lines(vm: dict) -> list[str]:
         raw = " ".join(str(vm.get("output") or "").split())
         m = re.search(r"(BusyBox v[\d.]+ \([^)]*\))", raw)
         seen = m.group(1) if m else raw[:120]
-        return ["", f"**运行时观察**　在 Linux VM 里运行了 `{vm.get('program')}`，"
-                f"它报告 `{seen}`。这条观察不改变上面的静态结论。"]
+        return ["", f"**程序运行校验**　在 Linux VM 里运行了 `{vm.get('program')}`，"
+                f"它报告 `{seen}`。这条校验只说明程序能在该环境启动，"
+                "不改变上面的静态结论，也不是对固件行为的运行时观察。"]
     if vm.get("ok"):
-        lines = ["", "**运行时观察**　BusyBox 在 VM 中返回了本次 echo 校验值。"]
+        lines = ["", "**程序运行校验**　BusyBox 在 VM 中返回了本次 echo 校验值。"]
     else:
-        lines = ["", "**运行时观察未完成**　" + _clip(vm.get("reason") or "未记录原因", 200)]
+        lines = ["", "**程序运行校验未完成**　" + _clip(vm.get("reason") or "未记录原因", 200)]
     for label, field in (("程序架构", "arch"), ("BusyBox 版本", "output"),
                          ("模拟器", "qemu_version"), ("程序 SHA-256", "program_sha256")):
         if vm.get(field):
