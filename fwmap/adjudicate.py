@@ -164,10 +164,12 @@ def from_report(rep: dict, material_for=None, trust_refuted: bool = True) -> lis
     return out
 
 
-def standalone(idx: int, item: dict, run_id: str = "") -> dict:
+def standalone(idx: int, item: dict, run_id: str = "",
+               verified: bool = False) -> dict:
     """独立检查项：材料自身就是检查对象，不依赖任何静态告警或模型判词。
 
     即使 report.json 里 agent_rows 为空，规则也能据此生成一条可核对的结论。
+    `verified` 必须由调用方实际核对本次运行号与程序摘要后传入。
     """
     from . import logcheck
 
@@ -200,8 +202,7 @@ def standalone(idx: int, item: dict, run_id: str = "") -> dict:
         "decided_by": core["decided_by"],
         "support": {"kind": "materials", "name": item.get("name") or "",
                     "run": provenance.get("run") or run_id,
-                    "verified": bool(provenance.get("run")
-                                     and provenance.get("program_sha256")),
+                    "verified": bool(verified),
                     "log": bool(material.get("log"))},
         "_internal": None,
         "_material": item.get("name") or "",

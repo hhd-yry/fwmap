@@ -1,0 +1,22 @@
+{
+ "schema": 1,
+ "id": "obs-dir615c2-login",
+ "title": "管理员登录请求与系统日志",
+ "model": "DIR-615C2",
+ "binary": "sbin/httpd",
+ "sha256": "2bc18062ab4555d2523c66f32237eed302655a6ebb7273051bf992e3065ec519",
+ "profile": "dir615c2-login",
+ "operation": {
+  "kind": "login",
+  "path": "/login.cgi",
+  "probe": "FWCHECK-PASS-7c1d9a",
+  "success_marker": "index.asp"
+ },
+ "log": {
+  "source": "/var/log/messages",
+  "collector_markers": ["syslogd started"],
+  "fields": ["login_pass", "password", "passwd", "admin_password"]
+ },
+ "coverage": "只覆盖本次登录请求和本次采集的 /var/log/messages；其它操作、其它日志源没有一起判定。",
+ "notes": "用错误口令发一次登录请求，检查系统日志里是否出现该口令或被检查字段。"
+}

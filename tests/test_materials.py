@@ -203,6 +203,15 @@ def main() -> int:
     ok &= check("claim names the component", "diagd" in item["claim"], item["claim"])
     ok &= check("support is recorded", (item.get("support") or {}).get("name") == "diagd",
                 item.get("support"))
+    req_html = open(os.path.join(run9, "materials", "diagd", "requirement.html"),
+                    encoding="utf-8").read()
+    log_html = open(os.path.join(run9, "materials", "diagd", "selftest.html"),
+                    encoding="utf-8").read()
+    ok &= check("requirement page hides the probe value",
+                PROBE not in req_html and "本次观察标记值" in req_html, req_html[:200])
+    ok &= check("log page hides the probe value",
+                PROBE not in log_html and "本次观察标记值" in log_html, log_html[:300])
+    ok &= check("log page keeps line anchors", 'id="L1"' in log_html, log_html[:300])
 
     # 10) 重算后首页与明细一起更新
     args = types.SimpleNamespace(outdir=run9, import_=False)
@@ -236,10 +245,64 @@ def main() -> int:
     ok &= check("independent check has its own id", indep and indep[0]["id"] == "R2", indep)
     ok &= check("independent check points at its function",
                 indep and indep[0]["location"]["function"] == "log_boot", indep)
+    ok &= check("independent check is marked verified",
+                indep and (indep[0].get("support") or {}).get("verified") is True,
+                indep)
     health.write(run11)
     home11 = open(os.path.join(run11, "体检报告.md"), encoding="utf-8").read()
     ok &= check("homepage lists independent checks",
                 "独立安全检查" in home11 and "R2" in home11, home11[:1200])
+
+    # 12) 独立检查也必须过来源核对：旧运行、摘要不符都跳过
+    run12 = make_run("independent-stale")
+    add_material(run12, name="sec-log",
+                 bind={"binary": "sbin/diagd", "function": "log_boot",
+                       "run": "2020-01-01 00:00:00",
+                       "program_sha256": make_run.sha, "rule": "log.redaction"},
+                 code=code11, log=f"diagd: marker={PROBE}")
+    cli_auto.write_verdicts(run12, RUN)
+    items12 = payload(run12)["items"]
+    ok &= check("stale independent check is not generated",
+                len(items12) == 1 and not any(i.get("_independent") for i in items12),
+                [i["id"] for i in items12])
+    ok &= check("stale independent check says why",
+                any("另一次运行" in s["reason"]
+                    for s in payload(run12)["materials"]["skipped"]),
+                payload(run12)["materials"]["skipped"])
+
+    run13 = make_run("independent-sha")
+    add_material(run13, name="sec-log",
+                 bind={"binary": "sbin/diagd", "function": "log_boot",
+                       "run": RUN, "program_sha256": "0" * 64,
+                       "rule": "log.redaction"},
+                 code=code11, log=f"diagd: marker={PROBE}")
+    cli_auto.write_verdicts(run13, RUN)
+    items13 = payload(run13)["items"]
+    ok &= check("sha-mismatched independent check is not generated",
+                len(items13) == 1 and not any(i.get("_independent") for i in items13),
+                [i["id"] for i in items13])
+    ok &= check("sha-mismatched independent check says why",
+                any("摘要" in s["reason"]
+                    for s in payload(run13)["materials"]["skipped"]),
+                payload(run13)["materials"]["skipped"])
+
+    # 14) 手动导入且无法核对来源：单列并标「来源未核对」，不能冒充已核对
+    run14 = make_run("independent-manual")
+    add_material(run14, name="sec-log", proven=False,
+                 bind={"binary": "sbin/diagd", "function": "log_boot",
+                       "rule": "log.redaction"},
+                 code=code11, log=f"diagd: marker={PROBE}")
+    cli_auto.write_verdicts(run14, RUN, strict=False)
+    indep14 = [i for i in payload(run14)["items"] if i.get("_independent")]
+    ok &= check("manual independent check is generated",
+                bool(indep14) and indep14[0]["status"] == "vulnerable", indep14)
+    ok &= check("manual independent check is not marked verified",
+                indep14 and (indep14[0].get("support") or {}).get("verified") is False,
+                indep14)
+    health.write(run14)
+    home14 = open(os.path.join(run14, "体检报告.md"), encoding="utf-8").read()
+    ok &= check("homepage labels unverified source",
+                "来源未核对" in home14, home14[:1200])
 
     print("")
     print("全部通过" if ok else "有失败项")

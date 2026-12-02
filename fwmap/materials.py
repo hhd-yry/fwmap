@@ -153,6 +153,12 @@ def _source_issue(item: dict, binary: str, run_id: str, sha: str,
     return ""
 
 
+def source_issue(item: dict, binary: str, run_id: str, sha: str,
+                 strict: bool = True, allow_stale: bool = False) -> str:
+    """给独立检查项使用：与普通告警材料同一套来源核对。"""
+    return _source_issue(item, binary, run_id, sha, strict, allow_stale)
+
+
 def provider(items: list[dict], run_id: str = "", sha_for=None,
              strict: bool = False, allow_stale: bool = False):
     """给 adjudicate 用的 material_for(binary,row)，并记录读到 / 绑定 / 跳过。
@@ -224,8 +230,8 @@ def provider(items: list[dict], run_id: str = "", sha_for=None,
 
 
 def render(items: list[dict], outdir: str) -> list[str]:
-    """把材料渲染成可点开的页面（带行锚点），返回渲染失败的名字。"""
-    from . import verdict
+    """把材料渲染成可点开的页面（带行锚点），日志与要求走脱敏视图。"""
+    from . import redact, verdict
 
     failed = []
     for item in items:
@@ -237,8 +243,10 @@ def render(items: list[dict], outdir: str) -> list[str]:
             stem = "requirement" if name.startswith("requirement") \
                 else os.path.splitext(name)[0]
             dst = os.path.join(base, stem + ".html")
+            transform = redact.material(name, item.get("requirement"))
             try:
-                verdict.render_material(src, dst, title=f"{item['name']} · {name}")
+                verdict.render_material(src, dst, title=f"{item['name']} · {name}",
+                                        transform=transform)
             except Exception:                              # noqa: BLE001
                 failed.append(item["name"])
     return failed

@@ -299,6 +299,52 @@ def main() -> int:
     ok &= check("支持的告警：点名 R1 与材料",
                 "R1" in t21 and "依据本次运行采集的材料" in t21, t21[:1000])
 
+    # 系统日志观察：单独一段，零条应用日志也要写清
+    d22 = mk("log-obs", {"dyn_requested": False},
+             {"status": "completed",
+              "observation": {
+                  "schema": 1, "id": "obs-test",
+                  "title": "管理员登录请求与系统日志",
+                  "binary": "sbin/httpd", "program_sha256": "a" * 64,
+                  "operation": {"kind": "login", "path": "/login.cgi",
+                                "confirmed": True,
+                                "basis": "收到 HTTP 200（131 字节）；服务返回登录失败页面。"},
+                  "log": {"source": "/var/log/messages", "collected": True,
+                          "bytes": 0, "lines": 0, "app_lines": 0,
+                          "window_text": "10:00:00–10:00:02（来宾时钟）",
+                          "collector": {"cmd": "/sbin/syslogd", "exit": 0,
+                                        "alive": False}},
+                  "result": {"kind": "no_event",
+                             "text": "本次在 /var/log/messages 未观察到该操作的记录",
+                             "line": 0, "excerpt": ""},
+                  "related_events": 0,
+                  "coverage": "只覆盖本次登录和本次日志。",
+                  "evidence": {"path": "observations/obs-test/log.html",
+                               "line": 0}}})
+    t22 = health.build(d22)
+    ok &= check("日志观察：写出操作、日志源与结果",
+                "系统日志观察" in t22 and "/var/log/messages" in t22
+                and "未观察到该操作的记录" in t22, t22[:1200])
+    ok &= check("日志观察：写出采集器与窗口",
+                "syslogd" in t22 and "10:00:00" in t22, t22[:1200])
+    ok &= check("日志观察：明确不改判、不加排除数",
+                "不增加「已排除」计数" in t22, t22[:1200])
+    ok &= check("日志观察：零条应用日志也写清",
+                "0 字节，0 行" in t22, t22[:1200])
+    ok &= check("日志观察：证据链接可点",
+                "observations/obs-test/log.html" in t22, t22[:1200])
+    t20 = health.build(d20)
+    ok &= check("旧归档没有日志观察 → 当时未记录",
+                "系统日志观察" in t20 and "当时未记录" in t20, t20[:1200])
+
+    d23 = mk("log-obs-none", {"dyn_requested": False},
+             {"status": "completed",
+              "stages": [{"name": "log_obs", "ok": True, "detail": ""}]})
+    t23 = health.build(d23)
+    ok &= check("新运行没有适用观察 → 不写「当时未记录」",
+                "系统日志观察" in t23 and "本次没有适用于这份固件的登记观察" in t23,
+                t23[:1200])
+
     d14 = mk("web-refused", {"dyn_requested": False},
              {"status": "partial",
               "web": {"ok": False, "outcome": "refused",

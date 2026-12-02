@@ -85,23 +85,36 @@ def write_verdicts(outdir: str, run_id: str = "", trust_refuted: bool = True,
                     by_name.setdefault(name, []).append(str(v.get("id") or ""))
             for b in details["bound"]:
                 b["verdicts"] = by_name.get(b["name"], [])
-            # 没有被静态告警命中的登记检查：规则自己生成独立结论
+            # 没有被静态告警命中的登记检查：规则自己生成独立结论。
+            # 独立项也要过与普通材料相同的来源核对，不能绕过 run / 摘要检查。
             bound_names = {b["name"] for b in details["bound"]}
             skipped_names = {s["name"] for s in details["skipped"]}
             for item in items:
                 name = item["name"]
                 if name in bound_names or name in skipped_names or item.get("issue"):
                     continue
-                if not (item.get("provenance") or {}).get("rule"):
+                prov = item.get("provenance") or {}
+                if not prov.get("rule"):
                     continue
-                v = _ADJ.standalone(len(vs) + 1, item, run_id)
+                binary = str((item.get("bind") or {}).get("binary") or "")
+                sha = sha_for(binary)
+                why = _M.source_issue(item, binary, run_id, sha,
+                                      strict=strict, allow_stale=allow_stale)
+                if why:
+                    details["skipped"].append({"name": name, "reason": why})
+                    continue
+                verified = bool(prov.get("run") and prov.get("program_sha256")
+                                and prov.get("run") == run_id
+                                and prov.get("program_sha256") == sha)
+                v = _ADJ.standalone(len(vs) + 1, item, run_id, verified=verified)
                 vs.append(v)
                 details["bound"].append({
                     "name": name,
-                    "binary": str((item.get("bind") or {}).get("binary") or ""),
+                    "binary": binary,
                     "function": str((item.get("bind") or {}).get("function") or ""),
                     "verdicts": [v["id"]],
                     "independent": True,
+                    "verified": verified,
                 })
     payload = {"schema": 4, "run": run_id or os.path.basename(outdir),
                "materials": details, "items": vs}
@@ -273,6 +286,27 @@ def cmd_auto(args) -> int:
         stage("summary", True)
         print(f"[+] 本次首页：{paths['html']}")
         return 0 if vm_ok else 1
+
+    # 系统日志观察：做一次正常操作，看指定日志里留下了什么。
+    # 不依赖模型/反编译/静态告警；零条应用日志也是一次有效观察。
+    try:
+        from . import logobserve
+        print(f"{next_step()} 系统日志观察（正常操作 → 指定日志）…", flush=True)
+        obs_records = logobserve.collect(root, outdir,
+                                         str(run.get("started_at") or ""), log=_log)
+        run["observation"] = obs_records[0] if obs_records else {}
+        if obs_records:
+            rec = obs_records[0]
+            done = (rec.get("result") or {}).get("kind") != "incomplete"
+            stage("log_obs", done, (rec.get("result") or {}).get("text") or "")
+            print(f"[{'+' if done else 'i'}] 系统日志观察："
+                  f"{(rec.get('result') or {}).get('text') or '未记录'}", flush=True)
+        else:
+            stage("log_obs", True, "没有适用于这份固件的观察")
+            print("[i] 系统日志观察：没有适用于这份固件的观察", flush=True)
+    except Exception as exc:                                   # noqa: BLE001
+        stage("log_obs", False, f"{type(exc).__name__}: {exc}")
+        print(f"[!] 系统日志观察没做完：{type(exc).__name__}: {exc}")
 
     # 规则取证：登记的检查在真实固件里采集材料（反编译 + 要求），不依赖模型。
     # 放在静态分析之前：即使后面的分析失败，这一条独立检查仍然成立。

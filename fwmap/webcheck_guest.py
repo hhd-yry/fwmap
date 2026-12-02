@@ -275,6 +275,7 @@ def _resource_outcome(request, expect):
 
 
 def _work(workdir, rootfs_tgz, profile_path, session, result_path):
+    started_at = time.time()
     profile = json.loads(Path(profile_path).read_text(encoding="utf-8"))
     root = Path(workdir) / "root"
     if root.exists():
@@ -303,6 +304,14 @@ def _work(workdir, rootfs_tgz, profile_path, session, result_path):
     collect_files = [str(x) for x in (collect_cfg.get("files") or [])]
     for rel in collect_files:
         (root / rel.lstrip("/")).parent.mkdir(parents=True, exist_ok=True)
+    # 采集器不一定会主动建日志文件；先建空文件，才能区分「有效但 0 行」与「源未就绪」。
+    for rel in collect_cfg.get("create") or []:
+        path = root / str(rel).lstrip("/")
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.touch(exist_ok=True)
+        except OSError:
+            pass
     # 7z 会把设备节点/套接字变成普通文件；syslogd 要给 /dev/log 重新 bind，
     # 留着同名文件会直接失败，所以按档案声明先删掉。
     for rel in collect_cfg.get("remove") or []:
@@ -344,6 +353,8 @@ def _work(workdir, rootfs_tgz, profile_path, session, result_path):
         stderr=subprocess.STDOUT, start_new_session=True)
     result = {"session": session, "ok": False, "layout_before": before,
               "layout_after": after, "changes": changes,
+              "window": {"started": started_at, "requested_at": None,
+                         "finished": None},
               "service": {"pid": proc.pid, "alive_after": None,
                           "exit": None, "signal": None}}
     try:
@@ -401,6 +412,7 @@ def _work(workdir, rootfs_tgz, profile_path, session, result_path):
             rows.append(row)
 
         proc.poll()
+        result["window"]["requested_at"] = time.time()
         result["service"]["alive_after"] = proc.poll() is None
         if proc.returncode is not None:
             result["service"]["exit"] = proc.returncode
@@ -457,6 +469,7 @@ def _work(workdir, rootfs_tgz, profile_path, session, result_path):
                              "error": type(exc).__name__}
         result["collected"] = collected
         result["collected_meta"] = meta
+        result["window"]["finished"] = time.time()
         for info, extra in zip(extra_info, extras):
             try:
                 info["alive"] = extra.poll() is None

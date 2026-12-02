@@ -196,6 +196,7 @@ def collect(outdir: str, state: dict | None = None) -> dict:
         "runtime": _runtime_state(rep, state),
         "vm_obs": dict((state or {}).get("vm") or {}),
         "web_obs": dict((state or {}).get("web") or {}),
+        "log_obs": dict((state or {}).get("observation") or {}),
         "verdicts": vs,
         "verdict_counts": {k: sum(1 for v in vs if v.get("status") == k)
                            for k in ("vulnerable", "suspected", "refuted", "unfinished")},
@@ -228,9 +229,9 @@ def _slug(text: str) -> str:
 
 
 STAGE_LABEL = {"unpack": "解包", "triage": "静态分析", "components": "组件识别",
-               "vm": "正常观察", "web": "网页服务", "forensics": "规则取证",
-               "adjudicate": "逐项裁决", "summary": "体检首页",
-               "dyn": "动态检查", "llm": "模型复核"}
+               "vm": "正常观察", "web": "网页服务", "log_obs": "日志观察",
+               "forensics": "规则取证", "adjudicate": "逐项裁决",
+               "summary": "体检首页", "dyn": "动态检查", "llm": "模型复核"}
 
 
 def _sec_judged(n: int) -> str:
@@ -512,6 +513,62 @@ def _resource_line(check: dict) -> str:
     return ""
 
 
+def _log_obs_lines(obs: dict, recorded: bool = False,
+                   attempted: bool = False) -> list[str]:
+    """一次「正常操作 → 指定系统日志」的观察：只讲事实与覆盖，不改判词。"""
+    if not obs:
+        if attempted:
+            return ["", "**系统日志观察**　本次没有适用于这份固件的登记观察。"]
+        if recorded:
+            return ["", "**系统日志观察**　当时未记录（这次运行早于该检查）。"]
+        return []
+    result = obs.get("result") or {}
+    kind = str(result.get("kind") or "")
+    title = str(obs.get("title") or "运行观察")
+    op = obs.get("operation") or {}
+    log = obs.get("log") or {}
+    source = str(log.get("source") or "")
+    if kind == "incomplete":
+        lines = ["", f"**系统日志观察未完成**　{result.get('text') or '未记录原因'}"]
+        if obs.get("binary"):
+            lines.append(f"- 操作：`{obs['binary']}` {op.get('path') or ''}".rstrip())
+        if source:
+            lines.append(f"- 日志源：`{source}`")
+        if obs.get("coverage"):
+            lines.append(f"- 覆盖范围：{obs['coverage']}")
+        return lines
+
+    lines = ["", f"**系统日志观察**　{title}"]
+    lines.append(f"- 操作：`{obs.get('binary')}` {op.get('path') or ''}".rstrip())
+    lines.append(f"- 操作完成：是；{op.get('basis') or '未记录依据'}")
+    lines.append(f"- 日志源：`{source}`（本次采集，{log.get('bytes', 0)} 字节，"
+                 f"{log.get('lines', 0)} 行；窗口 {log.get('window_text') or '未记录'}）")
+    collector = log.get("collector") or {}
+    if collector.get("cmd"):
+        state = ("已启动" if collector.get("alive") or collector.get("exit") == 0
+                 else "启动异常")
+        lines.append(f"- 采集器：`{collector['cmd']}` {state}"
+                     f"（退出码 {collector.get('exit')}）")
+    if log.get("collected") and not log.get("lines"):
+        lines.append("- 采集状态：日志文件已生成，采集器正常退出；0 行表示这次没有应用日志。")
+    lines.append(f"- 本次观察：{result.get('text') or '未记录'}")
+    loc = obs.get("location") or {}
+    if loc.get("path"):
+        lines.append(f"- 位置：`{loc['path']}`"
+                     + (f"（{loc.get('function')}）" if loc.get("function") else ""))
+    ev = obs.get("evidence") or {}
+    if ev.get("path"):
+        href = str(ev["path"]) + (f"#L{ev['line']}" if ev.get("line") else "")
+        lines.append(f"- 依据：[脱敏日志]({href}) · [运行记录](run.json)")
+    if obs.get("coverage"):
+        lines.append(f"- 覆盖范围：{obs['coverage']}")
+    if kind == "plaintext":
+        lines.append("- 这条明文只支持本次操作和该日志源；黑盒观察没有定位写入点。")
+    lines.append("- 这条观察不改变任何安全判词，也不增加「已排除」计数；"
+                 "没观察到不等于不会写日志。")
+    return lines
+
+
 def _web_lines(web: dict, recorded: bool = False) -> list[str]:
     """网页服务 / 进程存活观测这一段：只讲观察到的事实，不改任何告警结论。"""
     if not web:
@@ -784,6 +841,11 @@ def build(outdir: str, state: dict | None = None) -> str:
     lines += _vm_lines(d.get("vm_obs") or {})
 
     lines += _web_lines(d.get("web_obs") or {}, recorded=bool(d.get("run")))
+
+    lines += _log_obs_lines(
+        d.get("log_obs") or {}, recorded=bool(d.get("run")),
+        attempted=any(str(s.get("name")) == "log_obs"
+                      for s in (d.get("run") or {}).get("stages") or []))
 
     lines += ["", "**你可以做什么**　可以保存这份报告，本次体检到这里就完成了。"
                   "需要进一步判断时，把报告和技术详情一起交给设备维护方。"]

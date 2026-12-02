@@ -137,12 +137,18 @@ def card_markdown(v: dict) -> list[str]:
     return lines
 
 
-def render_material(src: str, dst: str, title: str = "") -> str:
-    """把原始材料转成带行号的 HTML，行锚点 `#L12` 可直接定位。"""
-    with open(src, encoding="utf-8") as fh:
+def render_material(src: str, dst: str, title: str = "", transform=None) -> str:
+    """把原始材料转成带行号的 HTML，行锚点 `#L12` 可直接定位。
+
+    `transform` 是逐行变换（脱敏用）：只替换行内容，不增删行，锚点不变。
+    """
+    with open(src, encoding="utf-8", errors="replace") as fh:
         text = fh.read()
+    lines = text.splitlines()
+    if transform is not None:
+        lines = [transform(line) for line in lines]
     rows = []
-    for i, line in enumerate(text.splitlines(), 1):
+    for i, line in enumerate(lines, 1):
         rows.append(f'<tr><td class="n"><a id="L{i}" href="#L{i}">{i}</a></td>'
                     f"<td><code>{html.escape(line) or '&nbsp;'}</code></td></tr>")
     body = "\n".join(rows)
