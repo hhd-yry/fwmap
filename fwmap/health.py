@@ -353,9 +353,12 @@ def _web_sentence(web: dict) -> str:
     outcome = str(web.get("outcome_text") or "").strip()
     bits = [f"本次在 VM 中启动了 {who}" if prog else f"本次在 VM 中启动了{who}"]
     checks = web.get("checks") or []
-    n = len(checks) if checks else (1 if web.get("sent") else 0)
+    n = (sum(1 for c in checks if c.get("sent")) if checks
+         else (1 if web.get("sent") else 0))
     if n:
         bits.append(f"并发出 {n} 项正常请求")
+    elif web.get("connected") is False:
+        bits.append("但连接没有建立，请求没有发出")
     if web.get("status"):
         bits.append(f"主请求返回 HTTP {web['status']}（采样 {web.get('bytes') or 0} 字节）")
     service = web.get("service") or {}
@@ -489,19 +492,22 @@ def _resource_line(check: dict) -> str:
     got = check.get("bytes")
     outcome = str(check.get("outcome") or "")
     expect_file = str(check.get("expect_file") or "")
+    link = "（[运行记录](run.json)）"
     if outcome == "resource_ok":
         return (f"- 资源 `{path}`：与解包文件一致"
-                f"（{_bytes_text(exp)} 字节，SHA-256 相同）")
+                f"（{_bytes_text(exp)} 字节，SHA-256 相同）{link}")
     if outcome == "resource_partial":
         return (f"- 资源 `{path}`：应答被截断，只取得部分内容"
-                f"（收到 {_bytes_text(got)} / 固件 {_bytes_text(exp)} 字节，未做完整比对）")
+                f"（收到 {_bytes_text(got)} / 固件 {_bytes_text(exp)} 字节，未做完整比对）"
+                f"{link}")
     if outcome == "resource_mismatch":
         same = "相同" if check.get("same_sha256") else "不同"
         return (f"- 资源 `{path}`：与解包文件**不一致**"
-                f"（应答 {_bytes_text(got)} / 固件 {_bytes_text(exp)} 字节，SHA-256 {same}）")
+                f"（应答 {_bytes_text(got)} / 固件 {_bytes_text(exp)} 字节，SHA-256 {same}）"
+                f"{link}")
     if outcome == "resource_missing":
         return (f"- 资源 `{path}`：固件里找不到期望文件"
-                f"（`{expect_file or '未记录'}`），无法比对")
+                f"（`{expect_file or '未记录'}`），无法比对{link}")
     return ""
 
 
