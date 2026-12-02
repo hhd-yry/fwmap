@@ -23,7 +23,8 @@ OFFLINE_PLAN = ('{"attempts": [{"tool": "binwalk"}, {"tool": "7z"}, '
 
 # 上一次运行留下的报告：复用目录时必须先清掉，否则会被当成这次的结果
 STALE_FILES = ("run.json", "体检报告.md", "体检报告.html", "report.html",
-               "report.json", "components.json", "verdicts.json", "verdicts.html")
+               "report.json", "components.json", "verdicts.json", "verdicts.html",
+               "unpack.json")
 
 
 def _sha256(path: str) -> str:

@@ -559,31 +559,49 @@ class App(tk.Tk):
 
     def _run_offline(self, cmd: list[str], label: str) -> None:
         if self.proc:
-            messagebox.showinfo("还在运行", "先等当前分析跑完。")
+            messagebox.showinfo("还在运行", "先等当前分析或导出/导入跑完。")
             return
         self._log_clear()
         self._log(f"$ {' '.join(cmd)}\n\n", "dim")
+        self.last_mode = "offline"
+        self.offline_label = label
+        self.started_at = time.time()
         self._busy(True)
-        try:
-            completed = subprocess.run(
-                cmd, cwd=str(ROOT), env=child_env(),
-                capture_output=True, text=True, encoding="utf-8",
-                errors="replace")
-            out = (completed.stdout or "") + (completed.stderr or "")
-            self._log(out + ("\n" if out and not out.endswith("\n") else ""))
-            if completed.returncode:
-                self._log(f"[!] {label}失败（退出码 {completed.returncode}）\n", "err")
-                messagebox.showerror(label + "失败", out[-1200:] or "没有输出")
-            else:
-                self._log(f"[+] {label}完成\n", "ok")
-                self.status.set(f"{label}完成：{self.last_outdir}")
+
+        def work() -> None:
+            try:
+                p = subprocess.Popen(
+                    cmd, cwd=str(ROOT), env=child_env(),
+                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                    text=True, encoding="utf-8", errors="replace", bufsize=1)
+                self.proc = p
+                for line in p.stdout:                       # type: ignore[union-attr]
+                    self.q.put(("line", line))
+                self.q.put(("offline_done", p.wait()))
+            except Exception as exc:                        # noqa: BLE001
+                self.q.put(("line", f"[!] 起不来：{exc}\n"))
+                self.q.put(("offline_done", -1))
+
+        threading.Thread(target=work, daemon=True).start()
+        self.after(80, self._poll)
+
+    def _finish_offline(self, code: int) -> None:
+        self.proc = None
+        self._busy(False)
+        self.pb.stop()
+        self.pb.pack_forget()
+        label = getattr(self, "offline_label", "离线操作")
+        secs = time.time() - getattr(self, "started_at", time.time())
+        if code == 0:
+            self._log(f"\n[+] {label}完成，用时 {secs:.0f} 秒\n", "ok")
+            self.status.set(f"{label}完成：{self.last_outdir}")
+            self.b_open.configure(state="normal")
+            if os.path.isfile(os.path.join(self.last_outdir or "", "体检报告.html")):
                 self.b_report_open.configure(state="normal")
-                self.b_open.configure(state="normal")
-        except Exception as exc:                                # noqa: BLE001
-            self._log(f"[!] {label}失败：{exc}\n", "err")
-            messagebox.showerror(label + "失败", str(exc))
-        finally:
-            self._busy(False)
+        else:
+            self._log(f"\n[!] {label}失败（退出码 {code}），用时 {secs:.0f} 秒\n", "err")
+            self.status.set(f"{label}失败：看上面的日志")
+            messagebox.showerror(label + "失败", "看日志窗口里的最后几行。")
 
     def _export_observation(self) -> None:
         outdir = self._offline_dir()
@@ -646,6 +664,9 @@ class App(tk.Tk):
                         tag = "info"
                     self._log(payload, tag)
                     self.status.set(payload.strip()[:120] or self.status.get())
+                elif kind == "offline_done":
+                    self._finish_offline(int(payload))
+                    return
                 else:
                     self._finish(payload)
                     return

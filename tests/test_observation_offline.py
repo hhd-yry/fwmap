@@ -220,6 +220,22 @@ def main() -> int:
         result = make_result(manifest, guest_result())
         result_path = os.path.join(outdir, "result.tar.gz")
         write_result(result_path, result)
+
+        # 复用输出目录后，旧导出清单不能挂到新报告
+        run_path = os.path.join(outdir, "run.json")
+        original_run = open(run_path, "rb").read()
+        changed = json.loads(original_run.decode("utf-8"))
+        changed["started_at"] = "2026-12-02 15:59:59"
+        write_json(run_path, changed)
+        try:
+            observation.attach(outdir, result_path, log=lambda _m: None)
+            stale_rejected = False
+        except ValueError:
+            stale_rejected = True
+        with open(run_path, "wb") as fh:
+            fh.write(original_run)
+        ok &= check("old export cannot attach to a new report", stale_rejected)
+
         imported = observation.attach(outdir, result_path, log=lambda _m: None)
         ok &= check("attach imports an execution",
                     imported["status"] == "imported"
@@ -229,12 +245,20 @@ def main() -> int:
         ok &= check("attach produces a no_event record",
                     rec.get("result", {}).get("kind") == "no_event"
                     and rec.get("observation_ok") is True, rec.get("result"))
-        ok &= check("offline evidence path is used",
+        ok &= check("offline evidence path is per execution",
                     rec.get("evidence", {}).get("path", "").startswith(
-                        "offline/evidence/"), rec.get("evidence"))
+                        "offline/evidence/exec-test-0001/"), rec.get("evidence"))
         ok &= check("evidence page exists",
                     os.path.isfile(os.path.join(
-                        outdir, "offline", "evidence", "obs-test", "log.html")))
+                        outdir, "offline", "evidence", "exec-test-0001",
+                        "obs-test", "log.html")))
+        saved = json.load(open(os.path.join(outdir, "offline", "result.json"),
+                               encoding="utf-8"))
+        saved_guest = saved.get("profiles", [{}])[0].get("result", {})
+        ok &= check("shareable result drops raw collected fields",
+                    "collected" not in saved_guest
+                    and "collected_window" not in saved_guest,
+                    saved_guest.keys())
         home = open(os.path.join(outdir, "体检报告.md"), encoding="utf-8").read()
         ok &= check("homepage shows offline observation",
                     "系统日志观察" in home and "动态观察（离线）" in home
@@ -251,6 +275,20 @@ def main() -> int:
         ok &= check("duplicate import does not add an execution",
                     len([x for x in executions if x.endswith(".json")]) == 1,
                     executions)
+
+        # 第二次执行：证据不覆盖第一次
+        second = make_result(manifest, guest_result(), execution_id="exec-test-0002")
+        second_path = os.path.join(outdir, "result2.tar.gz")
+        write_result(second_path, second)
+        observation.attach(outdir, second_path, log=lambda _m: None)
+        run2 = json.load(open(os.path.join(outdir, "run.json"), encoding="utf-8"))
+        ok &= check("second execution gets its own evidence",
+                    "exec-test-0002" in
+                    run2["observation"]["evidence"]["path"], run2["observation"])
+        ok &= check("first execution evidence is still there",
+                    os.path.isfile(os.path.join(
+                        outdir, "offline", "evidence", "exec-test-0001",
+                        "obs-test", "log.html")))
 
         # 错包：拒绝，且不改原报告
         bad = make_result(manifest, guest_result(), execution_id="exec-bad-0002",
@@ -289,6 +327,41 @@ def main() -> int:
                             encoding="utf-8").read()
         ok &= check("timeout homepage says observation incomplete",
                     "系统日志观察未完成" in timeout_home, timeout_home[:1200])
+
+        # 首页发布临时失败：第一次不宣布成功，重试同一包可续传
+        retry = make_result(manifest, guest_result(),
+                            execution_id="exec-retry-0004")
+        retry_path = os.path.join(outdir, "retry.tar.gz")
+        write_result(retry_path, retry)
+        real_write = health.write
+
+        def boom(*_a, **_k):
+            raise OSError("临时 I/O 错误")
+
+        health.write = boom
+        try:
+            try:
+                observation.attach(outdir, retry_path, log=lambda _m: None)
+                failed_as_expected = False
+            except ValueError:
+                failed_as_expected = True
+        finally:
+            health.write = real_write
+        ok &= check("publish failure is not reported as imported", failed_as_expected)
+        retry_receipt = os.path.join(outdir, "offline", "executions",
+                                     "exec-retry-0004.json")
+        receipt = json.load(open(retry_receipt, encoding="utf-8"))
+        ok &= check("failed publish leaves a resumable receipt",
+                    receipt.get("published") is False
+                    and bool(receipt.get("records")), receipt)
+        repaired = observation.attach(outdir, retry_path, log=lambda _m: None)
+        ok &= check("retry repairs the missing homepage",
+                    repaired.get("status") == "repaired"
+                    and os.path.isfile(os.path.join(outdir, "体检报告.html")),
+                    repaired)
+        receipt = json.load(open(retry_receipt, encoding="utf-8"))
+        ok &= check("repaired receipt is marked published",
+                    receipt.get("published") is True, receipt)
 
         # 主机报告页在没有回传时也要能说清「待运行」
         host = os.path.join(SCRATCH, "host")

@@ -119,6 +119,15 @@ def collect(outdir: str, state: dict | None = None) -> dict:
     unp = _load(os.path.join(outdir, "unpack.json"))
     if state is None:
         state = _load(os.path.join(outdir, "run.json")) or {}
+    # 目录输入没有本次 unpack.json；复用输出目录时，旧文件的 image/rootfs
+    # 不能当成当前分析的证据。
+    if state:
+        if str(state.get("input_kind") or "") == "dir":
+            unp = None
+        elif isinstance(state.get("unpack"), dict):
+            unp = {**(unp or {}), **state["unpack"]}
+            if state.get("input"):
+                unp["image"] = state["input"]
     comps = _load(os.path.join(outdir, "components.json"))
     from . import verdict as _V
     vs = _V.load_items(os.path.join(outdir, "verdicts.json"),
@@ -214,6 +223,25 @@ def _num(v, suffix: str = " 条") -> str:
 
 def _phrase(v, unit: str = "条") -> str:
     return f"{v} {unit}" if isinstance(v, int) else "若干"
+
+
+def _rootfs_line(root_txt: str, outdir: str) -> str:
+    """目录来源只写真实位置，不把外部目录伪装成输出目录内的 rootfs/。"""
+    if not root_txt:
+        return "- 固件文件系统：未记录（旧归档）"
+    try:
+        root_abs = (os.path.abspath(root_txt) if os.path.isabs(root_txt)
+                    else os.path.abspath(os.path.join(outdir, root_txt)))
+        out_abs = os.path.abspath(outdir)
+        common = os.path.commonpath([root_abs, out_abs])
+    except (OSError, ValueError):
+        return "- 固件文件系统：使用所选的外部解包目录"
+    if os.path.normcase(common) == os.path.normcase(out_abs):
+        rel = os.path.relpath(root_abs, out_abs)
+        if rel != ".":
+            return (f"- 固件文件系统：`{rel.replace(os.sep, '/')}`"
+                    "（本输出目录内）")
+    return "- 固件文件系统：使用所选的外部解包目录"
 
 
 def _clip(text: str, width: int = 90) -> str:
@@ -909,7 +937,9 @@ def build(outdir: str, state: dict | None = None) -> str:
         lines += [f"> **演示数据**：{demo}", ""]
 
     image = str((unp or {}).get("image") or "").strip()
-    name = os.path.basename(image) if image else "固件"
+    if not image and str(run.get("input_kind") or "") == "dir":
+        image = str(run.get("input") or "").strip()
+    name = os.path.basename(os.path.normpath(image)) if image else "固件"
     status = str(run.get("status") or "")
     status_txt = {"completed": "已完成", "partial": "部分完成",
                   "failed": "未完成"}.get(status, "")
@@ -1116,12 +1146,7 @@ def build(outdir: str, state: dict | None = None) -> str:
 
     # ---- 一、检查了什么
     lines += ["", "## 一、检查了什么", ""]
-    root_txt = str(rep.get("rootfs") or "")
-    rel = os.path.relpath(root_txt, os.path.abspath(outdir)) if root_txt else ""
-    if rel and not rel.startswith(".."):
-        lines.append(f"- 固件文件系统：`{rel.replace(os.sep, '/')}`（本输出目录内）")
-    else:
-        lines.append("- 固件文件系统：`rootfs/`（本输出目录内）")
+    lines.append(_rootfs_line(str(rep.get("rootfs") or ""), outdir))
     line = f"- 候选链 {_num(d['candidates'])}，静态过滤后保留 {_phrase(d['kept_n'])}"
     if d["demoted"]:
         reasons = {}

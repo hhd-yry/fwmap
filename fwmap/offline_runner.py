@@ -227,7 +227,9 @@ def _package(result: dict, logs: list[Path], output: Path) -> None:
                 archive.addfile(info, stream)
         readme = ("fwmap 离线观察结果。\n"
                   "在主机执行：python -m fwmap observation attach <原输出目录> "
-                  + output.name + "\n").encode("utf-8")
+                  + output.name + "\n\n"
+                  "注意：result.json 含原始采集字段（collected），"
+                  "用于主机判断归属；这是受限传输包，不要随报告分享。\n").encode("utf-8")
         info = tarfile.TarInfo("README.txt")
         info.size = len(readme)
         info.mode = 0o644
@@ -239,6 +241,8 @@ def main(argv=None) -> int:
     parser.add_argument("--bundle", default=".", help="bundle 目录")
     parser.add_argument("--out", help="结果包输出路径")
     parser.add_argument("--doctor", action="store_true", help="只检查环境")
+    parser.add_argument("--with-logs", action="store_true",
+                        help="把服务/执行器原始日志也放进结果包（默认不放）")
     args = parser.parse_args(argv)
     bundle = Path(args.bundle).resolve()
     try:
@@ -300,7 +304,7 @@ def main(argv=None) -> int:
                            f"observation-result-{manifest.get('bundle_id')}.tar.gz")
         output = Path(args.out)
         output.parent.mkdir(parents=True, exist_ok=True)
-        _package(result, logs, output)
+        _package(result, logs if args.with_logs else [], output)
         print(f"[+] 结果包：{output}")
         return 0
     finally:

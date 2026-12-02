@@ -435,6 +435,90 @@ def _execution_path(outdir: str, execution_id: str) -> str:
     return os.path.join(outdir, OFFLINE_DIR, "executions", f"{execution_id}.json")
 
 
+def _sanitize_result(result: dict) -> dict:
+    """写进可分享报告的结果副本：保留结构和摘要，去掉原始日志正文。"""
+    clone = json.loads(json.dumps(result, ensure_ascii=False))
+    for item in clone.get("profiles") or []:
+        guest = item.get("result") if isinstance(item, dict) else None
+        if not isinstance(guest, dict):
+            continue
+        guest.pop("collected", None)
+        guest.pop("collected_window", None)
+        guest["probe"] = "〈本次观察标记值〉" if guest.get("probe") else ""
+        extras = guest.get("extras")
+        if isinstance(extras, list):
+            guest["extras"] = [
+                {k: v for k, v in (one or {}).items() if k not in ("out", "log")}
+                for one in extras if isinstance(one, dict)]
+    return clone
+
+
+def _write_offline_readme(outdir: str) -> None:
+    path = os.path.join(outdir, OFFLINE_DIR, "README.md")
+    if os.path.isfile(path):
+        return
+    text = (
+        "# 离线观察目录\n\n"
+        "- `export.json`：本次导出的 bundle/清单摘要。\n"
+        "- `result.json`：已脱敏的结构化结果（不含原始日志正文）。\n"
+        "- `executions/`：每次回传的收据；`published=false` 表示结果已接收但首页尚未发布。\n"
+        "- `evidence/`：按执行号分开的脱敏日志页。\n\n"
+        "`observation-result-*.tar.gz` 是传输包，可能含原始诊断字段和日志；"
+        "分享报告目录时不要把它一起发出去。\n"
+    )
+    try:
+        Path(path).write_text(text, encoding="utf-8")
+    except OSError:
+        pass
+
+
+def _publish(outdir: str, run: dict) -> str:
+    """发布首页；返回空串表示成功，否则返回错误说明。"""
+    try:
+        from . import health
+        health.write(outdir, state=run)
+        return ""
+    except Exception as exc:                                    # noqa: BLE001
+        return f"{type(exc).__name__}: {exc}"
+
+
+def _apply_import(run: dict, export: dict, execution_id: str,
+                  result_sha: str, records: list[dict]) -> None:
+    run["observation"] = records[0] if records else {}
+    run["offline_observations"] = records
+    run["offline_import"] = {
+        "execution_id": execution_id,
+        "bundle_id": export.get("bundle_id"),
+        "manifest_sha256": export.get("manifest_sha256"),
+        "result_sha256": result_sha,
+        "result": os.path.join(OFFLINE_DIR, "result.json"),
+        "evidence": f"{OFFLINE_DIR}/evidence/{execution_id}",
+        "imported_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "observations": [r.get("id") for r in records],
+    }
+
+
+def _receipt(outdir: str, export: dict, execution_id: str, result_sha: str,
+             records: list[dict], published: bool,
+             publish_error: str = "") -> dict:
+    return {
+        "schema": 2,
+        "execution_id": execution_id,
+        "bundle_id": export.get("bundle_id"),
+        "manifest_sha256": export.get("manifest_sha256"),
+        "result_sha256": result_sha,
+        "imported_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "published": published,
+        "published_at": (time.strftime("%Y-%m-%dT%H:%M:%S%z")
+                         if published else ""),
+        "publish_error": publish_error,
+        "profiles": [str(p.get("name")) for p in export.get("profiles") or []],
+        "observations": [r.get("id") for r in records],
+        "evidence": f"{OFFLINE_DIR}/evidence/{execution_id}",
+        "records": records,
+    }
+
+
 def attach(outdir: str, result_path: str, log=print) -> dict:
     """把 VM 回传的结果合并回原报告；校验失败时不改任何文件。"""
     outdir = os.path.abspath(outdir)
@@ -451,16 +535,35 @@ def attach(outdir: str, result_path: str, log=print) -> dict:
     export = _load_json(export_path)
     result, result_sha = _read_result_tar(result_path)
     result, profiles = _validate_result(export, result)
+    # 复用输出目录时必须确认导出清单属于**当前报告**，不能把旧回传挂到新报告。
+    if str(run.get("started_at") or "") != str(export.get("run_id") or ""):
+        raise ValueError("导出清单属于另一次运行；请对当前报告重新 observation pack")
 
     execution_id = str(result["execution_id"])
     previous_path = _execution_path(outdir, execution_id)
     if os.path.isfile(previous_path):
         prev = _load_json(previous_path)
-        if str(prev.get("result_sha256") or "") == result_sha:
+        if str(prev.get("result_sha256") or "") != result_sha:
+            raise ValueError("同一个执行编号对应了不同结果；拒绝覆盖已有记录")
+        if prev.get("published") is True and os.path.isfile(
+                os.path.join(outdir, "体检报告.html")):
             log(f"[i] 这次结果已经导入过（执行编号 {execution_id}），未重复写入")
             return {"status": "duplicate", "execution_id": execution_id,
                     "result_sha256": result_sha}
-        raise ValueError("同一个执行编号对应了不同结果；拒绝覆盖已有记录")
+        records = prev.get("records") or []
+        if not records:
+            raise ValueError("上次导入未完成，且找不到可恢复的记录；请重新导入原结果包")
+        _apply_import(run, export, execution_id, result_sha, records)
+        _write_json(run_path, run)
+        error = _publish(outdir, run)
+        if error:
+            raise ValueError(f"结果已接收，但首页发布仍未完成：{error}")
+        prev.update(published=True, publish_error="",
+                    published_at=time.strftime("%Y-%m-%dT%H:%M:%S%z"))
+        _write_json(previous_path, prev)
+        log(f"[+] 已补发布上次导入的结果：{execution_id}")
+        return {"status": "repaired", "execution_id": execution_id,
+                "result_sha256": result_sha}
 
     rootfs = _rootfs(outdir, run)
     if not rootfs:
@@ -488,44 +591,31 @@ def attach(outdir: str, result_path: str, log=print) -> dict:
         record = logobserve.record_from_result(
             rootfs, outdir, str(export.get("run_id") or ""), obs,
             profile_result["result"], sha=binary_sha,
-            evidence_prefix=f"{OFFLINE_DIR}/evidence", log=log)
+            evidence_prefix=f"{OFFLINE_DIR}/evidence/{execution_id}", log=log)
         records.append(record)
 
     # 所有校验和解释都成功后才落盘；错包不会走到这里。
-    import shutil
     result_dir = os.path.join(outdir, OFFLINE_DIR)
     os.makedirs(result_dir, exist_ok=True)
-    _write_json(os.path.join(result_dir, "result.json"), result)
+    _write_json(os.path.join(result_dir, "result.json"), _sanitize_result(result))
+    _write_offline_readme(outdir)
     executions = os.path.join(result_dir, "executions")
     os.makedirs(executions, exist_ok=True)
-    _write_json(previous_path, {
-        "schema": 1,
-        "execution_id": execution_id,
-        "bundle_id": export.get("bundle_id"),
-        "manifest_sha256": export.get("manifest_sha256"),
-        "result_sha256": result_sha,
-        "imported_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-        "profiles": [p.get("name") for p in profiles],
-        "observations": [r.get("id") for r in records],
-    })
-
-    run["observation"] = records[0] if records else {}
-    run["offline_observations"] = records
-    run["offline_import"] = {
-        "execution_id": execution_id,
-        "bundle_id": export.get("bundle_id"),
-        "manifest_sha256": export.get("manifest_sha256"),
-        "result_sha256": result_sha,
-        "result": os.path.join(OFFLINE_DIR, "result.json"),
-        "imported_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-        "observations": [r.get("id") for r in records],
-    }
+    receipt = _receipt(outdir, export, execution_id, result_sha, records,
+                       published=False)
+    _write_json(previous_path, receipt)
+    _apply_import(run, export, execution_id, result_sha, records)
     _write_json(run_path, run)
-    try:
-        from . import health
-        health.write(outdir, state=run)
-    except Exception as exc:                                    # noqa: BLE001
-        log(f"[!] 结果已导入，但首页没刷新：{type(exc).__name__}: {exc}")
+    error = _publish(outdir, run)
+    if error:
+        receipt.update(publish_error=error, published=False)
+        _write_json(previous_path, receipt)
+        log(f"[!] 结果已接收，但首页发布失败：{error}")
+        raise ValueError(
+            f"结果已接收，但首页发布失败：{error}；修复后重试同一结果包即可续传")
+    receipt.update(published=True, publish_error="",
+                   published_at=time.strftime("%Y-%m-%dT%H:%M:%S%z"))
+    _write_json(previous_path, receipt)
     log(f"[+] 已导入离线观察结果：{execution_id}")
     return {"status": "imported", "execution_id": execution_id,
             "result_sha256": result_sha, "records": records}

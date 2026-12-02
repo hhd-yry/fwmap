@@ -23,6 +23,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 
 __all__ = ["TOOLS", "evidence", "ask", "looks_like_rootfs", "unpack", "plan"]
 
@@ -435,28 +436,66 @@ def _run_tool(tool: str, image: str, outdir: str, timeout: int = 300) -> dict:
         # 分清两件事：**工具没装** 与 **这层壳解不了**。混在一起会让人误判固件。
         return {"ok": False, "error": f"没装 {exe}（缺工具，不是固件的问题）",
                 "missing": True}
+
+    # 每次尝试都用本次独有的输出目录；上一次留下的 rootfs 不能当本次结果。
+    shutil.rmtree(outdir, ignore_errors=True)
     os.makedirs(outdir, exist_ok=True)
-    cmd = [found] + [c.format(image=image, out=outdir) for c in spec["cmd"][1:]]
+    work = None
+    target_image = image
+    if tool == "binwalk":
+        # binwalk 会在镜像旁边写 _image.extracted/。把它复制到本次专属目录再跑，
+        # 这样旁边永远不会出现上一次的 previous.extracted。
+        work = tempfile.mkdtemp(prefix="fwmap-binwalk-")
+        target_image = os.path.join(work, os.path.basename(image))
+        try:
+            shutil.copyfile(image, target_image)
+        except OSError as exc:
+            shutil.rmtree(work, ignore_errors=True)
+            return {"ok": False, "error": f"复制镜像失败：{exc}"}
+    cmd = [found] + [c.format(image=target_image, out=outdir)
+                     for c in spec["cmd"][1:]]
     try:
         proc = subprocess.run(cmd, capture_output=True, timeout=timeout)
     except subprocess.TimeoutExpired:
+        if work:
+            shutil.rmtree(work, ignore_errors=True)
         return {"ok": False, "error": "超时"}
     except OSError as ex:
+        if work:
+            shutil.rmtree(work, ignore_errors=True)
         return {"ok": False, "error": str(ex)[:120]}
 
-    # binwalk 会自己在旁边建 _image.extracted/ 目录
     candidates = [outdir]
-    for name in os.listdir(os.path.dirname(os.path.abspath(image)) or "."):
-        if name.endswith(".extracted"):
-            candidates.append(os.path.join(os.path.dirname(os.path.abspath(image)), name))
+    if work:
+        # 只认本次复制目录里的提取物，不碰原始镜像目录下的旧 .extracted。
+        candidates += [os.path.join(work, name) for name in os.listdir(work)
+                       if name.endswith(".extracted")]
     best = {"ok": False}
+    found_dir = ""
     for cand in candidates:
         v = looks_like_rootfs(cand)
         if v["ok"]:
-            return {"ok": True, "dir": cand, "verdict": v,
-                    "stderr": proc.stderr.decode("latin-1", "replace")[-300:]}
+            found_dir = cand
+            break
         if v.get("elf_hint", 0) > best.get("elf_hint", -1):
             best = {**v, "dir": cand}
+    if found_dir:
+        if found_dir != outdir:
+            shutil.rmtree(outdir, ignore_errors=True)
+            try:
+                shutil.move(found_dir, outdir)
+            except OSError as exc:
+                if work:
+                    shutil.rmtree(work, ignore_errors=True)
+                return {"ok": False, "error": f"移动解包结果失败：{exc}"}
+        stderr = proc.stderr.decode("latin-1", "replace")[-300:]
+        if work:
+            shutil.rmtree(work, ignore_errors=True)
+        return {"ok": True, "dir": outdir, "verdict": looks_like_rootfs(outdir),
+                "stderr": stderr,
+                "warning": stderr.strip() if proc.returncode else ""}
+    if work:
+        shutil.rmtree(work, ignore_errors=True)
     return {"ok": False, "error": (proc.stderr.decode("latin-1", "replace") or "")[-200:],
             "verdict": best,
             "stdout": proc.stdout.decode("latin-1", "replace")[-200:]}
@@ -481,8 +520,12 @@ def unpack(image: str, outdir: str, *, chat=None, log=print, tools=None) -> dict
         log(f"[unpack] 试 {tool} —— {a.get('why', '')}")
         res = _run_tool(tool, image, os.path.join(outdir, tool), timeout=600)
         tried.append({"tool": tool, **{k: res.get(k) for k in
-                                       ("ok", "dir", "error", "missing")}})
+                                       ("ok", "dir", "error", "missing",
+                                        "warning")}})
         if res["ok"]:
+            if res.get("warning"):
+                log(f"[unpack] {tool} 有警告但已解出 rootfs："
+                    f"{res['warning'][:120]}")
             log(f"[unpack] {tool} 成功 → {res['dir']}（{res['verdict']['dirs']}）")
             # 7z 的三个老毛病：符号链接变成 0 字节文件、链接目标丢失、执行位丢失。
             # 不补的话解出来的固件"能看不能跑"—— 动态链接的程序全都起不来。
