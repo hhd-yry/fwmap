@@ -478,6 +478,9 @@ def _indep_lines(vs: list[dict]) -> list[str]:
     for v in vs:
         loc = v.get("location") or {}
         where = f"`{loc.get('path') or '—'}` · `{loc.get('function') or '—'}`"
+        support = v.get("support") or {}
+        if support and not support.get("verified"):
+            where += "（来源未核对）"
         label = status.get(v.get("status"), v.get("status") or "—")
         reason = _clip(v.get("reason") or "", 80)
         lines.append(f"| [{v.get('id')}](verdicts.html#{v.get('id')}) | {where} "
@@ -552,6 +555,7 @@ def _log_obs_lines(obs: dict, recorded: bool = False,
     if log.get("collected") and not log.get("lines"):
         lines.append("- 采集状态：日志文件已生成，采集器正常退出；0 行表示这次没有应用日志。")
     lines.append(f"- 本次观察：{result.get('text') or '未记录'}")
+    lines.append(f"- 关联事件：{obs.get('related_events', 0)} 条")
     loc = obs.get("location") or {}
     if loc.get("path"):
         lines.append(f"- 位置：`{loc['path']}`"

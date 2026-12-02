@@ -134,6 +134,9 @@ def card_markdown(v: dict) -> list[str]:
         lines.append(f"> 用户动作：{v['action']}")
     if v.get("decided_by"):
         lines.append(f"> 判断来源：{v['decided_by']}")
+    support = v.get("support") or {}
+    if support and not support.get("verified"):
+        lines.append("> 材料来源：未核对（手动导入，未能核对本次运行号与程序摘要）")
     return lines
 
 
@@ -213,6 +216,9 @@ def _card_html(v: dict) -> str:
         rows.append(f'<p><b>用户动作</b>：{_md_inline(v["action"])}</p>')
     if v.get("decided_by"):
         rows.append(f'<p><b>判断来源</b>：{_md_inline(v["decided_by"])}</p>')
+    support = v.get("support") or {}
+    if support and not support.get("verified"):
+        rows.append('<p><b>材料来源</b>：未核对（手动导入，未能核对本次运行号与程序摘要）</p>')
     return (f'<div class="card" id="{html.escape(str(v.get("id") or ""))}">'
             f'<h2>{label} · {_md_inline(v.get("claim"))}</h2>'
             + "".join(rows) + "</div>")
