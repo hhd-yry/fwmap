@@ -15,6 +15,7 @@ import json
 import os
 import sys
 import time
+import uuid
 
 from . import unpack as U
 
@@ -172,6 +173,7 @@ def cmd_auto(args) -> int:
         print(f"[i] 输出目录里有上次的 {len(stale)} 个结果文件，已清掉（避免看错报告）")
 
     run = {
+        "run_id": uuid.uuid4().hex,
         "input": os.path.abspath(src),
         "input_kind": "image" if os.path.isfile(src) else "dir",
         "outdir": outdir,
@@ -200,7 +202,8 @@ def cmd_auto(args) -> int:
         res = U.unpack(src, os.path.join(outdir, "rootfs"),
                        chat=lambda _m, **_k: OFFLINE_PLAN, log=_log)
         run["unpack"] = {k: res.get(k) for k in
-                         ("ok", "tool", "rootfs", "repaired", "reason",
+                         ("ok", "tool", "rootfs", "image_sha256",
+                          "cleanup_error", "repaired", "reason",
                           "missing_tools")}
         if res.get("ok"):
             run["files"]["unpack"] = os.path.join(outdir, "unpack.json")
@@ -245,6 +248,8 @@ def cmd_auto(args) -> int:
         stage("unpack", True, f"tool={res.get('tool')}")
         print(f"{next_step()} rootfs 就绪 → {root}")
     else:
+        run["unpack"] = {"ok": True, "rootfs": root,
+                         "image_sha256": "", "cleanup_error": ""}
         stage("unpack", True, "输入已是解包目录")
 
     from . import health
@@ -308,8 +313,11 @@ def cmd_auto(args) -> int:
         try:
             from . import logobserve
             print(f"{next_step()} 系统日志观察（正常操作 → 指定日志）…", flush=True)
-            obs_records = logobserve.collect(root, outdir,
-                                             str(run.get("started_at") or ""), log=_log)
+            obs_records = logobserve.collect(
+                root, outdir,
+                str(run.get("run_id") or run.get("started_at") or ""),
+                log=_log)
+            run["observations"] = obs_records
             run["observation"] = obs_records[0] if obs_records else {}
             if obs_records:
                 rec = obs_records[0]
@@ -329,7 +337,9 @@ def cmd_auto(args) -> int:
     try:
         from . import forensics
         print(f"{next_step()} 规则取证（登记检查）…", flush=True)
-        fr = forensics.collect(root, outdir, str(run.get("started_at") or ""), log=_log)
+        fr = forensics.collect(
+            root, outdir,
+            str(run.get("run_id") or run.get("started_at") or ""), log=_log)
         run["forensics"] = fr
         n_ok = len(fr.get("collected") or [])
         stage("forensics", True,
@@ -403,8 +413,9 @@ def cmd_auto(args) -> int:
         conf = os.path.basename(str(llm.get("configured") or ""))
         loaded = os.path.basename(str(llm.get("loaded") or ""))
         trust = (not conf) or (conf == loaded)
-        n, c = write_verdicts(outdir, str(run.get("started_at") or ""),
-                              trust_refuted=trust)
+        n, c = write_verdicts(
+            outdir, str(run.get("run_id") or run.get("started_at") or ""),
+            trust_refuted=trust)
         stage("adjudicate", True,
               (f"{n} 条：成立 {c.get('vulnerable', 0)}、"
                f"疑似 {c.get('suspected', 0)}、"

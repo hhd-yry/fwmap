@@ -499,6 +499,9 @@ def main(argv: list[str] | None = None) -> int:
     oa = osub.add_parser("attach", help="把 VM 回传的结果合并回原报告")
     oa.add_argument("outdir", help="auto 的输出目录")
     oa.add_argument("result", help="VM 生成的 observation-result-*.tar.gz")
+    os_ = osub.add_parser("share", help="生成只含脱敏观察的可分享报告")
+    os_.add_argument("outdir", help="auto 的输出目录")
+    os_.add_argument("-o", "--out", help="分享 ZIP 或目录（默认输出目录下 share-*.zip）")
     ob.set_defaults(func=lambda a: __import__(
         "fwmap.observation", fromlist=["main"]).main(a))
 

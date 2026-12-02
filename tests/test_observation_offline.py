@@ -186,6 +186,13 @@ def main() -> int:
         manifest = read_tar_json(bundle, "manifest.json")
         ok &= check("manifest records target sha",
                     manifest["target"]["binary_sha256"] == binary_sha, manifest)
+        ok &= check("export snapshot keeps profile/observation definitions",
+                    os.path.isfile(os.path.join(outdir, "offline", "snapshot",
+                                                "manifest.json"))
+                    and os.path.isfile(os.path.join(outdir, "offline", "snapshot",
+                                                    "profiles", "p.json"))
+                    and os.path.isfile(os.path.join(outdir, "offline", "snapshot",
+                                                    "observations", "obs-test.json")))
         ok &= check("manifest does not leak host absolute path",
                     "C:\\" not in json.dumps(manifest, ensure_ascii=False),
                     manifest.get("input"))
@@ -221,10 +228,30 @@ def main() -> int:
         result_path = os.path.join(outdir, "result.tar.gz")
         write_result(result_path, result)
 
+        # 同秒启动、不同 run_id 的两份报告不能串包
+        out2 = os.path.join(SCRATCH, "same-second")
+        os.makedirs(os.path.join(out2, "offline"), exist_ok=True)
+        shutil.copyfile(os.path.join(outdir, "report.json"),
+                        os.path.join(out2, "report.json"))
+        run2_data = json.load(open(os.path.join(outdir, "run.json"),
+                                   encoding="utf-8"))
+        run2_data["run_id"] = "different-run-id"
+        write_json(os.path.join(out2, "run.json"), run2_data)
+        shutil.copyfile(os.path.join(outdir, "offline", "export.json"),
+                        os.path.join(out2, "offline", "export.json"))
+        try:
+            observation.attach(out2, result_path, log=lambda _m: None)
+            same_second_rejected = False
+        except ValueError:
+            same_second_rejected = True
+        ok &= check("same-second reports do not share results",
+                    same_second_rejected)
+
         # 复用输出目录后，旧导出清单不能挂到新报告
         run_path = os.path.join(outdir, "run.json")
         original_run = open(run_path, "rb").read()
         changed = json.loads(original_run.decode("utf-8"))
+        changed["run_id"] = "another-report-id"
         changed["started_at"] = "2026-12-02 15:59:59"
         write_json(run_path, changed)
         try:
@@ -362,6 +389,34 @@ def main() -> int:
         receipt = json.load(open(retry_receipt, encoding="utf-8"))
         ok &= check("repaired receipt is marked published",
                     receipt.get("published") is True, receipt)
+
+        # 分享件：只含脱敏观察和证据，链接都在包内
+        with open(os.path.join(outdir, "offline", "raw-secret.txt"), "w",
+                  encoding="utf-8") as fh:
+            fh.write("SECRET_SAMPLE should not be shared\n")
+        share_path = os.path.join(outdir, "share.zip")
+        observation.share(outdir, share_path, log=lambda _m: None)
+        import zipfile
+        with zipfile.ZipFile(share_path) as zf:
+            names = set(zf.namelist())
+            text = "\n".join(zf.read(n).decode("utf-8", "replace")
+                             for n in names
+                             if n.endswith((".html", ".json", ".md", ".txt")))
+            index = zf.read("index.html").decode("utf-8")
+        ok &= check("share has index and manifest",
+                    "index.html" in names and "manifest.json" in names, names)
+        ok &= check("share contains no sample secret or host path",
+                    "SECRET_SAMPLE" not in text and "C:\\" not in text)
+        ok &= check("share has redacted evidence",
+                    any(n.endswith("log.html") for n in names)
+                    and "脱敏" in index, index[:500])
+        import re
+        links = [x.split("#", 1)[0] for x in re.findall(
+            r'href="([^"]+)"', index) if x and not x.startswith(("#", "http"))]
+        ok &= check("all share links point inside the package",
+                    all((link in names) or
+                        (os.path.join("evidence", link) in names)
+                        for link in links), links[:20])
 
         # 主机报告页在没有回传时也要能说清「待运行」
         host = os.path.join(SCRATCH, "host")

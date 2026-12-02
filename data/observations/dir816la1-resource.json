@@ -1,0 +1,13 @@
+{
+ "schema": 2,
+ "id": "obs-dir816la1-resource",
+ "title": "DIR-816L A1 静态资源一致性",
+ "model": "DIR-816L A1",
+ "binary": "usr/sbin/httpd",
+ "sha256": "8dc8fbaf8812afdb87af9ee482b9312be04eb56c759a1d5fd93708f468210ece",
+ "profile": "dir816la1",
+ "kind": "resource",
+ "checks": ["web.root", "web.css"],
+ "coverage": "只覆盖本次服务实例的根路径和 /css/login.css；其它页面、登录和日志没有一起判定。",
+ "notes": "根路径 404 按档案是正常应答；/css/login.css 必须与本次解包的 webs/www/css/login.css 字节数和 SHA-256 都一致。"
+}

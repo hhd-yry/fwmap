@@ -15,6 +15,7 @@ import re
 import tarfile
 import tempfile
 import time
+import uuid
 from pathlib import Path
 
 from . import __version__
@@ -22,6 +23,8 @@ from . import logobserve, webcheck
 
 OFFLINE_DIR = "offline"
 RESULT_LIMIT = 8 * 1024 * 1024
+RESULT_TAR_LIMIT = 64 * 1024 * 1024
+RESULT_MEMBER_LIMIT = 128
 PROFILE_PLACEHOLDER = "runner"
 RESULT_SCHEMA = 1
 
@@ -109,6 +112,7 @@ def _profile_entry(profile: dict, path: str) -> dict:
 def _observation_entry(obs: dict) -> dict:
     path = str(obs.get("_path") or "")
     return {"id": str(obs.get("id") or ""),
+            "version": int(obs.get("version") or obs.get("schema") or 1),
             "title": str(obs.get("title") or ""),
             "profile": str(obs.get("profile") or ""),
             "binary": str(obs.get("binary") or ""),
@@ -198,6 +202,10 @@ def pack(outdir: str, output: str | None = None, log=print) -> dict:
     if not os.path.isfile(run_path):
         raise ValueError("输出目录里没有 run.json；请先跑一次 fwmap auto")
     run = _load_json(run_path)
+    if not run.get("run_id"):
+        # 旧报告首次重新导出时补一个独立运行号；旧裁决仍用 started_at 读。
+        run["run_id"] = uuid.uuid4().hex
+        run["legacy_run_id"] = str(run.get("started_at") or "")
     rootfs = _rootfs(outdir, run)
     if not rootfs:
         raise ValueError("找不到这次运行的 rootfs，无法打包")
@@ -214,7 +222,8 @@ def pack(outdir: str, output: str | None = None, log=print) -> dict:
         raise ValueError(f"rootfs 里没有目标程序：{binary}")
     target_sha = _sha256_path(target_path)
 
-    run_id = str(run.get("started_at") or os.path.basename(outdir))
+    run_id = str(run.get("run_id") or run.get("started_at")
+                 or os.path.basename(outdir))
     staging = Path(tempfile.mkdtemp(prefix="fwmap-observation-pack-"))
     try:
         rootfs_tgz = staging / "rootfs.tar.gz"
@@ -259,6 +268,7 @@ def pack(outdir: str, output: str | None = None, log=print) -> dict:
             "schema": 1,
             "bundle_id": bundle_id,
             "run_id": run_id,
+            "started_at": str(run.get("started_at") or ""),
             "created_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
             "tool_version": __version__,
             "input": input_info,
@@ -325,6 +335,20 @@ def pack(outdir: str, output: str | None = None, log=print) -> dict:
 
         export_dir = os.path.join(outdir, OFFLINE_DIR)
         os.makedirs(export_dir, exist_ok=True)
+        # 导出时把“当时受支持的定义”固化下来；离线期间主机升级后，
+        # attach 用这份快照解释，而不是拿新规则硬套旧结果。
+        snapshot = os.path.join(export_dir, "snapshot")
+        os.makedirs(os.path.join(snapshot, "profiles"), exist_ok=True)
+        os.makedirs(os.path.join(snapshot, "observations"), exist_ok=True)
+        _write_json(os.path.join(snapshot, "manifest.json"), manifest)
+        for name, ppath in profile_paths.items():
+            (Path(snapshot) / "profiles" / f"{name}.json").write_bytes(
+                Path(ppath).read_bytes())
+        for obs, _profile, _ppath in selected:
+            oid = str(obs.get("id") or "")
+            if oid:
+                (Path(snapshot) / "observations" / f"{oid}.json").write_bytes(
+                    Path(str(obs["_path"])).read_bytes())
         rel_bundle = (os.path.relpath(output, outdir)
                       if os.path.abspath(output).startswith(outdir + os.sep)
                       else output)
@@ -333,9 +357,11 @@ def pack(outdir: str, output: str | None = None, log=print) -> dict:
             "bundle_id": bundle_id,
             "manifest_sha256": manifest["manifest_sha256"],
             "run_id": run_id,
+            "started_at": str(run.get("started_at") or ""),
             "bundle": rel_bundle,
             "bundle_sha256": bundle_sha,
             "bundle_bytes": os.path.getsize(output),
+            "snapshot": os.path.join(OFFLINE_DIR, "snapshot"),
             "exported_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
             "target": manifest["target"],
             "profiles": profile_entries,
@@ -350,6 +376,7 @@ def pack(outdir: str, output: str | None = None, log=print) -> dict:
             "bundle_bytes": os.path.getsize(output),
             "exported_at": export["exported_at"],
         }
+        run["observation_status"] = "exported"
         _write_json(run_path, run)
 
         log(f"[+] 离线观察包：{output}")
@@ -367,9 +394,19 @@ def pack(outdir: str, output: str | None = None, log=print) -> dict:
 
 
 def _read_result_tar(path: str) -> tuple[dict, str]:
+    size = os.path.getsize(path)
+    if size > RESULT_TAR_LIMIT:
+        raise ValueError("结果包过大，拒绝读取")
     raw = Path(path).read_bytes()
     result_sha = _sha256_bytes(raw)
     with tarfile.open(path, "r:*") as archive:
+        members = archive.getmembers()
+        if len(members) > RESULT_MEMBER_LIMIT:
+            raise ValueError("结果包成员过多，拒绝读取")
+        for member in members:
+            name = member.name.replace("\\", "/")
+            if name.startswith("/") or ".." in Path(name).parts:
+                raise ValueError(f"结果包里有不安全路径：{member.name}")
         try:
             info = archive.getmember("result.json")
         except KeyError:
@@ -484,6 +521,7 @@ def _publish(outdir: str, run: dict) -> str:
 
 def _apply_import(run: dict, export: dict, execution_id: str,
                   result_sha: str, records: list[dict]) -> None:
+    run["observations"] = records
     run["observation"] = records[0] if records else {}
     run["offline_observations"] = records
     run["offline_import"] = {
@@ -519,7 +557,41 @@ def _receipt(outdir: str, export: dict, execution_id: str, result_sha: str,
     }
 
 
-def attach(outdir: str, result_path: str, log=print) -> dict:
+def _snapshot_observations(outdir: str, export: dict) -> dict[str, dict]:
+    """优先用导出时的观察定义；没有快照时才回退本机定义，并核对摘要。"""
+    snap = Path(outdir) / str(export.get("snapshot")
+                              or os.path.join(OFFLINE_DIR, "snapshot"))
+    local = {str(o.get("id")): o for o in logobserve.load()}
+    out = {}
+    for entry in export.get("observations") or []:
+        oid = str(entry.get("id") or "")
+        if not oid:
+            continue
+        path = snap / "observations" / f"{oid}.json"
+        data = None
+        if path.is_file():
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                data = None
+            if isinstance(data, dict) and entry.get("sha256"):
+                if _sha256_path(str(path)) != str(entry["sha256"]):
+                    raise ValueError(f"导出快照里的观察定义摘要不匹配：{oid}")
+        if data is None:
+            data = local.get(oid)
+            if not data:
+                raise ValueError(f"找不到观察定义：{oid}")
+            if entry.get("sha256") and str(data.get("_path") or ""):
+                if _sha256_path(str(data["_path"])) != str(entry["sha256"]):
+                    raise ValueError(
+                        f"本机观察定义已更新，和导出时不一致：{oid}；请重新导出")
+        data = dict(data)
+        data["_path"] = str(path) if path.is_file() else data.get("_path", "")
+        out[oid] = data
+    return out
+
+
+def _attach_impl(outdir: str, result_path: str, log=print) -> dict:
     """把 VM 回传的结果合并回原报告；校验失败时不改任何文件。"""
     outdir = os.path.abspath(outdir)
     result_path = os.path.abspath(result_path)
@@ -536,7 +608,8 @@ def attach(outdir: str, result_path: str, log=print) -> dict:
     result, result_sha = _read_result_tar(result_path)
     result, profiles = _validate_result(export, result)
     # 复用输出目录时必须确认导出清单属于**当前报告**，不能把旧回传挂到新报告。
-    if str(run.get("started_at") or "") != str(export.get("run_id") or ""):
+    current_run_id = str(run.get("run_id") or run.get("started_at") or "")
+    if current_run_id != str(export.get("run_id") or ""):
         raise ValueError("导出清单属于另一次运行；请对当前报告重新 observation pack")
 
     execution_id = str(result["execution_id"])
@@ -554,9 +627,13 @@ def attach(outdir: str, result_path: str, log=print) -> dict:
         if not records:
             raise ValueError("上次导入未完成，且找不到可恢复的记录；请重新导入原结果包")
         _apply_import(run, export, execution_id, result_sha, records)
+        run["executor_status"] = str(prev.get("executor_status") or "")
+        run["observation_status"] = "published"
         _write_json(run_path, run)
         error = _publish(outdir, run)
         if error:
+            run["observation_status"] = "publish_failed"
+            _write_json(run_path, run)
             raise ValueError(f"结果已接收，但首页发布仍未完成：{error}")
         prev.update(published=True, publish_error="",
                     published_at=time.strftime("%Y-%m-%dT%H:%M:%S%z"))
@@ -577,7 +654,7 @@ def attach(outdir: str, result_path: str, log=print) -> dict:
         raise ValueError("原报告的目标程序摘要已变化，拒绝导入")
 
     by_name = {str(p.get("name")): p for p in profiles}
-    obs_all = {str(o.get("id")): o for o in logobserve.load()}
+    obs_all = _snapshot_observations(outdir, export)
     records = []
     for entry in export.get("observations") or []:
         oid = str(entry.get("id") or "")
@@ -588,10 +665,17 @@ def attach(outdir: str, result_path: str, log=print) -> dict:
         profile_result = by_name.get(profile_name)
         if not profile_result:
             raise ValueError(f"结果里缺少 profile：{profile_name}")
-        record = logobserve.record_from_result(
-            rootfs, outdir, str(export.get("run_id") or ""), obs,
-            profile_result["result"], sha=binary_sha,
-            evidence_prefix=f"{OFFLINE_DIR}/evidence/{execution_id}", log=log)
+        if str(obs.get("kind") or "") == "resource" or obs.get("checks"):
+            from . import resourceobserve
+            record = resourceobserve.record_from_result(
+                rootfs, outdir, str(export.get("run_id") or ""), obs,
+                profile_result["result"], sha=binary_sha,
+                evidence_prefix=f"{OFFLINE_DIR}/evidence/{execution_id}", log=log)
+        else:
+            record = logobserve.record_from_result(
+                rootfs, outdir, str(export.get("run_id") or ""), obs,
+                profile_result["result"], sha=binary_sha,
+                evidence_prefix=f"{OFFLINE_DIR}/evidence/{execution_id}", log=log)
         records.append(record)
 
     # 所有校验和解释都成功后才落盘；错包不会走到这里。
@@ -603,13 +687,18 @@ def attach(outdir: str, result_path: str, log=print) -> dict:
     os.makedirs(executions, exist_ok=True)
     receipt = _receipt(outdir, export, execution_id, result_sha, records,
                        published=False)
+    receipt["executor_status"] = str(result.get("status") or "")
     _write_json(previous_path, receipt)
     _apply_import(run, export, execution_id, result_sha, records)
+    run["executor_status"] = str(result.get("status") or "")
+    run["observation_status"] = "published"
     _write_json(run_path, run)
     error = _publish(outdir, run)
     if error:
         receipt.update(publish_error=error, published=False)
         _write_json(previous_path, receipt)
+        run["observation_status"] = "publish_failed"
+        _write_json(run_path, run)
         log(f"[!] 结果已接收，但首页发布失败：{error}")
         raise ValueError(
             f"结果已接收，但首页发布失败：{error}；修复后重试同一结果包即可续传")
@@ -619,6 +708,187 @@ def attach(outdir: str, result_path: str, log=print) -> dict:
     log(f"[+] 已导入离线观察结果：{execution_id}")
     return {"status": "imported", "execution_id": execution_id,
             "result_sha256": result_sha, "records": records}
+
+
+def attach(outdir: str, result_path: str, log=print) -> dict:
+    """串行化同一报告的导入；锁文件只覆盖一次 attach。"""
+    outdir = os.path.abspath(outdir)
+    lock_dir = os.path.join(outdir, OFFLINE_DIR)
+    os.makedirs(lock_dir, exist_ok=True)
+    lock = os.path.join(lock_dir, ".attach.lock")
+    try:
+        fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError:
+        raise ValueError("这个报告正在被另一个导入操作使用，请稍后重试") from None
+    try:
+        os.close(fd)
+        return _attach_impl(outdir, result_path, log=log)
+    finally:
+        try:
+            os.remove(lock)
+        except OSError:
+            pass
+
+
+def _share_html(run: dict, export: dict, records: list[dict],
+                env: dict) -> str:
+    import html
+    target = export.get("target") or {}
+    bundle_id = str(export.get("bundle_id") or "")
+    execution_id = str((run.get("offline_import") or {}).get("execution_id") or "")
+    rows = []
+    for rec in records:
+        result = rec.get("result") or {}
+        log = rec.get("log") or {}
+        channel = log.get("channel") or {}
+        events = rec.get("events") or []
+        ev_path = str((rec.get("evidence") or {}).get("path") or "")
+        ev_name = os.path.basename(ev_path) or "log.html"
+        ev_rows = "".join(
+            f"<tr><td><a href=\"evidence/{html.escape(str(rec.get('id'))) }/{html.escape(ev_name)}#L{e.get('line')}\">"
+            f"#L{e.get('line')}</a></td><td><code>{html.escape(str(e.get('field') or '—'))}</code></td>"
+            f"<td>{html.escape(str(e.get('kind') or '—'))}</td></tr>"
+            for e in events[:20])
+        ev_table = ("<table><tr><th>行</th><th>字段</th><th>判断</th></tr>"
+                    + ev_rows + "</table>") if events else ""
+        check_rows = "".join(
+            f"<tr><td><code>{html.escape(str(c.get('id') or ''))}</code></td>"
+            f"<td>{html.escape(str(c.get('text') or ''))}</td></tr>"
+            for c in (rec.get("checks") or []))
+        check_table = ("<table><tr><th>检查</th><th>事实</th></tr>"
+                       + check_rows + "</table>") if check_rows else ""
+        log_line = ""
+        if log:
+            log_line = (f"<p><b>日志源</b>：<code>{html.escape(str(log.get('source') or ''))}</code>"
+                        f"，读取 {html.escape(str(log.get('bytes', 0)))} 字节 / "
+                        f"{html.escape(str(log.get('lines', 0)))} 行，应用行 "
+                        f"{html.escape(str(log.get('app_lines', 0)))}；通道自检"
+                        f"{html.escape('通过' if channel.get('ok') else '未通过/未核实')}。</p>")
+        rows.append(f"""
+        <section>
+          <h2>{html.escape(str(rec.get('title') or rec.get('id') or '观察'))}</h2>
+          <p><b>操作</b>：<code>{html.escape(str(rec.get('binary') or ''))}</code>
+             {html.escape(str((rec.get('operation') or {}).get('path') or ''))}</p>
+          <p><b>请求</b>：{html.escape(str((rec.get('operation') or {}).get('basis') or '未记录'))}</p>
+          <p><b>结果</b>：{html.escape(str(result.get('text') or '未记录'))}</p>
+          {log_line}
+          {check_table}
+          <p><b>关联事件</b>：{html.escape(str(rec.get('related_events', 0)))} 条</p>
+          {ev_table}
+          <p><a href="evidence/{html.escape(str(rec.get('id') or ''))}/{html.escape(ev_name)}">打开脱敏证据</a></p>
+        </section>""")
+    body = "".join(rows) or "<p>本次没有可分享的观察记录。</p>"
+    return f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<title>fwmap 可分享报告</title>
+<style>body{{font-family:"Microsoft YaHei",sans-serif;max-width:980px;margin:32px auto;
+line-height:1.6;color:#1f2937}}code{{background:#f3f4f6;padding:1px 4px}}table{{border-collapse:collapse}}
+td,th{{border:1px solid #d1d5db;padding:4px 8px}}section{{margin:24px 0;padding-top:8px;
+border-top:1px solid #e5e7eb}}</style></head><body>
+<h1>fwmap 可分享报告</h1>
+<p><b>构建</b>：{html.escape(str(target.get('model') or '未记录'))}
+（<code>{html.escape(str(target.get('binary') or ''))}</code>，
+SHA-256 <code>{html.escape(str(target.get('binary_sha256') or ''))}</code>）</p>
+<p><b>bundle</b>：<code>{html.escape(bundle_id)}</code>
+　<b>执行编号</b>：<code>{html.escape(execution_id or '未记录')}</code></p>
+<p><b>模拟方式</b>：qemu-user + chroot（离线 VM），只执行和取证，不改判词。</p>
+<p><b>环境</b>：{html.escape(json.dumps(env, ensure_ascii=False))}</p>
+{body}
+<p>本页只包含脱敏后的观察与证据；原始传输包、原始日志和宿主路径不在分享件内。</p>
+</body></html>"""
+
+
+def share(outdir: str, output: str | None = None, log=print) -> dict:
+    """生成可独立交付的分享目录/ZIP；不读取原始传输包。"""
+    import html  # noqa: F401
+    import shutil
+    import zipfile
+    outdir = os.path.abspath(outdir)
+    run = _load_json(os.path.join(outdir, "run.json"))
+    export = _load_json(os.path.join(outdir, OFFLINE_DIR, "export.json"))
+    if not export:
+        raise ValueError("找不到导出清单；请先 observation pack")
+    records = run.get("offline_observations") or []
+    if not records and run.get("observation"):
+        records = [run["observation"]]
+    if not records:
+        raise ValueError("当前报告还没有可分享的观察结果")
+    env = {}
+    raw_result = os.path.join(outdir, OFFLINE_DIR, "result.json")
+    if os.path.isfile(raw_result):
+        try:
+            env = _load_json(raw_result).get("environment") or {}
+        except (OSError, ValueError):
+            env = {}
+    staging = Path(tempfile.mkdtemp(prefix="fwmap-share-"))
+    try:
+        share_dir = staging / "share"
+        (share_dir / "evidence").mkdir(parents=True)
+        for rec in records:
+            oid = str(rec.get("id") or "observation")
+            evidence = rec.get("evidence") or {}
+            src = str(evidence.get("path") or "")
+            if src:
+                rel = src.replace("\\", "/")
+                src_path = os.path.join(outdir, *rel.split("/"))
+                dst = share_dir / "evidence" / oid
+                dst.mkdir(parents=True, exist_ok=True)
+                for name in ("log.html", "log.txt", "resource.html",
+                             "resource.txt"):
+                    p = os.path.join(os.path.dirname(src_path), name)
+                    if os.path.isfile(p):
+                        (dst / name).write_bytes(Path(p).read_bytes())
+        manifest = {
+            "schema": 1,
+            "kind": "fwmap-share",
+            "bundle_id": export.get("bundle_id"),
+            "run_id": export.get("run_id"),
+            "execution_id": (run.get("offline_import") or {}).get("execution_id"),
+            "target": export.get("target") or {},
+            "environment": env,
+            "checks": [{
+                "id": rec.get("id"),
+                "title": rec.get("title"),
+                "binary": rec.get("binary"),
+                "operation": rec.get("operation"),
+                "result": rec.get("result"),
+                "log": {k: (rec.get("log") or {}).get(k) for k in
+                        ("source", "bytes", "lines", "app_lines", "read_bytes",
+                         "read_full", "truncated")},
+                "channel": (rec.get("log") or {}).get("channel") or {},
+                "related_events": rec.get("related_events", 0),
+                "events": rec.get("events") or [],
+                "checks": rec.get("checks") or [],
+                "evidence": "evidence/{}/{}".format(
+                    rec.get("id"),
+                    os.path.basename(str((rec.get("evidence") or {}).get("path")
+                                        or "log.html"))),
+            } for rec in records],
+        }
+        _write_json(share_dir / "manifest.json", manifest)
+        (share_dir / "index.html").write_text(
+            _share_html(run, export, records, env), encoding="utf-8", newline="\n")
+        (share_dir / "README.md").write_text(
+            "# fwmap 可分享报告\n\n"
+            "本目录只含脱敏后的观察、证据和元数据；不包含原始传输包、"
+            "原始日志正文或宿主绝对路径。\n", encoding="utf-8", newline="\n")
+        output = os.path.abspath(output or os.path.join(
+            outdir, f"share-{export.get('bundle_id') or 'observation'}.zip"))
+        os.makedirs(os.path.dirname(output), exist_ok=True)
+        if output.lower().endswith(".zip"):
+            with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as zf:
+                for base, _dirs, files in os.walk(share_dir):
+                    for name in files:
+                        path = Path(base) / name
+                        zf.write(path, path.relative_to(share_dir).as_posix())
+        else:
+            if os.path.isdir(output):
+                shutil.rmtree(output)
+            shutil.copytree(share_dir, output)
+        log(f"[+] 可分享报告：{output}")
+        return {"path": output, "bundle_id": export.get("bundle_id"),
+                "checks": len(records)}
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
 
 
 def main(args) -> int:
@@ -635,6 +905,10 @@ def main(args) -> int:
             if result.get("status") == "duplicate":
                 return 0
             print(f"[+] 已合并：执行编号 {result['execution_id']}")
+            return 0
+        if getattr(args, "observation_cmd", "") == "share":
+            result = share(args.outdir, getattr(args, "out", None))
+            print(f"[+] 分享件：{result['path']}")
             return 0
         print("[!] 用法：fwmap observation pack|attach …")
         return 2

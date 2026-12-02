@@ -102,8 +102,16 @@ def _doctor(bundle: Path, manifest: dict) -> int:
         ok = bool(path) and ok
     for arch in (manifest.get("requires") or {}).get("qemu") or []:
         path = _qemu_path(str(arch))
-        print(f"qemu-{arch}: {path or 'MISSING'}")
+        print(f"qemu-{arch}: {path or 'MISSING'}  {_qemu_version(str(arch))}")
         ok = bool(path) and ok
+    target = manifest.get("target") or {}
+    binary = str(target.get("binary") or "")
+    want = str(target.get("binary_sha256") or "")
+    got = _binary_sha(bundle / "input" / "rootfs.tar.gz",
+                      bundle / "unpacked", binary)
+    print(f"target: {binary}  sha={got[:16]}…  "
+          f"{'OK' if got == want else 'MISMATCH'}")
+    ok = bool(got == want) and ok
     try:
         _verify_checksums(bundle)
         print("checksums: OK")
@@ -151,7 +159,7 @@ def _qemu_version(arch: str) -> str:
 
 
 def _run_profile(bundle: Path, manifest: dict, entry: dict,
-                 work: Path, log) -> dict:
+                 work: Path, log, timeout: float = 300.0) -> dict:
     name = str(entry.get("name") or "")
     profile_path = bundle / "input" / "profiles" / f"{name}.json"
     if not profile_path.is_file():
@@ -173,7 +181,7 @@ def _run_profile(bundle: Path, manifest: dict, entry: dict,
             completed = subprocess.run(cmd, cwd=str(bundle), env=env,
                                        stdin=subprocess.DEVNULL,
                                        stdout=stream, stderr=subprocess.STDOUT,
-                                       timeout=300)
+                                       timeout=timeout)
             code = completed.returncode
             error = None if code == 0 else f"执行器退出码 {code}"
         except subprocess.TimeoutExpired:
@@ -243,6 +251,8 @@ def main(argv=None) -> int:
     parser.add_argument("--doctor", action="store_true", help="只检查环境")
     parser.add_argument("--with-logs", action="store_true",
                         help="把服务/执行器原始日志也放进结果包（默认不放）")
+    parser.add_argument("--timeout", type=float, default=300.0,
+                        help="单次执行总超时秒数（默认 300）")
     args = parser.parse_args(argv)
     bundle = Path(args.bundle).resolve()
     try:
@@ -266,7 +276,8 @@ def main(argv=None) -> int:
     try:
         for entry in manifest.get("profiles") or []:
             print(f"[*] 执行 {entry.get('name')} …", flush=True)
-            one = _run_profile(bundle, manifest, entry, work, print)
+            one = _run_profile(bundle, manifest, entry, work, print,
+                               timeout=args.timeout)
             profiles.append(one)
             for log_name in (f"{entry.get('name')}-runner.log", "httpd.log"):
                 path = work / log_name

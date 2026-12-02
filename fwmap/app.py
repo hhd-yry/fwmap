@@ -362,6 +362,9 @@ class App(tk.Tk):
         self.b_attach = ttk.Button(offline, text="导入观察结果",
                                    command=self._import_observation)
         self.b_attach.pack(side="left", padx=(6, 0))
+        self.b_share = ttk.Button(offline, text="导出可分享报告",
+                                  command=self._share_observation)
+        self.b_share.pack(side="left", padx=(6, 0))
         ttk.Label(offline, text="导出后复制到离线 VM，运行 ./run.sh，再把结果包导回来",
                   foreground="#667085", font=(ui, 9)).pack(side="left", padx=(8, 0))
 
@@ -619,6 +622,23 @@ class App(tk.Tk):
             [sys.executable, "-m", "fwmap", "observation", "pack",
              outdir, "-o", path],
             "导出观察包")
+
+    def _share_observation(self) -> None:
+        outdir = self._offline_dir()
+        if not outdir:
+            return
+        default = os.path.join(outdir, "share.zip")
+        path = filedialog.asksaveasfilename(
+            title="保存可分享报告",
+            defaultextension=".zip",
+            initialdir=outdir, initialfile=os.path.basename(default),
+            filetypes=[("ZIP", "*.zip"), ("所有文件", "*.*")])
+        if not path:
+            return
+        self._run_offline(
+            [sys.executable, "-m", "fwmap", "observation", "share",
+             outdir, "-o", path],
+            "导出可分享报告")
 
     def _import_observation(self) -> None:
         outdir = self._offline_dir()

@@ -17,6 +17,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -105,6 +106,17 @@ PROMPT = """你在判断一个固件镜像该怎么解包。已知信息：
   并在 reason 里写清楚「为什么公开工具解不了」——**不许假装能解**；
 - 拿不准就按 binwalk → 7z → unsquashfs 的顺序给，让程序自己试；
 - 最多给 4 个。"""
+
+
+def _sha256_file(path: str) -> str:
+    h = hashlib.sha256()
+    try:
+        with open(path, "rb") as fh:
+            for chunk in iter(lambda: fh.read(1 << 20), b""):
+                h.update(chunk)
+        return h.hexdigest()
+    except OSError:
+        return ""
 
 
 def _read(path: str, n: int = 64) -> bytes:
@@ -515,10 +527,13 @@ def unpack(image: str, outdir: str, *, chat=None, log=print, tools=None) -> dict
                 "evidence": pack, "unsolvable": True}
 
     tried = []
+    os.makedirs(outdir, exist_ok=True)
     for a in attempts:
         tool = a["tool"]
         log(f"[unpack] 试 {tool} —— {a.get('why', '')}")
-        res = _run_tool(tool, image, os.path.join(outdir, tool), timeout=600)
+        # 每次尝试一个全新的空暂存目录；失败/被占用也不会回头用旧 rootfs。
+        attempt = tempfile.mkdtemp(prefix=f"attempt-{tool}-", dir=outdir)
+        res = _run_tool(tool, image, attempt, timeout=600)
         tried.append({"tool": tool, **{k: res.get(k) for k in
                                        ("ok", "dir", "error", "missing",
                                         "warning")}})
@@ -526,20 +541,41 @@ def unpack(image: str, outdir: str, *, chat=None, log=print, tools=None) -> dict
             if res.get("warning"):
                 log(f"[unpack] {tool} 有警告但已解出 rootfs："
                     f"{res['warning'][:120]}")
-            log(f"[unpack] {tool} 成功 → {res['dir']}（{res['verdict']['dirs']}）")
+            final = os.path.join(outdir, tool)
+            cleanup_error = ""
+            rootfs = res["dir"]
+            if os.path.exists(final):
+                try:
+                    shutil.rmtree(final)
+                except OSError as exc:
+                    cleanup_error = f"旧目录清理失败：{exc}"
+            if not cleanup_error:
+                try:
+                    shutil.move(attempt, final)
+                    rootfs = final
+                except OSError as exc:
+                    cleanup_error = f"暂存目录转正失败：{exc}"
+            if cleanup_error:
+                # 旧目录仍在，但本轮只认刚生成的 attempt；把原因写进证据。
+                log(f"[unpack] {cleanup_error}；本轮使用新暂存目录 {attempt}")
+                tried[-1]["cleanup_error"] = cleanup_error
+            log(f"[unpack] {tool} 成功 → {rootfs}（{res['verdict']['dirs']}）")
             # 7z 的三个老毛病：符号链接变成 0 字节文件、链接目标丢失、执行位丢失。
             # 不补的话解出来的固件"能看不能跑"—— 动态链接的程序全都起不来。
-            rec = recover_symlinks(image, res["dir"], exe=find_tool("7z"))
-            sym = repair_symlinks(res["dir"])
-            ex = fix_exec_bits(res["dir"])
+            rec = recover_symlinks(image, rootfs, exe=find_tool("7z"))
+            sym = repair_symlinks(rootfs)
+            ex = fix_exec_bits(rootfs)
             if rec["linked"] or rec["copied"] or sym["fixed"] or ex:
                 log(f"[unpack] 自动修复汇总：链接 {rec['linked']}、副本 {rec['copied']}、"
                     f"补执行位 {ex}")
-            return {"image": image, "ok": True, "tool": tool, "rootfs": res["dir"],
+            return {"image": image, "ok": True, "tool": tool, "rootfs": rootfs,
+                    "image_sha256": _sha256_file(image),
+                    "cleanup_error": cleanup_error,
                     "repaired": {"symlinks": rec["linked"] + sym["fixed"],
                                  "copied": rec["copied"], "exec_bits": ex},
                     "attempts": tried, "evidence": pack, "unsolvable": False}
         log(f"[unpack] {tool} 没成：{str(res.get('error'))[:90]}")
+        shutil.rmtree(attempt, ignore_errors=True)
 
     missing = [t["tool"] for t in tried if t.get("missing")]
     if tried and len(missing) == len(tried):

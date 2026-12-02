@@ -130,8 +130,12 @@ def collect(outdir: str, state: dict | None = None) -> dict:
                 unp["image"] = state["input"]
     comps = _load(os.path.join(outdir, "components.json"))
     from . import verdict as _V
-    vs = _V.load_items(os.path.join(outdir, "verdicts.json"),
-                       str((state or {}).get("started_at") or ""))
+    run_id = str((state or {}).get("run_id")
+                 or (state or {}).get("started_at") or "")
+    vs = _V.load_items(os.path.join(outdir, "verdicts.json"), run_id)
+    legacy = str((state or {}).get("legacy_run_id") or "")
+    if not vs and legacy:
+        vs = _V.load_items(os.path.join(outdir, "verdicts.json"), legacy)
     if vs and not os.path.isfile(os.path.join(outdir, "verdicts.html")):
         try:
             _V.render_list(vs, outdir)
@@ -206,6 +210,9 @@ def collect(outdir: str, state: dict | None = None) -> dict:
         "vm_obs": dict((state or {}).get("vm") or {}),
         "web_obs": dict((state or {}).get("web") or {}),
         "log_obs": dict((state or {}).get("observation") or {}),
+        "observations": list((state or {}).get("observations")
+                              or ([state.get("observation")]
+                                  if (state or {}).get("observation") else [])),
         "verdicts": vs,
         "verdict_counts": {k: sum(1 for v in vs if v.get("status") == k)
                            for k in ("vulnerable", "suspected", "refuted", "unfinished")},
@@ -383,9 +390,11 @@ def _web_observed(web: dict) -> bool:
 
 
 def _log_sentence(obs: dict) -> str:
-    """把一次系统日志观察压成一句话。"""
+    """把一次登记观察压成一句话（日志观察或静态资源观察）。"""
     result = obs.get("result") or {}
     text = str(result.get("text") or "本次运行观察未记录结果")
+    if str(obs.get("kind") or "") == "resource":
+        return f"本次在受控环境执行了静态资源检查：{text}。"
     return f"本次在 VM 中执行了一次正常操作并采集系统日志：{text}。"
 
 
@@ -431,12 +440,15 @@ def _runtime_state(rep: dict, run: dict | None) -> dict:
     - 字段缺失 → 「旧归档未记录」。
     """
     run = run or {}
+    obs_list = list(run.get("observations") or
+                    ([run["observation"]] if run.get("observation") else []))
+    obs_seen = any(bool(o.get("observation_ok")) for o in obs_list)
     if run.get("host_only"):
-        obs = run.get("observation") or {}
-        if obs.get("observation_ok"):
+        obs = obs_list[0] if obs_list else {}
+        if obs_seen:
             return {"kind": "observed", "short": "有离线运行观察",
                     "sources": ["offline"],
-                    "detail": "本次在离线 VM 中执行了一次正常操作并采集系统日志："
+                    "detail": "本次在离线 VM 中执行了登记观察："
                               + str((obs.get("result") or {}).get("text") or "未记录")}
         if obs:
             return {"kind": "failed", "short": "离线观察未完成", "sources": [],
@@ -452,8 +464,8 @@ def _runtime_state(rep: dict, run: dict | None) -> dict:
     entry = str(run.get("input_kind") or "")
     web = run.get("web") or {}
     web_seen = _web_observed(web)
-    log_obs = run.get("observation") or {}
-    log_seen = bool(log_obs.get("observation_ok"))
+    log_obs = obs_list[0] if obs_list else {}
+    log_seen = obs_seen
 
     if requested is False and dyn:
         return {"kind": "inconsistent", "short": "归档记录不一致", "sources": [],
@@ -474,17 +486,18 @@ def _runtime_state(rep: dict, run: dict | None) -> dict:
             detail += "另外，" + _log_sentence(log_obs)
         return {"kind": "observed", "short": "有运行时观察",
                 "sources": ["dyn"] + (["web"] if web_seen else [])
-                           + (["log"] if log_seen else []),
+                           + (["observation"] if log_seen else []),
                 "detail": detail}
     if web_seen or log_seen:
-        sources = (["web"] if web_seen else []) + (["log"] if log_seen else [])
+        sources = ((["web"] if web_seen else [])
+                   + (["observation"] if log_seen else []))
         detail = ""
         if web_seen:
             detail += _web_sentence(web)
         if log_seen:
             detail += _log_sentence(log_obs)
-        detail += ("这是对服务状态和日志记录的观察，不是动态漏洞验证；"
-                   "它只覆盖这次请求和这次采集的日志，不改变其它告警的裁决。")
+        detail += ("这是对服务状态和登记观察的观察，不是动态漏洞验证；"
+                   "它只覆盖这次请求和这次采集的日志/资源，不改变其它告警的裁决。")
         return {"kind": "observed", "short": "有运行时观察", "sources": sources,
                 "detail": detail}
     if errs:
@@ -760,6 +773,39 @@ def _log_obs_lines(obs: dict, recorded: bool = False,
     return lines
 
 
+def _resource_obs_lines(obs: dict) -> list[str]:
+    """第二类观察：静态资源一致性。"""
+    rec = obs.get("result") or {}
+    lines = ["", f"**静态资源一致性**　{obs.get('title') or '静态资源检查'}"]
+    if obs.get("binary"):
+        lines.append(f"- 操作：`{obs['binary']}`")
+    for check in obs.get("checks") or []:
+        lines.append(f"- `{check.get('id')}`：{check.get('text') or '未记录'}")
+    lines.append(f"- 本次观察：{rec.get('text') or '未记录'}")
+    ev = obs.get("evidence") or {}
+    if ev.get("path"):
+        href = str(ev["path"]) + (f"#L{ev['line']}" if ev.get("line") else "")
+        lines.append(f"- 依据：[资源检查记录]({href}) · [运行记录](run.json)")
+    if obs.get("coverage"):
+        lines.append(f"- 覆盖范围：{obs['coverage']}")
+    lines.append("- 这条观察只说明服务是否按固件内容提供资源，"
+                 "不改变任何安全判词，也不增加「已排除」计数。")
+    return lines
+
+
+def _observation_lines(records: list[dict], recorded: bool = False,
+                       attempted: bool = False) -> list[str]:
+    if not records:
+        return _log_obs_lines({}, recorded=recorded, attempted=attempted)
+    lines = []
+    for rec in records:
+        if str(rec.get("kind") or "") == "resource":
+            lines += _resource_obs_lines(rec)
+        else:
+            lines += _log_obs_lines(rec, recorded=recorded, attempted=attempted)
+    return lines
+
+
 def _offline_lines(run: dict) -> list[str]:
     """主机报告与离线动态包之间的衔接：只讲包在哪里、跑没跑、怎么回传。"""
     if not run:
@@ -785,8 +831,15 @@ def _offline_lines(run: dict) -> list[str]:
         lines.append("- 可执行 `fwmap observation pack <输出目录>` 导出观察包，"
                      "交给离线 VM 运行。")
     if imported:
-        lines.append(f"- 已回传：执行编号 `{imported.get('execution_id') or '未记录'}`；"
-                     "观察结果见上方「系统日志观察」。")
+        status = str(run.get("observation_status") or "")
+        label = {"received": "已接收待发布", "published": "已发布",
+                 "publish_failed": "发布失败可重试",
+                 "exported": "已导出待回传"}.get(status, "")
+        lines.append(f"- 已回传：执行编号 `{imported.get('execution_id') or '未记录'}`"
+                     + (f"；状态：{label}" if label else "") + "。")
+        lines.append("- 观察结果见上方「系统日志观察」或「静态资源一致性」。")
+    elif export:
+        lines.append("- 状态：已导出待回传。")
     lines.append("- 离线观察只增加证据，不改变判词，也不增加「已排除」计数。")
     return lines
 
@@ -886,12 +939,13 @@ def build(outdir: str, state: dict | None = None) -> str:
                     "请先运行 `fwmap auto <固件>`。\n")
         vm = run.get("vm") or {}
         web = run.get("web") or {}
-        obs = run.get("observation") or {}
+        obs_list = list(run.get("observations") or
+                        ([run["observation"]] if run.get("observation") else []))
         vm_done = bool(vm.get("ok") or vm.get("layout"))
         web_done = _web_observed(web)
-        obs_done = bool(obs.get("observation_ok"))
+        obs_done = any(bool(o.get("observation_ok")) for o in obs_list)
         has_obs = vm_done or web_done or obs_done
-        attempted = bool(vm or web or obs or run.get("stages"))
+        attempted = bool(vm or web or obs_list or run.get("stages"))
         if (not has_obs and not attempted
                 and str(run.get("status") or "") in ("partial", "failed")):
             return ("# 固件体检报告\n\n这次分析没有产出结果（中途失败）。\n\n"
@@ -907,12 +961,12 @@ def build(outdir: str, state: dict | None = None) -> str:
         lines += _vm_lines(vm)
         if not run.get("host_only"):
             lines += _web_lines(web, recorded=True)
-            lines += _log_obs_lines(
-                obs, recorded=True,
+            lines += _observation_lines(
+                obs_list, recorded=True,
                 attempted=any(str(s.get("name")) == "log_obs"
                               for s in run.get("stages") or []))
-        elif obs:
-            lines += _log_obs_lines(obs, recorded=True)
+        elif obs_list:
+            lines += _observation_lines(obs_list, recorded=True)
         lines += _offline_lines(run)
         if run.get("host_only"):
             lines += ["", "静态分析没有生成 `report.json`；主机报告和离线观察包仍可使用，"
@@ -940,6 +994,20 @@ def build(outdir: str, state: dict | None = None) -> str:
     if not image and str(run.get("input_kind") or "") == "dir":
         image = str(run.get("input") or "").strip()
     name = os.path.basename(os.path.normpath(image)) if image else "固件"
+    if name.lower() in ("7z", "binwalk", "unsquashfs", "rootfs",
+                        "squashfs-root", "固件"):
+        for obs in (run.get("observations")
+                    or ([run["observation"]] if run.get("observation") else [])):
+            if obs.get("model"):
+                name = str(obs["model"])
+                break
+        if name.lower() in ("7z", "binwalk", "unsquashfs", "rootfs",
+                            "squashfs-root", "固件"):
+            export = _load(os.path.join(outdir, "offline", "export.json"))
+            model_name = str(
+                ((export or {}).get("target") or {}).get("model") or "")
+            if model_name:
+                name = model_name
     status = str(run.get("status") or "")
     status_txt = {"completed": "已完成", "partial": "部分完成",
                   "failed": "未完成"}.get(status, "")
@@ -1108,12 +1176,12 @@ def build(outdir: str, state: dict | None = None) -> str:
     run_now = d.get("run") or {}
     if not run_now.get("host_only"):
         lines += _web_lines(d.get("web_obs") or {}, recorded=bool(run_now))
-        lines += _log_obs_lines(
-            d.get("log_obs") or {}, recorded=bool(run_now),
+        lines += _observation_lines(
+            d.get("observations") or [], recorded=bool(run_now),
             attempted=any(str(s.get("name")) == "log_obs"
                           for s in run_now.get("stages") or []))
-    elif d.get("log_obs"):
-        lines += _log_obs_lines(d.get("log_obs") or {}, recorded=True)
+    elif d.get("observations"):
+        lines += _observation_lines(d.get("observations") or [], recorded=True)
     lines += _offline_lines(run_now)
 
     lines += ["", "**你可以做什么**　可以保存这份报告，本次体检到这里就完成了。"

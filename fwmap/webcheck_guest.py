@@ -22,6 +22,10 @@ from pathlib import Path
 MARKER_LIMIT = 16 * 1024
 # 采集日志最多读这么多字节；超过时只保留末尾，并在结果里明确标出「不是完整读取」。
 READ_LIMIT = 64 * 1024
+# 来宾侧 rootfs 归档上限：先验成员，再解压。
+MAX_TAR_MEMBERS = 30000
+MAX_TAR_TOTAL = 2 * 1024 * 1024 * 1024
+MAX_TAR_MEMBER = 512 * 1024 * 1024
 
 
 def _subst(value, mapping):
@@ -448,6 +452,19 @@ def _work(workdir, rootfs_tgz, profile_path, session, result_path):
         shutil.rmtree(root, ignore_errors=True)
     root.mkdir(parents=True)
     with tarfile.open(rootfs_tgz, "r:gz") as archive:
+        members = archive.getmembers()
+        if len(members) > MAX_TAR_MEMBERS:
+            raise ValueError("rootfs 归档成员过多")
+        total = 0
+        for member in members:
+            name = member.name.replace("\\", "/")
+            if name.startswith("/") or ".." in Path(name).parts:
+                raise ValueError(f"rootfs 归档里有不安全路径：{member.name}")
+            if member.size > MAX_TAR_MEMBER:
+                raise ValueError(f"rootfs 归档里有超大文件：{member.name}")
+            total += max(0, member.size)
+            if total > MAX_TAR_TOTAL:
+                raise ValueError("rootfs 归档展开总量过大")
         try:
             archive.extractall(root, filter="data")          # Python 3.12+
         except TypeError:
