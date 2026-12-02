@@ -571,6 +571,7 @@ def unpack(image: str, outdir: str, *, chat=None, log=print, tools=None) -> dict
             return {"image": image, "ok": True, "tool": tool, "rootfs": rootfs,
                     "image_sha256": _sha256_file(image),
                     "cleanup_error": cleanup_error,
+                    "warning": res.get("warning") or "",
                     "repaired": {"symlinks": rec["linked"] + sym["fixed"],
                                  "copied": rec["copied"], "exec_bits": ex},
                     "attempts": tried, "evidence": pack, "unsolvable": False}

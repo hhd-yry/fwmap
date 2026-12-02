@@ -78,6 +78,16 @@ def _rootfs(outdir: str, run: dict) -> str:
     return ""
 
 
+def _endianness(arch: str) -> str:
+    a = (arch or "").lower()
+    if a in ("mipsel", "mipsle", "armel", "armle", "x86", "i386",
+             "x86_64", "amd64", "aarch64"):
+        return "little"
+    if a in ("mips", "mipsbe", "armeb", "ppc", "powerpc"):
+        return "big"
+    return "unknown"
+
+
 def _compact_run_id(run_id: str) -> str:
     digits = re.sub(r"\D", "", str(run_id or ""))
     return (digits or "run")[-14:]
@@ -228,6 +238,7 @@ def pack(outdir: str, output: str | None = None, log=print) -> dict:
     try:
         rootfs_tgz = staging / "rootfs.tar.gz"
         rootfs_sha = webcheck._bundle(Path(rootfs), rootfs_tgz)
+        log(f"[i] rootfs 归档：{rootfs_tgz.stat().st_size / 1048576:.1f} MB")
 
         profile_entries = []
         profile_paths = {}
@@ -274,6 +285,8 @@ def pack(outdir: str, output: str | None = None, log=print) -> dict:
             "input": input_info,
             "target": {"model": str(selected[0][0].get("model") or ""),
                        "arch": str(selected[0][1].get("arch") or "mips"),
+                       "endianness": _endianness(
+                           str(selected[0][1].get("arch") or "mips")),
                        "binary": binary,
                        "binary_sha256": target_sha},
             "profiles": profile_entries,
@@ -332,6 +345,8 @@ def pack(outdir: str, output: str | None = None, log=print) -> dict:
             outdir, f"observation-bundle-{bundle_id}.tar.gz"))
         os.makedirs(os.path.dirname(output), exist_ok=True)
         bundle_sha = _write_tar(bundle_dir, output, bundle_id)
+        log(f"[i] 观察包：{os.path.getsize(output) / 1048576:.1f} MB，"
+            f"{len(obs_entries)} 个观察 / {len(profile_entries)} 个档案")
 
         export_dir = os.path.join(outdir, OFFLINE_DIR)
         os.makedirs(export_dir, exist_ok=True)
@@ -606,6 +621,7 @@ def _attach_impl(outdir: str, result_path: str, log=print) -> dict:
     run = _load_json(run_path)
     export = _load_json(export_path)
     result, result_sha = _read_result_tar(result_path)
+    log(f"[i] 回传包：{os.path.getsize(result_path) / 1024:.1f} KB")
     result, profiles = _validate_result(export, result)
     # 复用输出目录时必须确认导出清单属于**当前报告**，不能把旧回传挂到新报告。
     current_run_id = str(run.get("run_id") or run.get("started_at") or "")

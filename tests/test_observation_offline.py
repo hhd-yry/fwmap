@@ -199,6 +199,12 @@ def main() -> int:
         ok &= check("manifest digest is stable",
                     manifest["manifest_sha256"] == observation.manifest_digest(manifest),
                     manifest["manifest_sha256"])
+        packed_run = json.load(open(os.path.join(outdir, "run.json"),
+                                    encoding="utf-8"))
+        ok &= check("old report gets an independent run_id on export",
+                    packed_run.get("run_id")
+                    and packed_run.get("run_id") != packed_run.get("started_at")
+                    and packed_run.get("legacy_run_id"), packed_run.get("run_id"))
         bundle_text = open(bundle, "rb").read()
         ok &= check("bundle is non-empty", len(bundle_text) > 1000, len(bundle_text))
 
@@ -334,6 +340,52 @@ def main() -> int:
         ok &= check("wrong bundle does not add evidence",
                     not os.path.isdir(os.path.join(outdir, "offline", "evidence",
                                                    "obs-bad")))
+
+        # 结果包路径穿越/成员过多：拒绝
+        evil_path = os.path.join(outdir, "evil.tar.gz")
+        with tarfile.open(evil_path, "w:gz") as archive:
+            info = tarfile.TarInfo("../evil")
+            info.size = 1
+            archive.addfile(info, io.BytesIO(b"x"))
+            data = json.dumps(result, ensure_ascii=False).encode()
+            info = tarfile.TarInfo("result.json")
+            info.size = len(data)
+            archive.addfile(info, io.BytesIO(data))
+        try:
+            observation._read_result_tar(evil_path)
+            evil_rejected = False
+        except ValueError:
+            evil_rejected = True
+        ok &= check("result tar path traversal is rejected", evil_rejected)
+
+        many_path = os.path.join(outdir, "many.tar.gz")
+        with tarfile.open(many_path, "w:gz") as archive:
+            data = json.dumps(result, ensure_ascii=False).encode()
+            info = tarfile.TarInfo("result.json")
+            info.size = len(data)
+            archive.addfile(info, io.BytesIO(data))
+            for i in range(observation.RESULT_MEMBER_LIMIT):
+                info = tarfile.TarInfo(f"junk/{i}")
+                info.size = 0
+                archive.addfile(info, io.BytesIO(b""))
+        try:
+            observation._read_result_tar(many_path)
+            many_rejected = False
+        except ValueError:
+            many_rejected = True
+        ok &= check("too many result members are rejected", many_rejected)
+
+        lock_path = os.path.join(outdir, "offline", ".attach.lock")
+        with open(lock_path, "w", encoding="utf-8") as fh:
+            fh.write("busy")
+        try:
+            observation.attach(outdir, result_path, log=lambda _m: None)
+            lock_rejected = False
+        except ValueError:
+            lock_rejected = True
+        finally:
+            os.remove(lock_path)
+        ok &= check("concurrent attach is rejected", lock_rejected)
 
         # 合法但超时：导入为「观察未完成」
         timeout_guest = {"session": "session-test", "outcome": "not_run",

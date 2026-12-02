@@ -203,7 +203,7 @@ def cmd_auto(args) -> int:
                        chat=lambda _m, **_k: OFFLINE_PLAN, log=_log)
         run["unpack"] = {k: res.get(k) for k in
                          ("ok", "tool", "rootfs", "image_sha256",
-                          "cleanup_error", "repaired", "reason",
+                          "cleanup_error", "warning", "repaired", "reason",
                           "missing_tools")}
         if res.get("ok"):
             run["files"]["unpack"] = os.path.join(outdir, "unpack.json")

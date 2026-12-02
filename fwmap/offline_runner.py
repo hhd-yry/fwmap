@@ -105,6 +105,7 @@ def _doctor(bundle: Path, manifest: dict) -> int:
         print(f"qemu-{arch}: {path or 'MISSING'}  {_qemu_version(str(arch))}")
         ok = bool(path) and ok
     target = manifest.get("target") or {}
+    print(f"arch: {target.get('arch')}  endian: {target.get('endianness')}")
     binary = str(target.get("binary") or "")
     want = str(target.get("binary_sha256") or "")
     got = _binary_sha(bundle / "input" / "rootfs.tar.gz",

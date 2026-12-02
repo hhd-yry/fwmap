@@ -79,10 +79,30 @@ def main() -> int:
         json.dump({"run_id": "run-1", "started_at": "2026-12-02 16:00:00",
                    "status": "completed", "input_kind": "dir", "input": root,
                    "observations": [rec]}, fh)
+    log_rec = {
+        "id": "obs-log", "title": "日志观察", "kind": "log",
+        "binary": "sbin/httpd", "observation_ok": True,
+        "operation": {"kind": "login", "path": "/login.cgi",
+                      "request": {"responded": True, "status": 200,
+                                  "bytes": 131, "authenticated": False,
+                                  "auth_basis": "收到 HTTP 200，认证结果未确认"}},
+        "log": {"source": "/var/log/messages", "bytes": 0, "lines": 0,
+                "app_lines": 0, "channel": {"ok": True}, "collector": {}},
+        "result": {"kind": "no_event", "text": "本次未观察到记录"},
+        "related_events": 0, "coverage": "只覆盖本次日志。",
+        "evidence": {},
+    }
+    with open(os.path.join(out, "run.json"), "w", encoding="utf-8") as fh:
+        json.dump({"run_id": "run-1", "started_at": "2026-12-02 16:00:00",
+                   "status": "completed", "input_kind": "dir", "input": root,
+                   "observations": [log_rec, rec]}, fh)
     home = health.build(out)
     ok &= check("homepage shows resource observation",
                 "静态资源一致性" in home and "与固件文件一致" in home
                 and "resource.html" in home, home[:1400])
+    ok &= check("homepage renders both observation types",
+                "系统日志观察" in home and "静态资源一致性" in home,
+                home[:1800])
     ok &= check("homepage does not add excluded count",
                 "不增加「已排除」计数" in home, home[:1400])
 
