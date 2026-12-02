@@ -8,6 +8,7 @@ Phase 1 只覆盖已登记的 DIR-615C2 登录/日志观察。设计约束：
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
@@ -205,6 +206,18 @@ def _readme(manifest: dict, bundle_id: str) -> str:
     )
 
 
+def _protect_output(outdir: str, output: str) -> None:
+    """不允许把产物写到报告目录本身或它的祖先。"""
+    out_abs = os.path.abspath(outdir)
+    target = os.path.abspath(output)
+    if target == out_abs or out_abs.startswith(target + os.sep):
+        raise ValueError("输出路径不能是原报告目录或其祖先目录")
+
+
+def _tmp_path(output: str) -> str:
+    return f"{os.path.abspath(output)}.{uuid.uuid4().hex}.tmp"
+
+
 def pack(outdir: str, output: str | None = None, log=print) -> dict:
     """从一次已完成的主机报告生成离线动态观察包。"""
     outdir = os.path.abspath(outdir)
@@ -343,8 +356,19 @@ def pack(outdir: str, output: str | None = None, log=print) -> dict:
 
         output = os.path.abspath(output or os.path.join(
             outdir, f"observation-bundle-{bundle_id}.tar.gz"))
+        _protect_output(outdir, output)
         os.makedirs(os.path.dirname(output), exist_ok=True)
-        bundle_sha = _write_tar(bundle_dir, output, bundle_id)
+        tmp = _tmp_path(output)
+        try:
+            _write_tar(bundle_dir, tmp, bundle_id)
+            os.replace(tmp, output)
+        finally:
+            if os.path.exists(tmp):
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
+        bundle_sha = _sha256_path(output)
         log(f"[i] 观察包：{os.path.getsize(output) / 1048576:.1f} MB，"
             f"{len(obs_entries)} 个观察 / {len(profile_entries)} 个档案")
 
@@ -487,22 +511,67 @@ def _execution_path(outdir: str, execution_id: str) -> str:
     return os.path.join(outdir, OFFLINE_DIR, "executions", f"{execution_id}.json")
 
 
+_RESULT_TOP = ("schema", "kind", "bundle_id", "manifest_sha256", "run_id",
+               "execution_id", "runner_version", "status", "started_at",
+               "finished_at", "environment", "target")
+_GUEST_KEYS = ("session", "outcome", "outcome_text", "complete", "reason",
+               "error", "auth", "service", "collected_meta", "window",
+               "selfcheck", "created", "probe")
+_CHECK_KEYS = ("id", "path", "method", "outcome", "outcome_text", "status",
+               "bytes", "connected", "sent", "page", "elapsed_ms",
+               "content_length", "expect_file", "expect_bytes",
+               "expect_sha256", "sha256", "truncated", "error", "diagnostic",
+               "markers")
+
+
 def _sanitize_result(result: dict) -> dict:
-    """写进可分享报告的结果副本：保留结构和摘要，去掉原始日志正文。"""
-    clone = json.loads(json.dumps(result, ensure_ascii=False))
-    for item in clone.get("profiles") or []:
-        guest = item.get("result") if isinstance(item, dict) else None
-        if not isinstance(guest, dict):
+    """允许清单副本：只保留结构化事实，不保留原始日志/HTTP 正文。"""
+    clean = {k: result.get(k) for k in _RESULT_TOP if k in result}
+    env = clean.get("environment")
+    if isinstance(env, dict):
+        clean["environment"] = {k: env.get(k) for k in
+                                ("python", "platform", "qemu") if k in env}
+    profiles = []
+    for item in result.get("profiles") or []:
+        if not isinstance(item, dict):
             continue
-        guest.pop("collected", None)
-        guest.pop("collected_window", None)
-        guest["probe"] = "〈本次观察标记值〉" if guest.get("probe") else ""
-        extras = guest.get("extras")
-        if isinstance(extras, list):
-            guest["extras"] = [
-                {k: v for k, v in (one or {}).items() if k not in ("out", "log")}
-                for one in extras if isinstance(one, dict)]
-    return clone
+        one = {"name": item.get("name"), "version": item.get("version"),
+               "sha256": item.get("sha256"), "digest": item.get("digest"),
+               "guest_session": item.get("guest_session")}
+        guest = item.get("result") if isinstance(item.get("result"), dict) else {}
+        safe = {k: guest.get(k) for k in _GUEST_KEYS if k in guest}
+        auth = guest.get("auth")
+        if isinstance(auth, dict):
+            safe["auth"] = {k: auth.get(k) for k in
+                            ("requested", "ok", "stage", "status", "bytes",
+                             "username", "graph_id", "cookie", "error",
+                             "started", "finished") if k in auth}
+        service = guest.get("service")
+        if isinstance(service, dict):
+            safe["service"] = {k: service.get(k) for k in
+                               ("alive_after", "exit", "signal", "pid")
+                               if k in service}
+        checks = []
+        for check in guest.get("checks") or []:
+            if isinstance(check, dict):
+                checks.append({k: check.get(k) for k in _CHECK_KEYS
+                               if k in check})
+        if checks:
+            safe["checks"] = checks
+        extras = []
+        for extra in guest.get("extras") or []:
+            if isinstance(extra, dict):
+                extras.append({k: extra.get(k) for k in
+                               ("cmd", "exit", "alive", "pid", "error")
+                               if k in extra})
+        if extras:
+            safe["extras"] = extras
+        if "probe" in safe:
+            safe["probe"] = "〈本次观察标记值〉" if safe["probe"] else ""
+        one["result"] = safe
+        profiles.append(one)
+    clean["profiles"] = profiles
+    return clean
 
 
 def _write_offline_readme(outdir: str) -> None:
@@ -726,24 +795,49 @@ def _attach_impl(outdir: str, result_path: str, log=print) -> dict:
             "result_sha256": result_sha, "records": records}
 
 
-def attach(outdir: str, result_path: str, log=print) -> dict:
-    """串行化同一报告的导入；锁文件只覆盖一次 attach。"""
-    outdir = os.path.abspath(outdir)
+@contextlib.contextmanager
+def _attach_lock(outdir: str):
+    """进程级独占锁：进程退出/被杀时由操作系统释放，不会留下死锁。"""
     lock_dir = os.path.join(outdir, OFFLINE_DIR)
     os.makedirs(lock_dir, exist_ok=True)
     lock = os.path.join(lock_dir, ".attach.lock")
+    fh = open(lock, "a+b")
     try:
-        fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-    except FileExistsError:
-        raise ValueError("这个报告正在被另一个导入操作使用，请稍后重试") from None
-    try:
-        os.close(fd)
-        return _attach_impl(outdir, result_path, log=log)
+        if os.name == "nt":
+            import msvcrt
+            if fh.tell() == 0:
+                fh.write(b"\0")
+                fh.flush()
+            fh.seek(0)
+            try:
+                msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+            except OSError:
+                raise ValueError("这个报告正在被另一个导入操作使用，请稍后重试") from None
+        else:
+            import fcntl
+            try:
+                fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError:
+                raise ValueError("这个报告正在被另一个导入操作使用，请稍后重试") from None
+        yield
     finally:
         try:
-            os.remove(lock)
-        except OSError:
+            if os.name == "nt":
+                import msvcrt
+                fh.seek(0)
+                msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+        except Exception:                                   # noqa: BLE001
             pass
+        fh.close()
+
+
+def attach(outdir: str, result_path: str, log=print) -> dict:
+    outdir = os.path.abspath(outdir)
+    with _attach_lock(outdir):
+        return _attach_impl(outdir, result_path, log=log)
 
 
 def _share_html(run: dict, export: dict, records: list[dict],
@@ -925,17 +1019,37 @@ def share(outdir: str, output: str | None = None, log=print) -> dict:
             "原始日志正文或宿主绝对路径。\n", encoding="utf-8", newline="\n")
         output = os.path.abspath(output or os.path.join(
             outdir, f"share-{export.get('bundle_id') or 'observation'}.zip"))
+        _protect_output(outdir, output)
         os.makedirs(os.path.dirname(output), exist_ok=True)
         if output.lower().endswith(".zip"):
-            with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as zf:
-                for base, _dirs, files in os.walk(share_dir):
-                    for name in files:
-                        path = Path(base) / name
-                        zf.write(path, path.relative_to(share_dir).as_posix())
-        else:
             if os.path.isdir(output):
-                shutil.rmtree(output)
-            shutil.copytree(share_dir, output)
+                raise ValueError("分享目标是一个目录，不是 ZIP 文件")
+            tmp = _tmp_path(output)
+            try:
+                with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zf:
+                    for base, _dirs, files in os.walk(share_dir):
+                        for name in files:
+                            path = Path(base) / name
+                            zf.write(path,
+                                     path.relative_to(share_dir).as_posix())
+                os.replace(tmp, output)
+            finally:
+                if os.path.exists(tmp):
+                    try:
+                        os.remove(tmp)
+                    except OSError:
+                        pass
+        else:
+            if os.path.exists(output):
+                raise ValueError("分享目录已存在；请换一个新目录，或删掉旧目录后重试")
+            parent = os.path.dirname(output) or "."
+            tmpdir = tempfile.mkdtemp(prefix=".share-copy-", dir=parent)
+            try:
+                target = os.path.join(tmpdir, "share")
+                shutil.copytree(share_dir, target)
+                os.replace(target, output)
+            finally:
+                shutil.rmtree(tmpdir, ignore_errors=True)
         log(f"[+] 可分享报告：{output}")
         return {"path": output, "bundle_id": export.get("bundle_id"),
                 "checks": len(records)}

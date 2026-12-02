@@ -570,19 +570,26 @@ class App(tk.Tk):
         self.offline_label = label
         self.started_at = time.time()
         self._busy(True)
+        try:
+            p = subprocess.Popen(
+                cmd, cwd=str(ROOT), env=child_env(),
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                text=True, encoding="utf-8", errors="replace", bufsize=1)
+        except Exception as exc:                            # noqa: BLE001
+            self._log(f"[!] 起不来：{exc}\n", "err")
+            self._busy(False)
+            messagebox.showerror(label + "失败", str(exc))
+            return
+        # Popen 在登记后才启动读线程：这样停止按钮从第一刻起就能拿到进程。
+        self.proc = p
 
         def work() -> None:
             try:
-                p = subprocess.Popen(
-                    cmd, cwd=str(ROOT), env=child_env(),
-                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                    text=True, encoding="utf-8", errors="replace", bufsize=1)
-                self.proc = p
                 for line in p.stdout:                       # type: ignore[union-attr]
                     self.q.put(("line", line))
                 self.q.put(("offline_done", p.wait()))
             except Exception as exc:                        # noqa: BLE001
-                self.q.put(("line", f"[!] 起不来：{exc}\n"))
+                self.q.put(("line", f"[!] 读取输出失败：{exc}\n"))
                 self.q.put(("offline_done", -1))
 
         threading.Thread(target=work, daemon=True).start()

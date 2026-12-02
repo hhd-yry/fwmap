@@ -61,6 +61,9 @@ def guest_result():
         "window": {"started": 999.0, "requested_at": 1000.0,
                    "finished": 1001.0},
         "created": [{"path": SOURCE, "from_bytes": 0}],
+        "log_tail": "TAIL_SECRET",
+        "head": "HEAD_SECRET",
+        "headers": ["Set-Cookie: COOKIE_SECRET"],
     }
 
 
@@ -288,9 +291,15 @@ def main() -> int:
         saved = json.load(open(os.path.join(outdir, "offline", "result.json"),
                                encoding="utf-8"))
         saved_guest = saved.get("profiles", [{}])[0].get("result", {})
+        saved_text = json.dumps(saved, ensure_ascii=False)
         ok &= check("shareable result drops raw collected fields",
                     "collected" not in saved_guest
                     and "collected_window" not in saved_guest,
+                    saved_guest.keys())
+        ok &= check("shareable result drops tail/head/cookie",
+                    "TAIL_SECRET" not in saved_text
+                    and "HEAD_SECRET" not in saved_text
+                    and "COOKIE_SECRET" not in saved_text,
                     saved_guest.keys())
         home = open(os.path.join(outdir, "体检报告.md"), encoding="utf-8").read()
         ok &= check("homepage shows offline observation",
@@ -375,17 +384,22 @@ def main() -> int:
             many_rejected = True
         ok &= check("too many result members are rejected", many_rejected)
 
+        with observation._attach_lock(outdir):
+            try:
+                observation.attach(outdir, result_path, log=lambda _m: None)
+                lock_rejected = False
+            except ValueError:
+                lock_rejected = True
+        ok &= check("concurrent attach is rejected", lock_rejected)
+
+        # 进程被杀后留下的空锁文件不应阻塞下一次导入
         lock_path = os.path.join(outdir, "offline", ".attach.lock")
         with open(lock_path, "w", encoding="utf-8") as fh:
-            fh.write("busy")
-        try:
-            observation.attach(outdir, result_path, log=lambda _m: None)
-            lock_rejected = False
-        except ValueError:
-            lock_rejected = True
-        finally:
-            os.remove(lock_path)
-        ok &= check("concurrent attach is rejected", lock_rejected)
+            fh.write("")
+        stale_result = observation.attach(outdir, result_path,
+                                          log=lambda _m: None)
+        ok &= check("stale lock file does not block retry",
+                    stale_result.get("status") == "duplicate", stale_result)
 
         # 合法但超时：导入为「观察未完成」
         timeout_guest = {"session": "session-test", "outcome": "not_run",
@@ -462,6 +476,50 @@ def main() -> int:
         ok &= check("share has redacted evidence",
                     any(n.endswith("log.html") for n in names)
                     and "脱敏" in index, index[:500])
+
+        # 分享目录不能删除用户已有目录
+        user_dir = os.path.join(outdir, "user-dir")
+        os.makedirs(user_dir, exist_ok=True)
+        keep = os.path.join(user_dir, "keep.txt")
+        with open(keep, "w", encoding="utf-8") as fh:
+            fh.write("keep me")
+        try:
+            observation.share(outdir, user_dir, log=lambda _m: None)
+            overwrite_rejected = False
+        except ValueError:
+            overwrite_rejected = True
+        ok &= check("share refuses an existing directory",
+                    overwrite_rejected and open(keep, encoding="utf-8").read()
+                    == "keep me")
+        try:
+            observation.share(outdir, outdir, log=lambda _m: None)
+            ancestor_rejected = False
+        except ValueError:
+            ancestor_rejected = True
+        ok &= check("share refuses the report directory itself",
+                    ancestor_rejected)
+
+        # 打包中断不能改变上一份有效包
+        bundle_path = os.path.join(outdir, export["bundle"])
+        before_sha = sha(bundle_path)
+        real_write_tar = observation._write_tar
+
+        def broken_write(*args, **kwargs):
+            target = args[1]
+            with open(target, "wb") as fh:
+                fh.write(b"partial")
+            raise RuntimeError("模拟取消")
+
+        observation._write_tar = broken_write
+        try:
+            observation.pack(outdir, bundle_path, log=lambda _m: None)
+            pack_failed = False
+        except RuntimeError:
+            pack_failed = True
+        finally:
+            observation._write_tar = real_write_tar
+        ok &= check("cancelled pack keeps the previous bundle",
+                    pack_failed and sha(bundle_path) == before_sha)
         import re
         links = [x.split("#", 1)[0] for x in re.findall(
             r'href="([^"]+)"', index) if x and not x.startswith(("#", "http"))]
