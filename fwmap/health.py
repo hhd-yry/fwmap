@@ -662,7 +662,21 @@ def build(outdir: str, state: dict | None = None) -> str:
                           *_web_lines(run.get("web") or {}, recorded=True),
                           "", "[本次运行记录](run.json)", ""])
     if d["empty"]:
-        why = str((d.get("run") or {}).get("status") or "")
+        run = d.get("run") or {}
+        has_obs = bool(run.get("vm") or run.get("web") or run.get("observation"))
+        if has_obs:
+            lines = ["# 固件体检报告", "",
+                     "**静态分析没有产出结果，但本次运行观察已完成**", ""]
+            lines += _vm_lines(run.get("vm") or {})
+            lines += _web_lines(run.get("web") or {}, recorded=True)
+            lines += _log_obs_lines(
+                run.get("observation") or {}, recorded=True,
+                attempted=any(str(s.get("name")) == "log_obs"
+                              for s in run.get("stages") or []))
+            lines += ["", "静态分析没有生成 `report.json`；以上观察仍然成立，"
+                          "但不覆盖静态线索，也不代表固件没有问题。"]
+            return "\n".join(lines) + "\n"
+        why = str(run.get("status") or "")
         if why in ("partial", "failed"):
             return ("# 固件体检报告\n\n这次分析没有产出结果（中途失败）。\n\n"
                     "输出目录里保留了已经做出来的部分；换一台装了 7-Zip / binwalk 的机器"

@@ -345,6 +345,30 @@ def main() -> int:
                 "系统日志观察" in t23 and "本次没有适用于这份固件的登记观察" in t23,
                 t23[:1200])
 
+    # 静态分析失败也要保留已完成的运行观察
+    d24 = os.path.join(SCRATCH, "failed-obs")
+    os.makedirs(d24, exist_ok=True)
+    with open(os.path.join(d24, "run.json"), "w", encoding="utf-8") as fh:
+        json.dump({"status": "failed",
+                   "stages": [{"name": "log_obs", "ok": True}],
+                   "observation": {
+                       "id": "obs-test", "title": "管理员登录请求与系统日志",
+                       "binary": "sbin/httpd",
+                       "operation": {"kind": "login", "path": "/login.cgi",
+                                     "confirmed": True, "basis": "收到 HTTP 200"},
+                       "log": {"source": "/var/log/messages", "collected": True,
+                               "bytes": 0, "lines": 0,
+                               "window_text": "10:00:00–10:00:01",
+                               "collector": {"cmd": "/sbin/syslogd", "exit": 0}},
+                       "result": {"kind": "no_event",
+                                  "text": "本次在 /var/log/messages 未观察到该操作的记录"},
+                       "related_events": 0, "coverage": "只覆盖本次登录和本次日志。",
+                       "evidence": {}}}, fh)
+    t24 = health.build(d24)
+    ok &= check("静态分析失败仍显示运行观察",
+                "静态分析没有产出结果" in t24 and "系统日志观察" in t24
+                and "未观察到" in t24, t24[:1200])
+
     d14 = mk("web-refused", {"dyn_requested": False},
              {"status": "partial",
               "web": {"ok": False, "outcome": "refused",
