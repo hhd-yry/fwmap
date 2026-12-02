@@ -51,6 +51,8 @@ def _incomplete(obs: dict, reason: str, run_id: str = "",
 def _check_text(row: dict, expected_bytes, expected_sha: str) -> str:
     outcome = str(row.get("outcome") or "")
     got = row.get("bytes")
+    if outcome == "page_ok" and row.get("status") == 404:
+        return "根路径已应答（HTTP 404，按档案为正常应答）"
     if outcome == "resource_ok":
         return (f"与固件文件一致（{int(expected_bytes or got or 0):,} 字节，"
                 "SHA-256 相同）")
