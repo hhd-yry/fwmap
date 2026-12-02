@@ -42,7 +42,8 @@ def child_env(model: str = "") -> dict:
 
 def build_cmd(mode: str, target: str, outdir: str, *, binary: str = "",
               port: int = 8080, llm: bool = False, limit: int | None = None,
-              model: str = "", dyn: bool = False) -> list[str]:
+              model: str = "", dyn: bool = False,
+              host_only: bool = False) -> list[str]:
     """把界面上的几个选项翻译成一条命令。
 
     抽成纯函数是为了能测 —— GUI 里的东西没法断言，命令拼错了却一定会出事。
@@ -67,6 +68,8 @@ def build_cmd(mode: str, target: str, outdir: str, *, binary: str = "",
                 cmd += ["--llm-model", model]
         if binary:
             cmd += ["--binaries", binary]
+        if host_only:
+            cmd.append("--host-only")
         return cmd
     if mode == "report":
         cmd = [py, "-m", "fwmap", "triage", target, "-o", outdir]
@@ -165,15 +168,18 @@ def capability(kind: str) -> dict:
     """
     if kind == "image":
         return {
-            "cap": "镜像分析包含静态分析、组件识别、VM 中的 BusyBox 运行检查，以及已登记固件的网页服务健康检查。漏洞触发验证未接入此入口。",
-            "buttons": "「一键分析」和「完整报告」都走同一条入口："
-                       "解包 → 静态四层 → 组件 → 首页。",
+            "cap": "镜像分析包含静态分析、组件识别，以及已登记固件的网页服务健康检查。"
+                   "也可以勾选「仅生成主机报告」，跳过本机 VM，导出观察包到离线 VM 运行。"
+                   "漏洞触发验证未接入此入口。",
+            "buttons": "「一键分析」和「完整报告」走同一条入口；"
+                       "需要离线动态观察时勾选「仅生成主机报告」，再用「导出观察包」。",
             "dyn": "disabled", "dyn_text": "动态验证（原始镜像入口不做）",
         }
     if kind == "dir":
         return {
             "cap": "本次可做静态分析和组件识别；「完整报告」还可带动态检查"
-                   "（需要 Linux + qemu）。",
+                   "（需要 Linux + qemu）。也可以勾选「仅生成主机报告」，"
+                   "导出观察包到离线 VM 运行。",
             "buttons": "一键分析：静态四层 + 结论摘要；"
                        "完整报告：同一批分析 + 逐条技术详情。",
             "dyn": "normal", "dyn_text": "动态验证（只在「完整报告」生效）",
@@ -302,6 +308,9 @@ class App(tk.Tk):
         self.chk_dyn = ttk.Checkbutton(opts, text="动态验证（要 Linux）",
                                        variable=self.dyn)
         self.chk_dyn.pack(side="left", padx=(10, 0))
+        self.host_only = tk.BooleanVar(value=False)
+        ttk.Checkbutton(opts, text="仅生成主机报告（稍后到 VM 运行）",
+                        variable=self.host_only).pack(side="left", padx=(10, 0))
         ttk.Label(opts, text="  端口").pack(side="left")
         self.port = tk.IntVar(value=80)          # 和命令行默认值保持一致
         ttk.Spinbox(opts, from_=80, to=65535, width=7, textvariable=self.port).pack(side="left")
@@ -342,6 +351,19 @@ class App(tk.Tk):
         self.b_open = ttk.Button(btns, text="打开输出目录", command=self._open_out,
                                  state="disabled")
         self.b_open.pack(side="right")
+
+        offline = ttk.Frame(pad)
+        offline.pack(fill="x", pady=(8, 0))
+        ttk.Label(offline, text="离线动态观察：",
+                  foreground="#475467", font=(ui, 9)).pack(side="left")
+        self.b_pack = ttk.Button(offline, text="导出观察包",
+                                 command=self._export_observation)
+        self.b_pack.pack(side="left", padx=(6, 0))
+        self.b_attach = ttk.Button(offline, text="导入观察结果",
+                                   command=self._import_observation)
+        self.b_attach.pack(side="left", padx=(6, 0))
+        ttk.Label(offline, text="导出后复制到离线 VM，运行 ./run.sh，再把结果包导回来",
+                  foreground="#667085", font=(ui, 9)).pack(side="left", padx=(8, 0))
 
         # 两个分析按钮对当前目标各做什么：按钮下面就地写一行
         self.btn_hint = ttk.Label(pad, text="", foreground="#667085", font=(ui, 9),
@@ -498,7 +520,8 @@ class App(tk.Tk):
 
         cmd = build_cmd(mode, target, self.last_outdir or "", binary=self.binary.get().strip(),
                         port=int(self.port.get() or 8080), llm=bool(self.llm.get()),
-                        model=model, dyn=bool(self.dyn.get()))
+                        model=model, dyn=bool(self.dyn.get()),
+                        host_only=bool(self.host_only.get()) and mode == "auto")
         self._log_clear()
         self._log(f"$ {' '.join(cmd)}\n", "dim")
         if self.last_outdir:
@@ -525,6 +548,74 @@ class App(tk.Tk):
 
         threading.Thread(target=work, daemon=True).start()
         self.after(80, self._poll)
+
+    def _offline_dir(self) -> str:
+        if self.last_outdir and os.path.isdir(self.last_outdir):
+            return self.last_outdir
+        p = filedialog.askdirectory(title="选一次一键分析的输出目录")
+        if p:
+            self.last_outdir = p
+        return p or ""
+
+    def _run_offline(self, cmd: list[str], label: str) -> None:
+        if self.proc:
+            messagebox.showinfo("还在运行", "先等当前分析跑完。")
+            return
+        self._log_clear()
+        self._log(f"$ {' '.join(cmd)}\n\n", "dim")
+        self._busy(True)
+        try:
+            completed = subprocess.run(
+                cmd, cwd=str(ROOT), env=child_env(),
+                capture_output=True, text=True, encoding="utf-8",
+                errors="replace")
+            out = (completed.stdout or "") + (completed.stderr or "")
+            self._log(out + ("\n" if out and not out.endswith("\n") else ""))
+            if completed.returncode:
+                self._log(f"[!] {label}失败（退出码 {completed.returncode}）\n", "err")
+                messagebox.showerror(label + "失败", out[-1200:] or "没有输出")
+            else:
+                self._log(f"[+] {label}完成\n", "ok")
+                self.status.set(f"{label}完成：{self.last_outdir}")
+                self.b_report_open.configure(state="normal")
+                self.b_open.configure(state="normal")
+        except Exception as exc:                                # noqa: BLE001
+            self._log(f"[!] {label}失败：{exc}\n", "err")
+            messagebox.showerror(label + "失败", str(exc))
+        finally:
+            self._busy(False)
+
+    def _export_observation(self) -> None:
+        outdir = self._offline_dir()
+        if not outdir:
+            return
+        default = os.path.join(outdir, "observation-bundle.tar.gz")
+        path = filedialog.asksaveasfilename(
+            title="保存离线动态观察包",
+            defaultextension=".tar.gz",
+            initialdir=outdir, initialfile=os.path.basename(default),
+            filetypes=[("tar.gz", "*.tar.gz"), ("所有文件", "*.*")])
+        if not path:
+            return
+        self._run_offline(
+            [sys.executable, "-m", "fwmap", "observation", "pack",
+             outdir, "-o", path],
+            "导出观察包")
+
+    def _import_observation(self) -> None:
+        outdir = self._offline_dir()
+        if not outdir:
+            return
+        path = filedialog.askopenfilename(
+            title="选择 VM 回传的 observation-result-*.tar.gz",
+            initialdir=outdir,
+            filetypes=[("tar.gz", "*.tar.gz"), ("所有文件", "*.*")])
+        if not path:
+            return
+        self._run_offline(
+            [sys.executable, "-m", "fwmap", "observation", "attach",
+             outdir, path],
+            "导入观察结果")
 
     def _stop(self) -> None:
         p = self.proc

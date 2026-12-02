@@ -286,11 +286,174 @@ def _incomplete(obs: dict, reason: str, run_id: str = "",
     }
 
 
+def record_from_result(rootfs: str, outdir: str, run_id: str, obs: dict,
+                       result: dict, *, sha: str = "",
+                       evidence_prefix: str = "observations",
+                       log=print) -> dict:
+    """把一次来宾执行结果解释成观察记录。
+
+    直跑（`collect`）和离线回传（`observation attach`）都走这里，
+    保证两种入口用同一套归属、脱敏和首页口径。
+    """
+    from . import redact, verdict
+
+    auth = result.get("auth") or {}
+    op = obs.get("operation") or {}
+    log_cfg = obs.get("log") or {}
+    source = str(log_cfg.get("source") or "")
+    collected = result.get("collected") or {}
+    window_map = result.get("collected_window") or {}
+    meta_all = result.get("collected_meta") or {}
+    meta = meta_all.get(source) or {}
+    text = str(collected.get(source) or "")
+    extras = result.get("extras") or []
+    collector = extras[0] if extras else {}
+    complete = result.get("complete")
+    if complete is None:
+        complete = result.get("outcome") not in ("not_run", "failed")
+    # 先看执行器自己的失败原因（超时/启动失败），再落到采集器细节；
+    # 否则 VM 超时会被误写成「日志采集器没启动」。
+    if result.get("outcome") in ("not_run", "failed") or not complete:
+        reason = result.get("reason") or "服务观察未完成"
+        log(f"[!] 观察 {obs.get('id')} 未完成：{reason}")
+        return _incomplete(obs, reason, run_id, source, meta)
+    if not collector or collector.get("error"):
+        reason = ((collector.get("error")
+                   and f"日志采集器未启动：{collector['error']}")
+                  or "日志采集器未启动")
+        log(f"[!] 观察 {obs.get('id')} 未完成：日志采集器未启动")
+        return _incomplete(obs, reason, run_id, source, meta)
+    if not auth.get("requested"):
+        log(f"[!] 观察 {obs.get('id')} 未完成：没有执行登录操作")
+        return _incomplete(obs, "没有执行登录操作", run_id, source, meta)
+    if auth.get("stage") not in ("post", "verify") or auth.get("status") is None:
+        log(f"[!] 观察 {obs.get('id')} 未完成：登录请求未完成")
+        return _incomplete(
+            obs, f"登录请求未完成（{auth.get('stage') or '未记录'}）",
+            run_id, source, meta)
+    if not meta.get("exists"):
+        log(f"[!] 观察 {obs.get('id')} 未完成：{source} 未生成")
+        return _incomplete(obs, f"日志源未就绪（{source} 未生成）",
+                           run_id, source, meta)
+    if meta.get("read_error"):
+        log(f"[!] 观察 {obs.get('id')} 未完成：日志读取失败")
+        return _incomplete(
+            obs, f"日志读取失败（{meta.get('read_error')}）",
+            run_id, source, meta)
+
+    probe = str(result.get("probe") or op.get("probe") or "")
+    fields = [str(x) for x in (log_cfg.get("fields") or [])]
+    markers = [str(x) for x in (log_cfg.get("collector_markers") or [])]
+    channel = meta.get("selfcheck") or {}
+    win = meta.get("window") or {}
+    # 通道自检和窗口完整性分开：自检通过但窗口没读全，应报「窗口不完整」，
+    # 而不是含混地报「通道未核实」。
+    channel_ok = bool(channel.get("configured") and channel.get("ok"))
+    window_complete = bool(win.get("complete", True))
+    lines = str(window_map.get(source) if source in window_map
+                else text).splitlines()
+    window_line = int(win.get("line") or 1)
+    core = _classify(
+        lines, probe, fields, markers, source=source,
+        window_line=window_line, channel=channel,
+        channel_ok=channel_ok, window_complete=window_complete,
+        window_reason=str(meta.get("read_error") or ""),
+        bytes_total=int(meta.get("size") or 0))
+    core["excerpt"] = redact.line(core.get("excerpt") or "", probe)
+    for event in core.get("events") or []:
+        event["excerpt"] = redact.line(event.get("excerpt") or "", probe)
+    for event in core.get("unattributed_events") or []:
+        event["excerpt"] = redact.line(event.get("excerpt") or "", probe)
+
+    ok = bool(auth.get("ok"))
+    basis = (f"登录成功（响应里出现 {op.get('success_marker') or '成功标记'}）"
+             if ok else
+             f"收到 HTTP {auth.get('status')}（{auth.get('bytes') or 0} 字节）；"
+             f"响应里没有成功标记 {op.get('success_marker') or 'index.asp'}，"
+             "不能据此认定登录成功。HTTP 200 只证明请求被处理，"
+             "不能证明认证逻辑执行到了写日志的代码。")
+
+    prefix = "/".join(part for part in str(evidence_prefix).split("/") if part)
+    base = os.path.join(outdir, *prefix.split("/"), str(obs.get("id"))) \
+        if prefix else os.path.join(outdir, str(obs.get("id")))
+    os.makedirs(base, exist_ok=True)
+    safe = "\n".join(redact.line(line, probe) for line in text.splitlines())
+    with open(os.path.join(base, "log.txt"), "w", encoding="utf-8") as fh:
+        fh.write(safe + ("\n" if safe else ""))
+    evidence = {"path": f"{prefix}/{obs.get('id')}/log.html" if prefix
+                else f"{obs.get('id')}/log.html",
+                "line": core["line"]}
+    try:
+        verdict.render_material(os.path.join(base, "log.txt"),
+                                os.path.join(base, "log.html"),
+                                title=f"{obs.get('id')} · 脱敏日志")
+    except Exception:                                     # noqa: BLE001
+        evidence = {}
+
+    observation_ok = bool(channel_ok and window_complete
+                          and core["kind"] not in
+                          ("channel_unverified", "window_partial",
+                           "incomplete"))
+    record = {
+        "schema": 2,
+        "id": obs.get("id"),
+        "run": run_id,
+        "title": obs.get("title") or "运行观察",
+        "binary": obs.get("binary") or "",
+        "program_sha256": sha or result.get("program_sha256") or "",
+        "probe": probe,
+        "observation_ok": observation_ok,
+        "operation": {
+            "kind": op.get("kind") or "",
+            "path": op.get("path") or "",
+            "confirmed": auth.get("status") is not None,
+            "basis": basis,
+            "request": {
+                "responded": auth.get("status") is not None,
+                "status": auth.get("status"),
+                "bytes": auth.get("bytes") or 0,
+                "authenticated": bool(ok),
+                "auth_basis": basis,
+            },
+        },
+        "log": {
+            "source": source,
+            "collected": True,
+            "bytes": int(meta.get("size") or 0),
+            "lines": len(text.splitlines()),
+            "app_lines": core.get("app_lines", 0),
+            "read_bytes": int(meta.get("read_bytes") or 0),
+            "read_full": bool(meta.get("read_full")),
+            "truncated": bool(meta.get("truncated")),
+            "window": win,
+            "window_text": _window_text(result.get("window") or {}),
+            "channel": channel,
+            "created": result.get("created") or [],
+            "collector": {"cmd": collector.get("cmd") or "",
+                          "exit": collector.get("exit"),
+                          "alive": collector.get("alive")},
+        },
+        "result": core,
+        "related_events": core.get("related_events", 0),
+        "unattributed_events": core.get("unattributed", 0),
+        "events": core.get("events") or [],
+        "location": ({"path": str(obs.get("binary") or ""),
+                      "function": "未定位写入点"}
+                     if core.get("related_events") else {}),
+        "coverage": obs.get("coverage") or "",
+        "evidence": evidence,
+    }
+    with open(os.path.join(base, "observation.json"), "w", encoding="utf-8") as fh:
+        json.dump(record, fh, ensure_ascii=False, indent=1)
+    log(f"[+] 观察 {obs.get('id')}：{core['text']}")
+    return record
+
+
 def collect(rootfs: str, outdir: str, run_id: str = "", cfg: dict | None = None,
             runner=None, observations: list[dict] | None = None,
             log=print) -> list[dict]:
     """对适用的观察逐条执行；返回记录列表（写 JSON 与脱敏日志页）。"""
-    from . import redact, verdict, webcheck
+    from . import webcheck
 
     observations = load() if observations is None else observations
     records = []
@@ -300,152 +463,6 @@ def collect(rootfs: str, outdir: str, run_id: str = "", cfg: dict | None = None,
             continue
         profile = str(obs.get("profile") or "")
         result = webcheck.check(rootfs, profile, cfg=cfg, runner=runner)
-        auth = result.get("auth") or {}
-        op = obs.get("operation") or {}
-        log_cfg = obs.get("log") or {}
-        source = str(log_cfg.get("source") or "")
-        collected = result.get("collected") or {}
-        window_map = result.get("collected_window") or {}
-        meta_all = result.get("collected_meta") or {}
-        meta = meta_all.get(source) or {}
-        text = str(collected.get(source) or "")
-        extras = result.get("extras") or []
-        collector = extras[0] if extras else {}
-        if not collector or collector.get("error"):
-            records.append(_incomplete(
-                obs,
-                (collector.get("error") and f"日志采集器未启动：{collector['error']}")
-                or "日志采集器未启动", run_id, source, meta))
-            log(f"[!] 观察 {obs.get('id')} 未完成：日志采集器未启动")
-            continue
-
-        if result.get("outcome") in ("not_run", "failed") or not result.get("complete"):
-            records.append(_incomplete(obs, result.get("reason") or "服务观察未完成",
-                                       run_id, source, meta))
-            log(f"[!] 观察 {obs.get('id')} 未完成：{result.get('reason') or '服务观察未完成'}")
-            continue
-        if not auth.get("requested"):
-            records.append(_incomplete(obs, "没有执行登录操作", run_id, source, meta))
-            log(f"[!] 观察 {obs.get('id')} 未完成：没有执行登录操作")
-            continue
-        if auth.get("stage") not in ("post", "verify") or auth.get("status") is None:
-            records.append(_incomplete(
-                obs, f"登录请求未完成（{auth.get('stage') or '未记录'}）",
-                run_id, source, meta))
-            log(f"[!] 观察 {obs.get('id')} 未完成：登录请求未完成")
-            continue
-        if not meta.get("exists"):
-            records.append(_incomplete(obs, f"日志源未就绪（{source} 未生成）",
-                                       run_id, source, meta))
-            log(f"[!] 观察 {obs.get('id')} 未完成：{source} 未生成")
-            continue
-        if meta.get("read_error"):
-            records.append(_incomplete(
-                obs, f"日志读取失败（{meta.get('read_error')}）", run_id, source, meta))
-            log(f"[!] 观察 {obs.get('id')} 未完成：日志读取失败")
-            continue
-
-        probe = str(result.get("probe") or op.get("probe") or "")
-        fields = [str(x) for x in (log_cfg.get("fields") or [])]
-        markers = [str(x) for x in (log_cfg.get("collector_markers") or [])]
-        channel = meta.get("selfcheck") or {}
-        win = meta.get("window") or {}
-        # 通道自检和窗口完整性分开：自检通过但窗口没读全，应报「窗口不完整」，
-        # 而不是含混地报「通道未核实」。
-        channel_ok = bool(channel.get("configured") and channel.get("ok"))
-        window_complete = bool(win.get("complete", True))
-        lines = str(window_map.get(source) if source in window_map
-                    else text).splitlines()
-        window_line = int(win.get("line") or 1)
-        core = _classify(
-            lines, probe, fields, markers, source=source,
-            window_line=window_line, channel=channel,
-            channel_ok=channel_ok, window_complete=window_complete,
-            window_reason=str(meta.get("read_error") or ""),
-            bytes_total=int(meta.get("size") or 0))
-        core["excerpt"] = redact.line(core.get("excerpt") or "", probe)
-        for event in core.get("events") or []:
-            event["excerpt"] = redact.line(event.get("excerpt") or "", probe)
-        for event in core.get("unattributed_events") or []:
-            event["excerpt"] = redact.line(event.get("excerpt") or "", probe)
-
-        ok = bool(auth.get("ok"))
-        basis = (f"登录成功（响应里出现 {op.get('success_marker') or '成功标记'}）"
-                 if ok else
-                 f"收到 HTTP {auth.get('status')}（{auth.get('bytes') or 0} 字节）；"
-                 f"响应里没有成功标记 {op.get('success_marker') or 'index.asp'}，"
-                 "不能据此认定登录成功。HTTP 200 只证明请求被处理，"
-                 "不能证明认证逻辑执行到了写日志的代码。")
-
-        base = os.path.join(outdir, "observations", str(obs.get("id")))
-        os.makedirs(base, exist_ok=True)
-        safe = "\n".join(redact.line(line, probe) for line in text.splitlines())
-        with open(os.path.join(base, "log.txt"), "w", encoding="utf-8") as fh:
-            fh.write(safe + ("\n" if safe else ""))
-        evidence = {"path": f"observations/{obs.get('id')}/log.html",
-                    "line": core["line"]}
-        try:
-            verdict.render_material(os.path.join(base, "log.txt"),
-                                    os.path.join(base, "log.html"),
-                                    title=f"{obs.get('id')} · 脱敏日志")
-        except Exception:                                     # noqa: BLE001
-            evidence = {}
-
-        observation_ok = bool(channel_ok and window_complete
-                              and core["kind"] not in
-                              ("channel_unverified", "window_partial",
-                               "incomplete"))
-        record = {
-            "schema": 2,
-            "id": obs.get("id"),
-            "run": run_id,
-            "title": obs.get("title") or "运行观察",
-            "binary": obs.get("binary") or "",
-            "program_sha256": sha,
-            "probe": probe,
-            "observation_ok": observation_ok,
-            "operation": {
-                "kind": op.get("kind") or "",
-                "path": op.get("path") or "",
-                "confirmed": auth.get("status") is not None,
-                "basis": basis,
-                "request": {
-                    "responded": auth.get("status") is not None,
-                    "status": auth.get("status"),
-                    "bytes": auth.get("bytes") or 0,
-                    "authenticated": bool(ok),
-                    "auth_basis": basis,
-                },
-            },
-            "log": {
-                "source": source,
-                "collected": True,
-                "bytes": int(meta.get("size") or 0),
-                "lines": len(text.splitlines()),
-                "app_lines": core.get("app_lines", 0),
-                "read_bytes": int(meta.get("read_bytes") or 0),
-                "read_full": bool(meta.get("read_full")),
-                "truncated": bool(meta.get("truncated")),
-                "window": win,
-                "window_text": _window_text(result.get("window") or {}),
-                "channel": channel,
-                "created": result.get("created") or [],
-                "collector": {"cmd": collector.get("cmd") or "",
-                              "exit": collector.get("exit"),
-                              "alive": collector.get("alive")},
-            },
-            "result": core,
-            "related_events": core.get("related_events", 0),
-            "unattributed_events": core.get("unattributed", 0),
-            "events": core.get("events") or [],
-            "location": ({"path": str(obs.get("binary") or ""),
-                          "function": "未定位写入点"}
-                         if core.get("related_events") else {}),
-            "coverage": obs.get("coverage") or "",
-            "evidence": evidence,
-        }
-        with open(os.path.join(base, "observation.json"), "w", encoding="utf-8") as fh:
-            json.dump(record, fh, ensure_ascii=False, indent=1)
-        records.append(record)
-        log(f"[+] 观察 {obs.get('id')}：{core['text']}")
+        records.append(record_from_result(
+            rootfs, outdir, run_id, obs, result, sha=sha, log=log))
     return records

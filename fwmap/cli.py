@@ -483,10 +483,24 @@ def main(argv: list[str] | None = None) -> int:
     au.add_argument("--vm-only", action="store_true", help="只做固件运行检查并生成体检首页")
     au.add_argument("--no-web", action="store_true",
                     help="跳过网页服务健康检查（只做 BusyBox 与静态分析）")
+    au.add_argument("--host-only", action="store_true",
+                    help="只生成主机报告，不运行 VM；之后可导出离线观察包")
     au.add_argument("--web-profile", default=None,
                     help="指定服务档案名（默认按程序摘要自动匹配）")
     au.set_defaults(func=lambda a: __import__(
         "fwmap.cli_auto", fromlist=["cmd_auto"]).cmd_auto(a))
+
+    ob = sub.add_parser(
+        "observation", help="离线动态观察：导出包 / 导入 VM 回传结果")
+    osub = ob.add_subparsers(dest="observation_cmd", required=True)
+    op = osub.add_parser("pack", help="从已生成的主机报告导出观察包")
+    op.add_argument("outdir", help="auto 的输出目录")
+    op.add_argument("-o", "--out", help="输出 tar.gz 路径（默认写在输出目录）")
+    oa = osub.add_parser("attach", help="把 VM 回传的结果合并回原报告")
+    oa.add_argument("outdir", help="auto 的输出目录")
+    oa.add_argument("result", help="VM 生成的 observation-result-*.tar.gz")
+    ob.set_defaults(func=lambda a: __import__(
+        "fwmap.observation", fromlist=["main"]).main(a))
 
     su = sub.add_parser("summary", help="从已有 report.json 生成一页中文体检报告")
     su.add_argument("outdir", help="auto/triage 的输出目录（含 report.json）")

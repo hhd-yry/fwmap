@@ -155,6 +155,10 @@ def _write_run(outdir: str, data: dict) -> str:
 def cmd_auto(args) -> int:
     src = args.input
     outdir = os.path.abspath(args.out)
+    host_only = bool(getattr(args, "host_only", False))
+    if host_only and getattr(args, "vm_only", False):
+        print("[!] --host-only 和 --vm-only 不能同时使用")
+        return 2
     if not os.path.exists(src):
         print(f"[!] 找不到这个文件或目录：{src}")
         return 2
@@ -175,6 +179,7 @@ def cmd_auto(args) -> int:
         "stages": [],
         "files": {},
         "notes": [],
+        "host_only": host_only,
     }
 
     def stage(name: str, ok: bool, detail: str = "") -> None:
@@ -241,39 +246,48 @@ def cmd_auto(args) -> int:
     else:
         stage("unpack", True, "输入已是解包目录")
 
-    from . import busybox_check, health
-    print(f"{next_step()} 固件运行检查（BusyBox）…", flush=True)
-    run["vm"] = busybox_check.check(root)
-    vm_ok = run["vm"]["ok"]
-    vm_detail = "BusyBox echo 校验通过" if vm_ok else run["vm"]["reason"]
-    stage("vm", vm_ok, vm_detail)
-    print(f"[{'+' if vm_ok else '!'}] {vm_detail}", flush=True)
+    from . import health
+    vm_ok = False
+    if host_only:
+        print(f"{next_step()} 仅生成主机报告（跳过 VM/网页/日志观察）…", flush=True)
+        stage("host_only", True, "未运行 VM；可导出离线观察包")
+        run["notes"].append(
+            "仅生成主机报告：未在主机运行 VM。可在输出目录导出观察包，"
+            "交给离线 VM 运行后再导入。")
+    else:
+        from . import busybox_check
+        print(f"{next_step()} 固件运行检查（BusyBox）…", flush=True)
+        run["vm"] = busybox_check.check(root)
+        vm_ok = run["vm"]["ok"]
+        vm_detail = "BusyBox echo 校验通过" if vm_ok else run["vm"]["reason"]
+        stage("vm", vm_ok, vm_detail)
+        print(f"[{'+' if vm_ok else '!'}] {vm_detail}", flush=True)
 
-    # 网页服务健康检查：只有匹配到服务档案时才做；永不因此改变任何告警裁决。
-    if not getattr(args, "no_web", False):
-        from . import webcheck
-        print(f"{next_step()} 网页服务健康检查（HTTP）…", flush=True)
-        try:
-            run["web"] = webcheck.check(root, getattr(args, "web_profile", None))
-        except Exception as exc:                               # noqa: BLE001
-            run["web"] = {"ok": False, "outcome": "not_run",
-                          "outcome_text": "HTTP 检查未完成",
-                          "reason": f"{type(exc).__name__}: {exc}"}
-        web = run["web"]
-        web_ok = bool(web.get("ok"))
-        web_done = bool(web.get("complete", web_ok))
-        stage("web", web_done, web.get("outcome_text") or web.get("reason") or "")
-        print(f"[{'+' if web_ok else 'i'}] "
-              f"{web.get('outcome_text') or web.get('reason') or '未完成'}", flush=True)
-        # 运行观察与裁决的接线：默认关闭；即便打开，也只写说明、不改状态。
-        try:
-            from . import evidence as _evidence
-            run["evidence"] = _evidence.attach([], web)
-            if run["evidence"].get("notes"):
-                print(f"[i] 运行证据：{run['evidence']['notes'][0][:100]}")
-        except Exception as exc:                           # noqa: BLE001
-            run["evidence"] = {"mode": "unknown",
-                               "notes": [f"{type(exc).__name__}: {exc}"]}
+        # 网页服务健康检查：只有匹配到服务档案时才做；永不因此改变任何告警裁决。
+        if not getattr(args, "no_web", False):
+            from . import webcheck
+            print(f"{next_step()} 网页服务健康检查（HTTP）…", flush=True)
+            try:
+                run["web"] = webcheck.check(root, getattr(args, "web_profile", None))
+            except Exception as exc:                           # noqa: BLE001
+                run["web"] = {"ok": False, "outcome": "not_run",
+                              "outcome_text": "HTTP 检查未完成",
+                              "reason": f"{type(exc).__name__}: {exc}"}
+            web = run["web"]
+            web_ok = bool(web.get("ok"))
+            web_done = bool(web.get("complete", web_ok))
+            stage("web", web_done, web.get("outcome_text") or web.get("reason") or "")
+            print(f"[{'+' if web_ok else 'i'}] "
+                  f"{web.get('outcome_text') or web.get('reason') or '未完成'}", flush=True)
+            # 运行观察与裁决的接线：默认关闭；即便打开，也只写说明、不改状态。
+            try:
+                from . import evidence as _evidence
+                run["evidence"] = _evidence.attach([], web)
+                if run["evidence"].get("notes"):
+                    print(f"[i] 运行证据：{run['evidence']['notes'][0][:100]}")
+            except Exception as exc:                           # noqa: BLE001
+                run["evidence"] = {"mode": "unknown",
+                                   "notes": [f"{type(exc).__name__}: {exc}"]}
 
     if getattr(args, "vm_only", False):
         run.update(mode="vm-only",
@@ -289,24 +303,25 @@ def cmd_auto(args) -> int:
 
     # 系统日志观察：做一次正常操作，看指定日志里留下了什么。
     # 不依赖模型/反编译/静态告警；零条应用日志也是一次有效观察。
-    try:
-        from . import logobserve
-        print(f"{next_step()} 系统日志观察（正常操作 → 指定日志）…", flush=True)
-        obs_records = logobserve.collect(root, outdir,
-                                         str(run.get("started_at") or ""), log=_log)
-        run["observation"] = obs_records[0] if obs_records else {}
-        if obs_records:
-            rec = obs_records[0]
-            done = rec.get("observation_ok") is True
-            stage("log_obs", done, (rec.get("result") or {}).get("text") or "")
-            print(f"[{'+' if done else 'i'}] 系统日志观察："
-                  f"{(rec.get('result') or {}).get('text') or '未记录'}", flush=True)
-        else:
-            stage("log_obs", True, "没有适用于这份固件的观察")
-            print("[i] 系统日志观察：没有适用于这份固件的观察", flush=True)
-    except Exception as exc:                                   # noqa: BLE001
-        stage("log_obs", False, f"{type(exc).__name__}: {exc}")
-        print(f"[!] 系统日志观察没做完：{type(exc).__name__}: {exc}")
+    if not host_only:
+        try:
+            from . import logobserve
+            print(f"{next_step()} 系统日志观察（正常操作 → 指定日志）…", flush=True)
+            obs_records = logobserve.collect(root, outdir,
+                                             str(run.get("started_at") or ""), log=_log)
+            run["observation"] = obs_records[0] if obs_records else {}
+            if obs_records:
+                rec = obs_records[0]
+                done = rec.get("observation_ok") is True
+                stage("log_obs", done, (rec.get("result") or {}).get("text") or "")
+                print(f"[{'+' if done else 'i'}] 系统日志观察："
+                      f"{(rec.get('result') or {}).get('text') or '未记录'}", flush=True)
+            else:
+                stage("log_obs", True, "没有适用于这份固件的观察")
+                print("[i] 系统日志观察：没有适用于这份固件的观察", flush=True)
+        except Exception as exc:                               # noqa: BLE001
+            stage("log_obs", False, f"{type(exc).__name__}: {exc}")
+            print(f"[!] 系统日志观察没做完：{type(exc).__name__}: {exc}")
 
     # 规则取证：登记的检查在真实固件里采集材料（反编译 + 要求），不依赖模型。
     # 放在静态分析之前：即使后面的分析失败，这一条独立检查仍然成立。

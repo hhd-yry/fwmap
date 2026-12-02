@@ -1,0 +1,322 @@
+"""离线动态观察：pack → VM 结果 → attach（不启动 VM）。"""
+import hashlib
+import io
+import json
+import os
+import shutil
+import sys
+import tarfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+from fwmap import health, logobserve, observation, offline_runner, webcheck  # noqa: E402
+
+SCRATCH = os.path.join(ROOT, "out", "_test_observation_offline")
+SOURCE = "/var/log/messages"
+PROBE = "FWCHECK-RUN2A1B2C3"
+
+
+def check(name, cond, detail=""):
+    print(("ok   " if cond else "FAIL ") + name + (("  " + str(detail)) if not cond else ""))
+    return bool(cond)
+
+
+def sha(path):
+    return hashlib.sha256(open(path, "rb").read()).hexdigest()
+
+
+def write_json(path, data):
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, ensure_ascii=False, indent=1)
+
+
+def guest_result():
+    pre = "FWCHECK-CH-TEST-PRE"
+    post = "FWCHECK-CH-TEST-POST"
+    text = (f"Dec  2 02:00:00 host user.info fwmap: {pre}\n"
+            f"Dec  2 02:00:02 host user.info fwmap: {post}\n")
+    meta = {
+        "exists": True, "size": len(text), "read_bytes": len(text),
+        "read_full": True, "truncated": False, "read_error": None,
+        "window": {"start": len(f"Dec  2 02:00:00 host user.info fwmap: {pre}\n"),
+                   "end": len(text), "base": 0, "line": 2, "lines": 1,
+                   "bytes": len(text), "complete": True, "start_aligned": True},
+        "selfcheck": {"configured": True, "ok": True, "pre": True, "post": True,
+                      "pre_line": 1, "post_line": 2, "reason": "",
+                      "pre_marker": pre, "post_marker": post},
+    }
+    return {
+        "session": "session-test",
+        "probe": PROBE,
+        "outcome": "auth_failed",
+        "auth": {"requested": True, "ok": False, "stage": "verify",
+                 "status": 200, "bytes": 131,
+                 "started": 1000.0, "finished": 1001.0},
+        "collected": {SOURCE: text},
+        "collected_window": {SOURCE: ""},
+        "collected_meta": {SOURCE: meta},
+        "extras": [{"cmd": "/sbin/syslogd -O /var/log/messages", "exit": 0,
+                    "alive": False, "out": ""}],
+        "window": {"started": 999.0, "requested_at": 1000.0,
+                   "finished": 1001.0},
+        "created": [{"path": SOURCE, "from_bytes": 0}],
+    }
+
+
+def make_result(bundle_manifest, guest, execution_id="exec-test-0001",
+                bundle_id=None, profile_sha=None):
+    profile = bundle_manifest["profiles"][0]
+    return {
+        "schema": 1,
+        "kind": "observation-result",
+        "bundle_id": bundle_id or bundle_manifest["bundle_id"],
+        "manifest_sha256": bundle_manifest["manifest_sha256"],
+        "run_id": bundle_manifest["run_id"],
+        "execution_id": execution_id,
+        "runner_version": "1",
+        "started_at": "2026-12-02T15:00:00+0800",
+        "finished_at": "2026-12-02T15:00:10+0800",
+        "status": "completed",
+        "environment": {"python": "3.10.12", "qemu": "qemu-mips 6.2.0"},
+        "target": {"binary": bundle_manifest["target"]["binary"],
+                   "binary_sha256": bundle_manifest["target"]["binary_sha256"]},
+        "profiles": [{
+            "name": profile["name"], "version": profile["version"],
+            "sha256": profile_sha or profile["sha256"],
+            "digest": profile["digest"],
+            "guest_session": "session-test",
+            "result": guest,
+        }],
+    }
+
+
+def write_result(path, result):
+    data = json.dumps(result, ensure_ascii=False, indent=1).encode("utf-8")
+    with tarfile.open(path, "w:gz") as archive:
+        info = tarfile.TarInfo("result.json")
+        info.size = len(data)
+        info.mode = 0o644
+        archive.addfile(info, io.BytesIO(data))
+
+
+def read_tar_json(path, suffix):
+    with tarfile.open(path, "r:*") as archive:
+        member = next(m for m in archive.getmembers()
+                      if m.name.endswith("/" + suffix) or m.name == suffix)
+        stream = archive.extractfile(member)
+        return json.loads(stream.read().decode("utf-8"))
+
+
+def main() -> int:
+    ok = True
+    if os.path.isdir(SCRATCH):
+        shutil.rmtree(SCRATCH, ignore_errors=True)
+    os.makedirs(SCRATCH, exist_ok=True)
+    rootfs = os.path.join(SCRATCH, "rootfs")
+    os.makedirs(os.path.join(rootfs, "sbin"), exist_ok=True)
+    binary = os.path.join(rootfs, "sbin", "httpd")
+    with open(binary, "wb") as fh:
+        fh.write(b"\x7fELF-offline-demo")
+    binary_sha = sha(binary)
+
+    outdir = os.path.join(SCRATCH, "out")
+    os.makedirs(outdir, exist_ok=True)
+    write_json(os.path.join(outdir, "report.json"), {
+        "rootfs": rootfs, "binaries": [], "dyn_requested": False,
+        "stats": {"chains": 0, "kept": 0, "known": 0, "confirmed": 0,
+                  "elapsed": 1.0},
+    })
+    write_json(os.path.join(outdir, "run.json"), {
+        "input": rootfs, "input_kind": "dir", "status": "completed",
+        "started_at": "2026-12-02 14:00:00", "host_only": True,
+        "unpack": {"rootfs": rootfs},
+        "stages": [{"name": "host_only", "ok": True, "detail": "仅主机报告"}],
+    })
+    obs = {
+        "schema": 2, "id": "obs-test", "title": "测试登录观察",
+        "binary": "sbin/httpd", "sha256": binary_sha, "profile": "p",
+        "operation": {"kind": "login", "path": "/login.cgi",
+                      "probe": "{probe}"},
+        "log": {"source": SOURCE, "collector_markers": ["syslogd started"],
+                "fields": ["login_pass", "password"]},
+        "coverage": "只覆盖本次登录和本次日志。",
+    }
+    profile = {
+        "name": "p", "version": 2, "arch": "mips",
+        "firmware": {"binary": "sbin/httpd", "elf_sha256": binary_sha},
+        "service": {"binary": "sbin/httpd", "port": 80},
+    }
+    obs_path = os.path.join(SCRATCH, "obs.json")
+    profile_path = os.path.join(SCRATCH, "profile.json")
+    write_json(obs_path, obs)
+    write_json(profile_path, profile)
+    obs["_path"] = obs_path
+    profile["_path"] = profile_path
+
+    real_load = logobserve.load
+    real_profiles = webcheck.load_profiles
+    logobserve.load = lambda folder=None: [obs]
+    webcheck.load_profiles = lambda folder=None: {"p": profile}
+    try:
+        export = observation.pack(outdir)
+        bundle = os.path.join(outdir, export["bundle"])
+        ok &= check("pack writes a bundle", os.path.isfile(bundle), bundle)
+        names = set()
+        run_member = None
+        with tarfile.open(bundle, "r:*") as archive:
+            for member in archive.getmembers():
+                if member.name.endswith("/run.sh"):
+                    run_member = member
+                if "/" in member.name:
+                    names.add(member.name.split("/", 1)[1])
+        for want in ("manifest.json", "run.sh", "checksums.sha256",
+                     "input/rootfs.tar.gz", "input/profiles/p.json",
+                     "input/observations/obs-test.json",
+                     "runner/run_observation.py", "runner/webcheck_guest.py"):
+            ok &= check(f"bundle has {want}", want in names, sorted(names))
+        ok &= check("run.sh is executable in the bundle",
+                    run_member is not None and bool(run_member.mode & 0o111),
+                    run_member and oct(run_member.mode))
+        with tarfile.open(bundle, "r:*") as archive:
+            run_data = archive.extractfile(run_member).read()
+        ok &= check("run.sh uses LF for the VM",
+                    b"\r\n" not in run_data and run_data.startswith(b"#!/bin/sh"),
+                    run_data[:80])
+        manifest = read_tar_json(bundle, "manifest.json")
+        ok &= check("manifest records target sha",
+                    manifest["target"]["binary_sha256"] == binary_sha, manifest)
+        ok &= check("manifest does not leak host absolute path",
+                    "C:\\" not in json.dumps(manifest, ensure_ascii=False),
+                    manifest.get("input"))
+        ok &= check("manifest digest is stable",
+                    manifest["manifest_sha256"] == observation.manifest_digest(manifest),
+                    manifest["manifest_sha256"])
+        bundle_text = open(bundle, "rb").read()
+        ok &= check("bundle is non-empty", len(bundle_text) > 1000, len(bundle_text))
+
+        # VM 侧先验包：完整包通过，篡改后被拒绝
+        unpack = os.path.join(SCRATCH, "unpack")
+        os.makedirs(unpack, exist_ok=True)
+        with tarfile.open(bundle, "r:*") as archive:
+            archive.extractall(unpack)
+        bundle_dir = os.path.join(unpack, manifest["bundle_id"])
+        try:
+            offline_runner._verify_checksums(__import__("pathlib").Path(bundle_dir))
+            verified = True
+        except ValueError:
+            verified = False
+        ok &= check("runner verifies the intact package", verified)
+        with open(os.path.join(bundle_dir, "run.sh"), "a", encoding="utf-8") as fh:
+            fh.write("\n# tampered\n")
+        try:
+            offline_runner._verify_checksums(__import__("pathlib").Path(bundle_dir))
+            tamper_rejected = False
+        except ValueError:
+            tamper_rejected = True
+        ok &= check("runner rejects a tampered file", tamper_rejected)
+
+        # 正常回传
+        result = make_result(manifest, guest_result())
+        result_path = os.path.join(outdir, "result.tar.gz")
+        write_result(result_path, result)
+        imported = observation.attach(outdir, result_path, log=lambda _m: None)
+        ok &= check("attach imports an execution",
+                    imported["status"] == "imported"
+                    and imported["execution_id"] == "exec-test-0001", imported)
+        run = json.load(open(os.path.join(outdir, "run.json"), encoding="utf-8"))
+        rec = run.get("observation") or {}
+        ok &= check("attach produces a no_event record",
+                    rec.get("result", {}).get("kind") == "no_event"
+                    and rec.get("observation_ok") is True, rec.get("result"))
+        ok &= check("offline evidence path is used",
+                    rec.get("evidence", {}).get("path", "").startswith(
+                        "offline/evidence/"), rec.get("evidence"))
+        ok &= check("evidence page exists",
+                    os.path.isfile(os.path.join(
+                        outdir, "offline", "evidence", "obs-test", "log.html")))
+        home = open(os.path.join(outdir, "体检报告.md"), encoding="utf-8").read()
+        ok &= check("homepage shows offline observation",
+                    "系统日志观察" in home and "动态观察（离线）" in home
+                    and "已回传" in home, home[:1600])
+
+        # 重复导入：只显示一次
+        before = json.load(open(os.path.join(outdir, "run.json"), encoding="utf-8"))
+        again = observation.attach(outdir, result_path, log=lambda _m: None)
+        after = json.load(open(os.path.join(outdir, "run.json"), encoding="utf-8"))
+        ok &= check("duplicate import is idempotent",
+                    again.get("status") == "duplicate"
+                    and before == after, again)
+        executions = os.listdir(os.path.join(outdir, "offline", "executions"))
+        ok &= check("duplicate import does not add an execution",
+                    len([x for x in executions if x.endswith(".json")]) == 1,
+                    executions)
+
+        # 错包：拒绝，且不改原报告
+        bad = make_result(manifest, guest_result(), execution_id="exec-bad-0002",
+                          bundle_id="obs-wrong")
+        bad_path = os.path.join(outdir, "bad.tar.gz")
+        write_result(bad_path, bad)
+        before = json.load(open(os.path.join(outdir, "run.json"), encoding="utf-8"))
+        try:
+            observation.attach(outdir, bad_path, log=lambda _m: None)
+            rejected = False
+        except ValueError:
+            rejected = True
+        after = json.load(open(os.path.join(outdir, "run.json"), encoding="utf-8"))
+        ok &= check("wrong bundle is rejected", rejected)
+        ok &= check("wrong bundle does not change run.json", before == after)
+        ok &= check("wrong bundle does not add evidence",
+                    not os.path.isdir(os.path.join(outdir, "offline", "evidence",
+                                                   "obs-bad")))
+
+        # 合法但超时：导入为「观察未完成」
+        timeout_guest = {"session": "session-test", "outcome": "not_run",
+                         "complete": False, "reason": "VM 执行超时"}
+        timeout = make_result(manifest, timeout_guest,
+                              execution_id="exec-timeout-0003")
+        timeout_path = os.path.join(outdir, "timeout.tar.gz")
+        write_result(timeout_path, timeout)
+        observation.attach(outdir, timeout_path, log=lambda _m: None)
+        timeout_run = json.load(open(os.path.join(outdir, "run.json"),
+                                     encoding="utf-8"))
+        trec = timeout_run.get("observation") or {}
+        ok &= check("valid timeout becomes incomplete",
+                    trec.get("result", {}).get("kind") == "incomplete"
+                    and "观察未完成" in trec.get("result", {}).get("text", ""),
+                    trec.get("result"))
+        timeout_home = open(os.path.join(outdir, "体检报告.md"),
+                            encoding="utf-8").read()
+        ok &= check("timeout homepage says observation incomplete",
+                    "系统日志观察未完成" in timeout_home, timeout_home[:1200])
+
+        # 主机报告页在没有回传时也要能说清「待运行」
+        host = os.path.join(SCRATCH, "host")
+        os.makedirs(host, exist_ok=True)
+        write_json(os.path.join(host, "report.json"), {
+            "rootfs": rootfs, "binaries": [], "dyn_requested": False,
+            "stats": {"chains": 0, "kept": 0, "known": 0, "confirmed": 0,
+                      "elapsed": 1.0}})
+        write_json(os.path.join(host, "run.json"), {
+            "input": rootfs, "input_kind": "dir", "status": "completed",
+            "started_at": "2026-12-02 14:00:00", "host_only": True,
+            "stages": [{"name": "host_only", "ok": True}],
+        })
+        h = health.build(host)
+        ok &= check("host-only page says VM was skipped",
+                    "仅生成主机报告" in h and "未在主机运行" in h, h[:1200])
+        ok &= check("host-only page does not fake a web check",
+                    "网页服务　当时未记录" not in h, h[:1200])
+        ok &= check("host-only page points to pack",
+                    "observation pack" in h, h[:1200])
+    finally:
+        logobserve.load = real_load
+        webcheck.load_profiles = real_profiles
+
+    print("")
+    print("全部通过" if ok else "有失败项")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -38,6 +38,9 @@ def main() -> int:
     ok &= check("勾了模型才加 --llm", "--llm" in auto2, auto2)
     ok &= check("一键分析不再拼 autopilot 的参数",
                 "--port" not in auto2 and "--limit" not in auto2, auto2)
+    auto3 = app.build_cmd("auto", "r", "o", host_only=True)
+    ok &= check("仅主机报告加 --host-only", "--host-only" in auto3, auto3)
+    ok &= check("默认不加 --host-only", "--host-only" not in auto, auto)
 
     rep = app.build_cmd("report", r"C:\fw\root", r"C:\out\y")
     ok &= check("完整报告 = triage", "triage" in rep and r"C:\out\y" in rep, rep)

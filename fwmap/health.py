@@ -237,8 +237,9 @@ LOG_EVENT_LABEL = {
 
 STAGE_LABEL = {"unpack": "解包", "triage": "静态分析", "components": "组件识别",
                "vm": "正常观察", "web": "网页服务", "log_obs": "日志观察",
-               "forensics": "规则取证", "adjudicate": "逐项裁决",
-               "summary": "体检首页", "dyn": "动态检查", "llm": "模型复核"}
+               "host_only": "主机报告", "forensics": "规则取证",
+               "adjudicate": "逐项裁决", "summary": "体检首页",
+               "dyn": "动态检查", "llm": "模型复核"}
 
 
 def _sec_judged(n: int) -> str:
@@ -402,6 +403,20 @@ def _runtime_state(rep: dict, run: dict | None) -> dict:
     - 字段缺失 → 「旧归档未记录」。
     """
     run = run or {}
+    if run.get("host_only"):
+        obs = run.get("observation") or {}
+        if obs.get("observation_ok"):
+            return {"kind": "observed", "short": "有离线运行观察",
+                    "sources": ["offline"],
+                    "detail": "本次在离线 VM 中执行了一次正常操作并采集系统日志："
+                              + str((obs.get("result") or {}).get("text") or "未记录")}
+        if obs:
+            return {"kind": "failed", "short": "离线观察未完成", "sources": [],
+                    "detail": "离线 VM 已回传结果，但观察未完成："
+                              + str((obs.get("result") or {}).get("text") or "未记录")}
+        return {"kind": "not_run", "short": "仅主机报告", "sources": [],
+                "detail": "本次选择仅生成主机报告，未运行 VM/网页/日志观察；"
+                          "可在输出目录导出观察包，交给离线 VM 运行后再回传。"}
     bins = rep.get("binaries") or []
     dyn = [b["dyn"] for b in bins if b.get("dyn")]
     errs = [str(b.get("dyn_error")) for b in bins if b.get("dyn_error")]
@@ -717,6 +732,37 @@ def _log_obs_lines(obs: dict, recorded: bool = False,
     return lines
 
 
+def _offline_lines(run: dict) -> list[str]:
+    """主机报告与离线动态包之间的衔接：只讲包在哪里、跑没跑、怎么回传。"""
+    if not run:
+        return []
+    host_only = bool(run.get("host_only"))
+    export = run.get("offline_export") or {}
+    imported = run.get("offline_import") or {}
+    if not host_only and not export and not imported:
+        return []
+    lines = ["", "**动态观察（离线）**"]
+    if host_only:
+        lines.append("- 本次仅生成主机报告，未在主机运行 VM/网页/日志观察。")
+    if export:
+        bundle = str(export.get("bundle") or "")
+        size = export.get("bundle_bytes")
+        size_txt = f"{size / 1048576:.1f} MB" if isinstance(size, int) else "大小未记录"
+        lines.append(f"- 观察包：`{bundle or '未记录'}`（{size_txt}，"
+                     f"SHA-256 `{export.get('bundle_sha256') or '未记录'}`）")
+        lines.append("- 复制到离线 VM，解包后运行 `./run.sh`；"
+                     "把生成的 `observation-result-*.tar.gz` 带回主机，执行 "
+                     "`fwmap observation attach <输出目录> <结果包>`。")
+    elif host_only:
+        lines.append("- 可执行 `fwmap observation pack <输出目录>` 导出观察包，"
+                     "交给离线 VM 运行。")
+    if imported:
+        lines.append(f"- 已回传：执行编号 `{imported.get('execution_id') or '未记录'}`；"
+                     "观察结果见上方「系统日志观察」。")
+    lines.append("- 离线观察只增加证据，不改变判词，也不增加「已排除」计数。")
+    return lines
+
+
 def _web_lines(web: dict, recorded: bool = False) -> list[str]:
     """网页服务 / 进程存活观测这一段：只讲观察到的事实，不改任何告警结论。"""
     if not web:
@@ -823,18 +869,27 @@ def build(outdir: str, state: dict | None = None) -> str:
             return ("# 固件体检报告\n\n这次分析没有产出结果（中途失败）。\n\n"
                     "输出目录里保留了已经做出来的部分；换一台装了 7-Zip / binwalk 的机器"
                     "再试，或者把日志发出来。\n")
-        if has_obs:
+        if run.get("host_only"):
+            heading = "**静态分析没有产出结果；本次仅生成主机报告，未运行动态观察**"
+        elif has_obs:
             heading = "**静态分析没有产出结果，但本次运行观察已完成**"
         else:
             heading = "**静态分析没有产出结果，本次运行观察也未完成**"
         lines = ["# 固件体检报告", "", heading, ""]
         lines += _vm_lines(vm)
-        lines += _web_lines(web, recorded=True)
-        lines += _log_obs_lines(
-            obs, recorded=True,
-            attempted=any(str(s.get("name")) == "log_obs"
-                          for s in run.get("stages") or []))
-        if has_obs:
+        if not run.get("host_only"):
+            lines += _web_lines(web, recorded=True)
+            lines += _log_obs_lines(
+                obs, recorded=True,
+                attempted=any(str(s.get("name")) == "log_obs"
+                              for s in run.get("stages") or []))
+        elif obs:
+            lines += _log_obs_lines(obs, recorded=True)
+        lines += _offline_lines(run)
+        if run.get("host_only"):
+            lines += ["", "静态分析没有生成 `report.json`；主机报告和离线观察包仍可使用，"
+                          "但离线结果不会改变静态线索的结论。"]
+        elif has_obs:
             lines += ["", "静态分析没有生成 `report.json`；以上已完成的观察仍然成立，"
                           "但不覆盖静态线索，也不代表固件没有问题。"]
         else:
@@ -866,7 +921,10 @@ def build(outdir: str, state: dict | None = None) -> str:
     eps = sum(int(b.get("endpoints") or 0) for b in bins)
     scope = f"{len(bins)} 个程序" + (f"、{eps} 个网页入口" if eps else "")
     scope += "；静态分析 + 组件识别"
-    if runtime["kind"] == "observed" and "dyn" not in (runtime.get("sources") or []):
+    sources = runtime.get("sources") or []
+    if runtime["kind"] == "observed" and "offline" in sources:
+        scope += "，含离线运行观察"
+    elif runtime["kind"] == "observed" and "dyn" not in sources:
         scope += "，含运行时观察"
     else:
         scope += {
@@ -1017,12 +1075,16 @@ def build(outdir: str, state: dict | None = None) -> str:
 
     lines += _vm_lines(d.get("vm_obs") or {})
 
-    lines += _web_lines(d.get("web_obs") or {}, recorded=bool(d.get("run")))
-
-    lines += _log_obs_lines(
-        d.get("log_obs") or {}, recorded=bool(d.get("run")),
-        attempted=any(str(s.get("name")) == "log_obs"
-                      for s in (d.get("run") or {}).get("stages") or []))
+    run_now = d.get("run") or {}
+    if not run_now.get("host_only"):
+        lines += _web_lines(d.get("web_obs") or {}, recorded=bool(run_now))
+        lines += _log_obs_lines(
+            d.get("log_obs") or {}, recorded=bool(run_now),
+            attempted=any(str(s.get("name")) == "log_obs"
+                          for s in run_now.get("stages") or []))
+    elif d.get("log_obs"):
+        lines += _log_obs_lines(d.get("log_obs") or {}, recorded=True)
+    lines += _offline_lines(run_now)
 
     lines += ["", "**你可以做什么**　可以保存这份报告，本次体检到这里就完成了。"
                   "需要进一步判断时，把报告和技术详情一起交给设备维护方。"]
