@@ -731,9 +731,10 @@ def attach(outdir: str, result_path: str, log=print) -> dict:
 
 
 def _share_html(run: dict, export: dict, records: list[dict],
-                env: dict) -> str:
+                env: dict, summary: dict | None = None) -> str:
     import html
     target = export.get("target") or {}
+    summary = summary or {}
     bundle_id = str(export.get("bundle_id") or "")
     execution_id = str((run.get("offline_import") or {}).get("execution_id") or "")
     rows = []
@@ -778,6 +779,18 @@ def _share_html(run: dict, export: dict, records: list[dict],
           <p><a href="evidence/{html.escape(str(rec.get('id') or ''))}/{html.escape(ev_name)}">打开脱敏证据</a></p>
         </section>""")
     body = "".join(rows) or "<p>本次没有可分享的观察记录。</p>"
+    static = ""
+    if summary:
+        static = (
+            "<p><b>静态检查摘要</b>：候选链 "
+            f"{html.escape(str(summary.get('chains', '未记录')))}，"
+            f"静态保留 {html.escape(str(summary.get('kept', '未记录')))}，"
+            f"已公开漏洞命中 {html.escape(str(summary.get('known', '未记录')))}，"
+            f"模型判词 {html.escape(str(summary.get('verdicts', 0)))} 条"
+            f"（成立 {html.escape(str(summary.get('vulnerable', 0)))}、"
+            f"疑似 {html.escape(str(summary.get('suspected', 0)))}、"
+            f"已排除 {html.escape(str(summary.get('refuted', 0)))}、"
+            f"未完成 {html.escape(str(summary.get('unfinished', 0)))}）。</p>")
     return f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <title>fwmap 可分享报告</title>
 <style>body{{font-family:"Microsoft YaHei",sans-serif;max-width:980px;margin:32px auto;
@@ -792,6 +805,7 @@ SHA-256 <code>{html.escape(str(target.get('binary_sha256') or ''))}</code>）</p
 　<b>执行编号</b>：<code>{html.escape(execution_id or '未记录')}</code></p>
 <p><b>模拟方式</b>：qemu-user + chroot（离线 VM），只执行和取证，不改判词。</p>
 <p><b>环境</b>：{html.escape(json.dumps(env, ensure_ascii=False))}</p>
+{static}
 {body}
 <p>本页只包含脱敏后的观察与证据；原始传输包、原始日志和宿主路径不在分享件内。</p>
 </body></html>"""
@@ -819,6 +833,26 @@ def share(outdir: str, output: str | None = None, log=print) -> dict:
             env = _load_json(raw_result).get("environment") or {}
         except (OSError, ValueError):
             env = {}
+    rep_path = os.path.join(outdir, "report.json")
+    verdict_path = os.path.join(outdir, "verdicts.json")
+    rep = _load_json(rep_path) if os.path.isfile(rep_path) else {}
+    verdicts = _load_json(verdict_path) if os.path.isfile(verdict_path) else {}
+    items = verdicts.get("items") if isinstance(verdicts, dict) else []
+    stats = rep.get("stats") or {}
+    summary = {
+        "chains": stats.get("chains", "未记录"),
+        "kept": stats.get("kept", "未记录"),
+        "known": stats.get("known", "未记录"),
+        "verdicts": len(items or []),
+        "vulnerable": sum(1 for x in items or []
+                          if x.get("status") == "vulnerable"),
+        "suspected": sum(1 for x in items or []
+                         if x.get("status") == "suspected"),
+        "refuted": sum(1 for x in items or []
+                       if x.get("status") == "refuted"),
+        "unfinished": sum(1 for x in items or []
+                          if x.get("status") == "unfinished"),
+    }
     staging = Path(tempfile.mkdtemp(prefix="fwmap-share-"))
     try:
         share_dir = staging / "share"
@@ -845,6 +879,7 @@ def share(outdir: str, output: str | None = None, log=print) -> dict:
             "execution_id": (run.get("offline_import") or {}).get("execution_id"),
             "target": export.get("target") or {},
             "environment": env,
+            "static": summary,
             "checks": [{
                 "id": rec.get("id"),
                 "title": rec.get("title"),
@@ -866,7 +901,8 @@ def share(outdir: str, output: str | None = None, log=print) -> dict:
         }
         _write_json(share_dir / "manifest.json", manifest)
         (share_dir / "index.html").write_text(
-            _share_html(run, export, records, env), encoding="utf-8", newline="\n")
+            _share_html(run, export, records, env, summary),
+            encoding="utf-8", newline="\n")
         (share_dir / "README.md").write_text(
             "# fwmap 可分享报告\n\n"
             "本目录只含脱敏后的观察、证据和元数据；不包含原始传输包、"
