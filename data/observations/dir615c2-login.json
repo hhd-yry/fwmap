@@ -1,5 +1,5 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "obs-dir615c2-login",
  "title": "管理员登录请求与系统日志",
  "model": "DIR-615C2",
@@ -9,14 +9,15 @@
  "operation": {
   "kind": "login",
   "path": "/login.cgi",
-  "probe": "FWCHECK-PASS-7c1d9a",
+  "probe": "{probe}",
   "success_marker": "index.asp"
  },
  "log": {
   "source": "/var/log/messages",
   "collector_markers": ["syslogd started"],
-  "fields": ["login_pass", "password", "passwd", "admin_password"]
+  "fields": ["login_pass", "password", "passwd", "admin_password"],
+  "selfcheck_required": true
  },
- "coverage": "只覆盖本次登录请求和本次采集的 /var/log/messages；其它操作、其它日志源没有一起判定。",
- "notes": "用错误口令发一次登录请求，检查系统日志里是否出现该口令或被检查字段。"
+ "coverage": "只覆盖本次登录请求和本次采集的 /var/log/messages 中、请求窗口内新增且能归到本次独立标记的记录；其它操作、其它日志源没有一起判定。",
+ "notes": "用每次运行独立的错误口令发一次登录请求；请求前后各写一条无敏感控制记录验证采集通道。没有本次标记的新增行只记为「无法归属」，不当作本次事件。"
 }

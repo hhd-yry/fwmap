@@ -297,7 +297,7 @@ def cmd_auto(args) -> int:
         run["observation"] = obs_records[0] if obs_records else {}
         if obs_records:
             rec = obs_records[0]
-            done = (rec.get("result") or {}).get("kind") != "incomplete"
+            done = rec.get("observation_ok") is True
             stage("log_obs", done, (rec.get("result") or {}).get("text") or "")
             print(f"[{'+' if done else 'i'}] 系统日志观察："
                   f"{(rec.get('result') or {}).get('text') or '未记录'}", flush=True)

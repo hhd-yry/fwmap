@@ -20,6 +20,21 @@ import time
 from pathlib import Path
 
 MARKER_LIMIT = 16 * 1024
+# 采集日志最多读这么多字节；超过时只保留末尾，并在结果里明确标出「不是完整读取」。
+READ_LIMIT = 64 * 1024
+
+
+def _subst(value, mapping):
+    """把档案里的 {probe} / {token} 占位替换成本次运行的值。"""
+    if isinstance(value, str):
+        for key, replacement in mapping.items():
+            value = value.replace("{" + key + "}", str(replacement))
+        return value
+    if isinstance(value, list):
+        return [_subst(item, mapping) for item in value]
+    if isinstance(value, dict):
+        return {key: _subst(item, mapping) for key, item in value.items()}
+    return value
 
 
 def _classify(path):
@@ -188,7 +203,8 @@ def _login(port, auth, budget):
 
     landing = auth.get("landing") or "/"
     info = {"requested": True, "ok": False, "stage": "landing",
-            "username": auth.get("username") or ""}
+            "username": auth.get("username") or "",
+            "started": time.time(), "finished": None}
     try:
         conn = http.client.HTTPConnection("127.0.0.1", port, timeout=budget["connect"])
         conn.request("GET", landing)
@@ -227,7 +243,157 @@ def _login(port, auth, budget):
         info.update(stage="connect", error="refused")
     except OSError as exc:
         info.update(error=f"{type(exc).__name__}: {exc}"[:160])
+    info["finished"] = time.time()
     return info
+
+
+def _size(root, rel):
+    try:
+        return (root / str(rel).lstrip("/")).stat().st_size
+    except OSError:
+        return 0
+
+
+def _run_selfcheck(root, cfg, token, phase, qemu):
+    """在来宾里通过档案声明的通道写一条无敏感控制记录。
+
+    这条记录走的是和固件日志相同的 syslog 通道（logger → /dev/log → syslogd），
+    不是直接往文件里写；因此它能回答「请求期间这个通道是否真的能落盘」。
+    """
+    if not cfg or not cfg.get("binary"):
+        return {"configured": False, "phase": phase,
+                "error": "档案没有声明采集通道自检"}
+    marker = f"{token}-{phase.upper()}"
+    args = [str(a).replace("{token}", marker)
+            for a in (cfg.get("args") or [])]
+    command = ["/usr/sbin/chroot", str(root), "/qemu-static",
+               "/" + str(cfg["binary"]).lstrip("/"), *args]
+    info = {"configured": True, "phase": phase, "marker": marker,
+            "cmd": " ".join([str(cfg["binary"])] + args),
+            "exit": None, "error": None}
+    try:
+        completed = subprocess.run(
+            command, stdin=subprocess.DEVNULL, capture_output=True,
+            timeout=float(cfg.get("timeout") or 8))
+        info["exit"] = completed.returncode
+        info["out"] = (completed.stdout + completed.stderr).decode(
+            "latin-1", "replace")[-400:]
+        if completed.returncode:
+            info["error"] = f"自检命令退出码 {completed.returncode}"
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        info["error"] = f"{type(exc).__name__}: {exc}"[:160]
+    time.sleep(float(cfg.get("wait") or 0.5))
+    return info
+
+
+def _line_number(data, offset):
+    return data[:max(0, offset)].count(b"\n") + 1
+
+
+def _marker_at(data, base, marker):
+    if not marker:
+        return {"found": False, "line": 0, "offset": 0}
+    index = data.find(marker.encode("latin-1", "replace"))
+    if index < 0:
+        return {"found": False, "line": 0, "offset": 0}
+    return {"found": True, "line": _line_number(data, index),
+            "offset": base + index}
+
+
+def _slice_window(data, base, start, end):
+    """把「请求前偏移 → 读取时偏移」之间的字节切成完整行。
+
+    起点落在行中间时回退到该行行首，避免把一条日志切掉一半；
+    这时 start_aligned=False，报告会写「窗口起点不是行首」。
+    """
+    if end <= start:
+        return "", 1, 0, True
+    rel_start = max(0, int(start) - base)
+    rel_end = min(len(data), max(0, int(end) - base))
+    line_start = data.rfind(b"\n", 0, rel_start) + 1
+    aligned = rel_start == 0 or data[rel_start - 1:rel_start] == b"\n"
+    chunk = data[line_start:rel_end]
+    return (chunk.decode("latin-1", "replace"),
+            _line_number(data, line_start), len(chunk), aligned)
+
+
+def _collect_file(root, rel, pre_offsets, pre_check, post_check, cfg):
+    """读取一个采集文件，返回 (完整文本, 操作窗口文本, 元数据)。
+
+    完整文本用于材料页核对；窗口文本只含请求前偏移之后的新增行，
+    避免把文件里原有的旧日志混进「本次操作」。
+    """
+    path = root / str(rel).lstrip("/")
+    meta = {"path": rel, "exists": False, "size": 0, "read_bytes": 0,
+            "read_error": None, "truncated": False, "read_full": False,
+            "window": {"start": 0, "end": 0, "base": 0, "line": 1,
+                       "lines": 0, "bytes": 0, "complete": False,
+                       "start_aligned": True},
+            "selfcheck": {"configured": bool(cfg), "ok": False,
+                          "pre": False, "post": False, "reason": ""}}
+    try:
+        meta["exists"] = path.is_file()
+    except OSError:
+        meta["exists"] = False
+    if not meta["exists"]:
+        meta["selfcheck"]["reason"] = "日志源未生成"
+        return "", "", meta
+    try:
+        size = path.stat().st_size
+        with path.open("rb") as stream:
+            if size > READ_LIMIT:
+                stream.seek(size - READ_LIMIT)
+                data = stream.read()
+                base = size - len(data)
+                truncated = True
+            else:
+                data = stream.read()
+                base = 0
+                truncated = False
+    except OSError as exc:
+        meta["read_error"] = type(exc).__name__
+        try:
+            meta["size"] = path.stat().st_size
+        except OSError:
+            pass
+        meta["selfcheck"]["reason"] = f"读取失败（{type(exc).__name__}）"
+        return "", "", meta
+
+    start = int(pre_offsets.get(rel, size))
+    end = size
+    window_text, window_line, window_bytes, aligned = _slice_window(
+        data, base, start, end)
+    meta.update(size=size, read_bytes=len(data), truncated=truncated,
+                read_full=bool(not truncated and len(data) >= size))
+    meta["window"] = {
+        "start": start, "end": end, "base": base,
+        "line": window_line, "lines": len(window_text.splitlines()),
+        "bytes": window_bytes, "start_aligned": aligned,
+        "complete": bool(start >= base and end <= base + len(data)
+                         and end >= start),
+    }
+    checks = meta["selfcheck"]
+    if cfg:
+        before = _marker_at(data, base, (pre_check or {}).get("marker"))
+        after = _marker_at(data, base, (post_check or {}).get("marker"))
+        checks.update({
+            "pre": bool(before["found"]), "post": bool(after["found"]),
+            "pre_line": before["line"], "post_line": after["line"],
+            "pre_marker_offset": before["offset"],
+            "post_marker_offset": after["offset"],
+            "pre_marker": (pre_check or {}).get("marker") or "",
+            "post_marker": (post_check or {}).get("marker") or "",
+        })
+        if not checks["pre"]:
+            checks["reason"] = "请求前的控制记录没有落到日志"
+        elif not checks["post"]:
+            checks["reason"] = "请求后的控制记录没有落到日志"
+        else:
+            checks["reason"] = ""
+            checks["ok"] = True
+    else:
+        checks["reason"] = "档案没有声明采集通道自检"
+    return (data.decode("latin-1", "replace"), window_text, meta)
 
 
 def _process_state(service: dict) -> str:
@@ -305,11 +471,15 @@ def _work(workdir, rootfs_tgz, profile_path, session, result_path):
     for rel in collect_files:
         (root / rel.lstrip("/")).parent.mkdir(parents=True, exist_ok=True)
     # 采集器不一定会主动建日志文件；先建空文件，才能区分「有效但 0 行」与「源未就绪」。
+    # 同时截断旧内容：否则固件里原有的日志会被混进「本次操作窗口」。
+    created = []
     for rel in collect_cfg.get("create") or []:
         path = root / str(rel).lstrip("/")
         try:
+            before_bytes = path.stat().st_size if path.is_file() else 0
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.touch(exist_ok=True)
+            path.write_bytes(b"")
+            created.append({"path": str(rel), "from_bytes": before_bytes})
         except OSError:
             pass
     # 7z 会把设备节点/套接字变成普通文件；syslogd 要给 /dev/log 重新 bind，
@@ -324,6 +494,11 @@ def _work(workdir, rootfs_tgz, profile_path, session, result_path):
     budget = {"connect": 3, "read": 5, "total": 15}
     budget.update(profile.get("budget") or {})
     budget.update(checks[0].get("budget") or {})
+
+    # 每次运行一个独立标记：请求和日志观察共用，避免跨次运行把旧日志当成这次事件。
+    probe_token = "FWCHECK-" + session[:12].upper()
+    channel_base = "FWCHECK-CH-" + session[:12].upper()
+    selfcheck_cfg = collect_cfg.get("selfcheck") or {}
 
     extras = []
     extra_info = []
@@ -345,6 +520,14 @@ def _work(workdir, rootfs_tgz, profile_path, session, result_path):
         except (OSError, ValueError) as exc:
             extra_info.append({"cmd": binary, "error": str(exc)[:120]})
 
+    # 请求前先在同一 syslog 通道写一条无敏感控制记录：证明采集器已就绪。
+    pre_check = (_run_selfcheck(root, selfcheck_cfg, channel_base, "pre", qemu)
+                 if selfcheck_cfg else
+                 {"configured": False, "phase": "pre",
+                  "error": "档案没有声明采集通道自检"})
+    pre_offsets = {}
+    post_check = {}
+
     log_path = Path(workdir) / "httpd.log"
     proc = subprocess.Popen(
         ["/usr/sbin/chroot", str(root), "/qemu-static",
@@ -353,6 +536,7 @@ def _work(workdir, rootfs_tgz, profile_path, session, result_path):
         stderr=subprocess.STDOUT, start_new_session=True)
     result = {"session": session, "ok": False, "layout_before": before,
               "layout_after": after, "changes": changes,
+              "probe": probe_token, "created": created,
               "window": {"started": started_at, "requested_at": None,
                          "finished": None},
               "service": {"pid": proc.pid, "alive_after": None,
@@ -360,9 +544,13 @@ def _work(workdir, rootfs_tgz, profile_path, session, result_path):
     try:
         port = int(service.get("port") or 80)
         ready = _wait_port(port, time.time() + budget["total"])
-        auth = profile.get("auth")
-        if auth and ready:
-            result["auth"] = _login(port, auth, budget)
+        auth_profile = profile.get("auth")
+        if auth_profile and ready:
+            # 请求前记下各日志的字节偏移：操作窗口只取这之后的新增行。
+            for rel in collect_files:
+                pre_offsets[rel] = _size(root, rel)
+            auth_cfg = _subst(auth_profile, {"probe": probe_token})
+            result["auth"] = _login(port, auth_cfg, budget)
         rows = []
         for index, check in enumerate(checks):
             row = {"id": str(check.get("id") or f"check{index + 1}"),
@@ -392,7 +580,7 @@ def _work(workdir, rootfs_tgz, profile_path, session, result_path):
                     row["outcome"] = {"refused": "refused", "timeout": "timeout",
                                       "disconnected": "disconnected"} \
                         .get(request["error"], "failed")
-                if auth:
+                if auth_profile:
                     if not (result.get("auth") or {}).get("ok"):
                         row["outcome"] = "auth_failed"
                     elif row["outcome"] == "page_ok":
@@ -412,7 +600,9 @@ def _work(workdir, rootfs_tgz, profile_path, session, result_path):
             rows.append(row)
 
         proc.poll()
-        result["window"]["requested_at"] = time.time()
+        auth_info = result.get("auth") or {}
+        result["window"]["requested_at"] = auth_info.get("started") or time.time()
+        result["window"]["finished"] = auth_info.get("finished") or time.time()
         result["service"]["alive_after"] = proc.poll() is None
         if proc.returncode is not None:
             result["service"]["exit"] = proc.returncode
@@ -434,7 +624,34 @@ def _work(workdir, rootfs_tgz, profile_path, session, result_path):
                 result["outcome"] = (_process_state(result["service"])
                                      if diag else "service_exit")
                 result["diagnostic"] = True
+        # 请求后在同一通道再写一条控制记录：证明请求窗口内通道仍能落盘。
+        if pre_offsets and selfcheck_cfg:
+            post_check = _run_selfcheck(root, selfcheck_cfg, channel_base,
+                                        "post", qemu)
     finally:
+        if not post_check and pre_offsets and selfcheck_cfg:
+            post_check = _run_selfcheck(root, selfcheck_cfg, channel_base,
+                                        "post", qemu)
+        # 读取要放在杀进程之前：syslogd 被信号杀死时，缓冲区里的最后几行可能还没落盘。
+        collected = {}
+        window_text = {}
+        meta = {}
+        for rel in collect_files:
+            full, chunk, info = _collect_file(
+                root, rel, pre_offsets, pre_check, post_check, selfcheck_cfg)
+            collected[rel] = full
+            window_text[rel] = chunk
+            meta[rel] = info
+        result["collected"] = collected
+        result["collected_window"] = window_text
+        result["collected_meta"] = meta
+        result["selfcheck"] = {
+            "configured": bool(selfcheck_cfg),
+            "pre": pre_check, "post": post_check,
+            "ok": bool(selfcheck_cfg
+                       and pre_check.get("exit") == 0
+                       and post_check.get("exit") == 0),
+        }
         probe = collect_cfg.get("probe") or {}
         if probe.get("binary"):
             try:
@@ -455,21 +672,6 @@ def _work(workdir, rootfs_tgz, profile_path, session, result_path):
             os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
         except OSError:
             pass
-        collected = {}
-        meta = {}
-        for rel in collect_files:
-            path = root / rel.lstrip("/")
-            try:
-                data = path.read_bytes()[-8192:]
-                collected[rel] = data.decode("latin-1", "replace")
-                meta[rel] = {"exists": True, "size": path.stat().st_size}
-            except OSError as exc:
-                collected[rel] = ""
-                meta[rel] = {"exists": path.exists(),
-                             "error": type(exc).__name__}
-        result["collected"] = collected
-        result["collected_meta"] = meta
-        result["window"]["finished"] = time.time()
         for info, extra in zip(extra_info, extras):
             try:
                 info["alive"] = extra.poll() is None

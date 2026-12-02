@@ -148,8 +148,9 @@ def _run_remote(cfg: dict, root: Path, profile: dict, session: str,
              f"{guest}/profile.json", session, f"{guest}/result.json")
         output = local / "result.json"
         call("copyFileFromGuestToHost", f"{guest}/result.json", output)
-        raw = output.read_bytes()[:65537]
-        if len(raw) > 65536:
+        # 采集窗口与完整日志一起带回；上限放宽到 512 KiB，仍然拒绝异常大包。
+        raw = output.read_bytes()[:524289]
+        if len(raw) > 524288:
             raise ValueError("来宾返回的记录过大")
         result = json.loads(raw)
         if not isinstance(result, dict) or result.get("session") != session:

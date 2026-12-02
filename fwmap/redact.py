@@ -20,8 +20,10 @@ SENSITIVE_NAME = (r"(?:[A-Za-z_]\w*(?:password|passwd|passphrase|_pass|psk|secre
 MASK_WORDS = ("redacted", "redact", "masked", "hidden", "removed", "filtered",
               "suppressed", "omitted", "not shown")
 
+_FIELD = (r'(?:"(?:' + SENSITIVE_NAME + r')"|'
+          r"'(?:" + SENSITIVE_NAME + r")'|" + SENSITIVE_NAME + r")")
 _VALUE = re.compile(
-    r"(?i)(" + SENSITIVE_NAME + r")\s*([=:])\s*(\"[^\"]*\"|'[^']*'|\S+)")
+    r"(?i)(" + _FIELD + r")\s*([=:])\s*(\"[^\"]*\"|'[^']*'|\S+)")
 _PROBE = re.compile(r'"probe"\s*:\s*"[^"]*"')
 
 

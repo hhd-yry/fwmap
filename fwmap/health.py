@@ -228,6 +228,13 @@ def _slug(text: str) -> str:
     return re.sub(r"[\s、，。：；·（）()【】\[\]「」\"'#?]+", "", str(text))
 
 
+LOG_EVENT_LABEL = {
+    "plaintext": "明文与标记一致",
+    "masked": "字段按约定遮盖",
+    "unverified": "字段值无法核对",
+    "field_missing": "字段没有出现",
+}
+
 STAGE_LABEL = {"unpack": "解包", "triage": "静态分析", "components": "组件识别",
                "vm": "正常观察", "web": "网页服务", "log_obs": "日志观察",
                "forensics": "规则取证", "adjudicate": "逐项裁决",
@@ -346,6 +353,13 @@ def _web_observed(web: dict) -> bool:
     return outcome in WEB_OUTCOMES_OBSERVED
 
 
+def _log_sentence(obs: dict) -> str:
+    """把一次系统日志观察压成一句话。"""
+    result = obs.get("result") or {}
+    text = str(result.get("text") or "本次运行观察未记录结果")
+    return f"本次在 VM 中执行了一次正常操作并采集系统日志：{text}。"
+
+
 def _web_sentence(web: dict) -> str:
     """把一次服务观察压成一句话：启动了谁、发了什么、之后进程怎样。"""
     prog = str(web.get("program") or "").strip()
@@ -395,6 +409,8 @@ def _runtime_state(rep: dict, run: dict | None) -> dict:
     entry = str(run.get("input_kind") or "")
     web = run.get("web") or {}
     web_seen = _web_observed(web)
+    log_obs = run.get("observation") or {}
+    log_seen = bool(log_obs.get("observation_ok"))
 
     if requested is False and dyn:
         return {"kind": "inconsistent", "short": "归档记录不一致", "sources": [],
@@ -411,14 +427,23 @@ def _runtime_state(rep: dict, run: dict | None) -> dict:
                   "这些观察只支持被观察的那几条链，不能提升其余线索的结论。")
         if web_seen:
             detail += "另外，" + _web_sentence(web)
+        if log_seen:
+            detail += "另外，" + _log_sentence(log_obs)
         return {"kind": "observed", "short": "有运行时观察",
-                "sources": ["dyn"] + (["web"] if web_seen else []),
+                "sources": ["dyn"] + (["web"] if web_seen else [])
+                           + (["log"] if log_seen else []),
                 "detail": detail}
-    if web_seen:
-        return {"kind": "observed", "short": "有运行时观察", "sources": ["web"],
-                "detail": _web_sentence(web)
-                          + "这是对服务状态的观察，不是动态漏洞验证；"
-                            "它只覆盖这次请求经过的服务路径，不改变其它告警的裁决。"}
+    if web_seen or log_seen:
+        sources = (["web"] if web_seen else []) + (["log"] if log_seen else [])
+        detail = ""
+        if web_seen:
+            detail += _web_sentence(web)
+        if log_seen:
+            detail += _log_sentence(log_obs)
+        detail += ("这是对服务状态和日志记录的观察，不是动态漏洞验证；"
+                   "它只覆盖这次请求和这次采集的日志，不改变其它告警的裁决。")
+        return {"kind": "observed", "short": "有运行时观察", "sources": sources,
+                "detail": detail}
     if errs:
         return {"kind": "failed", "short": "动态检查未完成", "sources": [],
                 "detail": f"本次尝试了动态检查但没跑完：{errs[0][:160]}。"
@@ -537,30 +562,146 @@ def _log_obs_lines(obs: dict, recorded: bool = False,
             lines.append(f"- 操作：`{obs['binary']}` {op.get('path') or ''}".rstrip())
         if source:
             lines.append(f"- 日志源：`{source}`")
+        if log.get("bytes"):
+            lines.append(f"- 本次读取：{log.get('bytes')} 字节"
+                         f"（{log.get('lines', 0)} 行）")
+        channel = log.get("channel") or {}
+        if channel:
+            if channel.get("ok"):
+                lines.append("- 采集通道自检：通过")
+            elif channel.get("configured"):
+                lines.append(f"- 采集通道自检：未通过"
+                             f"（{channel.get('reason') or '未记录原因'}）")
+            else:
+                lines.append("- 采集通道自检：档案没有声明，有效性未核实")
         if obs.get("coverage"):
             lines.append(f"- 覆盖范围：{obs['coverage']}")
         return lines
 
-    lines = ["", f"**系统日志观察**　{title}"]
-    lines.append(f"- 操作：`{obs.get('binary')}` {op.get('path') or ''}".rstrip())
-    lines.append(f"- 操作完成：是；{op.get('basis') or '未记录依据'}")
-    lines.append(f"- 日志源：`{source}`（本次采集，{log.get('bytes', 0)} 字节，"
-                 f"{log.get('lines', 0)} 行；窗口 {log.get('window_text') or '未记录'}）")
+    channel = log.get("channel") or {}
+    win = log.get("window") or {}
+    body: list[str] = []
+    body.append(f"- 操作：`{obs.get('binary')}` {op.get('path') or ''}".rstrip())
+    req = op.get("request") or {}
+    if req:
+        if req.get("responded"):
+            body.append(f"- 请求：已收到响应（HTTP {req.get('status')}，"
+                        f"{req.get('bytes') or 0} 字节）")
+        else:
+            body.append("- 请求：没有收到响应")
+        if req.get("authenticated"):
+            body.append("- 认证结果：成功（响应里出现成功标记）")
+        else:
+            body.append("- 认证结果：未确认（响应里没有成功标记；"
+                        "HTTP 200 只证明请求被处理，不能证明认证逻辑执行到了写日志的代码）")
+    else:
+        # 旧归档没有拆开请求与认证，保留当时的依据，但不再写「操作完成：是」。
+        body.append(f"- 请求：已发出并收到记录；{op.get('basis') or '依据未记录'}")
+        body.append("- 认证结果：未确认（归档没有单独记录认证结果）")
+
+    # 旧归档没有采集通道自检：最准确的说法是「读取了多少字节，但通道未核实」。
+    if not channel:
+        who = "登录请求" if op.get("kind") == "login" else "请求"
+        sentence = (f"{who}收到响应，认证结果未确认；"
+                    f"本次读取日志 {log.get('bytes', 0)} 字节，"
+                    "采集通道有效性未核实。")
+        lines = ["", f"**系统日志观察**　{title}", "", f"> {sentence}", ""]
+        lines += body
+        lines.append(f"- 日志源：`{source}`（归档记录 {log.get('bytes', 0)} 字节，"
+                     f"{log.get('lines', 0)} 行；窗口 "
+                     f"{log.get('window_text') or '未记录'}）")
+        collector = log.get("collector") or {}
+        if collector.get("cmd"):
+            lines.append(f"- 采集器：`{collector['cmd']}`（退出码 "
+                         f"{collector.get('exit')}）")
+            lines.append("- 退出码 0 只说明采集进程正常结束，"
+                         "不能证明请求期间应用日志能写入该文件。")
+        lines.append("- 归档当时写的是「未观察到该操作的记录」，但没有采集自检，"
+                     "不能区分「确实没有记录」与「没有采到」。")
+        lines.append(f"- 关联事件：{obs.get('related_events', 0)} 条")
+        ev = obs.get("evidence") or {}
+        if ev.get("path"):
+            href = str(ev["path"]) + (f"#L{ev['line']}" if ev.get("line") else "")
+            lines.append(f"- 依据：[脱敏日志]({href}) · [运行记录](run.json)")
+        if obs.get("coverage"):
+            lines.append(f"- 覆盖范围：{obs['coverage']}")
+        lines.append("- 这条观察不改变任何安全判词，也不增加「已排除」计数；"
+                     "没观察到不等于不会写日志。")
+        return lines
+
+    trusted = kind not in ("channel_unverified", "window_partial")
+    heading = "**系统日志观察**" if trusted else "**系统日志观察未完成**"
+    if trusted and obs.get("observation_ok") is False:
+        heading = "**系统日志观察（采集通道未核实）**"
+    lines = ["", f"{heading}　{title}"]
+    lines += body
+    lines.append(f"- 日志源：`{source}`（本次读取 {log.get('bytes', 0)} 字节，"
+                 f"{log.get('lines', 0)} 行，其中应用行 "
+                 f"{log.get('app_lines', 0)} 行；窗口 "
+                 f"{log.get('window_text') or '未记录'}）")
+    created = log.get("created") or []
+    cleared = [item for item in created
+               if isinstance(item, dict) and item.get("from_bytes")]
+    if cleared:
+        kept = "、".join(f"`{item.get('path')}` 原有 {item.get('from_bytes')} 字节"
+                        for item in cleared)
+        lines.append(f"- 采集前处理：清空 {kept}，只保留本次新增内容")
+    if log.get("read_full") is False:
+        lines.append(f"- 读取范围：日志共 {log.get('bytes', 0)} 字节，"
+                     f"本次只取末尾 {log.get('read_bytes', 0)} 字节；"
+                     f"操作窗口{'完整' if win.get('complete') else '不完整'}")
+    elif log.get("read_full") is True:
+        lines.append("- 读取范围：完整读取日志文件")
     collector = log.get("collector") or {}
     if collector.get("cmd"):
         state = ("已启动" if collector.get("alive") or collector.get("exit") == 0
                  else "启动异常")
         lines.append(f"- 采集器：`{collector['cmd']}` {state}"
                      f"（退出码 {collector.get('exit')}）")
-    if log.get("collected") and not log.get("lines"):
-        lines.append("- 采集状态：日志文件已生成，采集器正常退出；0 行表示这次没有应用日志。")
+
+    if not channel.get("configured"):
+        lines.append("- 采集通道自检：档案没有声明，采集通道有效性未核实")
+    elif channel.get("ok"):
+        pre_line = channel.get("pre_line")
+        post_line = channel.get("post_line")
+        seg = "保留段" if log.get("read_full") is False else ""
+        where = ""
+        if pre_line and post_line:
+            where = (f"（请求前{seg}第 {pre_line} 行、"
+                     f"请求后{seg}第 {post_line} 行各一条控制记录）")
+        lines.append(f"- 采集通道自检：通过{where}")
+    else:
+        reason = str(channel.get("reason") or "控制记录没有落盘")
+        lines.append(f"- 采集通道自检：未通过（{reason}）")
+    if win:
+        if win.get("complete"):
+            lines.append(f"- 操作窗口：请求前偏移之后新增 {win.get('lines', 0)} 行"
+                         f"（含控制记录，已单列）")
+        else:
+            lines.append("- 操作窗口：读取不完整，不输出「未观察到」")
+        if win.get("start_aligned") is False:
+            lines.append("- 窗口起点落在一条日志中间，已回退到该行行首读取。")
+
     lines.append(f"- 本次观察：{result.get('text') or '未记录'}")
-    lines.append(f"- 关联事件：{obs.get('related_events', 0)} 条")
+    extra = obs.get("unattributed_events", 0)
+    lines.append(f"- 关联事件：{obs.get('related_events', 0)} 条"
+                 + (f"；另有 {extra} 行无法归属" if extra else ""))
+    ev = obs.get("evidence") or {}
+    events = obs.get("events") or []
+    if events:
+        lines += ["", "| 行 | 字段 | 判断 |", "|---|---|---|"]
+        for event in events[:10]:
+            line_no = event.get("line")
+            href = (f"{ev['path']}#L{line_no}" if ev.get("path") and line_no
+                    else f"#L{line_no or 1}")
+            lines.append(f"| [#L{line_no}]({href}) | `{event.get('field') or '—'}` | "
+                         f"{LOG_EVENT_LABEL.get(event.get('kind'), event.get('kind') or '—')} |")
+        if len(events) > 10:
+            lines.append(f"| … | 另有 {len(events) - 10} 条事件 | |")
     loc = obs.get("location") or {}
     if loc.get("path"):
         lines.append(f"- 位置：`{loc['path']}`"
                      + (f"（{loc.get('function')}）" if loc.get("function") else ""))
-    ev = obs.get("evidence") or {}
     if ev.get("path"):
         href = str(ev["path"]) + (f"#L{ev['line']}" if ev.get("line") else "")
         lines.append(f"- 依据：[脱敏日志]({href}) · [运行记录](run.json)")
@@ -568,6 +709,9 @@ def _log_obs_lines(obs: dict, recorded: bool = False,
         lines.append(f"- 覆盖范围：{obs['coverage']}")
     if kind == "plaintext":
         lines.append("- 这条明文只支持本次操作和该日志源；黑盒观察没有定位写入点。")
+    if kind in ("channel_unverified", "window_partial"):
+        lines.append("- 这次没有有效的「未观察到」结论：先确认采集通道和窗口完整，"
+                     "再谈日志里有没有记录。")
     lines.append("- 这条观察不改变任何安全判词，也不增加「已排除」计数；"
                  "没观察到不等于不会写日志。")
     return lines
@@ -663,25 +807,40 @@ def build(outdir: str, state: dict | None = None) -> str:
                           "", "[本次运行记录](run.json)", ""])
     if d["empty"]:
         run = d.get("run") or {}
-        has_obs = bool(run.get("vm") or run.get("web") or run.get("observation"))
-        if has_obs:
-            lines = ["# 固件体检报告", "",
-                     "**静态分析没有产出结果，但本次运行观察已完成**", ""]
-            lines += _vm_lines(run.get("vm") or {})
-            lines += _web_lines(run.get("web") or {}, recorded=True)
-            lines += _log_obs_lines(
-                run.get("observation") or {}, recorded=True,
-                attempted=any(str(s.get("name")) == "log_obs"
-                              for s in run.get("stages") or []))
-            lines += ["", "静态分析没有生成 `report.json`；以上观察仍然成立，"
-                          "但不覆盖静态线索，也不代表固件没有问题。"]
-            return "\n".join(lines) + "\n"
-        why = str(run.get("status") or "")
-        if why in ("partial", "failed"):
+        if not run:
+            return ("# 体检报告\n\n还没跑过分析（缺 report.json）。"
+                    "请先运行 `fwmap auto <固件>`。\n")
+        vm = run.get("vm") or {}
+        web = run.get("web") or {}
+        obs = run.get("observation") or {}
+        vm_done = bool(vm.get("ok") or vm.get("layout"))
+        web_done = _web_observed(web)
+        obs_done = bool(obs.get("observation_ok"))
+        has_obs = vm_done or web_done or obs_done
+        attempted = bool(vm or web or obs or run.get("stages"))
+        if (not has_obs and not attempted
+                and str(run.get("status") or "") in ("partial", "failed")):
             return ("# 固件体检报告\n\n这次分析没有产出结果（中途失败）。\n\n"
                     "输出目录里保留了已经做出来的部分；换一台装了 7-Zip / binwalk 的机器"
                     "再试，或者把日志发出来。\n")
-        return "# 体检报告\n\n还没跑过分析（缺 report.json）。请先运行 `fwmap auto <固件>`。\n"
+        if has_obs:
+            heading = "**静态分析没有产出结果，但本次运行观察已完成**"
+        else:
+            heading = "**静态分析没有产出结果，本次运行观察也未完成**"
+        lines = ["# 固件体检报告", "", heading, ""]
+        lines += _vm_lines(vm)
+        lines += _web_lines(web, recorded=True)
+        lines += _log_obs_lines(
+            obs, recorded=True,
+            attempted=any(str(s.get("name")) == "log_obs"
+                          for s in run.get("stages") or []))
+        if has_obs:
+            lines += ["", "静态分析没有生成 `report.json`；以上已完成的观察仍然成立，"
+                          "但不覆盖静态线索，也不代表固件没有问题。"]
+        else:
+            lines += ["", "静态分析没有生成 `report.json`；以上是已经尝试、但没有完成的记录，"
+                          "不能当成「检查过、没问题」。"]
+        return "\n".join(lines) + "\n"
 
     rep, unp, run = d["rep"], d["unp"], d["run"]
     st, bins = d["stats"], d["bins"]

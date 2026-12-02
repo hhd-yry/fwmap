@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "name": "dir615c2-login",
- "version": 1,
+ "version": 2,
  "display": "D-Link DIR-615 C2（登录请求 + 系统日志采集）",
  "variant": true,
  "arch": "mips",
@@ -28,7 +28,7 @@
   "path": "/login.cgi",
   "landing": "/",
   "username": "admin",
-  "password": "FWCHECK-PASS-7c1d9a",
+  "password": "{probe}",
   "success_marker": "index.asp",
   "response_page": "login.asp"
  },
@@ -48,7 +48,12 @@
   ],
   "remove": ["/dev/log"],
   "create": ["/var/log/messages"],
-  "files": ["/var/log/messages", "/var/log/syslog", "/var/log/daemons/info"]
+  "files": ["/var/log/messages", "/var/log/syslog", "/var/log/daemons/info"],
+  "selfcheck": {
+   "binary": "usr/bin/logger",
+   "args": ["-t", "fwmap", "{token}"],
+   "wait": 0.8
+  }
  },
- "notes": "登录请求用一个无敏感含义的标记口令（故意失败），同时起 syslogd 采集 /var/log/messages。检查日志里是否出现该标记，或与登录字段相关的事件。"
+ "notes": "登录请求用每次运行独立的无敏感标记口令（故意失败），同时起 syslogd 采集 /var/log/messages；请求前后各通过同一 syslog 通道写一条控制记录，验证采集通道确实能落盘。检查时只看请求窗口新增行：先按本次标记确认归属，再比较被检查字段的完整值。"
 }

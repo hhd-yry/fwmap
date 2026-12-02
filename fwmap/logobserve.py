@@ -1,10 +1,10 @@
 """运行观察：做一次正常操作，再看指定系统日志里留下了什么。
 
 这一层不依赖模型、反编译或静态告警，只回答四件事：
-- 操作有没有完成（以请求结果为依据，不把 HTTP 200 当成操作效果）；
-- 本次采的是哪个日志，采集窗口是什么；
+- 操作有没有完成（以请求结果为依据，不把 HTTP 200 当成认证成功）；
+- 本次采的是哪个日志、采集通道有没有自检、操作窗口是什么；
 - 日志里有没有能归到这次操作的事件；
-- 事件里被检查字段是没出现、被遮盖、出现了与标记一致的明文，还是值无法核对。
+- 事件里被检查字段是没出现、被遮盖、出现了与独立标记一致的明文，还是值无法核对。
 
 结果是一份独立的「观察记录」，不改变任何安全判词，也不增加「已排除」计数。
 """
@@ -14,10 +14,26 @@ import glob
 import hashlib
 import json
 import os
+import re
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OBS_DIR = os.path.join(ROOT, "data", "observations")
+
+KIND_LABEL = {
+    "no_event": "未观察到",
+    "plaintext": "明文与标记一致",
+    "masked": "字段按约定遮盖",
+    "unverified": "字段值无法核对",
+    "field_missing": "字段没有出现",
+    "unattributed": "新增行无法归属",
+    "channel_unverified": "采集通道未核实",
+    "window_partial": "操作窗口不完整",
+    "incomplete": "观察未完成",
+}
+
+# 字段名后必须跟 = 或 :，值可以是双引号、单引号或裸串。
+_VALUE = r'(?P<value>"[^"]*"|\'[^\']*\'|\S+)'
 
 
 def _digest(path: str) -> str:
@@ -57,75 +73,172 @@ def _find(rootfs: str, obs: dict) -> tuple[str, str]:
 
 
 def _masked(value: str) -> bool:
+    """整值就是约定遮盖，而不是「包含几个星号」。"""
     v = value.strip().strip('"\'')
+    if not v:
+        return False
     if len(v) >= 3 and set(v) <= set("*#xX.-"):
         return True
     low = v.lower()
-    return (low in ("redacted", "masked", "hidden", "removed", "filtered",
-                    "suppressed", "omitted")
-            or (low.startswith("[") and "redact" in low))
+    if low in ("redacted", "masked", "hidden", "removed", "filtered",
+               "suppressed", "omitted", "not shown"):
+        return True
+    if re.fullmatch(r"[\[\(<{].*[\]\)>}]", v):
+        return any(word in low[1:-1] for word in
+                   ("redact", "mask", "hidden", "removed", "filtered"))
+    return False
 
 
-def _field_value(line: str, field: str) -> str:
-    import re
-    m = re.search(rf"(?<![\w]){re.escape(field)}\s*[=:]\s*(\S+)", line)
-    return m.group(1).strip('"\'') if m else ""
+def _field_value(line: str, field: str) -> str | None:
+    """返回字段的完整值；字段没出现返回 None，字段出现但值为空返回 ""。"""
+    pattern = re.compile(
+        r'(?<![\w])["\']?' + re.escape(field) + r'["\']?\s*[=:]\s*' + _VALUE,
+        re.IGNORECASE)
+    match = pattern.search(line)
+    if not match:
+        return None
+    return match.group("value").strip().strip('"\'')
 
 
-def _classify(lines: list[str], probe: str, fields: list[str],
-              markers: list[str]) -> dict:
-    """返回 {kind, line, excerpt, text, related_events}。"""
-    numbered = list(enumerate(lines, 1))
-    app = [(i, line) for i, line in numbered
-           if line.strip() and not any(m in line for m in markers)]
-    if not app:
-        return {"kind": "no_event", "line": 0, "excerpt": "",
-                "text": "本次在指定系统日志中未观察到该操作的记录",
-                "related_events": 0}
-
-    for i, line in app:
-        if probe and probe in line:
-            return {"kind": "plaintext", "line": i, "excerpt": line,
-                    "text": ("出现与本次无敏感标记完全一致的明文；"
-                             "只支持本次操作和该日志源"),
-                    "related_events": 1}
-
-    field_hits = [(i, line) for i, line in app
-                  if any(f in line for f in fields)]
-    if field_hits:
-        for i, line in field_hits:
-            value = ""
-            for field in fields:
-                value = _field_value(line, field)
-                if value:
-                    break
-            if _masked(value):
-                return {"kind": "masked", "line": i, "excerpt": line,
-                        "text": "字段按已知约定遮盖；这只描述这条事件",
-                        "related_events": 1}
-            if value:
-                return {"kind": "unverified", "line": i, "excerpt": line,
-                        "text": "字段出现了，但值无法核对",
-                        "related_events": 1}
-        i, line = field_hits[0]
-        return {"kind": "field_missing", "line": i, "excerpt": line,
-                "text": "有可归到本次操作的事件，但事件里没有出现被检查字段",
-                "related_events": 1}
-
-    # 有应用日志，但既没有字段也没有可归属的关键词：不硬算成本次事件
-    keywords = ("login", "auth", "httpd", "passwd", "password")
-    for i, line in app:
-        if any(k in line.lower() for k in keywords):
-            return {"kind": "field_missing", "line": i, "excerpt": line,
-                    "text": "有可归到本次操作的事件，但事件里没有出现被检查字段",
-                    "related_events": 1}
-    return {"kind": "no_event", "line": 0, "excerpt": "",
-            "text": "本次在指定系统日志中未观察到该操作的记录",
-            "related_events": 0}
+def _first_field(line: str, fields: list[str]) -> tuple[str, str] | tuple[None, None]:
+    for field in fields:
+        value = _field_value(line, field)
+        if value is not None:
+            return field, value
+    return None, None
 
 
-def _window_text(window: dict, lines: int) -> str:
-    start = window.get("started")
+def _selfcheck_markers(channel: dict | None) -> list[str]:
+    channel = channel or {}
+    return [str(x) for x in (channel.get("pre_marker"),
+                             channel.get("post_marker")) if x]
+
+
+def _classify(lines: list[str], probe: str, fields: list[str], markers: list[str],
+              *, source: str = "", window_line: int = 1,
+              channel: dict | None = None, channel_ok: bool = True,
+              window_complete: bool = True,
+              window_reason: str = "", bytes_total: int = 0) -> dict:
+    """只看本次操作窗口内的新增行，先归属，再判断字段。"""
+    self_markers = _selfcheck_markers(channel)
+    app: list[tuple[int, str]] = []
+    for offset, line in enumerate(lines):
+        if not line.strip():
+            continue
+        if any(marker and marker in line for marker in markers):
+            continue
+        # 采集器启动行和本次控制记录不是应用事件；控制记录还必须在材料页可见。
+        if any(marker and marker in line for marker in self_markers):
+            continue
+        if "FWCHECK-CH-" in line:
+            continue
+        app.append((window_line + offset, line))
+
+    def _base(kind: str, text: str) -> dict:
+        return {"kind": kind, "line": 0, "excerpt": "", "text": text,
+                "related_events": 0, "unattributed": 0,
+                "unattributed_events": [], "events": [],
+                "app_lines": len(app), "channel_ok": channel_ok,
+                "window_complete": window_complete}
+
+    # 先归属：没有本次独立标记的行，不能因为出现 httpd/login 这类通用词就算成本次事件。
+    attributed = [(line_no, line) for line_no, line in app
+                  if probe and not probe.startswith("{") and probe in line]
+    unattributed = [(line_no, line) for line_no, line in app
+                    if not (probe and not probe.startswith("{") and probe in line)]
+
+    if not attributed:
+        if not channel_ok:
+            reason = str((channel or {}).get("reason") or "").strip()
+            text = (f"本次读取日志 {bytes_total} 字节，但采集通道有效性未核实"
+                    + (f"（{reason}）" if reason else "")
+                    + "；无法判断这次是真的没有记录，还是工具没有采到。")
+            out = _base("channel_unverified", text)
+            out["unattributed"] = len(unattributed)
+            out["unattributed_events"] = [
+                {"line": line_no, "excerpt": line}
+                for line_no, line in unattributed[:20]]
+            return out
+        if not window_complete:
+            text = ("本次只读取到操作窗口的部分内容"
+                    + (f"（{window_reason}）" if window_reason else "")
+                    + "；无法确认窗口内有没有该操作的记录。")
+            out = _base("window_partial", text)
+            out["unattributed"] = len(unattributed)
+            out["unattributed_events"] = [
+                {"line": line_no, "excerpt": line}
+                for line_no, line in unattributed[:20]]
+            return out
+        if not app:
+            return _base("no_event", f"本次在 {source} 未观察到该操作的记录")
+        text = (f"本次操作窗口内有 {len(app)} 行新增日志，"
+                "但没有本次独立标记，无法确认属于这次操作")
+        out = _base("unattributed", text)
+        out["line"] = app[0][0]
+        out["excerpt"] = app[0][1]
+        out["unattributed"] = len(unattributed)
+        out["unattributed_events"] = [
+            {"line": line_no, "excerpt": line}
+            for line_no, line in unattributed[:20]]
+        return out
+
+    events = []
+    for line_no, line in attributed:
+        field, value = _first_field(line, fields)
+        if field is None:
+            kind = "field_missing"
+            detail = "事件里没有出现被检查字段"
+        elif value == "":
+            kind = "field_missing"
+            detail = "字段出现了，但没有值"
+        elif value == probe:
+            kind = "plaintext"
+            detail = "字段值与该次独立标记完全一致"
+        elif _masked(value):
+            kind = "masked"
+            detail = "字段值按已知约定遮盖"
+        else:
+            kind = "unverified"
+            detail = "字段值无法核对"
+        events.append({"line": line_no, "field": field or "",
+                       "kind": kind, "detail": detail,
+                       "excerpt": line, "value_state": kind})
+
+    counts = {kind: sum(1 for e in events if e["kind"] == kind)
+              for kind in ("plaintext", "masked", "unverified", "field_missing")}
+    kind = next(k for k in ("plaintext", "masked", "unverified", "field_missing")
+                if counts[k])
+    first = next(e for e in events if e["kind"] == kind) if kind != "plaintext" \
+        else next(e for e in events if e["kind"] == "plaintext")
+    if kind == "plaintext":
+        text = (f"有 {len(events)} 条可归到本次操作的事件，其中 "
+                f"{counts['plaintext']} 条出现与本次独立标记完全一致的明文；"
+                "只支持本次操作和该日志源")
+    elif kind == "masked":
+        text = (f"有 {len(events)} 条可归到本次操作的事件，其中 "
+                f"{counts['masked']} 条字段按已知约定遮盖；"
+                "这只描述这些事件")
+    elif kind == "unverified":
+        text = (f"有 {len(events)} 条可归到本次操作的事件，其中 "
+                f"{counts['unverified']} 条字段值无法核对")
+    else:
+        text = (f"有 {len(events)} 条可归到本次操作的事件，"
+                "但事件里没有出现被检查字段")
+    if not channel_ok:
+        text += "；采集通道自检未通过，可能还有未采到的记录"
+    if not window_complete:
+        text += "；操作窗口读取不完整，可能还有未读到的记录"
+    out = _base(kind, text)
+    out.update(line=first["line"], excerpt=first["excerpt"],
+               related_events=len(events), events=events,
+               unattributed=len(unattributed),
+               unattributed_events=[{"line": line_no, "excerpt": line}
+                                    for line_no, line in unattributed[:20]])
+    return out
+
+
+def _window_text(window: dict) -> str:
+    start = window.get("requested_at") or window.get("started")
     end = window.get("finished")
     if not isinstance(start, (int, float)):
         return "本次运行内（时间未记录）"
@@ -135,23 +248,38 @@ def _window_text(window: dict, lines: int) -> str:
     return f"{fmt(start)} 起（本次运行内）"
 
 
-def _incomplete(obs: dict, result: dict, reason: str, run_id: str = "") -> dict:
+def _incomplete(obs: dict, reason: str, run_id: str = "",
+                source: str = "", meta: dict | None = None) -> dict:
+    meta = meta or {}
     return {
-        "schema": 1,
+        "schema": 2,
         "id": obs.get("id"),
         "run": run_id,
         "title": obs.get("title") or "运行观察",
         "binary": obs.get("binary") or "",
         "program_sha256": "",
+        "observation_ok": False,
         "operation": {"kind": (obs.get("operation") or {}).get("kind") or "",
                       "path": (obs.get("operation") or {}).get("path") or "",
-                      "confirmed": False, "basis": reason},
-        "log": {"source": (obs.get("log") or {}).get("source") or "",
-                "collected": False, "bytes": 0, "lines": 0, "app_lines": 0,
-                "window": {}},
+                      "confirmed": False, "basis": reason,
+                      "request": {}},
+        "log": {"source": source or (obs.get("log") or {}).get("source") or "",
+                "collected": bool(meta.get("exists")),
+                "bytes": meta.get("size", 0), "lines": 0, "app_lines": 0,
+                "read_bytes": meta.get("read_bytes", 0),
+                "read_full": bool(meta.get("read_full")),
+                "truncated": bool(meta.get("truncated")),
+                "window": meta.get("window") or {},
+                "channel": meta.get("selfcheck") or {},
+                "window_text": "", "collector": {}},
         "result": {"kind": "incomplete", "text": f"观察未完成：{reason}",
-                   "line": 0, "excerpt": ""},
+                   "line": 0, "excerpt": "", "related_events": 0,
+                   "unattributed": 0, "unattributed_events": [], "events": [],
+                   "app_lines": 0, "channel_ok": False,
+                   "window_complete": False},
         "related_events": 0,
+        "unattributed_events": 0,
+        "events": [],
         "coverage": obs.get("coverage") or "",
         "evidence": {},
         "error": reason,
@@ -177,48 +305,69 @@ def collect(rootfs: str, outdir: str, run_id: str = "", cfg: dict | None = None,
         log_cfg = obs.get("log") or {}
         source = str(log_cfg.get("source") or "")
         collected = result.get("collected") or {}
-        meta = (result.get("collected_meta") or {}).get(source) or {}
+        window_map = result.get("collected_window") or {}
+        meta_all = result.get("collected_meta") or {}
+        meta = meta_all.get(source) or {}
         text = str(collected.get(source) or "")
         extras = result.get("extras") or []
         collector = extras[0] if extras else {}
         if not collector or collector.get("error"):
             records.append(_incomplete(
-                obs, result,
+                obs,
                 (collector.get("error") and f"日志采集器未启动：{collector['error']}")
-                or "日志采集器未启动", run_id))
+                or "日志采集器未启动", run_id, source, meta))
             log(f"[!] 观察 {obs.get('id')} 未完成：日志采集器未启动")
             continue
 
         if result.get("outcome") in ("not_run", "failed") or not result.get("complete"):
-            records.append(_incomplete(obs, result,
-                                       result.get("reason") or "服务观察未完成",
-                                       run_id))
+            records.append(_incomplete(obs, result.get("reason") or "服务观察未完成",
+                                       run_id, source, meta))
             log(f"[!] 观察 {obs.get('id')} 未完成：{result.get('reason') or '服务观察未完成'}")
             continue
         if not auth.get("requested"):
-            records.append(_incomplete(obs, result, "没有执行登录操作", run_id))
+            records.append(_incomplete(obs, "没有执行登录操作", run_id, source, meta))
             log(f"[!] 观察 {obs.get('id')} 未完成：没有执行登录操作")
             continue
         if auth.get("stage") not in ("post", "verify") or auth.get("status") is None:
-            records.append(_incomplete(obs, result,
-                                       f"登录请求未完成（{auth.get('stage') or '未记录'}）",
-                                       run_id))
+            records.append(_incomplete(
+                obs, f"登录请求未完成（{auth.get('stage') or '未记录'}）",
+                run_id, source, meta))
             log(f"[!] 观察 {obs.get('id')} 未完成：登录请求未完成")
             continue
         if not meta.get("exists"):
-            records.append(_incomplete(obs, result,
-                                       f"日志源未就绪（{source} 未生成）", run_id))
+            records.append(_incomplete(obs, f"日志源未就绪（{source} 未生成）",
+                                       run_id, source, meta))
             log(f"[!] 观察 {obs.get('id')} 未完成：{source} 未生成")
             continue
+        if meta.get("read_error"):
+            records.append(_incomplete(
+                obs, f"日志读取失败（{meta.get('read_error')}）", run_id, source, meta))
+            log(f"[!] 观察 {obs.get('id')} 未完成：日志读取失败")
+            continue
 
-        lines = text.splitlines()
-        probe = str(op.get("probe") or "")
+        probe = str(result.get("probe") or op.get("probe") or "")
         fields = [str(x) for x in (log_cfg.get("fields") or [])]
         markers = [str(x) for x in (log_cfg.get("collector_markers") or [])]
-        core = _classify(lines, probe, fields, markers)
-        if core["kind"] == "no_event":
-            core["text"] = f"本次在 {source} 未观察到该操作的记录"
+        channel = meta.get("selfcheck") or {}
+        win = meta.get("window") or {}
+        # 通道自检和窗口完整性分开：自检通过但窗口没读全，应报「窗口不完整」，
+        # 而不是含混地报「通道未核实」。
+        channel_ok = bool(channel.get("configured") and channel.get("ok"))
+        window_complete = bool(win.get("complete", True))
+        lines = str(window_map.get(source) if source in window_map
+                    else text).splitlines()
+        window_line = int(win.get("line") or 1)
+        core = _classify(
+            lines, probe, fields, markers, source=source,
+            window_line=window_line, channel=channel,
+            channel_ok=channel_ok, window_complete=window_complete,
+            window_reason=str(meta.get("read_error") or ""),
+            bytes_total=int(meta.get("size") or 0))
         core["excerpt"] = redact.line(core.get("excerpt") or "", probe)
+        for event in core.get("events") or []:
+            event["excerpt"] = redact.line(event.get("excerpt") or "", probe)
+        for event in core.get("unattributed_events") or []:
+            event["excerpt"] = redact.line(event.get("excerpt") or "", probe)
 
         ok = bool(auth.get("ok"))
         basis = (f"登录成功（响应里出现 {op.get('success_marker') or '成功标记'}）"
@@ -230,10 +379,11 @@ def collect(rootfs: str, outdir: str, run_id: str = "", cfg: dict | None = None,
 
         base = os.path.join(outdir, "observations", str(obs.get("id")))
         os.makedirs(base, exist_ok=True)
-        safe = "\n".join(redact.line(line, probe) for line in lines)
+        safe = "\n".join(redact.line(line, probe) for line in text.splitlines())
         with open(os.path.join(base, "log.txt"), "w", encoding="utf-8") as fh:
             fh.write(safe + ("\n" if safe else ""))
-        evidence = {"path": f"observations/{obs.get('id')}/log.html", "line": core["line"]}
+        evidence = {"path": f"observations/{obs.get('id')}/log.html",
+                    "line": core["line"]}
         try:
             verdict.render_material(os.path.join(base, "log.txt"),
                                     os.path.join(base, "log.html"),
@@ -241,31 +391,53 @@ def collect(rootfs: str, outdir: str, run_id: str = "", cfg: dict | None = None,
         except Exception:                                     # noqa: BLE001
             evidence = {}
 
+        observation_ok = bool(channel_ok and window_complete
+                              and core["kind"] not in
+                              ("channel_unverified", "window_partial",
+                               "incomplete"))
         record = {
-            "schema": 1,
+            "schema": 2,
             "id": obs.get("id"),
             "run": run_id,
             "title": obs.get("title") or "运行观察",
             "binary": obs.get("binary") or "",
             "program_sha256": sha,
-            "operation": {"kind": op.get("kind") or "", "path": op.get("path") or "",
-                          "confirmed": True, "basis": basis},
+            "probe": probe,
+            "observation_ok": observation_ok,
+            "operation": {
+                "kind": op.get("kind") or "",
+                "path": op.get("path") or "",
+                "confirmed": auth.get("status") is not None,
+                "basis": basis,
+                "request": {
+                    "responded": auth.get("status") is not None,
+                    "status": auth.get("status"),
+                    "bytes": auth.get("bytes") or 0,
+                    "authenticated": bool(ok),
+                    "auth_basis": basis,
+                },
+            },
             "log": {
                 "source": source,
                 "collected": True,
-                "bytes": len(text.encode("utf-8", "replace")),
-                "lines": len(lines),
-                "app_lines": len([line for line in lines
-                                  if line.strip()
-                                  and not any(m in line for m in markers)]),
-                "window": result.get("window") or {},
-                "window_text": _window_text(result.get("window") or {}, len(lines)),
+                "bytes": int(meta.get("size") or 0),
+                "lines": len(text.splitlines()),
+                "app_lines": core.get("app_lines", 0),
+                "read_bytes": int(meta.get("read_bytes") or 0),
+                "read_full": bool(meta.get("read_full")),
+                "truncated": bool(meta.get("truncated")),
+                "window": win,
+                "window_text": _window_text(result.get("window") or {}),
+                "channel": channel,
+                "created": result.get("created") or [],
                 "collector": {"cmd": collector.get("cmd") or "",
                               "exit": collector.get("exit"),
                               "alive": collector.get("alive")},
             },
             "result": core,
             "related_events": core.get("related_events", 0),
+            "unattributed_events": core.get("unattributed", 0),
+            "events": core.get("events") or [],
             "location": ({"path": str(obs.get("binary") or ""),
                           "function": "未定位写入点"}
                          if core.get("related_events") else {}),
