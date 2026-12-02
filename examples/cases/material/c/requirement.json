@@ -1,1 +1,1 @@
-﻿{"id":"C","field":"marker","must":"redact","source":"material/requirement.md","applies_to":"diagd"}
+{"id": "C", "field": "marker", "must": "redact", "source": "material/requirement.md", "applies_to": "diagd", "param": "m", "probe": "DEMO-TEST-MARKER"}

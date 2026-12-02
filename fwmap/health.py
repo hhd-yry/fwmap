@@ -199,6 +199,8 @@ def collect(outdir: str, state: dict | None = None) -> dict:
         "verdicts": vs,
         "verdict_counts": {k: sum(1 for v in vs if v.get("status") == k)
                            for k in ("vulnerable", "suspected", "refuted", "unfinished")},
+        "supported": [v for v in vs if v.get("support")],
+        "independent": [v for v in vs if v.get("_independent")],
         "findings": _findings({
             "rows": judged, "pending": pending,
         }),
@@ -226,7 +228,8 @@ def _slug(text: str) -> str:
 
 
 STAGE_LABEL = {"unpack": "解包", "triage": "静态分析", "components": "组件识别",
-               "vm": "正常观察", "adjudicate": "逐项裁决", "summary": "体检首页",
+               "vm": "正常观察", "web": "网页服务", "forensics": "规则取证",
+               "adjudicate": "逐项裁决", "summary": "体检首页",
                "dyn": "动态检查", "llm": "模型复核"}
 
 
@@ -322,11 +325,59 @@ def _findings(d: dict) -> dict:
     }
 
 
+WEB_OUTCOMES_OBSERVED = (
+    "page_ok", "login_page", "other_page", "auth_page_ok", "auth_failed",
+    "auth_page_login", "crash_observed", "no_crash", "process_alive",
+    "process_exit", "process_signaled", "process_unknown", "disconnected",
+    "resource_ok", "resource_mismatch", "resource_partial", "resource_missing",
+)
+
+
+def _web_observed(web: dict) -> bool:
+    """这次运行到底有没有取得服务观察（不是「有没有成功」）。"""
+    if not web:
+        return False
+    outcome = str(web.get("outcome") or "not_run")
+    if outcome == "not_run":
+        return False
+    if web.get("connected") or web.get("sent") or web.get("service"):
+        return True
+    return outcome in WEB_OUTCOMES_OBSERVED
+
+
+def _web_sentence(web: dict) -> str:
+    """把一次服务观察压成一句话：启动了谁、发了什么、之后进程怎样。"""
+    prog = str(web.get("program") or "").strip()
+    arch = str(web.get("arch") or "").strip()
+    who = f"`{prog}`" + (f"（{arch}）" if arch else "") if prog else "固件自带的网页服务"
+    outcome = str(web.get("outcome_text") or "").strip()
+    bits = [f"本次在 VM 中启动了 {who}" if prog else f"本次在 VM 中启动了{who}"]
+    checks = web.get("checks") or []
+    n = len(checks) if checks else (1 if web.get("sent") else 0)
+    if n:
+        bits.append(f"并发出 {n} 项正常请求")
+    if web.get("status"):
+        bits.append(f"主请求返回 HTTP {web['status']}（采样 {web.get('bytes') or 0} 字节）")
+    service = web.get("service") or {}
+    # 进程状态已经单独写一句时，不再重复 outcome_text 里的同一件事；
+    # outcome_text 里已经带了同一个状态码时也不重复。
+    if outcome and not (service.get("signal") or service.get("exit") is not None):
+        if not (web.get("status") and str(web["status"]) in outcome):
+            bits.append(outcome)
+    if service.get("signal"):
+        bits.append(f"请求之后服务进程收到信号 {service['signal']} 退出")
+    elif service.get("alive_after") is True:
+        bits.append("观察时服务进程仍在运行")
+    elif service.get("exit") is not None:
+        bits.append(f"服务进程已退出（退出码 {service['exit']}）")
+    return "，".join(bits) + "。"
+
+
 def _runtime_state(rep: dict, run: dict | None) -> dict:
-    """本次到底有没有运行时证据：五种情况分开写，不把缺失当「没有」。
+    """本次到底有没有运行时证据：分开写观察来源，不把缺失当「没有」。
 
     只看记录里写了什么：
-    - 有动态结果 → 写清观察了什么；
+    - 有动态结果 / 有网页服务观察 → 写清观察了什么、支持哪些结论；
     - 明确请求过但没结果 → 「执行结果未记录」；
     - 明确没请求 → 「未运行动态检查」；
     - 请求标志与结果冲突 → 「记录不一致」；
@@ -338,9 +389,11 @@ def _runtime_state(rep: dict, run: dict | None) -> dict:
     errs = [str(b.get("dyn_error")) for b in bins if b.get("dyn_error")]
     requested = rep.get("dyn_requested")
     entry = str(run.get("input_kind") or "")
+    web = run.get("web") or {}
+    web_seen = _web_observed(web)
 
     if requested is False and dyn:
-        return {"kind": "inconsistent", "short": "归档记录不一致",
+        return {"kind": "inconsistent", "short": "归档记录不一致", "sources": [],
                 "detail": "报告里一处写没请求动态检查，一处又有动态结果；"
                           "无法判定本次到底执行了什么，以下结论按静态部分看。"}
     if dyn:
@@ -350,24 +403,34 @@ def _runtime_state(rep: dict, run: dict | None) -> dict:
                 counts[k] = counts.get(k, 0) + int(v or 0)
         label = dyn[0].get("label") or "未知运行时"
         obs = "、".join(f"{k} {v}" for k, v in sorted(counts.items())) or "无计数"
+        detail = (f"本次在 {label} 上真发了请求，记录到的结果：{obs}。"
+                  "这些观察只支持被观察的那几条链，不能提升其余线索的结论。")
+        if web_seen:
+            detail += "另外，" + _web_sentence(web)
         return {"kind": "observed", "short": "有运行时观察",
-                "detail": f"本次在 {label} 上真发了请求，记录到的结果：{obs}。"
-                          "这些观察只支持被观察的那几条链，不能提升其余线索的结论。"}
+                "sources": ["dyn"] + (["web"] if web_seen else []),
+                "detail": detail}
+    if web_seen:
+        return {"kind": "observed", "short": "有运行时观察", "sources": ["web"],
+                "detail": _web_sentence(web)
+                          + "这是对服务状态的观察，不是动态漏洞验证；"
+                            "它只覆盖这次请求经过的服务路径，不改变其它告警的裁决。"}
     if errs:
-        return {"kind": "failed", "short": "动态检查未完成",
+        return {"kind": "failed", "short": "动态检查未完成", "sources": [],
                 "detail": f"本次尝试了动态检查但没跑完：{errs[0][:160]}。"
                           "静态结果仍然有效，不要把它当成「没有运行时问题」。"}
     if requested is True:
-        return {"kind": "requested", "short": "动态检查结果未记录",
+        return {"kind": "requested", "short": "动态检查结果未记录", "sources": [],
                 "detail": "本次已请求动态检查，执行结果未记录；"
                           "这不等于检查过，也不等于没检查。"}
     if requested is False:
-        detail = ("本次未运行动态检查，没有运行时证据。"
+        detail = ("本次没有取得任何运行时观察。"
                   "现有记录无法判定上述线索是否会在设备运行时造成影响。")
         if entry == "image":
             detail += "本次从原始镜像入口运行，该入口不接入动态检查。"
-        return {"kind": "not_run", "short": "未运行动态检查", "detail": detail}
-    return {"kind": "unknown", "short": "动态检查状态未记录",
+        return {"kind": "not_run", "short": "未运行动态检查", "sources": [],
+                "detail": detail}
+    return {"kind": "unknown", "short": "动态检查状态未记录", "sources": [],
             "detail": "旧归档没有记录本次是否运行动态检查，无法判断有没有运行时证据。"}
 
 
@@ -397,6 +460,51 @@ def _vm_lines(vm: dict) -> list[str]:
     return lines
 
 
+def _bytes_text(value) -> str:
+    return f"{value:,}" if isinstance(value, int) else "未记录"
+
+
+def _indep_lines(vs: list[dict]) -> list[str]:
+    """独立安全检查：规则自己生成的结论，不依赖模型判词。"""
+    status = {"vulnerable": "缺陷成立", "suspected": "疑似漏洞",
+              "refuted": "已排除", "unfinished": "未完成"}
+    lines = ["", "### 独立安全检查（规则生成，不依赖模型）", "",
+             "| # | 程序 · 函数 | 结论 | 判断依据 |", "|---|---|---|---|"]
+    for v in vs:
+        loc = v.get("location") or {}
+        where = f"`{loc.get('path') or '—'}` · `{loc.get('function') or '—'}`"
+        label = status.get(v.get("status"), v.get("status") or "—")
+        reason = _clip(v.get("reason") or "", 80)
+        lines.append(f"| [{v.get('id')}](verdicts.html#{v.get('id')}) | {where} "
+                     f"| **{label}** | {reason} |")
+    lines += ["", "点编号打开逐项裁决卡，卡里的「可核对材料」直达材料行；"
+                  "这些结论只覆盖登记的那一处检查位置。"]
+    return lines
+
+
+def _resource_line(check: dict) -> str:
+    """一条「固件自带资源是否被正确提供」的观察。"""
+    path = str(check.get("path") or "?")
+    exp = check.get("expect_bytes")
+    got = check.get("bytes")
+    outcome = str(check.get("outcome") or "")
+    expect_file = str(check.get("expect_file") or "")
+    if outcome == "resource_ok":
+        return (f"- 资源 `{path}`：与解包文件一致"
+                f"（{_bytes_text(exp)} 字节，SHA-256 相同）")
+    if outcome == "resource_partial":
+        return (f"- 资源 `{path}`：应答被截断，只取得部分内容"
+                f"（收到 {_bytes_text(got)} / 固件 {_bytes_text(exp)} 字节，未做完整比对）")
+    if outcome == "resource_mismatch":
+        same = "相同" if check.get("same_sha256") else "不同"
+        return (f"- 资源 `{path}`：与解包文件**不一致**"
+                f"（应答 {_bytes_text(got)} / 固件 {_bytes_text(exp)} 字节，SHA-256 {same}）")
+    if outcome == "resource_missing":
+        return (f"- 资源 `{path}`：固件里找不到期望文件"
+                f"（`{expect_file or '未记录'}`），无法比对")
+    return ""
+
+
 def _web_lines(web: dict, recorded: bool = False) -> list[str]:
     """网页服务 / 进程存活观测这一段：只讲观察到的事实，不改任何告警结论。"""
     if not web:
@@ -423,6 +531,12 @@ def _web_lines(web: dict, recorded: bool = False) -> list[str]:
         facts.append(f"{web['elapsed_ms']} 毫秒")
     if facts:
         lines.append("- " + " · ".join(facts))
+    checks = web.get("checks") or []
+    resource_lines = [_resource_line(c) for c in checks
+                      if str(c.get("outcome") or "").startswith("resource_")]
+    resource_lines = [line for line in resource_lines if line]
+    if resource_lines:
+        lines += resource_lines
     if web.get("bytes") and int(web["bytes"]) >= 16384:
         lines.append("- 采样已到 16 KiB 上限：实际页面可能更大，长度不能直接当页面大小")
     if web.get("connected") is False:
@@ -463,6 +577,9 @@ def _web_lines(web: dict, recorded: bool = False) -> list[str]:
     if diagnostic:
         lines.append("- **这是进程存活观测**：只说明请求之后进程处于什么状态，"
                      "不判断能否利用，也不是漏洞验证。")
+    elif resource_lines:
+        lines.append("- 这条观察说明服务是否按固件内容提供资源，"
+                     "不改变任何告警的裁决。")
     else:
         lines.append("- 这条观察只说明服务当时是否响应，不改变任何告警的裁决。")
     return lines
@@ -507,12 +624,16 @@ def build(outdir: str, state: dict | None = None) -> str:
     lines.append(f"- 分析时间：{t} 起" + (f"，用时 {elapsed} 秒" if elapsed else ""))
     eps = sum(int(b.get("endpoints") or 0) for b in bins)
     scope = f"{len(bins)} 个程序" + (f"、{eps} 个网页入口" if eps else "")
-    scope += "；静态分析 + 组件识别" + {
-        "observed": " + 动态检查",
-        "not_run": "，未含动态检查",
-        "failed": "，动态检查未完成",
-        "requested": "，动态检查结果未记录",
-    }.get(runtime["kind"], "")
+    scope += "；静态分析 + 组件识别"
+    if runtime["kind"] == "observed" and "dyn" not in (runtime.get("sources") or []):
+        scope += "，含运行时观察"
+    else:
+        scope += {
+            "observed": " + 动态检查",
+            "not_run": "，未含动态检查",
+            "failed": "，动态检查未完成",
+            "requested": "，动态检查结果未记录",
+        }.get(runtime["kind"], "")
     lines.append(f"- 检查范围：{scope}")
     if model["kind"] == "loaded":
         lines.append(f"- 模型：`{os.path.basename(model['path'])}`（{model['detail']}）")
@@ -592,6 +713,18 @@ def build(outdir: str, state: dict | None = None) -> str:
         if n_un:
             counts += f"，其余 {n_un} 条本轮没复核"
     lines += ["", counts + "。"]
+    if d.get("independent"):
+        ic = {}
+        for v in d["independent"]:
+            ic[v.get("status")] = ic.get(v.get("status"), 0) + 1
+        bits = []
+        for k, label in (("vulnerable", "成立"), ("suspected", "疑似"),
+                         ("refuted", "已排除"), ("unfinished", "未完成")):
+            if ic.get(k):
+                bits.append(f"{ic[k]} 条{label}")
+        lines += ["", f"**独立安全检查**　{len(d['independent'])} 条由规则按登记的要求"
+                      f"直接生成（不依赖模型）：" + "、".join(bits)
+                      + "。点编号可打开材料。" ]
     p = f["pending"]
     if p["n"]:
         bits = []
@@ -604,7 +737,42 @@ def build(outdir: str, state: dict | None = None) -> str:
         lines += ["", f"**还没看的**　其余 {p['n']} 条没复核（{'、'.join(bits)}{cfg}）。"
                       "没看 ≠ 没问题。"]
 
-    lines += ["", f"**运行时检查**　{runtime['detail']}"]
+    lines += ["", f"**本次观察到什么**　{runtime['detail']}"]
+
+    supported = d.get("supported") or []
+    total_v = len(d.get("verdicts") or [])
+    if supported:
+        strong = [v for v in supported if (v.get("support") or {}).get("log")]
+        weak = [v for v in supported if not (v.get("support") or {}).get("log")]
+        rest = total_v - len(supported)
+
+        def _ids(items):
+            names = "、".join(f"{v.get('id')}（{v.get('claim')}）" for v in items[:6])
+            return names + (f" 等 {len(items)} 条" if len(items) > 6 else "")
+
+        parts = []
+        if strong:
+            unverified = not all((v.get("support") or {}).get("verified")
+                                 for v in strong)
+            parts.append(f"{_ids(strong)} 的结论依据本次运行采集的材料"
+                         f"（含同构建的正常操作日志"
+                         f"{'；来源未核对' if unverified else ''}）")
+        if weak:
+            unverified = not all((v.get("support") or {}).get("verified")
+                                 for v in weak)
+            parts.append(f"{_ids(weak)} 用到了本次运行采集的代码摘录"
+                         f"（没有运行日志{'；来源未核对' if unverified else ''}），"
+                         "结论仍按缺口写")
+        text = "；".join(parts) + "。"
+        if rest:
+            text += f"其余 {rest} 条没有材料支持。"
+        lines += ["", f"**支持的告警**　{text}"]
+    elif runtime["kind"] == "observed":
+        lines += ["", "**支持的告警**　没有逐项结论用到这次观察：本次没有材料绑定到"
+                      "这些请求，观察只说明服务当时的状态，不提升任何告警的结论。"]
+    else:
+        lines += ["", "**支持的告警**　没有逐项结论用到运行时材料：本次没有取得观察，"
+                      "也无从支持。"]
 
     lines += _vm_lines(d.get("vm_obs") or {})
 
@@ -745,6 +913,9 @@ def build(outdir: str, state: dict | None = None) -> str:
             lines.append(">")
             lines.append(f"> 另有 {len(d['unfinished'])} 条模型没有返回可用回答"
                          "（材料没取到或解析失败），单列为「未完成复核」，不当作判词。")
+
+    if d["independent"]:
+        lines += _indep_lines(d["independent"])
 
     # ---- 三、其余静态线索
     lines += ["", f"## {_sec_pending(len(d['pending']))}", ""]

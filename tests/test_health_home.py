@@ -105,7 +105,7 @@ def main() -> int:
         ok &= check("[7b] 给出可执行建议",
                     "**建议**" in t and "限制管理界面" in t and "动态验证" in t)
         ok &= check("[7b] 首屏说运行时检查",
-                    "**运行时检查**" in t and "本次未运行动态检查，没有运行时证据" in t)
+                    "**本次观察到什么**" in t and "本次没有取得任何运行时观察" in t)
         ok &= check("[7b] 首屏给出结束方式",
                     "本次体检到这里就完成了" in t and "设备维护方" in t)
         ok &= check("[7b] 首屏有组件信息", "**组件信息**" in t and "版本未知" in t)
@@ -215,8 +215,8 @@ def main() -> int:
         return dst
 
     d1 = mk("rt-notrun", {"dyn_requested": False})
-    ok &= check("未请求：写「没有运行时证据」",
-                "本次未运行动态检查，没有运行时证据" in health.build(d1))
+    ok &= check("未请求：写「没有取得运行时观察」",
+                "本次没有取得任何运行时观察" in health.build(d1))
     d2 = mk("rt-requested", {"dyn_requested": True})
     ok &= check("已请求没结果：写「执行结果未记录」",
                 "执行结果未记录" in health.build(d2))
@@ -252,7 +252,7 @@ def main() -> int:
                 "运行时观察" in t and "bin/busybox" in t and "BusyBox v1.01" in t, t[:900])
     ok &= check("有观察：说明不改变静态结论", "不改变上面的静态结论" in t)
     ok &= check("有观察：仍如实说没有动态验证",
-                "本次未运行动态检查" in t)
+                "本次没有取得任何运行时观察" in t)
 
     # ---- 网页服务健康检查：单独一段，只讲事实，不改裁决
     d13 = mk("web-obs", {"dyn_requested": False},
@@ -267,6 +267,37 @@ def main() -> int:
     ok &= check("网页：写出状态码与字节数", "HTTP 200" in t and "6129 字节" in t)
     ok &= check("网页：说明请求后进程仍在", "服务进程仍在运行" in t)
     ok &= check("网页：明确不改裁决", "不改变任何告警的裁决" in t)
+
+    # ---- 矛盾修正：同一份报告不能既说「没有运行时证据」又写进程信号退出
+    d20 = mk("web-signal", {"dyn_requested": False},
+             {"status": "completed",
+              "web": {"ok": True, "outcome": "process_signaled", "diagnostic": True,
+                      "program": "sbin/httpd", "arch": "mips",
+                      "outcome_text": "服务在请求后收到信号退出",
+                      "connected": True, "sent": True, "status": 404, "bytes": 124,
+                      "service": {"alive_after": False, "signal": 11}}})
+    t20 = health.build(d20)
+    ok &= check("矛盾修正：不再写「没有运行时证据」",
+                "没有运行时证据" not in t20, t20[:800])
+    ok &= check("矛盾修正：首屏写出观察对象与信号",
+                "本次在 VM 中启动了" in t20 and "sbin/httpd" in t20
+                and "信号 11" in t20, t20[:900])
+    ok &= check("矛盾修正：写出哪些告警得到支持",
+                "**支持的告警**" in t20 and "没有逐项结论用到这次观察" in t20,
+                t20[:900])
+
+    # 有材料绑定的结论 → 首屏点名，不再说「没有用到这次观察」
+    with open(os.path.join(d20, "verdicts.json"), "w", encoding="utf-8") as fh:
+        json.dump({"schema": 4, "run": "", "materials": {}, "items": [{
+            "id": "R1", "claim": "`diagd` 把要求遮盖的 `marker` 写进日志",
+            "status": "vulnerable", "reason": "x",
+            "location": {"path": "sbin/httpd"},
+            "evidence": [], "gaps": [], "decided_by": "rule",
+            "support": {"kind": "materials", "name": "diagd", "run": "x",
+                        "verified": True, "log": True}}]}, fh, ensure_ascii=False)
+    t21 = health.build(d20)
+    ok &= check("支持的告警：点名 R1 与材料",
+                "R1" in t21 and "依据本次运行采集的材料" in t21, t21[:1000])
 
     d14 = mk("web-refused", {"dyn_requested": False},
              {"status": "partial",

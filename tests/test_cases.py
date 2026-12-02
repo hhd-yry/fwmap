@@ -58,8 +58,9 @@ def main() -> int:
     va = mod.judge_material(os.path.join(MAT, "a"))
     ok &= check("A 判「缺陷成立」", va["status"] == V.VULNERABLE, va["status"])
     ok &= check("A 裁决完整", V.validate(va) == [], V.validate(va))
-    ok &= check("A 引用了原始日志里的完整标识",
-                any("DEMO-TEST-MARKER" in e["excerpt"] for e in va["evidence"]),
+    ok &= check("A 的证据不复制原值，只写登记值",
+                any("登记值" in e["excerpt"] for e in va["evidence"])
+                and all("DEMO-TEST-MARKER" not in e["excerpt"] for e in va["evidence"]),
                 va["evidence"])
     ok &= check("A 没有留下缺口", not va["gaps"], va["gaps"])
     ok &= check("A 说明可交付维护者", "维护者" in va["action"], va["action"])
@@ -67,8 +68,8 @@ def main() -> int:
     # ---- B：调用点被包住 + 被调函数返回固定串 → 排除
     vb = mod.judge_material(os.path.join(MAT, "b"))
     ok &= check("B 判「已排除」", vb["status"] == V.REFUTED, vb["status"])
-    ok &= check("B 有两条反证",
-                sum(1 for e in vb["evidence"] if e["role"] == "counter") == 2,
+    ok &= check("B 有调用行 + 返回值 + 日志三条反证",
+                sum(1 for e in vb["evidence"] if e["role"] == "counter") == 3,
                 vb["evidence"])
     ok &= check("B 写明排除范围", "其它日志路径" in vb["coverage"], vb["coverage"])
 

@@ -26,12 +26,28 @@ STALE_FILES = ("run.json", "体检报告.md", "体检报告.html", "report.html"
                "report.json", "components.json", "verdicts.json", "verdicts.html")
 
 
-def write_verdicts(outdir: str, run_id: str = "", trust_refuted: bool = True) -> tuple[int, dict]:
+def _sha256(path: str) -> str:
+    import hashlib
+
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def write_verdicts(outdir: str, run_id: str = "", trust_refuted: bool = True,
+                   strict: bool = True, allow_stale: bool = False
+                   ) -> tuple[int, dict]:
     """把本次判词转成 verdicts.json 并渲染 verdicts.html。
 
     **无论有没有裁决都落盘**：空结果也是一次结果，不能靠「文件不存在」表达，
     否则复用输出目录时会读到上一次的裁决。`trust_refuted=False` 时，
     降级模型给出的「已排除」会降为疑似。
+
+    `strict=True` 是自动入口：材料必须记录本次运行号与目标程序摘要才生效；
+    `strict=False` 用于 `fwmap materials` 手工重算，`allow_stale=True` 才导入
+    旧运行留下的材料。`verdicts.json` 分开记「读到 / 绑定 / 跳过」。
     """
     from . import adjudicate as _ADJ
     from . import materials as _M
@@ -39,22 +55,56 @@ def write_verdicts(outdir: str, run_id: str = "", trust_refuted: bool = True) ->
 
     rep_path = os.path.join(outdir, "report.json")
     vs = []
-    applied: list[str] = []
+    details = {"read": [], "bound": [], "skipped": []}
     if os.path.isfile(rep_path):
         with open(rep_path, encoding="utf-8-sig") as fh:
             rep = json.load(fh)
-        provider = None
+        binder = None
         items = []
         if _M.enabled():
-            items = _M.load(os.path.join(outdir, "materials"))
+            items = _M.load(os.path.join(outdir, "materials"), run_id)
             if items:
-                provider = _M.provider(items)
-                applied = [item["name"] for item in items]
                 _M.render(items, outdir)
-        vs = _ADJ.from_report(rep, material_for=provider,
+                rootfs = str(rep.get("rootfs") or os.path.join(outdir, "rootfs"))
+
+                def sha_for(binary: str) -> str:
+                    rel = str(binary or "").replace("\\", "/").lstrip("/")
+                    p = os.path.join(rootfs, *rel.split("/")) if rel else ""
+                    return _sha256(p) if p and os.path.isfile(p) else ""
+
+                binder = _M.provider(items, run_id=run_id, sha_for=sha_for,
+                                     strict=strict, allow_stale=allow_stale)
+        vs = _ADJ.from_report(rep, material_for=binder,
                               trust_refuted=trust_refuted)
-    payload = {"schema": 3, "run": run_id or os.path.basename(outdir),
-               "materials": applied, "items": vs}
+        if binder:
+            details = binder.report()
+            by_name: dict[str, list[str]] = {}
+            for v in vs:
+                name = v.get("_material") or ""
+                if name:
+                    by_name.setdefault(name, []).append(str(v.get("id") or ""))
+            for b in details["bound"]:
+                b["verdicts"] = by_name.get(b["name"], [])
+            # 没有被静态告警命中的登记检查：规则自己生成独立结论
+            bound_names = {b["name"] for b in details["bound"]}
+            skipped_names = {s["name"] for s in details["skipped"]}
+            for item in items:
+                name = item["name"]
+                if name in bound_names or name in skipped_names or item.get("issue"):
+                    continue
+                if not (item.get("provenance") or {}).get("rule"):
+                    continue
+                v = _ADJ.standalone(len(vs) + 1, item, run_id)
+                vs.append(v)
+                details["bound"].append({
+                    "name": name,
+                    "binary": str((item.get("bind") or {}).get("binary") or ""),
+                    "function": str((item.get("bind") or {}).get("function") or ""),
+                    "verdicts": [v["id"]],
+                    "independent": True,
+                })
+    payload = {"schema": 4, "run": run_id or os.path.basename(outdir),
+               "materials": details, "items": vs}
     with open(os.path.join(outdir, "verdicts.json"), "w", encoding="utf-8") as fh:
         json.dump(payload, fh, ensure_ascii=False, indent=1)
     page = os.path.join(outdir, "verdicts.html")
@@ -197,8 +247,10 @@ def cmd_auto(args) -> int:
                           "outcome_text": "HTTP 检查未完成",
                           "reason": f"{type(exc).__name__}: {exc}"}
         web = run["web"]
-        stage("web", bool(web.get("ok")), web.get("outcome_text") or web.get("reason") or "")
-        print(f"[{'+' if web.get('ok') else 'i'}] "
+        web_ok = bool(web.get("ok"))
+        web_done = bool(web.get("complete", web_ok))
+        stage("web", web_done, web.get("outcome_text") or web.get("reason") or "")
+        print(f"[{'+' if web_ok else 'i'}] "
               f"{web.get('outcome_text') or web.get('reason') or '未完成'}", flush=True)
         # 运行观察与裁决的接线：默认关闭；即便打开，也只写说明、不改状态。
         try:
@@ -212,7 +264,8 @@ def cmd_auto(args) -> int:
 
     if getattr(args, "vm_only", False):
         run.update(mode="vm-only",
-                   status="completed" if (vm_ok and run.get("web", {}).get("ok", True))
+                   status="completed" if (vm_ok and run.get("web", {}).get(
+                       "complete", run.get("web", {}).get("ok", True)))
                    else "partial",
                    finished_at=time.strftime("%Y-%m-%d %H:%M:%S"))
         paths = health.write(outdir, state=run)
@@ -220,6 +273,22 @@ def cmd_auto(args) -> int:
         stage("summary", True)
         print(f"[+] 本次首页：{paths['html']}")
         return 0 if vm_ok else 1
+
+    # 规则取证：登记的检查在真实固件里采集材料（反编译 + 要求），不依赖模型。
+    # 放在静态分析之前：即使后面的分析失败，这一条独立检查仍然成立。
+    try:
+        from . import forensics
+        print(f"{next_step()} 规则取证（登记检查）…", flush=True)
+        fr = forensics.collect(root, outdir, str(run.get("started_at") or ""), log=_log)
+        run["forensics"] = fr
+        n_ok = len(fr.get("collected") or [])
+        stage("forensics", True,
+              f"适用 {len(fr.get('registered') or [])} 项，材料 {n_ok} 项")
+        print(f"[{'=' if n_ok else 'i'}] 规则取证：适用 {len(fr.get('registered') or [])} 项，"
+              f"材料 {n_ok} 项", flush=True)
+    except Exception as exc:                                   # noqa: BLE001
+        stage("forensics", False, f"{type(exc).__name__}: {exc}")
+        print(f"[!] 规则取证没做完：{type(exc).__name__}: {exc}")
 
     print(f"{next_step()} 四层分析（扫描 → 端点 → 数据流 → 查重）…（这一步最慢）")
     from .triage import triage
@@ -287,11 +356,13 @@ def cmd_auto(args) -> int:
         n, c = write_verdicts(outdir, str(run.get("started_at") or ""),
                               trust_refuted=trust)
         stage("adjudicate", True,
-              (f"{n} 条：疑似 {c.get('suspected', 0)}、"
+              (f"{n} 条：成立 {c.get('vulnerable', 0)}、"
+               f"疑似 {c.get('suspected', 0)}、"
                f"已排除 {c.get('refuted', 0)}、未完成 {c.get('unfinished', 0)}")
               if n else "没有可裁决的判词")
         print(f"[+] 逐项裁决：{n} 条"
-              + (f"（疑似 {c.get('suspected', 0)}、已排除 {c.get('refuted', 0)}）"
+              + (f"（成立 {c.get('vulnerable', 0)}、疑似 {c.get('suspected', 0)}、"
+                 f"已排除 {c.get('refuted', 0)}）"
                  if n else "（本次没有判词，已写空结果）"))
     except Exception as exc:                                   # noqa: BLE001
         adj_ok = False

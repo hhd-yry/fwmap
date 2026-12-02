@@ -44,7 +44,15 @@ OUTCOME_TEXT = {
     "process_signaled": "服务在请求后收到信号退出",
     "process_unknown": "进程状态未知",
     "disconnected": "请求发出后连接被断开",
+    "resource_ok": "固件自带资源与应答一致",
+    "resource_mismatch": "应答内容与固件文件不一致",
+    "resource_partial": "应答被截断，只取得部分内容",
+    "resource_missing": "固件里没有找到要比对的资源文件",
 }
+
+OK_OUTCOMES = ("page_ok", "login_page", "other_page", "auth_page_ok",
+               "crash_observed", "no_crash", "process_alive", "process_exit",
+               "process_signaled", "resource_ok")
 
 
 def load_profiles(folder: str | None = None) -> dict[str, dict]:
@@ -185,9 +193,15 @@ def check(rootfs: str, profile_name: str | None = None, cfg: dict | None = None,
     observation["build_verified"] = bool(expected) and expected == actual
     if not expected:
         observation["build_note"] = "档案没有登记程序摘要：构建未核实"
-    observation["diagnostic"] = bool(profile.get("diagnostic")
-                                     or (profile.get("checks") or [{}])[0].get("expect"))
+    observation["diagnostic"] = bool(
+        profile.get("diagnostic")
+        or any(c.get("expect") for c in (profile.get("checks") or [])))
     observation["arch"] = profile.get("arch") or "mips"
+    observation["program"] = ((profile.get("service") or {}).get("binary")
+                              or (profile.get("firmware") or {}).get("binary")
+                              or "")
+    checks = [c for c in (profile.get("checks") or []) if isinstance(c, dict)] or [{}]
+    observation["check_count"] = len(checks)
     cfg = vm.load_config() if cfg is None else cfg
     ready, why = vm.available(cfg)
     if not ready:
@@ -211,10 +225,38 @@ def check(rootfs: str, profile_name: str | None = None, cfg: dict | None = None,
         outcome = "service_exit"
     observation.update(result)
     observation["outcome"] = outcome
-    check = (profile.get("checks") or [{}])[0]
-    ok_text = check.get("ok_text") if outcome == "page_ok" else None
-    observation["outcome_text"] = ok_text or OUTCOME_TEXT.get(outcome, "检查未完成")
-    observation["ok"] = outcome in ("page_ok", "login_page", "other_page",
-                                    "auth_page_ok", "crash_observed", "no_crash",
-                                    "process_alive", "process_exit", "process_signaled")
+    observation["complete"] = outcome != "not_run"
+
+    # 逐项结果：老的单检查档案只有一层字段，这里合成一条，保持兼容
+    raw_checks = result.get("checks")
+    if not isinstance(raw_checks, list) or not raw_checks:
+        raw_checks = [dict(result)]
+    merged = []
+    for idx, item in enumerate(raw_checks):
+        check = checks[idx] if idx < len(checks) else {}
+        one = dict(item)
+        one["id"] = str(one.get("id") or check.get("id") or f"check{idx + 1}")
+        one["outcome"] = str(one.get("outcome") or outcome)
+        if one["outcome"] == "failed" and (result.get("service") or {}).get("signal"):
+            one["outcome"] = "service_exit"
+        ok_text = check.get("ok_text") if one["outcome"] in ("page_ok", "resource_ok") else None
+        one["outcome_text"] = ok_text or OUTCOME_TEXT.get(one["outcome"], "检查未完成")
+        one["ok"] = one["outcome"] in OK_OUTCOMES
+        merged.append(one)
+    observation["checks"] = merged
+    observation["ok"] = all(c["ok"] for c in merged)
+
+    first = merged[0]
+    for key in ("status", "bytes", "head", "markers", "connected", "sent",
+                "stage", "error", "headers", "page", "elapsed_ms",
+                "truncated", "content_length", "sha256", "expect_file",
+                "expect_bytes", "expect_sha256"):
+        if key not in observation and key in first:
+            observation[key] = first[key]
+    observation["outcome"] = first["outcome"]
+    observation["outcome_text"] = first["outcome_text"]
+    if outcome == "failed" and result.get("service", {}).get("signal"):
+        # 请求失败但进程被信号杀死：整体仍归为 service_exit（老归档口径）
+        observation["outcome"] = "service_exit"
+        observation["outcome_text"] = OUTCOME_TEXT["service_exit"]
     return observation

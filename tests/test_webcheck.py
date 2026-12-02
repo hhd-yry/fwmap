@@ -36,7 +36,8 @@ def runner_factory(payload):
 
 def main() -> int:
     ok = True
-    profiles = webcheck.load_profiles()
+    real_loader = webcheck.load_profiles
+    profiles = real_loader()
     ok &= check("档案目录里有 dir615c2", "dir615c2" in profiles, list(profiles))
 
     root = make_root()
@@ -147,6 +148,50 @@ def main() -> int:
     ok &= check("观察记录带档案摘要",
                 len(str((sample.get("profile") or {}).get("digest") or "")) == 64,
                 sample.get("profile"))
+
+    # ---- 多项检查：按声明顺序逐项记录；固件资源单独比对、单独计数
+    import copy
+    multi = copy.deepcopy(profiles["dir615c2"])
+    multi["checks"] = [
+        {"id": "web.root", "path": "/", "accept_status": [404],
+         "ok_text": "根路径 404"},
+        {"id": "web.css", "path": "/css/login.css",
+         "expect_file": "webs/www/css/login.css", "ok_text": "资源一致"},
+    ]
+    webcheck.load_profiles = lambda folder=None: {"dir615c2": multi}
+    two = {"outcome": "page_ok", "checks": [
+        {"id": "web.root", "outcome": "page_ok", "status": 404, "bytes": 124},
+        {"id": "web.css", "outcome": "resource_ok", "status": 200, "bytes": 4139,
+         "expect_file": "webs/www/css/login.css", "expect_bytes": 4139,
+         "expect_sha256": "a" * 64},
+    ]}
+    obs = webcheck.check(root, "dir615c2", cfg=cfg, runner=runner_factory(two))
+    ok &= check("两项检查都逐条记录", len(obs.get("checks") or []) == 2,
+                obs.get("checks"))
+    ok &= check("第二项用档案文案",
+                (obs["checks"][1].get("outcome_text") == "资源一致"), obs["checks"][1])
+    ok &= check("资源一致计入健康", obs["ok"] is True, obs)
+    ok &= check("主结论仍是根路径", obs["outcome"] == "page_ok", obs)
+    ok &= check("主请求字段仍在顶层", obs.get("status") == 404, obs)
+
+    mismatch = copy.deepcopy(two)
+    mismatch["checks"][1].update(outcome="resource_mismatch", bytes=3900,
+                                 expect_bytes=4139)
+    obs2 = webcheck.check(root, "dir615c2", cfg=cfg,
+                          runner=runner_factory(mismatch))
+    ok &= check("资源不一致：观察完成但不算健康",
+                obs2["ok"] is False and obs2.get("complete") is True, obs2)
+    ok &= check("资源不一致：保留字节与期望",
+                obs2["checks"][1].get("bytes") == 3900
+                and obs2["checks"][1].get("expect_bytes") == 4139, obs2["checks"][1])
+
+    # 档案目录里的第二份固件确实声明了静态资源检查
+    real = real_loader()
+    ok &= check("dir816la1 登记了 login.css 比对",
+                any(c.get("expect_file") == "webs/www/css/login.css"
+                    for c in real["dir816la1"]["checks"]),
+                real["dir816la1"]["checks"])
+    webcheck.load_profiles = lambda folder=None: profiles
 
     print("")
     print("全部通过" if ok else "有失败项")

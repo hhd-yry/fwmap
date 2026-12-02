@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "name": "dir816la1",
- "version": 1,
+ "version": 2,
  "display": "D-Link DIR-816L A1（busybox httpd）",
  "arch": "mips",
  "qemu": "/usr/bin/qemu-mips-static",
@@ -30,7 +30,15 @@
    "login_markers": ["LOGIN"],
    "markers": [],
    "budget": {"connect": 3, "read": 5, "total": 15}
+  },
+  {
+   "id": "web.css",
+   "method": "GET",
+   "path": "/css/login.css",
+   "expect_file": "webs/www/css/login.css",
+   "ok_text": "固件自带的登录页样式表与应答一致",
+   "budget": {"connect": 3, "read": 5, "total": 15}
   }
  ],
- "notes": "第二份固件：MIPS 大端、busybox httpd；根路径没有首页，404 是该服务的正常应答，按档案接受。"
+ "notes": "第二份固件：MIPS 大端、busybox httpd；根路径没有首页，404 是该服务的正常应答，按档案接受。第二条检查把 /css/login.css 的完整应答与本次解包文件逐字节、逐摘要比对。"
 }

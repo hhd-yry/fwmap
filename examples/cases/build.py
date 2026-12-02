@@ -55,7 +55,8 @@ def judge_material(mat: str) -> dict:
         "code": _lines(mat, "decompiled.txt"),
         "log": _lines(mat, "selftest.log"),
         "paths": {"code": "material/decompiled.html",
-                  "log": "material/selftest.html"},
+                  "log": "material/selftest.html",
+                  "requirement": "material/requirement.html"},
     }
     core = logcheck.judge(material, requirement)
     field = requirement.get("field") or "字段"

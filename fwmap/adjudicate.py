@@ -60,21 +60,33 @@ def _one(idx: int, binary: str, row: dict, material: dict | None = None,
 
     # 有同次材料时，先让具体检查判；它能给出成立/排除，而不只是映射旧判词
     core = None
+    support = None
     if material:
         from . import logcheck
 
         core = logcheck.judge(material.get("material") or {},
                               material.get("requirement"))
+        support = {"kind": "materials",
+                   "name": material.get("note") or "",
+                   "run": material.get("run") or "",
+                   "verified": bool(material.get("verified")),
+                   "log": bool(((material.get("material") or {}).get("log")))}
 
     if core:
         req = (material or {}).get("requirement") or {}
         field = str(req.get("field") or "")
         comp = str((material or {}).get("material", {}).get("component") or "该程序")
-        if field:
-            # 材料规则的主张来自「要求」，不是数据流模板（模板会说成溢出/注入）
-            claim = f"`{comp}` 把要求遮盖的 `{field}` 写进诊断日志且未遮盖"
-            c = dict(c, claim_override=claim)
         status = core["status"]
+        if field:
+            # 材料规则的主张来自「要求」，不是数据流模板（模板会说成溢出/注入）；
+            # 主张的强弱跟结论走，不能把「疑似」写成「且未遮盖」。
+            if status == V.VULNERABLE:
+                claim = f"`{comp}` 把要求遮盖的 `{field}` 写进诊断日志且未遮盖"
+            elif status == V.REFUTED:
+                claim = f"`{comp}` 在写日志前遮盖了要求保护的 `{field}`"
+            else:
+                claim = f"`{comp}` 写日志时对 `{field}` 的遮盖情况未确认"
+            c = dict(c, claim_override=claim)
         reason = core["reason"]
         evidence = core["evidence"]
         gaps = core["gaps"]
@@ -110,7 +122,9 @@ def _one(idx: int, binary: str, row: dict, material: dict | None = None,
                      "同函数的其它链、其它程序没有一起判定。"),
         "action": action,
         "decided_by": by,
+        "support": support,
         "_internal": internal,
+        "_material": (material or {}).get("note") or "",
     }
 
 
@@ -148,6 +162,51 @@ def from_report(rep: dict, material_for=None, trust_refuted: bool = True) -> lis
             mat = material_for("", row) if material_for else None
             out.append(_one(len(out) + 1, "", row, mat, trust_refuted))
     return out
+
+
+def standalone(idx: int, item: dict, run_id: str = "") -> dict:
+    """独立检查项：材料自身就是检查对象，不依赖任何静态告警或模型判词。
+
+    即使 report.json 里 agent_rows 为空，规则也能据此生成一条可核对的结论。
+    """
+    from . import logcheck
+
+    material = item.get("material") or {}
+    requirement = item.get("requirement") or {}
+    core = logcheck.judge(material, requirement)
+    bind = item.get("bind") or {}
+    provenance = item.get("provenance") or {}
+    check = provenance.get("check") or {}
+    field = str(requirement.get("field") or "字段")
+    component = str(material.get("component") or bind.get("binary") or "该程序")
+    loc = {"path": str(bind.get("binary") or ""),
+           "function": str(bind.get("function") or "")}
+    if check.get("addr"):
+        loc["addr"] = str(check["addr"])
+    if isinstance(check.get("line"), int) and check["line"] > 0:
+        loc["stmt"] = check["line"]
+    status = core["status"]
+    return {
+        "id": f"R{idx}",
+        "claim": f"`{component}` 把要求遮盖的 `{field}` 写进诊断日志",
+        "status": status,
+        "reason": core["reason"],
+        "location": loc,
+        "evidence": core["evidence"],
+        "gaps": core["gaps"],
+        "coverage": (f"只覆盖 `{loc['function'] or '?'}` 里这一处日志写入；"
+                     "同程序的其它日志路径没有一起判定。"),
+        "action": ACTIONS.get(status, "见判断依据。"),
+        "decided_by": core["decided_by"],
+        "support": {"kind": "materials", "name": item.get("name") or "",
+                    "run": provenance.get("run") or run_id,
+                    "verified": bool(provenance.get("run")
+                                     and provenance.get("program_sha256")),
+                    "log": bool(material.get("log"))},
+        "_internal": None,
+        "_material": item.get("name") or "",
+        "_independent": True,
+    }
 
 
 def counts(vs: list[dict]) -> dict:

@@ -494,6 +494,8 @@ def main(argv: list[str] | None = None) -> int:
 
     mt = sub.add_parser("materials", help="把 materials/ 里的材料应用到已有裁决（可停用）")
     mt.add_argument("outdir", help="auto/triage 的输出目录（含 report.json 与 materials/）")
+    mt.add_argument("--import", dest="import_", action="store_true",
+                    help="导入旧运行留下的材料（默认跳过并写明原因）")
     mt.set_defaults(func=lambda a: __import__(
         "fwmap.cli_materials", fromlist=["main"]).main(a))
 
