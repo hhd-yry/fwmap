@@ -493,6 +493,9 @@ def main(argv: list[str] | None = None) -> int:
     ob = sub.add_parser(
         "observation", help="离线动态观察：导出包 / 导入 VM 回传结果")
     osub = ob.add_subparsers(dest="observation_cmd", required=True)
+    ref = osub.add_parser("pack-reference", help="为 TinyEMU RV64 整机参考板生成离线包")
+    ref.add_argument("assets", help="官方 diskimage-linux-riscv-2018-09-23.tar.gz")
+    ref.add_argument("outdir", help="新的参考板报告目录")
     op = osub.add_parser("pack", help="从已生成的主机报告导出观察包")
     op.add_argument("outdir", help="auto 的输出目录")
     op.add_argument("-o", "--out", help="输出 tar.gz 路径（默认写在输出目录）")

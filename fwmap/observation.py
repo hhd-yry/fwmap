@@ -690,6 +690,9 @@ def _attach_impl(outdir: str, result_path: str, log=print) -> dict:
     run = _load_json(run_path)
     export = _load_json(export_path)
     result, result_sha = _read_result_tar(result_path)
+    if export.get("kind") == "rv64-reference":
+        from . import reference_boot
+        return reference_boot.attach(outdir, result, result_sha, export, run)
     log(f"[i] 回传包：{os.path.getsize(result_path) / 1024:.1f} KB")
     result, profiles = _validate_result(export, result)
     # 复用输出目录时必须确认导出清单属于**当前报告**，不能把旧回传挂到新报告。
@@ -857,9 +860,15 @@ def _share_html(run: dict, export: dict, records: list[dict],
                         f"<td>{html.escape(str(event.get('kind') or '—'))}</td></tr>")
         ev_table = ("<table><tr><th>行</th><th>字段</th><th>判断</th></tr>"
                     + ev_rows + "</table>") if events else ""
+        def stage_text(check):
+            label = html.escape(str(check.get("text") or ""))
+            line = check.get("line")
+            if ev_path and rec.get("id") == "rv64-boot" and line in (1, 2, 3):
+                return f'<a href="{ev_path}#L{line}">{label}</a>'
+            return label
         check_rows = "".join(
             f"<tr><td><code>{html.escape(str(c.get('id') or ''))}</code></td>"
-            f"<td>{html.escape(str(c.get('text') or ''))}</td></tr>"
+            f"<td>{stage_text(c)}</td></tr>"
             for c in (rec.get("checks") or []))
         check_table = ("<table><tr><th>检查</th><th>事实</th></tr>"
                        + check_rows + "</table>") if check_rows else ""
@@ -885,7 +894,7 @@ def _share_html(run: dict, export: dict, records: list[dict],
         </section>""")
     body = "".join(rows) or "<p>本次没有可分享的观察记录。</p>"
     static = ""
-    if summary:
+    if summary and export.get("kind") != "rv64-reference":
         static = (
             "<p><b>静态检查摘要</b>：候选链 "
             f"{html.escape(str(summary.get('chains', '未记录')))}，"
@@ -1060,6 +1069,10 @@ def share(outdir: str, output: str | None = None, log=print) -> dict:
 def main(args) -> int:
     """CLI 入口：`fwmap observation pack|attach`。"""
     try:
+        if getattr(args, "observation_cmd", "") == "pack-reference":
+            from . import reference_boot
+            print(reference_boot.pack(args.assets, args.outdir))
+            return 0
         if getattr(args, "observation_cmd", "") == "pack":
             export = pack(args.outdir, getattr(args, "out", None))
             print(f"[+] 动态观察包：{export['bundle']}")
