@@ -290,6 +290,7 @@ def _incomplete(obs: dict, reason: str, run_id: str = "",
 def record_from_result(rootfs: str, outdir: str, run_id: str, obs: dict,
                        result: dict, *, sha: str = "",
                        evidence_prefix: str = "observations",
+                       execution_id: str = "",
                        log=print) -> dict:
     """把一次来宾执行结果解释成观察记录。
 
@@ -300,7 +301,7 @@ def record_from_result(rootfs: str, outdir: str, run_id: str, obs: dict,
         from . import resourceobserve
         return resourceobserve.record_from_result(
             rootfs, outdir, run_id, obs, result, sha=sha,
-            evidence_prefix=evidence_prefix, log=log)
+            evidence_prefix=evidence_prefix, execution_id=execution_id, log=log)
 
     from . import redact, verdict
 

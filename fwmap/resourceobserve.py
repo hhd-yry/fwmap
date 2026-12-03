@@ -27,12 +27,14 @@ def _sha256(path: str) -> str:
 
 
 def _incomplete(obs: dict, reason: str, run_id: str = "",
-                evidence_prefix: str = "observations") -> dict:
+                evidence_prefix: str = "observations",
+                execution_id: str = "") -> dict:
     return {
         "schema": 1,
         "id": obs.get("id"),
         "version": int(obs.get("version") or obs.get("schema") or 1),
         "run": run_id,
+        "execution": execution_id,
         "title": obs.get("title") or "静态资源一致性",
         "kind": KIND,
         "model": obs.get("model") or "",
@@ -70,6 +72,7 @@ def _check_text(row: dict, expected_bytes, expected_sha: str) -> str:
 def record_from_result(rootfs: str, outdir: str, run_id: str, obs: dict,
                        result: dict, *, sha: str = "",
                        evidence_prefix: str = "observations",
+                       execution_id: str = "",
                        log=print) -> dict:
     from . import redact, verdict
 
@@ -78,10 +81,11 @@ def record_from_result(rootfs: str, outdir: str, run_id: str, obs: dict,
             "complete", result.get("outcome") not in ("not_run", "failed")):
         reason = result.get("reason") or "服务观察未完成"
         log(f"[!] 观察 {obs.get('id')} 未完成：{reason}")
-        return _incomplete(obs, reason, run_id, evidence_prefix)
+        return _incomplete(obs, reason, run_id, evidence_prefix, execution_id)
     if not isinstance(checks, list) or not checks:
         log(f"[!] 观察 {obs.get('id')} 未完成：结果里没有检查项")
-        return _incomplete(obs, "结果里没有检查项", run_id, evidence_prefix)
+        return _incomplete(obs, "结果里没有检查项", run_id, evidence_prefix,
+                           execution_id)
 
     wanted = [str(x) for x in (obs.get("checks") or [])]
     by_id = {str(c.get("id") or ""): c for c in checks if isinstance(c, dict)}
@@ -156,8 +160,11 @@ def record_from_result(rootfs: str, outdir: str, run_id: str, obs: dict,
         text = "观察未完成：没有可核对的资源检查"
 
     lines = [f"{obs.get('id')} · 静态资源一致性",
-             f"程序：{obs.get('binary') or ''}",
-             f"执行：{run_id}"]
+             f"程序：{obs.get('binary') or ''}"]
+    if execution_id:
+        lines += [f"主机归档号：{run_id}", f"离线执行号：{execution_id}"]
+    else:
+        lines.append(f"运行号：{run_id}")
     for row in rows:
         lines.append(f"{row.get('id')}：{row.get('text')}"
                      f"（HTTP {row.get('status')}，{row.get('bytes')} 字节）")
@@ -187,6 +194,7 @@ def record_from_result(rootfs: str, outdir: str, run_id: str, obs: dict,
         "id": obs.get("id"),
         "version": int(obs.get("version") or obs.get("schema") or 1),
         "run": run_id,
+        "execution": execution_id,
         "title": obs.get("title") or "静态资源一致性",
         "kind": KIND,
         "model": obs.get("model") or "",

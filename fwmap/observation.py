@@ -756,7 +756,8 @@ def _attach_impl(outdir: str, result_path: str, log=print) -> dict:
         record = logobserve.record_from_result(
             rootfs, outdir, str(export.get("run_id") or ""), obs,
             profile_result["result"], sha=binary_sha,
-            evidence_prefix=f"{OFFLINE_DIR}/evidence/{execution_id}", log=log)
+            evidence_prefix=f"{OFFLINE_DIR}/evidence/{execution_id}",
+            execution_id=execution_id, log=log)
         records.append(record)
 
     # 所有校验和解释都成功后才落盘；错包不会走到这里。
@@ -836,20 +837,87 @@ def attach(outdir: str, result_path: str, log=print) -> dict:
         return _attach_impl(outdir, result_path, log=log)
 
 
+def _method_text(export: dict) -> str:
+    kind = str(export.get("kind") or "")
+    if kind == "rv64-reference":
+        return "TinyEMU 2019-12-21 整机模拟（RISC-V RV64）"
+    if kind in ("", "observation"):
+        return "qemu-user + chroot（离线 VM）"
+    return "模拟方式未记录"
+
+
+def _completion(run: dict) -> dict:
+    """按已确认的阶段记录计算完成度；不把「没跑到」写成「完成」。"""
+    obs = run.get("offline_observations") or []
+    if not obs and run.get("observation"):
+        obs = [run["observation"]]
+    total = len(obs)
+    done = sum(1 for rec in obs if rec.get("observation_ok") is True)
+    for rec in obs:
+        if str(rec.get("id") or "") == "rv64-boot":
+            checks = rec.get("checks") or []
+            if checks:
+                total = len(checks)
+                done = sum(
+                    1 for c in checks
+                    if "未取得该阶段证据" not in str(c.get("text") or ""))
+            break
+    if total <= 0:
+        status = str(run.get("status") or "partial")
+        label = "未完成（0/0）" if status != "completed" else "完成（0/0）"
+        return {"status": status, "done": 0, "total": 0, "label": label}
+    if done >= total:
+        status, label = "completed", f"完成（{done}/{total}）"
+    elif done > 0:
+        status, label = "partial", f"部分完成（{done}/{total}）"
+    else:
+        status, label = "failed", f"未完成（0/{total}）"
+    return {"status": status, "done": done, "total": total, "label": label}
+
+
 def _share_html(run: dict, export: dict, records: list[dict],
-                env: dict, summary: dict | None = None) -> str:
+                env: dict, summary: dict | None = None,
+                completion: dict | None = None) -> str:
     import html
     target = export.get("target") or {}
     summary = summary or {}
+    completion = completion or _completion(run)
+    method = _method_text(export)
     bundle_id = str(export.get("bundle_id") or "")
     execution_id = str((run.get("offline_import") or {}).get("execution_id") or "")
+    model = str(target.get("model") or "")
+    binary = str(target.get("binary") or "")
+    binary_sha = str(target.get("binary_sha256") or "")
+    target_source = str(target.get("source") or "")
+    target_note = str(target.get("note") or "")
+    if model and binary and binary_sha:
+        build = (f"{html.escape(model)}（<code>{html.escape(binary)}</code>，"
+                 f"SHA-256 <code>{html.escape(binary_sha)}</code>）")
+        source = target_source or "导出清单"
+        build_source = f"<p><b>构建来源</b>：{html.escape(source)}</p>"
+    elif model:
+        reason = f"：{target_note}" if target_note else ""
+        build = f"{html.escape(model)}（构建摘要未核对{html.escape(reason)}）"
+        build_source = ""
+    else:
+        build = "未记录"
+        build_source = ""
+    method_note = "（导出类型未登记）" if method == "模拟方式未记录" else ""
+    scope = ""
+    if str(export.get("kind") or "") == "rv64-reference":
+        scope = (f"<p><b>证据范围</b>：阶段摘录"
+                 f"（{completion['done']}/{completion['total']}）；"
+                 "完整串口上下文未随本包保存。</p>")
     rows = []
     for rec in records:
         result = rec.get("result") or {}
         log = rec.get("log") or {}
         channel = rec.get("channel") or {}
         events = rec.get("events") or []
-        ev_path = html.escape(rec.get("evidence") or "")
+        evidence = rec.get("evidence")
+        if isinstance(evidence, dict):
+            evidence = evidence.get("path")
+        ev_path = html.escape(str(evidence or ""))
         evidence_link = (f'<a href="{ev_path}">打开脱敏证据</a>'
                          if ev_path else "本份分享报告没有可打开的证据页")
         ev_rows = ""
@@ -860,12 +928,15 @@ def _share_html(run: dict, export: dict, records: list[dict],
                         f"<td>{html.escape(str(event.get('kind') or '—'))}</td></tr>")
         ev_table = ("<table><tr><th>行</th><th>字段</th><th>判断</th></tr>"
                     + ev_rows + "</table>") if events else ""
+
         def stage_text(check):
             label = html.escape(str(check.get("text") or ""))
             line = check.get("line")
-            if ev_path and rec.get("id") == "rv64-boot" and line in (1, 2, 3):
+            if (ev_path and rec.get("id") == "rv64-boot" and line
+                    and "未取得该阶段证据" not in label):
                 return f'<a href="{ev_path}#L{line}">{label}</a>'
             return label
+
         check_rows = "".join(
             f"<tr><td><code>{html.escape(str(c.get('id') or ''))}</code></td>"
             f"<td>{stage_text(c)}</td></tr>"
@@ -905,6 +976,7 @@ def _share_html(run: dict, export: dict, records: list[dict],
             f"疑似 {html.escape(str(summary.get('suspected', 0)))}、"
             f"已排除 {html.escape(str(summary.get('refuted', 0)))}、"
             f"未完成 {html.escape(str(summary.get('unfinished', 0)))}）。</p>")
+    env_text = html.escape(json.dumps(env, ensure_ascii=False)) if env else "未记录"
     return f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <title>fwmap 可分享报告</title>
 <style>body{{font-family:"Microsoft YaHei",sans-serif;max-width:980px;margin:32px auto;
@@ -912,13 +984,14 @@ line-height:1.6;color:#1f2937}}code{{background:#f3f4f6;padding:1px 4px}}table{{
 td,th{{border:1px solid #d1d5db;padding:4px 8px}}section{{margin:24px 0;padding-top:8px;
 border-top:1px solid #e5e7eb}}</style></head><body>
 <h1>fwmap 可分享报告</h1>
-<p><b>构建</b>：{html.escape(str(target.get('model') or '未记录'))}
-（<code>{html.escape(str(target.get('binary') or ''))}</code>，
-SHA-256 <code>{html.escape(str(target.get('binary_sha256') or ''))}</code>）</p>
+<p><b>构建</b>：{build}</p>
+{build_source}
 <p><b>bundle</b>：<code>{html.escape(bundle_id)}</code>
 　<b>执行编号</b>：<code>{html.escape(execution_id or '未记录')}</code></p>
-<p><b>模拟方式</b>：qemu-user + chroot（离线 VM），只执行和取证，不改判词。</p>
-<p><b>环境</b>：{html.escape(json.dumps(env, ensure_ascii=False))}</p>
+<p><b>状态</b>：{html.escape(completion['label'])}</p>
+<p><b>模拟方式</b>：{html.escape(method + method_note)}</p>
+<p><b>环境</b>：{env_text}</p>
+{scope}
 {static}
 {body}
 <p>本页只包含脱敏后的观察与证据；原始传输包、原始日志和宿主路径不在分享件内。</p>
@@ -940,6 +1013,13 @@ def share(outdir: str, output: str | None = None, log=print) -> dict:
         records = [run["observation"]]
     if not records:
         raise ValueError("当前报告还没有可分享的观察结果")
+    completion = _completion(run)
+    target = export.get("target") or {}
+    if str(export.get("kind") or "") == "rv64-reference":
+        # 旧 RV64 归档可能只有型号/架构；从原导出包补齐并标明来源。
+        from . import reference_boot
+        target = reference_boot.target_view(outdir, export)
+    export_view = dict(export, target=target)
     env = {}
     raw_result = os.path.join(outdir, OFFLINE_DIR, "result.json")
     if os.path.isfile(raw_result):
@@ -988,18 +1068,21 @@ def share(outdir: str, output: str | None = None, log=print) -> dict:
                 if not source.resolve().is_relative_to(report_root):
                     raise ValueError("证据文件位于报告目录之外")
                 if source.is_file():
-                    target = share_dir / "evidence" / oid / source.name
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copyfile(source, target)
+                    dst = share_dir / "evidence" / oid / source.name
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(source, dst)
                     if source == page:
-                        evidence_pages[oid] = target.relative_to(share_dir).as_posix()
+                        evidence_pages[oid] = dst.relative_to(share_dir).as_posix()
         manifest = {
             "schema": 1,
             "kind": "fwmap-share",
             "bundle_id": export.get("bundle_id"),
             "run_id": export.get("run_id"),
             "execution_id": (run.get("offline_import") or {}).get("execution_id"),
-            "target": export.get("target") or {},
+            "target": target,
+            "status": completion["status"],
+            "completion": completion,
+            "method": _method_text(export),
             "environment": env,
             "static": summary,
             "checks": [{
@@ -1020,7 +1103,8 @@ def share(outdir: str, output: str | None = None, log=print) -> dict:
         }
         _write_json(share_dir / "manifest.json", manifest)
         (share_dir / "index.html").write_text(
-            _share_html(run, export, manifest["checks"], env, summary),
+            _share_html(run, export_view, manifest["checks"], env, summary,
+                        completion=completion),
             encoding="utf-8", newline="\n")
         (share_dir / "README.md").write_text(
             "# fwmap 可分享报告\n\n"
@@ -1061,7 +1145,7 @@ def share(outdir: str, output: str | None = None, log=print) -> dict:
                 shutil.rmtree(tmpdir, ignore_errors=True)
         log(f"[+] 可分享报告：{output}")
         return {"path": output, "bundle_id": export.get("bundle_id"),
-                "checks": len(records)}
+                "checks": len(records), "status": completion["status"]}
     finally:
         shutil.rmtree(staging, ignore_errors=True)
 

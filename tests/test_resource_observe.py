@@ -73,6 +73,16 @@ def main() -> int:
         evidence_prefix="observations3", log=lambda _m: None)
     ok &= check("partial -> resource_partial",
                 rec3["result"]["kind"] == "resource_partial", rec3)
+    rec4 = resourceobserve.record_from_result(
+        root, SCRATCH, "run-4", obs, guest(), sha="a" * 64,
+        evidence_prefix="observations4", execution_id="exec-4",
+        log=lambda _m: None)
+    detail = Path(SCRATCH, "observations4", "obs-res", "resource.txt").read_text(
+        encoding="utf-8")
+    ok &= check("offline resource evidence labels both ids",
+                rec4.get("execution") == "exec-4"
+                and "主机归档号：run-4" in detail
+                and "离线执行号：exec-4" in detail, detail)
 
     out = os.path.join(SCRATCH, "report")
     os.makedirs(out, exist_ok=True)

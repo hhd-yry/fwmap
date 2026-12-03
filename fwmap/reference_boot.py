@@ -173,14 +173,125 @@ def guest_main():
 
 
 
-def interpret(result, export, run):
+KNOWN_EMULATOR_SHA256 = "0834b0af80937c22f7979920ce7f9c12ad7b68c2f419dfcbbcfde17a9eb93146"
+EMULATOR = "TinyEMU 2019-12-21"
+
+
+def _manifest_view(export: dict) -> dict:
+    """export.json 在原始清单之外另带 bundle 字段；重算摘要前先还原。"""
+    return {k: v for k, v in export.items()
+            if k not in ("bundle", "bundle_sha256", "bundle_bytes", "exported_at")}
+
+
+def _verify_export(export: dict) -> dict:
+    from . import observation as ob
+    if not isinstance(export, dict):
+        raise ValueError("导出清单不是对象")
+    view = _manifest_view(export)
+    want = str(export.get("manifest_sha256") or "")
+    if not re.fullmatch("[0-9a-f]{64}", want) or ob.manifest_digest(view) != want:
+        raise ValueError("导出清单摘要不一致")
+    if view.get("machine") != CONFIG or view.get("files") != FILES:
+        raise ValueError("导出清单的板型或客体文件与参考板不符")
+    return view
+
+
+def _bundle_manifest(outdir: str, export: dict):
+    """核对原导出包：摘要、包内 manifest/files 与实际内核文件。"""
+    from . import observation as ob
+    name = str(export.get("bundle") or "")
+    if not name:
+        return None, "导出清单没有原导出包"
+    path = Path(name)
+    if not path.is_absolute():
+        path = Path(outdir) / name
+    if not path.is_file():
+        return None, "找不到原导出包"
+    actual = ob._sha256_path(path)
+    expected = str(export.get("bundle_sha256") or "")
+    if expected and actual != expected:
+        return None, "原导出包摘要不符"
+    try:
+        with tarfile.open(path, "r:*") as archive:
+            members = archive.getmembers()
+            if len(members) > 128:
+                return None, "原导出包成员过多"
+            manifests = [m for m in members if m.isfile()
+                         and (m.name == "manifest.json"
+                              or m.name.endswith("/manifest.json"))]
+            if len(manifests) != 1:
+                return None, "原导出包里没有唯一的 manifest.json"
+            info = manifests[0]
+            if info.size > 1 << 20:
+                return None, "原导出包里的 manifest.json 过大"
+            stream = archive.extractfile(info)
+            raw = stream.read((1 << 20) + 1) if stream else b""
+            if len(raw) > 1 << 20:
+                return None, "原导出包里的 manifest.json 过大"
+            manifest = json.loads(raw)
+            if not isinstance(manifest, dict):
+                return None, "原导出包里的 manifest.json 不是对象"
+            if manifest.get("machine") != CONFIG or manifest.get("files") != FILES:
+                return None, "原导出包的板型或 files 不符"
+            if (manifest.get("run_id") != export.get("run_id")
+                    or manifest.get("bundle_id") != export.get("bundle_id")):
+                return None, "原导出包的运行号或 bundle 号不符"
+            if ob.manifest_digest(manifest) != manifest.get("manifest_sha256"):
+                return None, "原导出包 manifest 摘要不一致"
+            found = {}
+            for member in members:
+                base = member.name.rsplit("/", 1)[-1]
+                if base in FILES and member.isfile() and member.size <= 64 << 20:
+                    found.setdefault(base, member)
+            for fname, digest in FILES.items():
+                member = found.get(fname)
+                if not member:
+                    return None, "原导出包缺少客体文件：" + fname
+                data = archive.extractfile(member).read()
+                if hashlib.sha256(data).hexdigest() != digest:
+                    return None, "原导出包客体文件摘要不符：" + fname
+    except (OSError, tarfile.TarError, ValueError, AttributeError) as exc:
+        return None, f"原导出包不可核对：{type(exc).__name__}: {exc}"
+    return manifest, ""
+
+
+def target_view(outdir: str, export: dict) -> dict:
+    """返回页面使用的 target 副本；旧样例从原导出包补文件名和内核摘要。"""
+    target = dict(export.get("target") or {})
+    if target.get("binary") and target.get("binary_sha256"):
+        target.setdefault("source", "导出清单")
+        return target
+    manifest, reason = _bundle_manifest(outdir, export)
+    if manifest:
+        files = manifest.get("files") or {}
+        target["binary"] = "kernel-riscv64.bin"
+        target["binary_sha256"] = str(files.get("kernel-riscv64.bin") or "")
+        target["source"] = "原导出包"
+        target["note"] = "由原导出包 manifest/files 与实际内核文件核对"
+    else:
+        target.setdefault("source", "未核对")
+        target["note"] = reason or "原导出包不可核对"
+    return target
+
+
+def interpret(result, export, run, outdir: str | None = None):
+    from . import observation as ob
+    view = _verify_export(export)
     if (result.get("schema") != 1 or result.get("kind") != "rv64-reference-result"
-            or run.get("mode") != "rv64-reference" or run.get("run_id") != export.get("run_id")
-            or any(result.get(k) != export.get(k) for k in ("run_id", "bundle_id", "manifest_sha256"))
-            or result.get("files") != FILES or export.get("machine") != CONFIG
-            or result.get("emulator") != "TinyEMU 2019-12-21"
-            or not re.fullmatch("[0-9a-f]{64}", str(result.get("emulator_sha256", "")))):
+            or run.get("mode") != "rv64-reference" or run.get("run_id") != view.get("run_id")
+            or any(str(result.get(k) or "") != str(view.get(k) or "")
+                   for k in ("run_id", "bundle_id", "manifest_sha256"))
+            or result.get("files") != FILES
+            or result.get("emulator") != EMULATOR):
         raise ValueError("整机结果与本次参考板导出不匹配")
+    if outdir and export.get("bundle"):
+        manifest, reason = _bundle_manifest(outdir, export)
+        if not manifest:
+            raise ValueError("原导出包未通过核对：" + reason)
+    emu_sha = str(result.get("emulator_sha256") or "")
+    if not re.fullmatch("[0-9a-f]{64}", emu_sha):
+        raise ValueError("模拟器摘要格式无效")
+    emulator_verified = emu_sha == KNOWN_EMULATOR_SHA256
     execution = result.get("execution_id")
     if not isinstance(execution, str) or not re.fullmatch("[0-9a-f]{32}", execution):
         raise ValueError("整机执行编号无效")
@@ -197,61 +308,171 @@ def interpret(result, export, run):
         checks.append({"id": key, "text": label + " · " + fact, "line": i + 1})
     detail = f"取得 {len(lines)}/3 段证据，{reasons[result['reason']]}"
     return {"id": "rv64-boot", "kind": "machine", "title": BOARD + "整机冷启动",
-            "binary": "TinyEMU 2019-12-21", "operation": {"path": "127.0.0.1:8080/health.txt",
+            "binary": EMULATOR, "operation": {"path": "127.0.0.1:8080/health.txt",
             "basis": "在客体内启动 BusyBox httpd，通过回环地址读取本次执行的标记"},
             "observation_ok": len(lines) == 3, "result": {"text": detail},
-            "checks": checks, "evidence": {"path": f"offline/evidence/{execution}/log.html"}}
+            "checks": checks, "evidence": {"path": f"offline/evidence/{execution}/log.html"},
+            "emulator_sha256": emu_sha,
+            "emulator_verified": emulator_verified,
+            "emulator_source": ("已登记构建" if emulator_verified
+                                else "未与登记构建核对")}
 
 
-def attach(outdir, result, digest, export, run):
+def _evidence_text(run, rec, execution, result, target) -> str:
+    lines = [str(c.get("text") or "") for c in (rec.get("checks") or [])]
+    lines.append("")
+    lines.append(f"运行号（run_id）：{run.get('run_id') or ''}")
+    lines.append(f"离线执行号：{execution}")
+    emu = str(result.get("emulator_sha256") or rec.get("emulator_sha256") or "")
+    emu_source = (rec.get("emulator_source")
+                  or ("已登记构建" if emu == KNOWN_EMULATOR_SHA256
+                      else "未与登记构建核对"))
+    lines.append(f"模拟器 {EMULATOR} · SHA-256 {emu or '未记录'} · {emu_source}")
+    lines.append("RV64 · 128 MiB · 磁盘快照 · 仅客体回环网络")
+    for name, checksum in FILES.items():
+        lines.append(f"{name} · SHA-256 {checksum}")
+    lines.append(f"构建来源：{target.get('source') or '导出清单'}")
+    if target.get("note"):
+        lines.append(f"构建说明：{target['note']}")
+    done = sum(1 for c in (rec.get("checks") or [])
+               if "未取得该阶段证据" not in str(c.get("text") or ""))
+    total = len(rec.get("checks") or []) or 3
+    lines.append(f"证据范围：阶段摘录（{done}/{total}）；完整串口上下文未随旧包保存。")
+    return "\n".join(lines) + "\n"
+
+
+def _write_evidence(root: Path, rec: dict, run: dict, execution: str,
+                    result: dict, target: dict) -> Path:
     from . import observation as ob, verdict
-
-    root = Path(outdir)
-    rec = interpret(result, export, run)
-    execution = result["execution_id"]
-    receipt = root / "offline/executions" / (execution + ".json")
-    duplicate = receipt.exists()
-    if duplicate and ob._load_json(receipt).get("sha256") != digest:
-        raise ValueError("同一执行编号对应不同的回传包")
-    history = run.get("executions", {})
-    if execution in history:
-        if history[execution] != digest:
-            raise ValueError("执行摘要冲突")
-        return {"status": "duplicate", "execution_id": execution}
     evidence = root / rec["evidence"]["path"]
-    evidence.parent.mkdir(parents=True, exist_ok=True)
-    receipt.parent.mkdir(parents=True, exist_ok=True)
-    def publish_json(path, data):
-        tmp = Path(ob._tmp_path(str(path)))
-        try:
-            ob._write_json(tmp, data)
-            os.replace(tmp, path)
-        finally:
-            tmp.unlink(missing_ok=True)
-    receipt_data = {"sha256": digest, "result": {k: result[k] for k in (
-        "execution_id", "lines", "reason", "emulator", "emulator_sha256", "files")}}
-    publish_json(receipt, receipt_data)
     text = evidence.with_suffix(".txt")
-    text.write_text("\n".join(c["text"] for c in rec["checks"]) + "\n", encoding="utf-8")
-    with text.open("a", encoding="utf-8") as fh:
-        fh.write(f"模拟器 TinyEMU 2019-12-21 · SHA-256 {result['emulator_sha256']}\n")
-        fh.write("RV64 · 128 MiB · 磁盘快照 · 仅客体回环网络\n")
-        for name, checksum in FILES.items():
-            fh.write(f"{name} · SHA-256 {checksum}\n")
-    verdict.render_material(str(text), str(evidence), title=rec["title"])
-    run.update(offline_import={"execution_id": execution}, offline_observations=[rec],
-               executions={**history, execution: digest},
-               status="completed" if rec["observation_ok"] else "partial")
-    page_rec = dict(rec, evidence=rec["evidence"]["path"])
+    evidence.parent.mkdir(parents=True, exist_ok=True)
+    tmp_text = Path(ob._tmp_path(str(text)))
+    tmp_html = Path(ob._tmp_path(str(evidence)))
+    try:
+        tmp_text.write_text(_evidence_text(run, rec, execution, result, target),
+                            encoding="utf-8")
+        verdict.render_material(str(tmp_text), str(tmp_html), title=rec["title"])
+        os.replace(tmp_text, text)
+        os.replace(tmp_html, evidence)
+    finally:
+        tmp_text.unlink(missing_ok=True)
+        tmp_html.unlink(missing_ok=True)
+    return evidence
+
+
+def _write_json_atomic(path: Path, data: dict) -> None:
+    from . import observation as ob
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = Path(ob._tmp_path(str(path)))
+    try:
+        ob._write_json(tmp, data)
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def _reference_files_ok(root: Path, rec: dict, execution: str) -> bool:
+    evidence = root / rec["evidence"]["path"]
+    return (evidence.is_file() and evidence.with_suffix(".txt").is_file()
+            and (root / "体检报告.html").is_file())
+
+
+def _refresh_home(root: Path, run: dict, export: dict, rec: dict) -> None:
+    from . import observation as ob
+    target = target_view(str(root), export)
+    export_view = dict(export, target=target)
+    completion = ob._completion(run)
+    run["completion"] = completion
+    if run.get("status") in ("completed", "partial"):
+        run["status"] = completion["status"]
+    page_rec = dict(rec, evidence=(rec.get("evidence") or {}).get("path")
+                    if isinstance(rec.get("evidence"), dict) else rec.get("evidence"))
     home = root / "体检报告.html"
     tmp = Path(ob._tmp_path(str(home)))
     try:
-        tmp.write_text(ob._share_html(run, export, [page_rec], {}, {}), encoding="utf-8")
+        tmp.write_text(ob._share_html(run, export_view, [page_rec], {}, {},
+                                      completion=completion),
+                       encoding="utf-8")
         os.replace(tmp, home)
     finally:
         tmp.unlink(missing_ok=True)
-    publish_json(root / "run.json", run)
-    return {"status": "imported", "execution_id": execution}
+    _write_json_atomic(root / "run.json", run)
+
+
+def refresh_report(outdir: str) -> dict:
+    """重建旧 RV64 首页和证据页；不改 export.json / executions 收据。"""
+    from . import observation as ob
+    root = Path(outdir)
+    run = ob._load_json(str(root / "run.json"))
+    export = ob._load_json(str(root / "offline/export.json"))
+    _verify_export(export)
+    obs = run.get("offline_observations") or []
+    if not obs:
+        raise ValueError("没有可刷新的整机观察记录")
+    rec = obs[0]
+    execution = str((run.get("offline_import") or {}).get("execution_id")
+                    or rec.get("execution") or "")
+    if not execution:
+        raise ValueError("缺少离线执行号")
+    receipt_path = root / "offline/executions" / (execution + ".json")
+    receipt = ob._load_json(str(receipt_path)) if receipt_path.is_file() else {}
+    result = receipt.get("result") or {}
+    if receipt.get("sha256"):
+        history = dict(run.get("executions") or {})
+        history.setdefault(execution, receipt["sha256"])
+        run["executions"] = history
+    target = target_view(str(root), export)
+    _write_evidence(root, rec, run, execution, result, target)
+    _refresh_home(root, run, export, rec)
+    return {"path": str(root / "体检报告.html"), "execution_id": execution,
+            "status": run.get("status"), "target_source": target.get("source")}
+
+
+def attach(outdir, result, digest, export, run):
+    from . import observation as ob
+
+    root = Path(outdir)
+    rec = interpret(result, export, run, outdir=str(root))
+    execution = result["execution_id"]
+    receipt = root / "offline/executions" / (execution + ".json")
+    receipt_data = ob._load_json(str(receipt)) if receipt.is_file() else {}
+    if receipt_data and str(receipt_data.get("sha256") or "") != digest:
+        raise ValueError("同一执行编号对应不同的回传包")
+    history = run.get("executions", {})
+    if not isinstance(history, dict):
+        raise ValueError("运行记录里的执行历史格式不对")
+    if execution in history and str(history[execution]) != digest:
+        raise ValueError("执行摘要冲突")
+    target = target_view(str(root), export)
+    export_view = dict(export, target=target)
+    files_ok = _reference_files_ok(root, rec, execution)
+    receipt_ok = bool(receipt_data) and str(receipt_data.get("sha256") or "") == digest
+    if execution in history and receipt_ok and files_ok:
+        return {"status": "duplicate", "execution_id": execution}
+    repair = bool(receipt_data) or execution in history
+    if not repair and receipt.is_file():
+        repair = True
+    current = str((run.get("offline_import") or {}).get("execution_id") or "")
+    is_current = not current or current == execution
+
+    _write_evidence(root, rec, run, execution, result, target)
+    if is_current:
+        run.update(offline_import={"execution_id": execution},
+                   offline_observations=[rec],
+                   executions={**history, execution: digest},
+                   status="completed" if rec["observation_ok"] else "partial")
+        _refresh_home(root, run, export, rec)
+    receipt_data = {
+        "sha256": digest,
+        "result": {k: result[k] for k in (
+            "execution_id", "lines", "reason", "emulator", "emulator_sha256", "files")},
+        "published": True,
+        "repaired": bool(repair),
+    }
+    _write_json_atomic(receipt, receipt_data)
+    return {"status": "repaired" if repair else "imported",
+            "execution_id": execution}
 
 
 if __name__ == "__main__":
