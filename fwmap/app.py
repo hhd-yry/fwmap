@@ -524,7 +524,7 @@ class App(tk.Tk):
         cmd = build_cmd(mode, target, self.last_outdir or "", binary=self.binary.get().strip(),
                         port=int(self.port.get() or 8080), llm=bool(self.llm.get()),
                         model=model, dyn=bool(self.dyn.get()),
-                        host_only=bool(self.host_only.get()) and mode == "auto")
+                        host_only=bool(self.host_only.get()))
         self._log_clear()
         self._log(f"$ {' '.join(cmd)}\n", "dim")
         if self.last_outdir:
@@ -578,6 +578,9 @@ class App(tk.Tk):
         except Exception as exc:                            # noqa: BLE001
             self._log(f"[!] 起不来：{exc}\n", "err")
             self._busy(False)
+            self.pb.stop()
+            self.pb.pack_forget()
+            self.b_report_open.configure(state="normal" if self._find_report() else "disabled")
             messagebox.showerror(label + "失败", str(exc))
             return
         # Popen 在登记后才启动读线程：这样停止按钮从第一刻起就能拿到进程。
@@ -602,12 +605,11 @@ class App(tk.Tk):
         self.pb.pack_forget()
         label = getattr(self, "offline_label", "离线操作")
         secs = time.time() - getattr(self, "started_at", time.time())
+        self.b_report_open.configure(state="normal" if self._find_report() else "disabled")
         if code == 0:
             self._log(f"\n[+] {label}完成，用时 {secs:.0f} 秒\n", "ok")
             self.status.set(f"{label}完成：{self.last_outdir}")
             self.b_open.configure(state="normal")
-            if os.path.isfile(os.path.join(self.last_outdir or "", "体检报告.html")):
-                self.b_report_open.configure(state="normal")
         else:
             self._log(f"\n[!] {label}失败（退出码 {code}），用时 {secs:.0f} 秒\n", "err")
             self.status.set(f"{label}失败：看上面的日志")
@@ -852,14 +854,17 @@ class App(tk.Tk):
 
     def _find_report(self) -> str:
         """只认**本次运行**在输出目录顶层写出的首页（不递归，见模块级函数）。"""
-        return find_run_report(self.last_outdir, getattr(self, "started_at", 0.0))
+        # 离线操作处理已选归档，导出和重复导入都可能保留原首页的修改时间。
+        archived = getattr(self, "last_mode", "") == "offline"
+        return find_run_report(self.last_outdir, 0.0 if archived else getattr(self, "started_at", 0.0))
 
     def _run_status(self) -> str:
         return read_run_status(self.last_outdir)
 
     def _busy(self, running: bool) -> None:
         state = "disabled" if running else "normal"
-        for b in (self.b_auto, self.b_report, self.b_doctor, self.b_vm):
+        for b in (self.b_auto, self.b_report, self.b_doctor, self.b_vm,
+                  self.b_pack, self.b_attach, self.b_share):
             b.configure(state=state)
         self.b_stop.configure(state="normal" if running else "disabled")
         self.b_open.configure(state="normal" if self.last_outdir else "disabled")

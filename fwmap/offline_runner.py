@@ -218,7 +218,17 @@ def _run_profile(bundle: Path, manifest: dict, entry: dict,
 
 
 def _package(result: dict, logs: list[Path], output: Path) -> None:
-    with tarfile.open(output, "w:gz") as archive:
+    fd, temporary = tempfile.mkstemp(dir=output.parent, suffix=".part")
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            _write_package(result, logs, output.name, stream)
+        os.replace(temporary, output)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+
+
+def _write_package(result: dict, logs: list[Path], filename: str, stream) -> None:
+    with tarfile.open(fileobj=stream, mode="w:gz") as archive:
         data = json.dumps(result, ensure_ascii=False, indent=1).encode("utf-8")
         info = tarfile.TarInfo("result.json")
         info.size = len(data)
@@ -236,7 +246,7 @@ def _package(result: dict, logs: list[Path], output: Path) -> None:
                 archive.addfile(info, stream)
         readme = ("fwmap 离线观察结果。\n"
                   "在主机执行：python -m fwmap observation attach <原输出目录> "
-                  + output.name + "\n\n"
+                  + filename + "\n\n"
                   "注意：result.json 含原始采集字段（collected），"
                   "用于主机判断归属；这是受限传输包，不要随报告分享。\n").encode("utf-8")
         info = tarfile.TarInfo("README.txt")

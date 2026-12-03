@@ -6,6 +6,8 @@ import os
 import shutil
 import sys
 import tarfile
+from pathlib import Path
+from unittest.mock import patch
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -527,6 +529,43 @@ def main() -> int:
                     all((link in names) or
                         (os.path.join("evidence", link) in names)
                         for link in links), links[:20])
+
+        run_path = Path(outdir, "run.json")
+        before_share = run_path.read_bytes()
+        try:
+            state = json.loads(before_share)
+            state["offline_observations"] = [
+                {"id": "incomplete", "evidence": {}},
+                {"id": "missing", "evidence": {"path": "absent/log.html"},
+                 "events": [{"line": 1}]}]
+            write_json(run_path, state)
+            observation.share(outdir, share_path, log=lambda _m: None)
+            with zipfile.ZipFile(share_path) as zf:
+                checks = json.loads(zf.read("manifest.json"))["checks"]
+                page = zf.read("index.html").decode()
+            ok &= check("missing evidence produces no broken page or event links",
+                        all(c["evidence"] is None for c in checks)
+                        and 'href="evidence/' not in page and "#L1</td>" in page)
+        finally:
+            run_path.write_bytes(before_share)
+
+        result_file = Path(SCRATCH, "vm-result.tar.gz")
+        offline_runner._package({"sequence": 1}, [], result_file)
+        previous_result = result_file.read_bytes()
+        with patch.object(tarfile.TarFile, "addfile", side_effect=InterruptedError):
+            try:
+                offline_runner._package({"sequence": 2}, [], result_file)
+            except InterruptedError:
+                pass
+            else:
+                raise AssertionError("interrupted VM export reported success")
+        ok &= check("interrupted VM export preserves the previous complete archive",
+                    result_file.read_bytes() == previous_result)
+        offline_runner._package({"sequence": 2}, [], result_file)
+        with tarfile.open(result_file) as archive:
+            ok &= check("VM export retry publishes the new archive",
+                        json.load(archive.extractfile("result.json")) == {"sequence": 2}
+                        and result_file.name.encode() in archive.extractfile("README.txt").read())
 
         # 主机报告页在没有回传时也要能说清「待运行」
         host = os.path.join(SCRATCH, "host")

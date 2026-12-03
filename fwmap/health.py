@@ -271,7 +271,7 @@ LOG_EVENT_LABEL = {
 }
 
 STAGE_LABEL = {"unpack": "解包", "triage": "静态分析", "components": "组件识别",
-               "vm": "正常观察", "web": "网页服务", "log_obs": "日志观察",
+               "vm": "正常观察", "web": "网页服务", "log_obs": "运行观察",
                "host_only": "主机报告", "forensics": "规则取证",
                "adjudicate": "逐项裁决", "summary": "体检首页",
                "dyn": "动态检查", "llm": "模型复核"}

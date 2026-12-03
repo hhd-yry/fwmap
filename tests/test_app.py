@@ -10,6 +10,8 @@ import os
 import sys
 import tempfile
 import types
+from pathlib import Path
+from unittest.mock import Mock, patch
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -80,6 +82,18 @@ def main() -> int:
     cmd = app.build_cmd("report", z, os.path.join(tmp, "o"))
     ok &= check("选镜像时命令走 auto（解包+分析+报告一条龙）",
                 "auto" in cmd and "triage" not in cmd, cmd)
+    form = Mock(proc=None)
+    form.target.get.return_value = z
+    form.model.get.return_value = form.binary.get.return_value = ""
+    form.llm.get.return_value = form.dyn.get.return_value = False
+    form.host_only.get.return_value = True
+    form.port.get.return_value = 80
+    with patch.object(app, "OUT_DIR", Path(tmp)), patch.object(app.threading, "Thread"), \
+            patch.object(app, "build_cmd", wraps=app.build_cmd) as command:
+        app.App._start(form, "report")
+        args, kwargs = command.call_args
+        ok &= check("镜像的完整报告按钮传递仅主机选项",
+                    "--host-only" in app.build_cmd(*args, **kwargs))
 
     ok &= check("路径不存在要报出来", app.looks_like_rootfs(os.path.join(tmp, "nope"))[0] is False)
 
@@ -299,6 +313,10 @@ def main() -> int:
     old = _t.time() - 600
     os.utime(home, (old, old))
     ok &= check("旧首页不算本次结果", app.find_run_report(out, _t.time()) == "")
+    archived = types.SimpleNamespace(last_outdir=out, last_mode="offline", started_at=_t.time())
+    ok &= check("离线导出后仍能打开选中归档的原首页", app.App._find_report(archived) == home)
+    archived.last_mode = "auto"
+    ok &= check("新分析仍按本次启动时间筛选首页", app.App._find_report(archived) == "")
 
     import json as _json
     open(os.path.join(out, "run.json"), "w", encoding="utf-8").write(

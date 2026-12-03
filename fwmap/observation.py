@@ -750,17 +750,10 @@ def _attach_impl(outdir: str, result_path: str, log=print) -> dict:
         profile_result = by_name.get(profile_name)
         if not profile_result:
             raise ValueError(f"结果里缺少 profile：{profile_name}")
-        if str(obs.get("kind") or "") == "resource" or obs.get("checks"):
-            from . import resourceobserve
-            record = resourceobserve.record_from_result(
-                rootfs, outdir, str(export.get("run_id") or ""), obs,
-                profile_result["result"], sha=binary_sha,
-                evidence_prefix=f"{OFFLINE_DIR}/evidence/{execution_id}", log=log)
-        else:
-            record = logobserve.record_from_result(
-                rootfs, outdir, str(export.get("run_id") or ""), obs,
-                profile_result["result"], sha=binary_sha,
-                evidence_prefix=f"{OFFLINE_DIR}/evidence/{execution_id}", log=log)
+        record = logobserve.record_from_result(
+            rootfs, outdir, str(export.get("run_id") or ""), obs,
+            profile_result["result"], sha=binary_sha,
+            evidence_prefix=f"{OFFLINE_DIR}/evidence/{execution_id}", log=log)
         records.append(record)
 
     # 所有校验和解释都成功后才落盘；错包不会走到这里。
@@ -851,15 +844,17 @@ def _share_html(run: dict, export: dict, records: list[dict],
     for rec in records:
         result = rec.get("result") or {}
         log = rec.get("log") or {}
-        channel = log.get("channel") or {}
+        channel = rec.get("channel") or {}
         events = rec.get("events") or []
-        ev_path = str((rec.get("evidence") or {}).get("path") or "")
-        ev_name = os.path.basename(ev_path) or "log.html"
-        ev_rows = "".join(
-            f"<tr><td><a href=\"evidence/{html.escape(str(rec.get('id'))) }/{html.escape(ev_name)}#L{e.get('line')}\">"
-            f"#L{e.get('line')}</a></td><td><code>{html.escape(str(e.get('field') or '—'))}</code></td>"
-            f"<td>{html.escape(str(e.get('kind') or '—'))}</td></tr>"
-            for e in events[:20])
+        ev_path = html.escape(rec.get("evidence") or "")
+        evidence_link = (f'<a href="{ev_path}">打开脱敏证据</a>'
+                         if ev_path else "本份分享报告没有可打开的证据页")
+        ev_rows = ""
+        for event in events[:20]:
+            line = html.escape(str(event.get("line") or ""))
+            anchor = f'<a href="{ev_path}#L{line}">#L{line}</a>' if ev_path else f"#L{line}"
+            ev_rows += (f"<tr><td>{anchor}</td><td><code>{html.escape(str(event.get('field') or '—'))}</code></td>"
+                        f"<td>{html.escape(str(event.get('kind') or '—'))}</td></tr>")
         ev_table = ("<table><tr><th>行</th><th>字段</th><th>判断</th></tr>"
                     + ev_rows + "</table>") if events else ""
         check_rows = "".join(
@@ -869,7 +864,7 @@ def _share_html(run: dict, export: dict, records: list[dict],
         check_table = ("<table><tr><th>检查</th><th>事实</th></tr>"
                        + check_rows + "</table>") if check_rows else ""
         log_line = ""
-        if log:
+        if log.get("source") or log.get("bytes") is not None:
             log_line = (f"<p><b>日志源</b>：<code>{html.escape(str(log.get('source') or ''))}</code>"
                         f"，读取 {html.escape(str(log.get('bytes', 0)))} 字节 / "
                         f"{html.escape(str(log.get('lines', 0)))} 行，应用行 "
@@ -886,7 +881,7 @@ def _share_html(run: dict, export: dict, records: list[dict],
           {check_table}
           <p><b>关联事件</b>：{html.escape(str(rec.get('related_events', 0)))} 条</p>
           {ev_table}
-          <p><a href="evidence/{html.escape(str(rec.get('id') or ''))}/{html.escape(ev_name)}">打开脱敏证据</a></p>
+          <p>{evidence_link}</p>
         </section>""")
     body = "".join(rows) or "<p>本次没有可分享的观察记录。</p>"
     static = ""
@@ -967,20 +962,28 @@ def share(outdir: str, output: str | None = None, log=print) -> dict:
     try:
         share_dir = staging / "share"
         (share_dir / "evidence").mkdir(parents=True)
+        evidence_pages = {}
+        report_root = Path(outdir).resolve()
         for rec in records:
             oid = str(rec.get("id") or "observation")
             evidence = rec.get("evidence") or {}
             src = str(evidence.get("path") or "")
-            if src:
-                rel = src.replace("\\", "/")
-                src_path = os.path.join(outdir, *rel.split("/"))
-                dst = share_dir / "evidence" / oid
-                dst.mkdir(parents=True, exist_ok=True)
-                for name in ("log.html", "log.txt", "resource.html",
-                             "resource.txt"):
-                    p = os.path.join(os.path.dirname(src_path), name)
-                    if os.path.isfile(p):
-                        (dst / name).write_bytes(Path(p).read_bytes())
+            if not src:
+                continue
+            if Path(oid).name != oid or oid in (".", ".."):
+                raise ValueError("观察编号不能用作分享目录名")
+            page = report_root / src.replace("\\", "/")
+            if page.name not in ("log.html", "resource.html"):
+                continue
+            for source in (page, page.with_suffix(".txt")):
+                if not source.resolve().is_relative_to(report_root):
+                    raise ValueError("证据文件位于报告目录之外")
+                if source.is_file():
+                    target = share_dir / "evidence" / oid / source.name
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(source, target)
+                    if source == page:
+                        evidence_pages[oid] = target.relative_to(share_dir).as_posix()
         manifest = {
             "schema": 1,
             "kind": "fwmap-share",
@@ -1003,15 +1006,12 @@ def share(outdir: str, output: str | None = None, log=print) -> dict:
                 "related_events": rec.get("related_events", 0),
                 "events": rec.get("events") or [],
                 "checks": rec.get("checks") or [],
-                "evidence": "evidence/{}/{}".format(
-                    rec.get("id"),
-                    os.path.basename(str((rec.get("evidence") or {}).get("path")
-                                        or "log.html"))),
+                "evidence": evidence_pages.get(str(rec.get("id") or "observation")),
             } for rec in records],
         }
         _write_json(share_dir / "manifest.json", manifest)
         (share_dir / "index.html").write_text(
-            _share_html(run, export, records, env, summary),
+            _share_html(run, export, manifest["checks"], env, summary),
             encoding="utf-8", newline="\n")
         (share_dir / "README.md").write_text(
             "# fwmap 可分享报告\n\n"

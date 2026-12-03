@@ -4,11 +4,13 @@ import json
 import os
 import shutil
 import sys
+from pathlib import Path
+from unittest.mock import patch
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from fwmap import health, resourceobserve  # noqa: E402
+from fwmap import health, logobserve, resourceobserve, webcheck  # noqa: E402
 
 SCRATCH = os.path.join(ROOT, "out", "_test_resource_observe")
 CSS = b"#logo{color:red}\n"
@@ -45,9 +47,12 @@ def main() -> int:
     obs = {"id": "obs-res", "title": "静态资源", "binary": "usr/sbin/httpd",
            "kind": "resource", "checks": ["web.root", "web.css"],
            "coverage": "只覆盖根路径和 CSS。"}
-    rec = resourceobserve.record_from_result(
-        root, SCRATCH, "run-1", obs, guest(), sha="a" * 64,
-        evidence_prefix="observations", log=lambda _m: None)
+    binary = Path(root, obs["binary"])
+    binary.parent.mkdir(parents=True)
+    binary.write_bytes(b"fixture")
+    with patch.object(webcheck, "check", return_value=guest()):
+        rec, = logobserve.collect(root, SCRATCH, "run-1", observations=[obs],
+                                  log=lambda _m: None)
     ok &= check("resource_ok -> consistent",
                 rec["result"]["kind"] == "resource_consistent"
                 and rec["observation_ok"] is True, rec)

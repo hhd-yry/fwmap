@@ -307,12 +307,12 @@ def cmd_auto(args) -> int:
         print(f"[+] 本次首页：{paths['html']}")
         return 0 if vm_ok else 1
 
-    # 系统日志观察：做一次正常操作，看指定日志里留下了什么。
+    # 按固件档案执行登记的资源或日志观察。
     # 不依赖模型/反编译/静态告警；零条应用日志也是一次有效观察。
     if not host_only:
         try:
             from . import logobserve
-            print(f"{next_step()} 系统日志观察（正常操作 → 指定日志）…", flush=True)
+            print(f"{next_step()} 运行观察（按固件档案）…", flush=True)
             obs_records = logobserve.collect(
                 root, outdir,
                 str(run.get("run_id") or run.get("started_at") or ""),
@@ -320,17 +320,17 @@ def cmd_auto(args) -> int:
             run["observations"] = obs_records
             run["observation"] = obs_records[0] if obs_records else {}
             if obs_records:
-                rec = obs_records[0]
-                done = rec.get("observation_ok") is True
-                stage("log_obs", done, (rec.get("result") or {}).get("text") or "")
-                print(f"[{'+' if done else 'i'}] 系统日志观察："
-                      f"{(rec.get('result') or {}).get('text') or '未记录'}", flush=True)
+                done = all(rec.get("observation_ok") is True for rec in obs_records)
+                detail = "；".join((rec.get("result") or {}).get("text") or "未记录"
+                                  for rec in obs_records)
+                stage("log_obs", done, detail)
+                print(f"[{'+' if done else 'i'}] 运行观察：{detail}", flush=True)
             else:
                 stage("log_obs", True, "没有适用于这份固件的观察")
-                print("[i] 系统日志观察：没有适用于这份固件的观察", flush=True)
+                print("[i] 运行观察：没有适用于这份固件的观察", flush=True)
         except Exception as exc:                               # noqa: BLE001
             stage("log_obs", False, f"{type(exc).__name__}: {exc}")
-            print(f"[!] 系统日志观察没做完：{type(exc).__name__}: {exc}")
+            print(f"[!] 运行观察没做完：{type(exc).__name__}: {exc}")
 
     # 规则取证：登记的检查在真实固件里采集材料（反编译 + 要求），不依赖模型。
     # 放在静态分析之前：即使后面的分析失败，这一条独立检查仍然成立。

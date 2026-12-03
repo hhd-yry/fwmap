@@ -296,6 +296,12 @@ def record_from_result(rootfs: str, outdir: str, run_id: str, obs: dict,
     直跑（`collect`）和离线回传（`observation attach`）都走这里，
     保证两种入口用同一套归属、脱敏和首页口径。
     """
+    if obs.get("kind") == "resource" or obs.get("checks"):
+        from . import resourceobserve
+        return resourceobserve.record_from_result(
+            rootfs, outdir, run_id, obs, result, sha=sha,
+            evidence_prefix=evidence_prefix, log=log)
+
     from . import redact, verdict
 
     auth = result.get("auth") or {}
