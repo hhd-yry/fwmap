@@ -1,0 +1,7 @@
+obs-dir816la1-resource · 静态资源一致性
+程序：usr/sbin/httpd
+执行：383ef22955774095822770b14f8b708e
+web.root：根路径已应答（HTTP 404，按档案为正常应答）（HTTP 404，124 字节）
+web.css：与固件文件一致（4,139 字节，SHA-256 相同）（HTTP 200，4139 字节）
+  期望：webs/www/css/login.css；SHA-256 4a7629ab8a7d8379ccedd6d7f2ce7f2317127be92d50281e126dda8b543cd08f
+结论：服务提供了固件中的同一份资源；本次只覆盖这些静态读取

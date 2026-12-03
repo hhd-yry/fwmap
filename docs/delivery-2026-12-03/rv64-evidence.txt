@@ -1,0 +1,8 @@
+内核挂载根文件系统 · [    0.198575] VFS: Mounted root (ext2 filesystem) on device 254:0.
+用户空间 PID 1 就绪 · PID1=init
+客体本地 HTTP 读取 · FWMAP-RV64-33bc75b749a441d5bbcfce2e5e35cb69
+模拟器 TinyEMU 2019-12-21 · SHA-256 0834b0af80937c22f7979920ce7f9c12ad7b68c2f419dfcbbcfde17a9eb93146
+RV64 · 128 MiB · 磁盘快照 · 仅客体回环网络
+bbl64.bin · SHA-256 293610cea7af6c75e4a8337e16c0d62834becbf31ffd9cca35e0c211602349db
+kernel-riscv64.bin · SHA-256 293aef345c8e996320de4ca7fc87ff48155a183b3dde00d2f269c8e461b067c5
+root-riscv64.bin · SHA-256 04c4e67351934c3b81602698adf56f39961f53fe630f2920ad15bc9c12da971b

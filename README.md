@@ -43,6 +43,7 @@ python -m fwmap auto firmware.bin -o out/first-run --host-only
 | DIR-615C2 | 原始镜像和解包目录分别生成主机报告，再到 VM 观察一次登录请求及系统日志 | 通道自检通过。样本中有 2 行、0 行应用日志；本次在指定日志源未观察到该请求的记录。 |
 | DIR-816L A1 | 在 VM 中启动服务，读取根路径和指定 CSS，与解包文件比对 | 根路径 404 符合该构建预期；CSS 的字节数、摘要与固件一致。 |
 | TEW-818DRU | 独立静态检查和服务启动诊断 | 静态疑点保留。服务依赖 NVRAM 驱动的按键取值行为，现有环境未完成服务运行观察。 |
+| TinyEMU RV64 官方 Linux 样例 | 冷启动参考板，在客体内启动本地 HTTP 服务并读取本次标记 | 同次执行取得内核挂载、PID 1 就绪和回环 HTTP 应答三段证据。商用设备整机启动仍待验收。 |
 
 表中覆盖范围精确到构建与检查项。服务应答、日志观察和资源一致性分别记录；安全裁决另行给出「成立」「疑似」「已排除」「未完成」及其依据。[验收记录](docs/验收表-M1-2026-12-02.md) · [已知限制](docs/已知限制.md)
 
@@ -52,10 +53,11 @@ python -m fwmap auto firmware.bin -o out/first-run --host-only
 
 在相同的 16 份离线材料上，以结论和引用均正确为通过，Qwen2.5-Coder-7B 通过 **13/16**，1.5B 通过 **6/16**，规则基线通过 **12/16**。这项实验衡量归档证据判读能力。逐题结果、样本划分与复算方法见[评测结论](docs/评测结论.md)和[复现手册](docs/复现手册.md)。
 
-7B 专项微调目前处于研究规划阶段。文档分支收录了[能力评估报告](https://github.com/hhd-yry/fwmap/blob/e9247c3b50292fc8067372781ddbd85e6bb83b08/docs/qwen7b-specialization-report.md)和[实施规划书](https://github.com/hhd-yry/fwmap/blob/e9247c3b50292fc8067372781ddbd85e6bb83b08/docs/qwen7b-specialization-plan.md)。
+7B 专项微调目前处于研究规划阶段。主分支收录了[能力评估报告](docs/qwen7b-specialization-report.md)和[实施规划书](docs/qwen7b-specialization-plan.md)。
 
 ## 进一步阅读
 
+- [工具现状与实测交付清单](docs/delivery-2026-12-03/README.md)收录现状报告、六个分享包、GUI 证据和参考板记录。
 - [定位与能力边界](docs/定位与能力边界.md)说明各类输入、输出与适用范围。
 - [使用手册](使用手册.md)包含分步分析、配置项和报告字段；当前参数可通过 `python -m fwmap --help` 查看。
 - [历史实验归档](docs/archive/)保留各轮实验材料，可按构建和日期追溯。
