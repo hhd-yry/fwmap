@@ -61,10 +61,12 @@ class ReferenceBootTests(unittest.TestCase):
             state = json.loads((root / "run.json").read_text(encoding="utf-8"))
             self.assertEqual(state["status"], "partial")
             self.assertEqual(state["completion"]["label"], "部分完成（2/3）")
+            pkg_sha = observation._sha256_path(pkg)
             home = (root / "体检报告.html").read_text(encoding="utf-8")
             for item in ("TinyEMU 2019-12-21 整机模拟（RISC-V RV64）",
                          "部分完成（2/3）", "PID1=init",
-                         "未取得该阶段证据", "构建摘要未核对"):
+                         "未取得该阶段证据", "构建摘要未核对",
+                         "VM 回传结果包 SHA-256", pkg_sha):
                 self.assertIn(item, home)
             self.assertNotIn("log.html#L3", home)
             self.assertNotIn("qemu-user", home)
@@ -87,6 +89,10 @@ class ReferenceBootTests(unittest.TestCase):
                 self.assertEqual(manifest["method"],
                                  "TinyEMU 2019-12-21 整机模拟（RISC-V RV64）")
                 self.assertEqual(manifest["target"]["source"], "未核对")
+                self.assertEqual(manifest["result_sha256"], pkg_sha)
+                self.assertEqual(manifest["receipt_sha256"], pkg_sha)
+                self.assertIn("VM 回传结果包 SHA-256", page)
+                self.assertIn(pkg_sha, page)
                 self.assertIn("部分完成（2/3）", page)
                 self.assertNotIn("qemu-user", page)
                 self.assertNotIn("#L3", page)
@@ -128,6 +134,32 @@ class ReferenceBootTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 ref.interpret(result, bad,
                               {"mode": "rv64-reference", "run_id": "run1"})
+
+    def test_share_and_attach_reject_changed_host_manifest(self):
+        target = {"model": ref.BOARD, "arch": "riscv64",
+                  "binary": "kernel-riscv64.bin",
+                  "binary_sha256": ref.FILES["kernel-riscv64.bin"]}
+        export = make_export(target=target)
+        execution = "4" * 32
+        result = make_result(export, execution, [
+            KERNEL, "PID1=init", "FWMAP-RV64-" + execution])
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pkg = self._attach(tmp, export, result)
+            observation.attach(tmp, str(pkg))
+            good = root / "share.zip"
+            observation.share(tmp, str(good))
+            before_zip = good.read_bytes()
+            before_run = (root / "run.json").read_bytes()
+            bad = json.loads(json.dumps(export))
+            bad["machine"]["memory_size"] = 64
+            observation._write_json(root / "offline/export.json", bad)
+            with self.assertRaisesRegex(ValueError, "manifest_sha256"):
+                observation.attach(tmp, str(pkg))
+            with self.assertRaisesRegex(ValueError, "manifest_sha256"):
+                observation.share(tmp, str(good))
+            self.assertEqual(good.read_bytes(), before_zip)
+            self.assertEqual((root / "run.json").read_bytes(), before_run)
 
     def test_newer_execution_keeps_current_home(self):
         target = {"model": ref.BOARD, "arch": "riscv64",

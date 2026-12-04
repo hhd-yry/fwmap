@@ -9,6 +9,7 @@
 | M1 服务观察修复与验收 | [3a2d920](https://github.com/hhd-yry/fwmap/commit/3a2d920) 修复 GUI 与离线观察流程，[f39c0a0](https://github.com/hhd-yry/fwmap/commit/f39c0a0) 记录 DIR-816L 验收。按构建查看[动态观察支持表](../支持表-动态观察-2026-12-02.md)。 |
 | 2026-12-03 交付修复 | [`4fc7a4f`](https://github.com/hhd-yry/fwmap/commit/4fc7a4f) 修正 RV64 模拟方式、完成/部分完成状态、partial 构建补全、DIR-816L 双编号证据、重复导入缺页恢复，并重建六个分享 ZIP。 |
 | 2026-12-04 旧归档导出修复 | [`9ff1e12`](https://github.com/hhd-yry/fwmap/commit/9ff1e12) 让旧归档直接 `share` 也在临时目录从已核对记录重建证据；补 bundle_sha 缺失/清单冲突判断和“证据行号”。 |
+| 2026-12-04 GUI RV64 | 离线区新增「创建 RV64 参考板包」；真实 VM 往返执行号 `efa0f82c…`，3/3。验收见[GUI RV64 记录](../验收-GUI-RV64-2026-12-04.md)。 |
 | M2 参考板整机模拟 | [21c3c53](https://github.com/hhd-yry/fwmap/commit/21c3c53) 加入 TinyEMU RV64 参考板建包、执行及证据导入。[板型、环境与复跑说明](../M2-整机模拟阻塞-2026-12-02.md) |
 | Qwen 7B 专项研究 | [能力评估报告](../qwen7b-specialization-report.md)与[实施规划书](../qwen7b-specialization-plan.md)从文档分支并入 main。规划书第 7 节列出 DS 第一轮交付物。已归档的模型成绩是适配前基线，专项训练尚在规划阶段。 |
 
@@ -25,7 +26,7 @@
 | [RV64，三段证据齐全](rv64-complete.zip) | `33bc75b749a441d5bbcfce2e5e35cb69` | 完成（3/3） | 取得 3/3 段证据，探测结束 |
 | [RV64，早期两段证据](rv64-partial.zip) | `e414bdcf1f394caabcf2ea1f55ed83cc` | 部分完成（2/3） | 取得 2/3 段证据，探测结束；HTTP 行无证据链接 |
 
-六个 ZIP 的 SHA-256 与 `SHA256SUMS.txt` 一致；RV64 两个包写 TinyEMU 整机模拟，DIR-615C2/DIR-816L 写 qemu-user。DIR-816L 的 `resource.txt`/`resource.html` 同时列主机归档号 `849d49e7…` 和各自的离线执行号。六个 ZIP 都由修复后的 `share` 从原归档（或原样副本）直接重导；事实与上一版一致，RV64 正文新增“证据行号”，manifest 另记收据摘要。
+六个 ZIP 的 SHA-256 与 `SHA256SUMS.txt` 一致；RV64 两个包写 TinyEMU 整机模拟，DIR-615C2/DIR-816L 写 qemu-user。DIR-816L 的 `resource.txt`/`resource.html` 同时列主机归档号 `849d49e7…` 和各自的离线执行号。六个 ZIP 都由修复后的 `share` 从原归档（或原样副本）直接重导；事实与上一版一致，RV64 正文新增“证据行号”，manifest 另记结果包摘要。`result_sha256` 是 VM 回传结果包 SHA-256；`receipt_sha256` 保留为同值旧键别名。
 
 DIR-615C2 的两次观察都记录了采集前后的自检标记。每次样本有 2 行、149 字节，应用日志为 0 行。HTTP 200 表明请求收到了响应，认证是否成功仍缺少证据。这些观察不计入漏洞排除数。
 

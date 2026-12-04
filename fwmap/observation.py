@@ -977,6 +977,9 @@ def _share_html(run: dict, export: dict, records: list[dict],
             f"已排除 {html.escape(str(summary.get('refuted', 0)))}、"
             f"未完成 {html.escape(str(summary.get('unfinished', 0)))}）。</p>")
     env_text = html.escape(json.dumps(env, ensure_ascii=False)) if env else "未记录"
+    result_sha = str(export.get("result_sha256") or "")
+    result_line = (f"<p><b>VM 回传结果包 SHA-256</b>：<code>"
+                   f"{html.escape(result_sha)}</code></p>") if result_sha else ""
     return f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <title>fwmap 可分享报告</title>
 <style>body{{font-family:"Microsoft YaHei",sans-serif;max-width:980px;margin:32px auto;
@@ -988,6 +991,7 @@ border-top:1px solid #e5e7eb}}</style></head><body>
 {build_source}
 <p><b>bundle</b>：<code>{html.escape(bundle_id)}</code>
 　<b>执行编号</b>：<code>{html.escape(execution_id or '未记录')}</code></p>
+{result_line}
 <p><b>状态</b>：{html.escape(completion['label'])}</p>
 <p><b>模拟方式</b>：{html.escape(method + method_note)}</p>
 <p><b>环境</b>：{env_text}</p>
@@ -1082,14 +1086,16 @@ def share(outdir: str, output: str | None = None, log=print) -> dict:
         raise ValueError("当前报告还没有可分享的观察结果")
     completion = _completion(run)
     execution_id, receipt, receipt_result = _share_execution(outdir, run, export)
+    result_sha = str(receipt.get("result_sha256") or receipt.get("sha256") or "")
     target = export.get("target") or {}
     if str(export.get("kind") or "") == "rv64-reference":
-        # 旧 RV64 归档可能只有型号/架构；从原导出包补齐并标明来源。
+        # 与 interpret 共用主机清单核验；旧 RV64 归档可能只有型号/架构。
         from . import reference_boot
+        reference_boot._verify_export(export)
         target = reference_boot.target_view(outdir, export)
         if target.get("conflict"):
             raise ValueError("构建来源冲突：" + str(target.get("note") or "清单不一致"))
-    export_view = dict(export, target=target)
+    export_view = dict(export, target=target, result_sha256=result_sha)
     env = {}
     raw_result = os.path.join(outdir, OFFLINE_DIR, "result.json")
     if os.path.isfile(raw_result):
@@ -1165,8 +1171,9 @@ def share(outdir: str, output: str | None = None, log=print) -> dict:
             "bundle_id": export.get("bundle_id"),
             "run_id": export.get("run_id"),
             "execution_id": execution_id,
-            "receipt_sha256": (receipt.get("result_sha256")
-                               or receipt.get("sha256") or ""),
+            "result_sha256": result_sha,
+            # 过渡别名：旧读者按原含义读取 receipt_sha256。
+            "receipt_sha256": result_sha,
             "target": target,
             "status": completion["status"],
             "completion": completion,

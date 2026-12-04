@@ -190,9 +190,12 @@ def _verify_export(export: dict) -> dict:
     view = _manifest_view(export)
     want = str(export.get("manifest_sha256") or "")
     if not re.fullmatch("[0-9a-f]{64}", want) or ob.manifest_digest(view) != want:
-        raise ValueError("导出清单摘要不一致")
-    if view.get("machine") != CONFIG or view.get("files") != FILES:
-        raise ValueError("导出清单的板型或客体文件与参考板不符")
+        raise ValueError("导出清单字段 manifest_sha256 不一致"
+                         "（主机记录与重算值不同）")
+    if view.get("machine") != CONFIG:
+        raise ValueError("导出清单字段 machine 与参考板不符")
+    if view.get("files") != FILES:
+        raise ValueError("导出清单字段 files 与参考板不符")
     return view
 
 
@@ -416,10 +419,11 @@ def _reference_files_ok(root: Path, rec: dict, execution: str) -> bool:
             and (root / "体检报告.html").is_file())
 
 
-def _refresh_home(root: Path, run: dict, export: dict, rec: dict) -> None:
+def _refresh_home(root: Path, run: dict, export: dict, rec: dict,
+                  result_sha: str = "") -> None:
     from . import observation as ob
     target = target_view(str(root), export)
-    export_view = dict(export, target=target)
+    export_view = dict(export, target=target, result_sha256=result_sha)
     completion = ob._completion(run)
     run["completion"] = completion
     if run.get("status") in ("completed", "partial"):
@@ -462,7 +466,8 @@ def refresh_report(outdir: str) -> dict:
         run["executions"] = history
     target = target_view(str(root), export)
     _write_evidence(root, rec, run, execution, result, target)
-    _refresh_home(root, run, export, rec)
+    _refresh_home(root, run, export, rec,
+                  str(receipt.get("sha256") or receipt.get("result_sha256") or ""))
     return {"path": str(root / "体检报告.html"), "execution_id": execution,
             "status": run.get("status"), "target_source": target.get("source")}
 
@@ -501,7 +506,7 @@ def attach(outdir, result, digest, export, run):
                    offline_observations=[rec],
                    executions={**history, execution: digest},
                    status="completed" if rec["observation_ok"] else "partial")
-        _refresh_home(root, run, export, rec)
+        _refresh_home(root, run, export, rec, digest)
     receipt_data = {
         "sha256": digest,
         "result": {k: result[k] for k in (

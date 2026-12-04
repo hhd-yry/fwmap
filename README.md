@@ -19,7 +19,7 @@ python -m fwmap auto firmware.bin -o out/first-run --host-only
 
 ## 在另一台 VM 完成动态观察
 
-已登记的构建可以先在主机分析，再把观察包交给离线 VM。GUI 提供「导出观察包」「导入观察结果」「导出可分享报告」三个按钮。对应的命令行流程如下。
+已登记的构建可以先在主机分析，再把观察包交给离线 VM。GUI 提供「导出观察包」「创建 RV64 参考板包」「导入观察结果」「导出可分享报告」四个按钮。对应的命令行流程如下。
 
 1. **主机导出。** 从上一步生成的归档创建观察包。
    ```powershell
@@ -35,6 +35,8 @@ python -m fwmap auto firmware.bin -o out/first-run --host-only
    python -m fwmap observation attach out/first-run result.tar.gz
    python -m fwmap observation share out/first-run -o first-run-share.zip
    ```
+
+RV64 参考板可从 GUI 的「创建 RV64 参考板包」开始：选官方磁盘镜像和输出父目录，生成新归档；VM 执行后回到同一界面导入、打开报告和导出分享。步骤见[上手 4.2](docs/上手-第一次分析.md)。
 
 ## 哪些结果有实测依据
 

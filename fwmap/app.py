@@ -242,6 +242,7 @@ class App(tk.Tk):
         self.started_at = 0.0
         self.last_outdir = ""
         self.last_mode = ""
+        self.pack_context: dict | None = None
         self._build()
         self._prefill_model()
         self._tidy_out()
@@ -365,7 +366,10 @@ class App(tk.Tk):
         self.b_share = ttk.Button(offline, text="导出可分享报告",
                                   command=self._share_observation)
         self.b_share.pack(side="left", padx=(6, 0))
-        ttk.Label(offline, text="导出后复制到离线 VM，运行 ./run.sh，再把结果包导回来",
+        self.b_pack_ref = ttk.Button(offline, text="创建 RV64 参考板包",
+                                     command=self._pack_reference)
+        self.b_pack_ref.pack(side="left", padx=(6, 0))
+        ttk.Label(offline, text="导出/建包后复制到离线 VM，运行 ./run.sh，再把结果包导回来",
                   foreground="#667085", font=(ui, 9)).pack(side="left", padx=(8, 0))
 
         # 两个分析按钮对当前目标各做什么：按钮下面就地写一行
@@ -577,6 +581,10 @@ class App(tk.Tk):
                 text=True, encoding="utf-8", errors="replace", bufsize=1)
         except Exception as exc:                            # noqa: BLE001
             self._log(f"[!] 起不来：{exc}\n", "err")
+            ctx = getattr(self, "pack_context", None)
+            if ctx:
+                self.last_outdir = str(ctx.get("old") or "")
+                self.pack_context = None
             self._busy(False)
             self.pb.stop()
             self.pb.pack_forget()
@@ -600,6 +608,12 @@ class App(tk.Tk):
 
     def _finish_offline(self, code: int) -> None:
         self.proc = None
+        ctx = getattr(self, "pack_context", None)
+        if ctx and code != 0:
+            # 建包失败/取消：回到上一份可用归档。
+            self.last_outdir = str(ctx.get("old") or "")
+            self.pack_context = None
+            ctx = None
         self._busy(False)
         self.pb.stop()
         self.pb.pack_forget()
@@ -610,10 +624,57 @@ class App(tk.Tk):
             self._log(f"\n[+] {label}完成，用时 {secs:.0f} 秒\n", "ok")
             self.status.set(f"{label}完成：{self.last_outdir}")
             self.b_open.configure(state="normal")
+            if ctx:
+                bundle = None
+                try:
+                    found = sorted(Path(str(ctx.get("new") or "")).glob("rv64-*.tar.gz"))
+                    bundle = found[0] if found else None
+                except OSError:
+                    bundle = None
+                if bundle:
+                    self._log(f"[+] 参考板包：{bundle}\n", "ok")
+                    self._log("    复制到 Ubuntu VM，解包后运行："
+                              "sh run.sh --temu <temu路径> --out ../result.tar.gz；"
+                              "再回到这里点「导入观察结果」。\n", "dim")
+                    self.status.set(f"等待 VM 回传：{bundle.name}")
+                    try:
+                        self.clipboard_clear()
+                        self.clipboard_append(str(bundle))
+                    except tk.TclError:
+                        pass
+                self.pack_context = None
         else:
             self._log(f"\n[!] {label}失败（退出码 {code}），用时 {secs:.0f} 秒\n", "err")
             self.status.set(f"{label}失败：看上面的日志")
             messagebox.showerror(label + "失败", "看日志窗口里的最后几行。")
+
+    def _pack_reference(self) -> None:
+        """为 TinyEMU RV64 参考板建包；复用离线任务、停止、导入和分享控件。"""
+        if self.proc:
+            messagebox.showinfo("还在运行", "先等当前分析或导出/导入跑完。")
+            return
+        assets = filedialog.askopenfilename(
+            title="选择 diskimage-linux-riscv-2018-09-23.tar.gz",
+            filetypes=[("TinyEMU 磁盘镜像", "*.tar.gz"), ("所有文件", "*.*")])
+        if not assets:
+            return
+        parent = filedialog.askdirectory(title="选择 RV64 参考板输出父目录")
+        if not parent:
+            return
+        base = Path(parent) / ("rv64-ref-" + time.strftime("%Y%m%d-%H%M%S"))
+        outdir = base
+        n = 1
+        while outdir.exists():
+            outdir = base.with_name(base.name + f"-{n}")
+            n += 1
+        old = self.last_outdir
+        self.pack_context = {"old": old, "new": str(outdir)}
+        self.last_outdir = str(outdir)
+        self.status.set("正在创建 RV64 参考板包…")
+        self._run_offline(
+            [sys.executable, "-m", "fwmap", "observation", "pack-reference",
+             assets, str(outdir)],
+            "创建 RV64 参考板包")
 
     def _export_observation(self) -> None:
         outdir = self._offline_dir()
@@ -864,7 +925,7 @@ class App(tk.Tk):
     def _busy(self, running: bool) -> None:
         state = "disabled" if running else "normal"
         for b in (self.b_auto, self.b_report, self.b_doctor, self.b_vm,
-                  self.b_pack, self.b_attach, self.b_share):
+                  self.b_pack, self.b_attach, self.b_share, self.b_pack_ref):
             b.configure(state=state)
         self.b_stop.configure(state="normal" if running else "disabled")
         self.b_open.configure(state="normal" if self.last_outdir else "disabled")

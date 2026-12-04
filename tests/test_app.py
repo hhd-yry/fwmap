@@ -9,6 +9,7 @@ import json
 import os
 import sys
 import tempfile
+import time
 import types
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -94,6 +95,35 @@ def main() -> int:
         args, kwargs = command.call_args
         ok &= check("镜像的完整报告按钮传递仅主机选项",
                     "--host-only" in app.build_cmd(*args, **kwargs))
+
+    assets = os.path.join(tmp, "diskimage.tar.gz")
+    open(assets, "wb").write(b"x")
+    parent = os.path.join(tmp, "rv64-parent")
+    os.makedirs(parent)
+    pack_form = Mock(proc=None, last_outdir="old")
+    with patch.object(app.filedialog, "askopenfilename", return_value=assets), \
+            patch.object(app.filedialog, "askdirectory", return_value=parent):
+        app.App._pack_reference(pack_form)
+    args, _kwargs = pack_form._run_offline.call_args
+    cmd = args[0]
+    new_dir = pack_form.last_outdir
+    ok &= check("RV64 建包按钮走 pack-reference",
+                "pack-reference" in cmd and assets in cmd and new_dir in cmd, cmd)
+    ok &= check("RV64 建包目录尚不存在且记住父目录",
+                not os.path.exists(new_dir) and os.path.dirname(new_dir) == parent,
+                (new_dir, parent))
+    ok &= check("RV64 建包记录等待回传上下文",
+                pack_form.pack_context.get("new") == new_dir, pack_form.pack_context)
+    finish_form = Mock(proc=None, last_outdir=new_dir,
+                       pack_context={"old": "old", "new": new_dir},
+                       started_at=time.time(),
+                       offline_label="创建 RV64 参考板包")
+    finish_form._find_report.return_value = ""
+    with patch.object(app.messagebox, "showerror"):
+        app.App._finish_offline(finish_form, 1)
+    ok &= check("RV64 建包失败恢复上次归档",
+                finish_form.last_outdir == "old" and finish_form.pack_context is None,
+                finish_form.last_outdir)
 
     ok &= check("路径不存在要报出来", app.looks_like_rootfs(os.path.join(tmp, "nope"))[0] is False)
 
