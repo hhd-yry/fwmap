@@ -69,6 +69,47 @@ def _check_text(row: dict, expected_bytes, expected_sha: str) -> str:
     return str(webcheck.OUTCOME_TEXT.get(outcome) or outcome or "未记录")
 
 
+def _format_lines(record: dict, run_id: str, execution_id: str) -> list[str]:
+    """TXT/HTML 共用格式；直跑、离线 attach、旧归档 share 都走这里。"""
+    lines = [f"{record.get('id') or '观察'} · 静态资源一致性",
+             f"程序：{record.get('binary') or ''}"]
+    if execution_id:
+        lines += [f"主机归档号：{run_id}", f"离线执行号：{execution_id}"]
+    else:
+        lines.append(f"运行号：{run_id}")
+    for row in record.get("checks") or []:
+        text = str(row.get("text") or "未记录")
+        status = row.get("status")
+        nbytes = row.get("bytes")
+        if status is not None or nbytes is not None:
+            text += f"（HTTP {status if status is not None else '未记录'}，"
+            text += f"{nbytes if nbytes is not None else '未记录'} 字节）"
+        lines.append(f"{row.get('id')}：{text}")
+        if row.get("expect_file"):
+            lines.append(f"  期望：{row['expect_file']}；"
+                         f"SHA-256 {row.get('expect_sha256') or '未记录'}")
+    result = record.get("result") or {}
+    if result.get("text"):
+        lines.append(f"结论：{result['text']}")
+    return lines
+
+
+def render_record(record: dict, dest_dir: str, run_id: str,
+                  execution_id: str) -> str:
+    """在分享临时目录重建资源证据，不读取或改写原归档。"""
+    from . import redact, verdict
+    os.makedirs(dest_dir, exist_ok=True)
+    lines = _format_lines(record, run_id, execution_id)
+    safe = "\n".join(redact.line(line) for line in lines)
+    txt = os.path.join(dest_dir, "resource.txt")
+    html = os.path.join(dest_dir, "resource.html")
+    with open(txt, "w", encoding="utf-8") as fh:
+        fh.write(safe + "\n")
+    verdict.render_material(txt, html,
+                            title=f"{record.get('id') or '观察'} · 静态资源检查")
+    return "resource.html"
+
+
 def record_from_result(rootfs: str, outdir: str, run_id: str, obs: dict,
                        result: dict, *, sha: str = "",
                        evidence_prefix: str = "observations",
@@ -159,19 +200,10 @@ def record_from_result(rootfs: str, outdir: str, run_id: str, obs: dict,
         core = "incomplete"
         text = "观察未完成：没有可核对的资源检查"
 
-    lines = [f"{obs.get('id')} · 静态资源一致性",
-             f"程序：{obs.get('binary') or ''}"]
-    if execution_id:
-        lines += [f"主机归档号：{run_id}", f"离线执行号：{execution_id}"]
-    else:
-        lines.append(f"运行号：{run_id}")
-    for row in rows:
-        lines.append(f"{row.get('id')}：{row.get('text')}"
-                     f"（HTTP {row.get('status')}，{row.get('bytes')} 字节）")
-        if row.get("expect_file"):
-            lines.append(f"  期望：{row['expect_file']}；"
-                         f"SHA-256 {row.get('expect_sha256') or '未记录'}")
-    lines.append(f"结论：{text}")
+    lines = _format_lines(
+        {"id": obs.get("id"), "binary": obs.get("binary") or "",
+         "checks": rows, "result": {"text": text}},
+        run_id, execution_id)
     prefix = "/".join(part for part in str(evidence_prefix).split("/") if part)
     base = os.path.join(outdir, *prefix.split("/"), str(obs.get("id"))) \
         if prefix else os.path.join(outdir, str(obs.get("id")))

@@ -13,7 +13,7 @@
 
 ## 可下载的运行结果
 
-下载 ZIP 并解压，打开 `index.html`。每个包的 `manifest.json` 列有 `run_id` 和离线执行号 `execution_id`；RV64 partial 的 `run_id` 是原参考包号（该样例没有独立主机归档），不是主机归档号。下表使用执行号，便于区分同一主机归档的多次离线执行。六个 ZIP 的文件摘要见 [SHA256SUMS.txt](SHA256SUMS.txt)。
+下载 ZIP 并解压，打开 `index.html`。run_id 是主机归档运行号，bundle_id 是导出包号，execution_id 是一次离线执行号。RV64 部分样例的 run_id 以 d1e672a3 开头，bundle_id 在该值前加 rv64-，本次 execution_id 以 e414bdcf 开头。下表使用执行号，便于区分同一主机归档的多次离线执行。六个 ZIP 的文件摘要见 [SHA256SUMS.txt](SHA256SUMS.txt)。
 
 | 分享包 | 离线执行号 | 页面状态 | 归档报告的观察结果 |
 | --- | --- | --- | --- |
@@ -24,7 +24,7 @@
 | [RV64，三段证据齐全](rv64-complete.zip) | `33bc75b749a441d5bbcfce2e5e35cb69` | 完成（3/3） | 取得 3/3 段证据，探测结束 |
 | [RV64，早期两段证据](rv64-partial.zip) | `e414bdcf1f394caabcf2ea1f55ed83cc` | 部分完成（2/3） | 取得 2/3 段证据，探测结束；HTTP 行无证据链接 |
 
-六个 ZIP 的 SHA-256 与 `SHA256SUMS.txt` 一致；RV64 两个包写 TinyEMU 整机模拟，DIR-615C2/DIR-816L 写 qemu-user。DIR-816L 的 `resource.txt`/`resource.html` 同时列主机归档号 `849d49e7…` 和各自的离线执行号。
+六个 ZIP 的 SHA-256 与 `SHA256SUMS.txt` 一致；RV64 两个包写 TinyEMU 整机模拟，DIR-615C2/DIR-816L 写 qemu-user。DIR-816L 的 `resource.txt`/`resource.html` 同时列主机归档号 `849d49e7…` 和各自的离线执行号。六个 ZIP 都由修复后的 `share` 从原归档（或原样副本）直接重导；事实与上一版一致，RV64 正文新增“证据行号”，manifest 另记收据摘要。
 
 DIR-615C2 的两次观察都记录了采集前后的自检标记。每次样本有 2 行、149 字节，应用日志为 0 行。HTTP 200 表明请求收到了响应，认证是否成功仍缺少证据。这些观察不计入漏洞排除数。
 
@@ -40,4 +40,4 @@ GUI 从原始镜像启动的一键分析有独立运行号 `383ef229557740958227
 
 该构建的服务启动停在 NVRAM 取值和绑定地址阶段。本次保留其诊断记录，当前没有可签收的服务应答。[按构建查看限制](../支持表-动态观察-2026-12-02.md)
 
-本目录发布工具生成的分享包和选定证据。固件镜像、虚拟机和含原始采集内容的回传包保存在本机分析环境。本次整理复用了既有运行记录；四个回放副本的 `offline/export.json` 和 `offline/executions/*.json` 收据字节未改，只重建首页、证据页与分享 ZIP。
+本目录发布工具生成的分享包和选定证据。固件镜像、虚拟机和含原始采集内容的回传包保存在本机分析环境。本次整理复用了既有运行记录；六个 ZIP 均由修复后的 `share` 从原归档（或原样副本）直接导出；四个回放副本的 `offline/export.json` 和 `offline/executions/*.json` 收据字节未改。

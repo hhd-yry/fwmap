@@ -534,10 +534,11 @@ def main() -> int:
         before_share = run_path.read_bytes()
         try:
             state = json.loads(before_share)
-            state["offline_observations"] = [
-                {"id": "incomplete", "evidence": {}},
-                {"id": "missing", "evidence": {"path": "absent/log.html"},
-                 "events": [{"line": 1}]}]
+            original = state["offline_observations"][0]
+            missing = dict(original)
+            missing["evidence"] = {}
+            missing["events"] = [{"line": 1}]
+            state["offline_observations"] = [missing]
             write_json(run_path, state)
             observation.share(outdir, share_path, log=lambda _m: None)
             with zipfile.ZipFile(share_path) as zf:

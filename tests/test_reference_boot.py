@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import sys
+import tarfile
 import tempfile
 import unittest
 import zipfile
@@ -159,6 +160,45 @@ class ReferenceBootTests(unittest.TestCase):
             state = json.loads((root / "run.json").read_text(encoding="utf-8"))
             self.assertEqual(state["offline_import"]["execution_id"], b)
             self.assertEqual(set(state["executions"]), {a, b})
+
+    def test_missing_digest_and_manifest_conflict(self):
+        target = {"model": ref.BOARD, "arch": "riscv64",
+                  "binary": "kernel-riscv64.bin",
+                  "binary_sha256": ref.FILES["kernel-riscv64.bin"]}
+        export = make_export(target=target)
+        result = make_result(export, "3" * 32, [
+            KERNEL, "PID1=init", "FWMAP-RV64-" + "3" * 32])
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "bundle.tar.gz").write_bytes(b"dummy")
+            missing = dict(export, bundle="bundle.tar.gz")
+            # 缺少整包登记摘要：不冒充“已核对”，但允许保留观察。
+            ref.interpret(result, missing,
+                          {"mode": "rv64-reference", "run_id": "run1"},
+                          outdir=tmp)
+            view = ref.target_view(tmp, missing)
+            self.assertEqual(view["source"], "未核对")
+            self.assertIn("bundle_sha256", view["note"])
+
+            # 两份清单各自有效但彼此不同：必须报冲突。
+            manifest = dict(export)
+            manifest["target"] = {"model": "other", "arch": "riscv64"}
+            manifest["manifest_sha256"] = observation.manifest_digest(manifest)
+            with tarfile.open(root / "b.tar.gz", "w:gz") as archive:
+                data = json.dumps(manifest, ensure_ascii=False).encode("utf-8")
+                info = tarfile.TarInfo("rv64-test/manifest.json")
+                info.size = len(data)
+                import io
+                archive.addfile(info, io.BytesIO(data))
+            bad = dict(export, bundle="b.tar.gz",
+                       bundle_sha256=observation._sha256_path(root / "b.tar.gz"))
+            with self.assertRaises(ValueError):
+                ref.interpret(result, bad,
+                              {"mode": "rv64-reference", "run_id": "run1"},
+                              outdir=tmp)
+            view = ref.target_view(tmp, bad)
+            self.assertEqual(view["source"], "未核对")
+            self.assertIn("manifest", view["conflict"])
 
     def test_old_target_backfill(self):
         with patch.object(ref, "_bundle_manifest",

@@ -10,4 +10,5 @@ bbl64.bin · SHA-256 293610cea7af6c75e4a8337e16c0d62834becbf31ffd9cca35e0c211602
 kernel-riscv64.bin · SHA-256 293aef345c8e996320de4ca7fc87ff48155a183b3dde00d2f269c8e461b067c5
 root-riscv64.bin · SHA-256 04c4e67351934c3b81602698adf56f39961f53fe630f2920ad15bc9c12da971b
 构建来源：导出清单
+证据行号：L1、L2、L3
 证据范围：阶段摘录（3/3）；完整串口上下文未随旧包保存。

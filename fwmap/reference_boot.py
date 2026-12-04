@@ -196,6 +196,21 @@ def _verify_export(export: dict) -> dict:
     return view
 
 
+CONFLICT_REASONS = (
+    "原导出包摘要不符",
+    "包内 manifest 与主机清单摘要不一致",
+    "原导出包 manifest 摘要不一致",
+    "原导出包的板型或 files 不符",
+    "原导出包的运行号或 bundle 号不符",
+)
+UNVERIFIED_REASONS = (
+    "导出清单缺少有效的 bundle_sha256",
+    "导出清单没有原导出包",
+    "找不到原导出包",
+    "原导出包不可核对",
+)
+
+
 def _bundle_manifest(outdir: str, export: dict):
     """核对原导出包：摘要、包内 manifest/files 与实际内核文件。"""
     from . import observation as ob
@@ -207,9 +222,11 @@ def _bundle_manifest(outdir: str, export: dict):
         path = Path(outdir) / name
     if not path.is_file():
         return None, "找不到原导出包"
-    actual = ob._sha256_path(path)
     expected = str(export.get("bundle_sha256") or "")
-    if expected and actual != expected:
+    if not re.fullmatch("[0-9a-f]{64}", expected):
+        return None, "导出清单缺少有效的 bundle_sha256"
+    actual = ob._sha256_path(path)
+    if actual != expected:
         return None, "原导出包摘要不符"
     try:
         with tarfile.open(path, "r:*") as archive:
@@ -238,6 +255,9 @@ def _bundle_manifest(outdir: str, export: dict):
                 return None, "原导出包的运行号或 bundle 号不符"
             if ob.manifest_digest(manifest) != manifest.get("manifest_sha256"):
                 return None, "原导出包 manifest 摘要不一致"
+            if str(manifest.get("manifest_sha256") or "") != str(
+                    export.get("manifest_sha256") or ""):
+                return None, "包内 manifest 与主机清单摘要不一致"
             found = {}
             for member in members:
                 base = member.name.rsplit("/", 1)[-1]
@@ -258,19 +278,21 @@ def _bundle_manifest(outdir: str, export: dict):
 def target_view(outdir: str, export: dict) -> dict:
     """返回页面使用的 target 副本；旧样例从原导出包补文件名和内核摘要。"""
     target = dict(export.get("target") or {})
-    if target.get("binary") and target.get("binary_sha256"):
-        target.setdefault("source", "导出清单")
-        return target
     manifest, reason = _bundle_manifest(outdir, export)
     if manifest:
-        files = manifest.get("files") or {}
-        target["binary"] = "kernel-riscv64.bin"
-        target["binary_sha256"] = str(files.get("kernel-riscv64.bin") or "")
-        target["source"] = "原导出包"
-        target["note"] = "由原导出包 manifest/files 与实际内核文件核对"
-    else:
-        target.setdefault("source", "未核对")
-        target["note"] = reason or "原导出包不可核对"
+        if target.get("binary") and target.get("binary_sha256"):
+            target.setdefault("source", "导出清单")
+        else:
+            files = manifest.get("files") or {}
+            target["binary"] = "kernel-riscv64.bin"
+            target["binary_sha256"] = str(files.get("kernel-riscv64.bin") or "")
+            target["source"] = "原导出包"
+            target["note"] = "由原导出包 manifest/files 与实际内核文件核对"
+        return target
+    target["source"] = "未核对"
+    target["note"] = reason or "原导出包不可核对"
+    if reason.startswith(CONFLICT_REASONS):
+        target["conflict"] = reason
     return target
 
 
@@ -286,7 +308,7 @@ def interpret(result, export, run, outdir: str | None = None):
         raise ValueError("整机结果与本次参考板导出不匹配")
     if outdir and export.get("bundle"):
         manifest, reason = _bundle_manifest(outdir, export)
-        if not manifest:
+        if not manifest and not str(reason).startswith(UNVERIFIED_REASONS):
             raise ValueError("原导出包未通过核对：" + reason)
     emu_sha = str(result.get("emulator_sha256") or "")
     if not re.fullmatch("[0-9a-f]{64}", emu_sha):
@@ -337,8 +359,24 @@ def _evidence_text(run, rec, execution, result, target) -> str:
     done = sum(1 for c in (rec.get("checks") or [])
                if "未取得该阶段证据" not in str(c.get("text") or ""))
     total = len(rec.get("checks") or []) or 3
+    refs = [f"L{c.get('line')}" for c in (rec.get("checks") or [])
+            if c.get("line") and "未取得该阶段证据" not in str(c.get("text") or "")]
+    lines.append(f"证据行号：{'、'.join(refs) if refs else '无'}")
     lines.append(f"证据范围：阶段摘录（{done}/{total}）；完整串口上下文未随旧包保存。")
     return "\n".join(lines) + "\n"
+
+
+def render_evidence(rec: dict, run: dict, execution: str, result: dict,
+                    target: dict, dest_dir: str) -> str:
+    """在分享临时目录重建 RV64 证据，不读取或改写原归档。"""
+    from . import verdict
+    os.makedirs(dest_dir, exist_ok=True)
+    txt = os.path.join(dest_dir, "log.txt")
+    html = os.path.join(dest_dir, "log.html")
+    with open(txt, "w", encoding="utf-8") as fh:
+        fh.write(_evidence_text(run, rec, execution, result, target))
+    verdict.render_material(txt, html, title=rec.get("title") or "整机冷启动")
+    return "log.html"
 
 
 def _write_evidence(root: Path, rec: dict, run: dict, execution: str,

@@ -998,6 +998,56 @@ border-top:1px solid #e5e7eb}}</style></head><body>
 </body></html>"""
 
 
+def _share_execution(outdir: str, run: dict, export: dict) -> tuple[str, dict, dict]:
+    """从 run.json 定位本次执行收据；编号冲突时明确报字段，不猜。"""
+    run_id = str(run.get("run_id") or run.get("started_at") or "")
+    execution_id = str((run.get("offline_import") or {}).get("execution_id") or "")
+    if not execution_id:
+        raise ValueError("执行记录缺少 offline_import.execution_id")
+    export_run = str(export.get("run_id") or "")
+    if run_id and export_run and run_id != export_run:
+        raise ValueError(
+            f"执行记录冲突：run.json.run_id={run_id}，export.json.run_id={export_run}")
+    receipt_path = os.path.join(outdir, OFFLINE_DIR, "executions",
+                               f"{execution_id}.json")
+    if not os.path.isfile(receipt_path):
+        raise ValueError(f"找不到执行收据：offline/executions/{execution_id}.json")
+    receipt = _load_json(receipt_path)
+    receipt_result = receipt.get("result") or {}
+    receipt_exec = str(receipt.get("execution_id")
+                       or receipt_result.get("execution_id") or "")
+    if receipt_exec != execution_id:
+        raise ValueError(
+            f"执行记录冲突：run.json 执行号={execution_id}，"
+            f"收据执行号={receipt_exec or '未记录'}")
+    if receipt.get("bundle_id") and export.get("bundle_id") \
+            and str(receipt["bundle_id"]) != str(export["bundle_id"]):
+        raise ValueError(
+            f"执行记录冲突：收据 bundle_id={receipt['bundle_id']}，"
+            f"export.json bundle_id={export['bundle_id']}")
+    records = run.get("offline_observations") or []
+    if not records and run.get("observation"):
+        records = [run["observation"]]
+    receipt_records = receipt.get("records") or []
+    for rec in records:
+        rid = str(rec.get("id") or "")
+        if receipt_records:
+            same = [x for x in receipt_records
+                    if isinstance(x, dict) and str(x.get("id") or "") == rid]
+            if not same:
+                raise ValueError(f"执行记录冲突：收据里没有观察 {rid}")
+            receipt_rec = same[0]
+            if receipt_rec.get("run") and str(receipt_rec["run"]) != run_id:
+                raise ValueError(
+                    f"执行记录冲突：观察 {rid} 的收据 run={receipt_rec['run']}，"
+                    f"run.json run_id={run_id}")
+            for key in ("checks", "result", "observation_ok"):
+                if receipt_rec.get(key) != rec.get(key):
+                    raise ValueError(
+                        f"执行记录冲突：观察 {rid} 的 {key} 与收据不一致")
+    return execution_id, receipt, receipt_result
+
+
 def share(outdir: str, output: str | None = None, log=print) -> dict:
     """生成可独立交付的分享目录/ZIP；不读取原始传输包。"""
     import html  # noqa: F401
@@ -1014,11 +1064,14 @@ def share(outdir: str, output: str | None = None, log=print) -> dict:
     if not records:
         raise ValueError("当前报告还没有可分享的观察结果")
     completion = _completion(run)
+    execution_id, receipt, receipt_result = _share_execution(outdir, run, export)
     target = export.get("target") or {}
     if str(export.get("kind") or "") == "rv64-reference":
         # 旧 RV64 归档可能只有型号/架构；从原导出包补齐并标明来源。
         from . import reference_boot
         target = reference_boot.target_view(outdir, export)
+        if target.get("conflict"):
+            raise ValueError("构建来源冲突：" + str(target.get("note") or "清单不一致"))
     export_view = dict(export, target=target)
     env = {}
     raw_result = os.path.join(outdir, OFFLINE_DIR, "result.json")
@@ -1055,12 +1108,28 @@ def share(outdir: str, output: str | None = None, log=print) -> dict:
         report_root = Path(outdir).resolve()
         for rec in records:
             oid = str(rec.get("id") or "observation")
+            if Path(oid).name != oid or oid in (".", ".."):
+                raise ValueError("观察编号不能用作分享目录名")
+            dest = share_dir / "evidence" / oid
+            if rec.get("kind") == "resource":
+                from . import resourceobserve
+                name = resourceobserve.render_record(
+                    rec, str(dest), str(run.get("run_id") or ""), execution_id)
+                evidence_pages[oid] = (dest / name).relative_to(
+                    share_dir).as_posix()
+                continue
+            if str(rec.get("id") or "") == "rv64-boot" \
+                    or str(export.get("kind") or "") == "rv64-reference":
+                from . import reference_boot
+                name = reference_boot.render_evidence(
+                    rec, run, execution_id, receipt_result, target, str(dest))
+                evidence_pages[oid] = (dest / name).relative_to(
+                    share_dir).as_posix()
+                continue
             evidence = rec.get("evidence") or {}
             src = str(evidence.get("path") or "")
             if not src:
                 continue
-            if Path(oid).name != oid or oid in (".", ".."):
-                raise ValueError("观察编号不能用作分享目录名")
             page = report_root / src.replace("\\", "/")
             if page.name not in ("log.html", "resource.html"):
                 continue
@@ -1068,7 +1137,7 @@ def share(outdir: str, output: str | None = None, log=print) -> dict:
                 if not source.resolve().is_relative_to(report_root):
                     raise ValueError("证据文件位于报告目录之外")
                 if source.is_file():
-                    dst = share_dir / "evidence" / oid / source.name
+                    dst = dest / source.name
                     dst.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copyfile(source, dst)
                     if source == page:
@@ -1078,7 +1147,9 @@ def share(outdir: str, output: str | None = None, log=print) -> dict:
             "kind": "fwmap-share",
             "bundle_id": export.get("bundle_id"),
             "run_id": export.get("run_id"),
-            "execution_id": (run.get("offline_import") or {}).get("execution_id"),
+            "execution_id": execution_id,
+            "receipt_sha256": (receipt.get("result_sha256")
+                               or receipt.get("sha256") or ""),
             "target": target,
             "status": completion["status"],
             "completion": completion,
