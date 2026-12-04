@@ -10,6 +10,7 @@
 | 2026-12-03 交付修复 | [`4fc7a4f`](https://github.com/hhd-yry/fwmap/commit/4fc7a4f) 修正 RV64 模拟方式、完成/部分完成状态、partial 构建补全、DIR-816L 双编号证据、重复导入缺页恢复，并重建六个分享 ZIP。 |
 | 2026-12-04 旧归档导出修复 | [`9ff1e12`](https://github.com/hhd-yry/fwmap/commit/9ff1e12) 让旧归档直接 `share` 也在临时目录从已核对记录重建证据；补 bundle_sha 缺失/清单冲突判断和“证据行号”。 |
 | 2026-12-04 GUI RV64 | 离线区新增「创建 RV64 参考板包」；真实 VM 往返执行号 `efa0f82c…`，3/3。验收见[GUI RV64 记录](../验收-GUI-RV64-2026-12-04.md)。 |
+| 2026-12-04 收尾提交 | [`b4e3a33`](https://github.com/hhd-yry/fwmap/commit/b4e3a33) 主机清单核验、`result_sha256`/旧键别名、RV64 证据行号和 GUI 建包入口。 |
 | M2 参考板整机模拟 | [21c3c53](https://github.com/hhd-yry/fwmap/commit/21c3c53) 加入 TinyEMU RV64 参考板建包、执行及证据导入。[板型、环境与复跑说明](../M2-整机模拟阻塞-2026-12-02.md) |
 | Qwen 7B 专项研究 | [能力评估报告](../qwen7b-specialization-report.md)与[实施规划书](../qwen7b-specialization-plan.md)从文档分支并入 main。规划书第 7 节列出 DS 第一轮交付物。已归档的模型成绩是适配前基线，专项训练尚在规划阶段。 |
 
