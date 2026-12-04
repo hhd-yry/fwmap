@@ -890,7 +890,13 @@ def _share_html(run: dict, export: dict, records: list[dict],
     binary_sha = str(target.get("binary_sha256") or "")
     target_source = str(target.get("source") or "")
     target_note = str(target.get("note") or "")
-    if model and binary and binary_sha:
+    if model and binary and binary_sha and target_source == "未核对":
+        reason = f"：{target_note}" if target_note else ""
+        build = (f"{html.escape(model)}（<code>{html.escape(binary)}</code>，"
+                 f"SHA-256 <code>{html.escape(binary_sha)}</code>；"
+                 f"构建摘要未核对{html.escape(reason)}）")
+        build_source = "<p><b>构建来源</b>：未核对</p>"
+    elif model and binary and binary_sha:
         build = (f"{html.escape(model)}（<code>{html.escape(binary)}</code>，"
                  f"SHA-256 <code>{html.escape(binary_sha)}</code>）")
         source = target_source or "导出清单"

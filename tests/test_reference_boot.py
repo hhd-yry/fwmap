@@ -211,6 +211,12 @@ class ReferenceBootTests(unittest.TestCase):
             view = ref.target_view(tmp, missing)
             self.assertEqual(view["source"], "未核对")
             self.assertIn("bundle_sha256", view["note"])
+            page = observation._share_html(
+                {"run_id": "run1", "status": "partial",
+                 "offline_import": {"execution_id": "3" * 32}},
+                dict(missing, target=view), [], {})
+            self.assertIn("构建摘要未核对", page)
+            self.assertIn("bundle_sha256", page)
 
             # 两份清单各自有效但彼此不同：必须报冲突。
             manifest = dict(export)
