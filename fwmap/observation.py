@@ -1045,6 +1045,23 @@ def _share_execution(outdir: str, run: dict, export: dict) -> tuple[str, dict, d
                 if receipt_rec.get(key) != rec.get(key):
                     raise ValueError(
                         f"执行记录冲突：观察 {rid} 的 {key} 与收据不一致")
+    if "lines" in receipt_result:
+        from . import reference_boot as rb
+        lines = receipt_result.get("lines")
+        if not isinstance(lines, list):
+            raise ValueError("执行记录冲突：收据 lines 不是列表")
+        expected = []
+        for i, (key, label) in enumerate(zip(rb.IDS, rb.LABELS)):
+            fact = lines[i] if i < len(lines) else "未取得该阶段证据"
+            expected.append({"id": key, "text": label + " · " + str(fact),
+                             "line": i + 1})
+        for rec in records:
+            if str(rec.get("id") or "") == "rv64-boot" \
+                    and rec.get("checks") != expected:
+                raise ValueError("执行记录冲突：RV64 阶段记录与收据 lines 不一致")
+        if receipt_result.get("files") and export.get("files") \
+                and receipt_result["files"] != export["files"]:
+            raise ValueError("执行记录冲突：收据 files 与 export.json 不一致")
     return execution_id, receipt, receipt_result
 
 
