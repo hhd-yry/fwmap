@@ -128,6 +128,38 @@ class ReferenceBootTests(unittest.TestCase):
                 ref.interpret(result, bad,
                               {"mode": "rv64-reference", "run_id": "run1"})
 
+    def test_newer_execution_keeps_current_home(self):
+        target = {"model": ref.BOARD, "arch": "riscv64",
+                  "binary": "kernel-riscv64.bin",
+                  "binary_sha256": ref.FILES["kernel-riscv64.bin"]}
+        export = make_export(target=target)
+        a, b = "a" * 32, "b" * 32
+        result_a = make_result(export, a, [
+            KERNEL, "PID1=init", "FWMAP-RV64-" + a])
+        result_b = make_result(export, b, [
+            KERNEL, "PID1=init", "FWMAP-RV64-" + b])
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "offline").mkdir()
+            observation._write_json(root / "offline/export.json", export)
+            observation._write_json(root / "run.json",
+                                    {"mode": "rv64-reference", "run_id": "run1"})
+            pkg_a, pkg_b = root / "a.tar.gz", root / "b.tar.gz"
+            offline_runner._package(result_a, [], pkg_a)
+            offline_runner._package(result_b, [], pkg_b)
+            self.assertEqual(observation.attach(tmp, str(pkg_a))["status"], "imported")
+            self.assertEqual(observation.attach(tmp, str(pkg_b))["status"], "imported")
+            state = json.loads((root / "run.json").read_text(encoding="utf-8"))
+            self.assertEqual(state["offline_import"]["execution_id"], b)
+            self.assertEqual(set(state["executions"]), {a, b})
+            before = (root / "体检报告.html").read_bytes()
+            (root / "offline/evidence" / a / "log.html").unlink()
+            self.assertEqual(observation.attach(tmp, str(pkg_a))["status"], "repaired")
+            self.assertEqual((root / "体检报告.html").read_bytes(), before)
+            state = json.loads((root / "run.json").read_text(encoding="utf-8"))
+            self.assertEqual(state["offline_import"]["execution_id"], b)
+            self.assertEqual(set(state["executions"]), {a, b})
+
     def test_old_target_backfill(self):
         with patch.object(ref, "_bundle_manifest",
                           return_value=({"files": ref.FILES}, "")):

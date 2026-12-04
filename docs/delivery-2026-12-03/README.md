@@ -7,7 +7,7 @@
 | 内容 | 位置与用途 |
 | --- | --- |
 | M1 服务观察修复与验收 | [3a2d920](https://github.com/hhd-yry/fwmap/commit/3a2d920) 修复 GUI 与离线观察流程，[f39c0a0](https://github.com/hhd-yry/fwmap/commit/f39c0a0) 记录 DIR-816L 验收。按构建查看[动态观察支持表](../支持表-动态观察-2026-12-02.md)。 |
-| 2026-12-03 交付修复 | [`4fc7a4f`](https://github.com/hhd-yry/fwmap/commit/4fc7a4f) 修正 RV64 模拟方式、完成/部分完成状态、partial 构建补全、DIR-816L 双编号证据，并重建六个分享 ZIP。 |
+| 2026-12-03 交付修复 | [`4fc7a4f`](https://github.com/hhd-yry/fwmap/commit/4fc7a4f) 修正 RV64 模拟方式、完成/部分完成状态、partial 构建补全、DIR-816L 双编号证据、重复导入缺页恢复，并重建六个分享 ZIP。 |
 | M2 参考板整机模拟 | [21c3c53](https://github.com/hhd-yry/fwmap/commit/21c3c53) 加入 TinyEMU RV64 参考板建包、执行及证据导入。[板型、环境与复跑说明](../M2-整机模拟阻塞-2026-12-02.md) |
 | Qwen 7B 专项研究 | [能力评估报告](../qwen7b-specialization-report.md)与[实施规划书](../qwen7b-specialization-plan.md)从文档分支并入 main。规划书第 7 节列出 DS 第一轮交付物。已归档的模型成绩是适配前基线，专项训练尚在规划阶段。 |
 

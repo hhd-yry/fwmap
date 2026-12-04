@@ -454,7 +454,8 @@ def attach(outdir, result, digest, export, run):
     if not repair and receipt.is_file():
         repair = True
     current = str((run.get("offline_import") or {}).get("execution_id") or "")
-    is_current = not current or current == execution
+    # 新执行号应成为当前页；只有已在历史中的旧执行号才是「恢复旧材料」。
+    is_current = execution not in history or not current or current == execution
 
     _write_evidence(root, rec, run, execution, result, target)
     if is_current:
