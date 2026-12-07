@@ -39,6 +39,8 @@
 | `RV64-home.html` | 回放后的主机首页 |
 | `RV64-share-index.html` | 分享包 `index.html` |
 | `RV64-share-manifest.json` | 分享包 manifest |
+| `RV64-conflict-case.md` | 缺少客体成员被判为冲突的预期/实测 |
+| `RV64-conflict-page.html` | 冲突状态的页面片段 |
 
 - 运行号：`3f3dc31ce7de4b1babb48a3a0fee7339`
 - 执行号：`4b1bc3ccdc3e4cf0b62592d2930c555d`
