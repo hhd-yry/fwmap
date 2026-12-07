@@ -1,0 +1,33 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<title>fwmap 可分享报告</title>
+<style>body{font-family:"Microsoft YaHei",sans-serif;max-width:980px;margin:32px auto;
+line-height:1.6;color:#1f2937}code{background:#f3f4f6;padding:1px 4px}table{border-collapse:collapse}
+td,th{border:1px solid #d1d5db;padding:4px 8px}section{margin:24px 0;padding-top:8px;
+border-top:1px solid #e5e7eb}</style></head><body>
+<h1>fwmap 可分享报告</h1>
+<p><b>客体文件摘要</b>：TinyEMU RV64（官方 Linux 样例）（<code>kernel-riscv64.bin</code>，SHA-256 <code>293aef345c8e996320de4ca7fc87ff48155a183b3dde00d2f269c8e461b067c5</code>）</p>
+<p><b>构建来源</b>：导出清单</p>
+<p><b>bundle</b>：<code>rv64-3f3dc31ce7de4b1babb48a3a0fee7339</code>
+　<b>执行编号</b>：<code>4b1bc3ccdc3e4cf0b62592d2930c555d</code></p>
+<p><b>VM 回传结果包 SHA-256</b>：<code>ed2323206175fc5b28c0549a36dd8661ec44e10071c3c8bad3463ad813286ee3</code></p>
+<p><b>状态</b>：完成（3/3）</p>
+<p><b>模拟方式</b>：TinyEMU 2019-12-21 整机模拟（RISC-V RV64）</p>
+<p><b>模拟器构建</b>：TinyEMU 2019-12-21，SHA-256 <code>85ff1a396a7a771e1c25db306336909504ab79e389f0c78f81bc8d4e4360466d</code>（未与登记构建核对）</p>
+<p><b>环境</b>：未记录</p>
+<p><b>证据范围</b>：阶段摘录（3/3）；完整串口上下文未随本包保存。</p>
+
+
+        <section>
+          <h2>TinyEMU RV64（官方 Linux 样例）整机冷启动</h2>
+          <p><b>操作</b>：<code>TinyEMU 2019-12-21</code>
+             127.0.0.1:8080/health.txt</p>
+          <p><b>请求</b>：在客体内启动 BusyBox httpd，通过回环地址读取本次执行的标记</p>
+          <p><b>结果</b>：取得 3/3 段证据，探测结束</p>
+          
+          <table><tr><th>检查</th><th>事实</th></tr><tr><td><code>kernel</code></td><td><a href="evidence/rv64-boot/log.html#L1">内核挂载根文件系统 · [    0.209481] VFS: Mounted root (ext2 filesystem) on device 254:0.</a></td></tr><tr><td><code>userspace</code></td><td><a href="evidence/rv64-boot/log.html#L2">用户空间 PID 1 就绪 · PID1=init</a></td></tr><tr><td><code>http</code></td><td><a href="evidence/rv64-boot/log.html#L3">客体本地 HTTP 读取 · FWMAP-RV64-4b1bc3ccdc3e4cf0b62592d2930c555d</a></td></tr></table>
+          <p><b>关联事件</b>：0 条</p>
+          
+          <p><a href="evidence/rv64-boot/log.html">打开脱敏证据</a></p>
+        </section>
+<p>本页只包含脱敏后的观察与证据；原始传输包、原始日志和宿主路径不在分享件内。</p>
+</body></html>

@@ -1,0 +1,62 @@
+{
+ "image": "<本机路径>",
+ "ok": true,
+ "tool": "7z",
+ "rootfs": "<本机路径>",
+ "image_sha256": "de339f183ad4c701f3f672e5461dfa6c7f114fd42f627655133f740cf7cb6e74",
+ "cleanup_error": "",
+ "warning": "ROR: Dangerous link path was ignored : usr\\bin\\logger : ..\\..\\bin\\busybox\r\nERROR: Dangerous link path was ignored : usr\\bin\\test : ..\\..\\bin\\busybox\r\nERROR: Dangerous link path was ignored : usr\\bin\\tty : ..\\..\\bin\\busybox\r\nERROR: Dangerous link path was ignored : usr\\bin\\xargs : ..\\..\\bin\\busybox",
+ "repaired": {
+  "symlinks": 0,
+  "copied": 68,
+  "exec_bits": 178
+ },
+ "attempts": [
+  {
+   "tool": "binwalk",
+   "why": "",
+   "started": false,
+   "ok": false,
+   "exit_code": null,
+   "timeout": false,
+   "missing": true,
+   "error": "没装 binwalk（缺工具，不是固件的问题）",
+   "error_kind": "",
+   "outdir": "",
+   "file_count": 0,
+   "candidate_count": 0,
+   "kept": false
+  },
+  {
+   "tool": "7z",
+   "why": "",
+   "started": true,
+   "ok": true,
+   "exit_code": 2,
+   "timeout": false,
+   "missing": false,
+   "error": "",
+   "error_kind": "",
+   "outdir": "rootfs/unpack-attempts/002-7z",
+   "file_count": 536,
+   "candidate_count": 1,
+   "kept": true,
+   "used": true
+  }
+ ],
+ "evidence": {
+  "image": "DIR-615C2.bin",
+  "size_kb": 3776,
+  "head_hex": "27051956f93c64e24cb432ed000ed6ba",
+  "head_ascii": "'..V.<d.L.2.....",
+  "entropy": 8.0,
+  "magic_hits": [],
+  "magic_offsets": {
+   "squashfs_be": 1048576
+  },
+  "note": "熵 > 7.9 通常说明整体加密；"
+ },
+ "unsolvable": false,
+ "status": "rootfs_found",
+ "candidates": []
+}

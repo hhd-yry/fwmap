@@ -1,0 +1,82 @@
+{
+ "schema": 1,
+ "kind": "fwmap-share",
+ "bundle_id": "rv64-3f3dc31ce7de4b1babb48a3a0fee7339",
+ "run_id": "3f3dc31ce7de4b1babb48a3a0fee7339",
+ "execution_id": "4b1bc3ccdc3e4cf0b62592d2930c555d",
+ "result_sha256": "ed2323206175fc5b28c0549a36dd8661ec44e10071c3c8bad3463ad813286ee3",
+ "receipt_sha256": "ed2323206175fc5b28c0549a36dd8661ec44e10071c3c8bad3463ad813286ee3",
+ "target": {
+  "model": "TinyEMU RV64（官方 Linux 样例）",
+  "arch": "riscv64",
+  "binary": "kernel-riscv64.bin",
+  "binary_sha256": "293aef345c8e996320de4ca7fc87ff48155a183b3dde00d2f269c8e461b067c5",
+  "source": "导出清单"
+ },
+ "status": "completed",
+ "completion": {
+  "status": "completed",
+  "done": 3,
+  "total": 3,
+  "label": "完成（3/3）"
+ },
+ "method": "TinyEMU 2019-12-21 整机模拟（RISC-V RV64）",
+ "environment": {},
+ "static": {
+  "chains": "未记录",
+  "kept": "未记录",
+  "known": "未记录",
+  "verdicts": 0,
+  "vulnerable": 0,
+  "suspected": 0,
+  "refuted": 0,
+  "unfinished": 0
+ },
+ "checks": [
+  {
+   "id": "rv64-boot",
+   "title": "TinyEMU RV64（官方 Linux 样例）整机冷启动",
+   "binary": "TinyEMU 2019-12-21",
+   "operation": {
+    "path": "127.0.0.1:8080/health.txt",
+    "basis": "在客体内启动 BusyBox httpd，通过回环地址读取本次执行的标记"
+   },
+   "result": {
+    "text": "取得 3/3 段证据，探测结束"
+   },
+   "emulator_sha256": "85ff1a396a7a771e1c25db306336909504ab79e389f0c78f81bc8d4e4360466d",
+   "emulator_verified": false,
+   "emulator_source": "未与登记构建核对",
+   "log": {
+    "source": null,
+    "bytes": null,
+    "lines": null,
+    "app_lines": null,
+    "read_bytes": null,
+    "read_full": null,
+    "truncated": null
+   },
+   "channel": {},
+   "related_events": 0,
+   "events": [],
+   "checks": [
+    {
+     "id": "kernel",
+     "text": "内核挂载根文件系统 · [    0.209481] VFS: Mounted root (ext2 filesystem) on device 254:0.",
+     "line": 1
+    },
+    {
+     "id": "userspace",
+     "text": "用户空间 PID 1 就绪 · PID1=init",
+     "line": 2
+    },
+    {
+     "id": "http",
+     "text": "客体本地 HTTP 读取 · FWMAP-RV64-4b1bc3ccdc3e4cf0b62592d2930c555d",
+     "line": 3
+    }
+   ],
+   "evidence": "evidence/rv64-boot/log.html"
+  }
+ ]
+}

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>固件体检报告</title>
+<style>
+ body{font-family:"Microsoft YaHei",system-ui,sans-serif;max-width:900px;margin:32px auto;
+      padding:0 18px;line-height:1.7;color:#1f2937}
+ h1{font-size:24px;border-bottom:2px solid #e5e7eb;padding-bottom:8px}
+ h2{font-size:19px;margin-top:28px;color:#111827}
+ table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
+ th,td{border:1px solid #e5e7eb;padding:6px 9px;text-align:left;vertical-align:top;
+       word-break:break-word;overflow-wrap:anywhere}
+ th{background:#f9fafb;white-space:nowrap}
+ td:first-child{white-space:nowrap}
+ code{background:#f3f4f6;padding:1px 5px;border-radius:4px;font-size:13px}
+ blockquote{margin:12px 0;padding:10px 14px;background:#f9fafb;border-left:4px solid #d1d5db}
+ li{margin:4px 0}
+ li.sub{margin-left:22px;color:#374151}
+ a{color:#1d4ed8}
+ .meta{color:#6b7280;font-size:13px}
+</style></head><body>
+<h1>固件体检报告</h1>
+<p><b>sample.zip · 本次体检已完成</b></p>
+<h2 id="恢复来源">恢复来源</h2>
+<li>父归档运行号：<code>3e36a261d74e48f3b02d33cff964990f</code></li>
+<li>原镜像：<code>sample.zip</code></li>
+<li>原镜像 SHA-256：<code>b4218bab3e1812e55f500e0a8384a4b5270dc21d2df264fd5eda55f2d2b22f5b</code></li>
+<li>使用的候选：<b>1</b>（<code>rootfs/unpack-attempts/002-7z</code>，2 个文件）</li>
+<li>本次主机分析基于从候选目录复制出的 <code>rootfs/</code>；父归档和原镜像未被修改。</li>
+<li>分析时间：2026-12-07 15:03 起</li>
+<li>检查范围：0 个程序；静态分析 + 组件识别，未含动态检查</li>
+<li>模型：<b>未开启</b>（本次只有规则结论）</li>
+<p><b>结论</b>　本次没有开启模型复核，只做了静态筛查：保留 0 条线索，都没有判词，报告不给出「有没有问题」的结论。</p>
+<p>本次共 0 条候选、静态保留 0 条；模型复核 0 条。</p>
+<p><b>本次观察到什么</b>　本次选择仅生成主机报告，未运行 VM/网页/日志观察；可在输出目录导出观察包，交给离线 VM 运行后再回传。</p>
+<p><b>支持的告警</b>　没有逐项结论用到运行时材料：本次没有取得观察，也无从支持。</p>
+<p><b>动态观察（离线）</b></p>
+<li>本次仅生成主机报告，未在主机运行 VM/网页/日志观察。</li>
+<li>可执行 <code>fwmap observation pack &lt;输出目录&gt;</code> 导出观察包，交给离线 VM 运行。</li>
+<li>离线观察只增加证据，不改变判词，也不增加「已排除」计数。</li>
+<p><b>你可以做什么</b>　可以保存这份报告，本次体检到这里就完成了。需要进一步判断时，把报告和技术详情一起交给设备维护方。</p>
+<h2 id="一检查了什么">一、检查了什么</h2>
+<li>固件文件系统：<code>rootfs</code>（本输出目录内）</li>
+<li>候选链 0 条，静态过滤后保留 0 条</li>
+<li>识别到网页入口（路由）0 个</li>
+<li>查重：命中已公开漏洞 0 个函数</li>
+<li>模型复核：未开启（0 条候选都没有模型判词）</li>
+<h2 id="二模型判词">二、模型判词</h2>
+<li>本轮没有开启模型复核，这一节为空（不是「检查过、没问题」）。</li>
+<h2 id="三静态线索">三、静态线索</h2>
+<li>本次范围内没有检出静态线索（0 条）。</li>
+<li>这只说明这套规则在这个范围里没报，不等于固件没有问题。</li>
+<h2 id="四组件与版本">四、组件与版本</h2>
+<li>来源：没找到包清单/版本清单：只能给出名称候选，版本未知</li>
+<li>组件 0 个：有版本 0、版本冲突 0、仅名称 0</li>
+<h2 id="五想进一步调查时">五、想进一步调查时</h2>
+<p>下面这段是给要动手的人看的；只想结束这次体检的话，看到这里就够了。</p>
+<li><b>这些判词不是已确认漏洞</b>：内部值 <code>CONFIRMED</code> 只表示规则当时放行，仍需人工核对或动态验证。</li>
+<li><b>想跑起来验证</b>：动态验证需要 Linux + qemu，在工作目录用 <code>fwmap triage &lt;rootfs&gt; --dyn</code> 单独跑；报告里会标「未验证」而不是「没有漏洞」。</li>
+<h2 id="六这次没有覆盖的部分">六、这次没有覆盖的部分</h2>
+<li><b>运行时检查</b>：仅主机报告（详细说明见开头）。</li>
+<li><b>没有模型判词</b>：本轮没有开启模型复核，0 条候选都只有规则结论，不能当成已排除。</li>
+<li>查重只覆盖离线 NVD 快照；「未命中」<b>不等于新漏洞</b>，也可能只是没人报过。</li>
+<li><b>公告</b>：本地有 1 条结构化公告记录，本轮没有组件与公告适用条件匹配；匹配只说明版本落在公告区间内，不等于漏洞可利用。</li>
+<li>覆盖范围取决于输入：解包不全、脚本驱动的固件、陌生框架都会缩小覆盖。</li>
+<h2 id="七要看细节">七、要看细节</h2>
+<li>完整技术报告：<a href="report.html">report.html</a></li>
+<li>机器可读结果：<a href="report.json">report.json</a></li>
+<li>解包过程证据：<a href="unpack.json">unpack.json</a></li>
+<blockquote>一句话：每条判词都能指回一句真实代码；「未复核」和「未运行」都是真没做，不是没问题。</blockquote>
+</body></html>

@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>固件体检报告</title>
+<style>
+ body{font-family:"Microsoft YaHei",system-ui,sans-serif;max-width:900px;margin:32px auto;
+      padding:0 18px;line-height:1.7;color:#1f2937}
+ h1{font-size:24px;border-bottom:2px solid #e5e7eb;padding-bottom:8px}
+ h2{font-size:19px;margin-top:28px;color:#111827}
+ table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
+ th,td{border:1px solid #e5e7eb;padding:6px 9px;text-align:left;vertical-align:top;
+       word-break:break-word;overflow-wrap:anywhere}
+ th{background:#f9fafb;white-space:nowrap}
+ td:first-child{white-space:nowrap}
+ code{background:#f3f4f6;padding:1px 5px;border-radius:4px;font-size:13px}
+ blockquote{margin:12px 0;padding:10px 14px;background:#f9fafb;border-left:4px solid #d1d5db}
+ li{margin:4px 0}
+ li.sub{margin-left:22px;color:#374151}
+ a{color:#1d4ed8}
+ .meta{color:#6b7280;font-size:13px}
+</style></head><body>
+<h1>固件体检报告</h1>
+<p><b>DIR-615C2.bin · 本次体检已完成</b></p>
+<li>分析时间：2026-12-07 15:05 起，用时 531.2 秒</li>
+<li>检查范围：1 个程序、56 个网页入口；静态分析 + 组件识别，未含动态检查</li>
+<li>模型：<b>未开启</b>（本次只有规则结论）</li>
+<p><b>结论</b>　本次没有开启模型复核，只做了静态筛查：保留 35 条线索，都没有判词，报告不给出「有没有问题」的结论。</p>
+<p>本次共 39 条候选、静态保留 35 条；模型复核 0 条。</p>
+<p><b>还没看的</b>　其余 35 条没复核（15 条命令注入、20 条缓冲区溢出；其中 12 条来自设备配置 nvram）。没看 ≠ 没问题。</p>
+<p><b>本次观察到什么</b>　本次选择仅生成主机报告，未运行 VM/网页/日志观察；可在输出目录导出观察包，交给离线 VM 运行后再回传。</p>
+<p><b>支持的告警</b>　没有逐项结论用到运行时材料：本次没有取得观察，也无从支持。</p>
+<p><b>动态观察（离线）</b></p>
+<li>本次仅生成主机报告，未在主机运行 VM/网页/日志观察。</li>
+<li>可执行 <code>fwmap observation pack &lt;输出目录&gt;</code> 导出观察包，交给离线 VM 运行。</li>
+<li>离线观察只增加证据，不改变判词，也不增加「已排除」计数。</li>
+<p><b>你可以做什么</b>　可以保存这份报告，本次体检到这里就完成了。需要进一步判断时，把报告和技术详情一起交给设备维护方。</p>
+<p>想深入时再看：<a href="#三其余35条静态线索">其余 35 条静态线索</a>。</p>
+<p><b>组件信息</b>　识别到 2 个组件名称，版本未知；现有信息不足以判断相关公告是否适用于这份固件。</p>
+<h2 id="一检查了什么">一、检查了什么</h2>
+<li>固件文件系统：<code>rootfs/7z</code>（本输出目录内）</li>
+<li>候选链 39 条，静态过滤后保留 35 条（静态过滤另降级 4 条：污染值没进格式化串）</li>
+<li>保留的候选：缓冲区溢出 20 条、命令注入 15 条</li>
+<li>识别到网页入口（路由）56 个</li>
+<li>查重：命中已公开漏洞 0 个函数</li>
+<li>模型复核：未开启（35 条候选都没有模型判词）</li>
+<table><tr>
+<th>二进制</th>
+<th>角色</th>
+<th>入口数</th>
+<th>候选链</th>
+</tr>
+<tr>
+<td><code>sbin/httpd</code></td>
+<td>http_server</td>
+<td>56</td>
+<td>35</td>
+</tr>
+</table>
+<h2 id="二模型判词">二、模型判词</h2>
+<li>本轮没有开启模型复核，这一节为空（不是「检查过、没问题」）。</li>
+<h2 id="三其余35条静态线索">三、其余 35 条静态线索</h2>
+<p>这 35 条只有静态规则结论，模型没有看过。</p>
+<p><b>没有判词不等于已排除</b>：本轮没有开模型，不是模型看过后把它们否掉了。</p>
+<table><tr>
+<th>类型</th>
+<th>函数</th>
+<th>参数来源</th>
+<th>危险调用</th>
+</tr>
+<tr>
+<td>命令注入</td>
+<td><code>FUN_00411ec4</code> @ 00411ec4</td>
+<td><code>get_cgi(ntp_server)</code></td>
+<td><code>_system</code></td>
+</tr>
+<tr>
+<td>命令注入</td>
+<td><code>FUN_0040f1d8</code> @ 0040f1d8</td>
+<td><code>get_cgi(reboot_type)</code></td>
+<td><code>rc_action</code></td>
+</tr>
+<tr>
+<td>命令注入</td>
+<td><code>FUN_004142d0</code> @ 004142d0</td>
+<td><code>get_cgi</code></td>
+<td><code>_system</code></td>
+</tr>
+<tr>
+<td>缓冲区溢出</td>
+<td><code>FUN_00411ec4</code> @ 00411ec4</td>
+<td><code>get_cgi(ntp_server)</code></td>
+<td><code>sprintf</code></td>
+</tr>
+<tr>
+<td>缓冲区溢出</td>
+<td><code>FUN_00411ec4</code> @ 00411ec4</td>
+<td><code>get_cgi(html_response_page)</code></td>
+<td><code>sprintf</code></td>
+</tr>
+<tr>
+<td>缓冲区溢出</td>
+<td><code>FUN_004110cc</code> @ 004110cc</td>
+<td><code>get_cgi(html_response_return_page)</code></td>
+<td><code>sprintf</code></td>
+</tr>
+<tr>
+<td>缓冲区溢出</td>
+<td><code>FUN_004142d0</code> @ 004142d0</td>
+<td><code>get_cgi(html_response_return_page)</code></td>
+<td><code>sprintf</code></td>
+</tr>
+<tr>
+<td>缓冲区溢出</td>
+<td><code>FUN_00416c84</code> @ 00416c84</td>
+<td><code>get_cgi(html_response_return_page)</code></td>
+<td><code>sprintf</code></td>
+</tr>
+<tr>
+<td>缓冲区溢出</td>
+<td><code>do_customer_00_cgi</code> @ 00406a58</td>
+<td><code>get_cgi(html_response_page)</code></td>
+<td><code>sprintf</code></td>
+</tr>
+<tr>
+<td>缓冲区溢出</td>
+<td><code>FUN_00410bb0</code> @ 00410bb0</td>
+<td><code>get_cgi(html_response_page)</code></td>
+<td><code>sprintf</code></td>
+</tr>
+<tr>
+<td>缓冲区溢出</td>
+<td><code>FUN_00410ce4</code> @ 00410ce4</td>
+<td><code>get_cgi(html_response_page)</code></td>
+<td><code>sprintf</code></td>
+</tr>
+<tr>
+<td>缓冲区溢出</td>
+<td><code>FUN_0040f01c</code> @ 0040f01c</td>
+<td><code>get_cgi(html_response_page)</code></td>
+<td><code>sprintf</code></td>
+</tr>
+<tr>
+<td>缓冲区溢出</td>
+<td><code>FUN_0041125c</code> @ 0041125c</td>
+<td><code>get_cgi</code></td>
+<td><code>sprintf</code></td>
+</tr>
+<tr>
+<td>缓冲区溢出</td>
+<td><code>FUN_00411400</code> @ 00411400</td>
+<td><code>get_cgi</code></td>
+<td><code>sprintf</code></td>
+</tr>
+<tr>
+<td>缓冲区溢出</td>
+<td><code>FUN_00410f70</code> @ 00410f70</td>
+<td><code>get_cgi(html_response_page)</code></td>
+<td><code>sprintf</code></td>
+</tr>
+<tr>
+<td>缓冲区溢出</td>
+<td><code>FUN_004159cc</code> @ 004159cc</td>
+<td><code>get_cgi(html_response_page)</code></td>
+<td><code>sprintf</code></td>
+</tr>
+<tr>
+<td>缓冲区溢出</td>
+<td><code>FUN_0041697c</code> @ 0041697c</td>
+<td><code>get_cgi(html_response_page)</code></td>
+<td><code>sprintf</code></td>
+</tr>
+<tr>
+<td>缓冲区溢出</td>
+<td><code>FUN_00416a58</code> @ 00416a58</td>
+<td><code>get_cgi(html_response_page)</code></td>
+<td><code>sprintf</code></td>
+</tr>
+<tr>
+<td>命令注入</td>
+<td><code>return_ddns_status</code> @ 0041ddd0</td>
+<td><code>nvram_safe_get</code></td>
+<td><code>_system</code></td>
+</tr>
+<tr>
+<td>命令注入</td>
+<td><code>ej_cmo_get_log</code> @ 0041f9c0</td>
+<td><code>nvram_get</code></td>
+<td><code>update_log_table</code></td>
+</tr>
+<tr>
+<td>…</td>
+<td>另有 14 个函数/汇组合</td>
+<td></td>
+<td></td>
+</tr>
+</table>
+<h2 id="四组件与版本">四、组件与版本</h2>
+<li>来源：没找到包清单/版本清单：只能给出名称候选，版本未知</li>
+<li>组件 2 个：有版本 0、版本冲突 0、仅名称 2</li>
+<table><tr>
+<th>组件</th>
+<th>版本</th>
+<th>版本状态</th>
+<th>依据（相对路径 : 字段）</th>
+<th>公告适用性</th>
+<th>别名</th>
+</tr>
+<tr>
+<td><code>busybox</code></td>
+<td>未知</td>
+<td>名称候选，版本未知</td>
+<td><code>bin/busybox</code> 文件名（无版本信息）</td>
+<td>待核对（缺版本）</td>
+<td>另 18 个同内容副本</td>
+</tr>
+<tr>
+<td><code>cli</code></td>
+<td>未知</td>
+<td>名称候选，版本未知</td>
+<td><code>bin/cli</code> 文件名（无版本信息）</td>
+<td>待核对（缺版本）</td>
+<td>—</td>
+</tr>
+</table>
+<blockquote>已按<b>内容指纹</b>归并同一实体：例如 <code>busybox</code> 另有 18 个同内容副本（如 <code>bin/cp</code>），不重复计为独立组件。</blockquote>
+<p><b>公告依据（组件侧与公告侧，可逐条核对）</b></p>
+<li><code>busybox</code> <b>未知</b>（依据 <code>bin/busybox</code> 文件名（无版本信息））→ <b>待核对（缺版本）</b></li>
+<li class="sub">公告 <code>CVE-2021-42374</code> · JFrog（CNA）· Claroty Team82（研究） · 快照 2026-11-29 · 适用区间 &lt; 1.34.0</li>
+<li class="sub">判断：没有可靠版本，无法比对公告的适用区间</li>
+<li class="sub">额外条件：仅当设备会解压外部提供的 LZMA 数据时可达（本轮无法确认调用路径）</li>
+<li class="sub">厂商建议：升级到 busybox 1.34.0 或以上；无法升级时限制可触发 LZMA 解压的入口。</li>
+<li class="sub">公告来源：<a href="https://www.cve.org/CVERecord?id=CVE-2021-42374">CVE-2021-42374 原文</a></li>
+<li>公告适用性：<b>待核对</b> —— 这 2 个组件都没有可靠版本，没法比对公告的适用区间。</li>
+<h2 id="五想进一步调查时">五、想进一步调查时</h2>
+<p>下面这段是给要动手的人看的；只想结束这次体检的话，看到这里就够了。</p>
+<li><b>看没有判词的 35 条</b>：按类型挑，缓冲区溢出这一类最多；它们只有规则结论，需要自己翻代码。</li>
+<li><b>这些判词不是已确认漏洞</b>：内部值 <code>CONFIRMED</code> 只表示规则当时放行，仍需人工核对或动态验证。</li>
+<li><b>想跑起来验证</b>：动态验证需要 Linux + qemu，在工作目录用 <code>fwmap triage &lt;rootfs&gt; --dyn</code> 单独跑；报告里会标「未验证」而不是「没有漏洞」。</li>
+<h2 id="六这次没有覆盖的部分">六、这次没有覆盖的部分</h2>
+<li><b>运行时检查</b>：仅主机报告（详细说明见开头）。</li>
+<li><b>没有模型判词</b>：本轮没有开启模型复核，35 条候选都只有规则结论，不能当成已排除。</li>
+<li>查重只覆盖离线 NVD 快照；「未命中」<b>不等于新漏洞</b>，也可能只是没人报过。</li>
+<li><b>组件版本</b>：识别到 2 个组件名称，都还没有可靠版本；没有版本的组件，公告适用性只能「待核对」。</li>
+<li><b>公告</b>：本地有 1 条结构化公告记录，本轮没有组件与公告适用条件匹配；匹配只说明版本落在公告区间内，不等于漏洞可利用。</li>
+<li>Windows 建不了符号链接，68 个链接用副本替代；静态分析不受影响，动态验证需要在 Linux 上。</li>
+<li>补了 178 个执行位（7z 不保留执行位）。</li>
+<li>覆盖范围取决于输入：解包不全、脚本驱动的固件、陌生框架都会缩小覆盖。</li>
+<h2 id="七要看细节">七、要看细节</h2>
+<li>完整技术报告：<a href="report.html">report.html</a></li>
+<li>机器可读结果：<a href="report.json">report.json</a></li>
+<li>解包过程证据：<a href="unpack.json">unpack.json</a></li>
+<blockquote>一句话：每条判词都能指回一句真实代码；「未复核」和「未运行」都是真没做，不是没问题。</blockquote>
+</body></html>
