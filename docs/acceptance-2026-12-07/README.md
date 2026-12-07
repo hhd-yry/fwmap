@@ -26,11 +26,20 @@
 | `B-GUI-diagnosis.png` | GUI 解包失败诊断状态 |
 | `B-GUI-candidate-dialog.png` | GUI 候选选择对话框 |
 | `B-GUI-recovered.png` | GUI 恢复完成状态 |
+| `MULTI-roots.md` | 双根 ZIP 候选列表与两份恢复结果 |
+| `MULTI-GUI-candidates.png` | GUI 中同时显示两个候选 |
+| `MULTI-diagnosis.html` | 双根父归档诊断页 |
+| `MULTI-parent-unpack.json` | 双根候选 JSON（已去本机路径） |
+| `MULTI-child-1-run.json` / `MULTI-child-2-run.json` | 两份子归档运行记录（已去本机路径） |
+| `MOVE-FAILURE.md` | 转正失败后的返回状态与目录检查 |
+| `CANDIDATE-GUARD.md` | 规范化后父归档本身被拒绝 |
+| `LINK-MAPPING.md` | 内部链接映射与父归档移动后的读取 |
 
 - 输入 SHA-256：`b4218bab3e1812e55f500e0a8384a4b5270dc21d2df264fd5eda55f2d2b22f5b`
-- 父运行号：`3e36a261d74e48f3b02d33cff964990f`
-- 子运行号：`2cb667de01644ecebe0f672d629144e4`
+- 父运行号：`e07f7476cf7b42f08bc81015c73eba98`
+- 子运行号：`0ef0b4baca9341588332f75bd554a45b`
 - 候选：`1`，`rootfs/unpack-attempts/002-7z`，2 个文件，0 个可分析程序。
+- 子归档：`selection.ok=true`、`rootfs_identified=false`、`unpack.status=selected_directory`。
 
 ## RV64：既有归档回放
 

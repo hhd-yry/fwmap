@@ -1,0 +1,206 @@
+{
+ "image": "<本机路径>",
+ "ok": false,
+ "attempts": [
+  {
+   "tool": "binwalk",
+   "why": "",
+   "started": false,
+   "ok": false,
+   "exit_code": null,
+   "timeout": false,
+   "missing": true,
+   "error": "没装 binwalk（缺工具，不是固件的问题）",
+   "error_kind": "",
+   "outdir": "",
+   "file_count": 0,
+   "candidate_count": 0,
+   "kept": false
+  },
+  {
+   "tool": "7z",
+   "why": "",
+   "started": true,
+   "ok": false,
+   "exit_code": 0,
+   "timeout": false,
+   "missing": false,
+   "error": "发现多个互不包含的根目录，需要选择",
+   "error_kind": "ambiguous_roots",
+   "outdir": "unpack-attempts/002-7z",
+   "file_count": 4,
+   "candidate_count": 2,
+   "kept": true
+  },
+  {
+   "tool": "unsquashfs",
+   "why": "",
+   "started": false,
+   "ok": false,
+   "exit_code": null,
+   "timeout": false,
+   "missing": true,
+   "error": "没装 unsquashfs（缺工具，不是固件的问题）",
+   "error_kind": "",
+   "outdir": "",
+   "file_count": 0,
+   "candidate_count": 0,
+   "kept": false
+  }
+ ],
+ "rootfs": null,
+ "image_sha256": "8814c95b9d0dd73ff48e6836edea016da5e9aaccda63fb635d0fa4db838280e4",
+ "evidence": {
+  "image": "multi.zip",
+  "size_kb": 0,
+  "head_hex": "504b0304140000000000a588875d94f2",
+  "head_ascii": "PK...........]..",
+  "entropy": 4.23,
+  "magic_hits": [],
+  "magic_offsets": {},
+  "note": ""
+ },
+ "unsolvable": false,
+ "missing_tools": [],
+ "reason": "awaiting_selection",
+ "status": "awaiting_selection",
+ "candidates": [
+  {
+   "id": 1,
+   "relpath": "unpack-attempts/002-7z/system-a",
+   "tool": "7z",
+   "file_count": 2,
+   "program_count": 0,
+   "file_count_truncated": false,
+   "rootfs": true,
+   "dirs": [
+    "bin",
+    "etc"
+   ],
+   "elf_hint": 1,
+   "has_web": false,
+   "sample_files": [
+    "bin/sh",
+    "etc/readme"
+   ],
+   "reason": "包含标准目录和可执行文件，可直接分析"
+  },
+  {
+   "id": 2,
+   "relpath": "unpack-attempts/002-7z/system-b",
+   "tool": "7z",
+   "file_count": 2,
+   "program_count": 0,
+   "file_count_truncated": false,
+   "rootfs": true,
+   "dirs": [
+    "bin",
+    "etc"
+   ],
+   "elf_hint": 1,
+   "has_web": false,
+   "sample_files": [
+    "bin/sh",
+    "etc/readme"
+   ],
+   "reason": "包含标准目录和可执行文件，可直接分析"
+  }
+ ],
+ "diagnostic": {
+  "status": "awaiting_selection",
+  "reason": "awaiting_selection",
+  "image": "<本机路径>",
+  "image_sha256": "8814c95b9d0dd73ff48e6836edea016da5e9aaccda63fb635d0fa4db838280e4",
+  "attempts": [
+   {
+    "tool": "binwalk",
+    "why": "",
+    "started": false,
+    "ok": false,
+    "exit_code": null,
+    "timeout": false,
+    "missing": true,
+    "error": "没装 binwalk（缺工具，不是固件的问题）",
+    "error_kind": "",
+    "outdir": "",
+    "file_count": 0,
+    "candidate_count": 0,
+    "kept": false
+   },
+   {
+    "tool": "7z",
+    "why": "",
+    "started": true,
+    "ok": false,
+    "exit_code": 0,
+    "timeout": false,
+    "missing": false,
+    "error": "发现多个互不包含的根目录，需要选择",
+    "error_kind": "ambiguous_roots",
+    "outdir": "unpack-attempts/002-7z",
+    "file_count": 4,
+    "candidate_count": 2,
+    "kept": true
+   },
+   {
+    "tool": "unsquashfs",
+    "why": "",
+    "started": false,
+    "ok": false,
+    "exit_code": null,
+    "timeout": false,
+    "missing": true,
+    "error": "没装 unsquashfs（缺工具，不是固件的问题）",
+    "error_kind": "",
+    "outdir": "",
+    "file_count": 0,
+    "candidate_count": 0,
+    "kept": false
+   }
+  ],
+  "candidates": [
+   {
+    "id": 1,
+    "relpath": "unpack-attempts/002-7z/system-a",
+    "tool": "7z",
+    "file_count": 2,
+    "program_count": 0,
+    "file_count_truncated": false,
+    "rootfs": true,
+    "dirs": [
+     "bin",
+     "etc"
+    ],
+    "elf_hint": 1,
+    "has_web": false,
+    "sample_files": [
+     "bin/sh",
+     "etc/readme"
+    ],
+    "reason": "包含标准目录和可执行文件，可直接分析"
+   },
+   {
+    "id": 2,
+    "relpath": "unpack-attempts/002-7z/system-b",
+    "tool": "7z",
+    "file_count": 2,
+    "program_count": 0,
+    "file_count_truncated": false,
+    "rootfs": true,
+    "dirs": [
+     "bin",
+     "etc"
+    ],
+    "elf_hint": 1,
+    "has_web": false,
+    "sample_files": [
+     "bin/sh",
+     "etc/readme"
+    ],
+    "reason": "包含标准目录和可执行文件，可直接分析"
+   }
+  ],
+  "resume_hint": "python -m fwmap resume-unpack <本归档> --candidate 1 -o <新目录>"
+ },
+ "diagnostic_summary": "已保留 2 个候选目录，等待用户选择"
+}

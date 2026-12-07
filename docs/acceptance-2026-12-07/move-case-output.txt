@@ -1,0 +1,7 @@
+forced move failure:
+{'ok': True, 'status': 'rootfs_found', 'rootfs': '<暂存目录>/unpack-attempts/001-7z', 'cleanup_error': '暂存目录转正失败：forced move failure'}
+rootfs_exists=True
+attempts=[('7z', ok=True, kept=True)]
+
+tool claims success but rootfs missing:
+{'ok': False, 'status': 'move_failed', 'reason': 'move_failed'}

@@ -1,9 +1,9 @@
 {
- "run_id": "2cb667de01644ecebe0f672d629144e4",
+ "run_id": "0ef0b4baca9341588332f75bd554a45b",
  "input": "<本机路径>",
  "input_kind": "recovered",
  "outdir": "<本机路径>",
- "started_at": "2026-12-07 15:03:33",
+ "started_at": "2026-12-07 17:28:09",
  "status": "completed",
  "stages": [
   {
@@ -65,8 +65,10 @@
   "rootfs": "rootfs",
   "image": "<本机路径>",
   "image_sha256": "b4218bab3e1812e55f500e0a8384a4b5270dc21d2df264fd5eda55f2d2b22f5b",
-  "status": "rootfs_found",
-  "parent_run_id": "3e36a261d74e48f3b02d33cff964990f",
+  "status": "selected_directory",
+  "selection_ok": true,
+  "rootfs_identified": false,
+  "parent_run_id": "e07f7476cf7b42f08bc81015c73eba98",
   "candidate": {
    "id": 1,
    "relpath": "rootfs/unpack-attempts/002-7z",
@@ -143,8 +145,8 @@
   ],
   "errors": []
  },
- "finished_at": "2026-12-07 15:03:33",
- "parent_run_id": "3e36a261d74e48f3b02d33cff964990f",
+ "finished_at": "2026-12-07 17:28:09",
+ "parent_run_id": "e07f7476cf7b42f08bc81015c73eba98",
  "source_image": "<本机路径>",
  "source_image_sha256": "b4218bab3e1812e55f500e0a8384a4b5270dc21d2df264fd5eda55f2d2b22f5b",
  "candidate": {
@@ -164,13 +166,19 @@
   ],
   "reason": "包含网页文件，可继续做主机分析"
  },
+ "selection": {
+  "ok": true,
+  "rootfs_identified": false
+ },
  "recovered": {
-  "parent_run_id": "3e36a261d74e48f3b02d33cff964990f",
-  "parent_archive": "sample.zip-auto-20261207-150331",
+  "parent_run_id": "e07f7476cf7b42f08bc81015c73eba98",
+  "parent_archive": "sample.zip-auto-20261207-172807",
   "candidate_id": 1,
   "candidate_relpath": "rootfs/unpack-attempts/002-7z",
   "candidate_tool": "7z",
   "candidate_file_count": 2,
+  "candidate_rootfs": false,
+  "selection_ok": true,
   "source_image": "sample.zip",
   "source_image_sha256": "b4218bab3e1812e55f500e0a8384a4b5270dc21d2df264fd5eda55f2d2b22f5b",
   "copy": {
