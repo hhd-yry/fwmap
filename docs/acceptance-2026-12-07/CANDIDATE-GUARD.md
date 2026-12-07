@@ -15,4 +15,16 @@
 
 两次都在创建子归档之前失败，没有输出目录新增。
 
+## CLI 实测
+
+把父归档的 `unpack.json` 候选改成 `.`，运行：
+
+```text
+python -m fwmap resume-unpack <父归档> --candidate 1 -o <子归档>
+[!] 候选路径不能是父归档本身
+EXIT=2
+OUT_EXISTS=False
+PARENT_STILL=True
+```
+
 覆盖：`tests/test_unpack_recover.py::test_validation_rejects_traversal_and_bad_output`
