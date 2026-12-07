@@ -138,6 +138,14 @@ class UnpackRecoverTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             recover.resolve_candidate(self.parent, 1)
 
+        # 候选路径指向父归档本身：恢复会把整个归档当 rootfs，必须拒绝。
+        self._make_parent()
+        data = json.loads(Path(p).read_text(encoding="utf-8"))
+        data["candidates"][0]["relpath"] = "."
+        _write(p, json.dumps(data).encode("utf-8"))
+        with self.assertRaisesRegex(ValueError, "父归档本身"):
+            recover.resolve_candidate(self.parent, 1)
+
         # 候选目录被删：提示重新解包，而不是 IndexError。
         self._make_parent()
         cand_dir = os.path.join(self.parent, "rootfs", "unpack-attempts",

@@ -115,6 +115,8 @@ def resolve_candidate(parent: str, candidate_id) -> tuple[dict, str, dict]:
         ids = "、".join(str(c.get("id")) for c in candidates)
         raise ValueError(f"候选编号 {candidate_id} 不存在；可用编号：{ids}")
     rel = str(cand.get("relpath") or "").replace("\\", "/").strip()
+    if rel in ("", ".", "./", "/"):
+        raise ValueError("候选路径不能是父归档本身")
     if not rel or rel.startswith("/") or rel.startswith("../") or rel == ".." \
             or "/../" in rel:
         raise ValueError("候选路径不是归档内的相对路径")
