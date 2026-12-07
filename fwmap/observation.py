@@ -890,11 +890,18 @@ def _share_html(run: dict, export: dict, records: list[dict],
     binary_sha = str(target.get("binary_sha256") or "")
     target_source = str(target.get("source") or "")
     target_note = str(target.get("note") or "")
-    if model and binary and binary_sha and target_source == "未核对":
+    target_conflict = str(target.get("conflict") or "")
+    if target_conflict:
         reason = f"：{target_note}" if target_note else ""
         build = (f"{html.escape(model)}（<code>{html.escape(binary)}</code>，"
                  f"SHA-256 <code>{html.escape(binary_sha)}</code>；"
-                 f"构建摘要未核对{html.escape(reason)}）")
+                 f"<b>客体文件摘要冲突</b>（构建摘要冲突{html.escape(reason)}））")
+        build_source = "<p><b>构建来源</b>：冲突</p>"
+    elif model and binary and binary_sha and target_source == "未核对":
+        reason = f"：{target_note}" if target_note else ""
+        build = (f"{html.escape(model)}（<code>{html.escape(binary)}</code>，"
+                 f"SHA-256 <code>{html.escape(binary_sha)}</code>；"
+                 f"<b>客体文件摘要未核对</b>（构建摘要未核对{html.escape(reason)}））")
         build_source = "<p><b>构建来源</b>：未核对</p>"
     elif model and binary and binary_sha:
         build = (f"{html.escape(model)}（<code>{html.escape(binary)}</code>，"
@@ -903,11 +910,34 @@ def _share_html(run: dict, export: dict, records: list[dict],
         build_source = f"<p><b>构建来源</b>：{html.escape(source)}</p>"
     elif model:
         reason = f"：{target_note}" if target_note else ""
-        build = f"{html.escape(model)}（构建摘要未核对{html.escape(reason)}）"
+        build = (f"{html.escape(model)}（<b>客体文件摘要未核对</b>"
+                 f"（构建摘要未核对{html.escape(reason)}））")
         build_source = ""
     else:
         build = "未记录"
         build_source = ""
+
+    # 模拟器摘要与客体文件摘要是两件事：前者说明跑了哪个 TinyEMU 构建，
+    # 后者说明包里的内核等文件是否与清单一致。首页两件事都要能看见。
+    emu_sha = ""
+    emu_source = ""
+    for rec in records:
+        if str(rec.get("id") or "") == "rv64-boot":
+            emu_sha = str(rec.get("emulator_sha256") or "")
+            emu_source = str(rec.get("emulator_source") or "")
+            break
+    if emu_sha:
+        if not emu_source:
+            from . import reference_boot as _rb
+            emu_source = ("已登记构建" if emu_sha == _rb.KNOWN_EMULATOR_SHA256
+                          else "未与登记构建核对")
+        emu_text = (f"TinyEMU 2019-12-21，SHA-256 <code>{html.escape(emu_sha)}</code>"
+                    f"（{html.escape(emu_source)}）")
+    elif str(export.get("kind") or "") == "rv64-reference":
+        emu_text = "当时未记录"
+    else:
+        emu_text = ""
+    emu_line = (f"<p><b>模拟器构建</b>：{emu_text}</p>" if emu_text else "")
     method_note = "（导出类型未登记）" if method == "模拟方式未记录" else ""
     scope = ""
     if str(export.get("kind") or "") == "rv64-reference":
@@ -993,13 +1023,14 @@ line-height:1.6;color:#1f2937}}code{{background:#f3f4f6;padding:1px 4px}}table{{
 td,th{{border:1px solid #d1d5db;padding:4px 8px}}section{{margin:24px 0;padding-top:8px;
 border-top:1px solid #e5e7eb}}</style></head><body>
 <h1>fwmap 可分享报告</h1>
-<p><b>构建</b>：{build}</p>
+<p><b>客体文件摘要</b>：{build}</p>
 {build_source}
 <p><b>bundle</b>：<code>{html.escape(bundle_id)}</code>
 　<b>执行编号</b>：<code>{html.escape(execution_id or '未记录')}</code></p>
 {result_line}
 <p><b>状态</b>：{html.escape(completion['label'])}</p>
 <p><b>模拟方式</b>：{html.escape(method + method_note)}</p>
+{emu_line}
 <p><b>环境</b>：{env_text}</p>
 {scope}
 {static}
@@ -1192,6 +1223,9 @@ def share(outdir: str, output: str | None = None, log=print) -> dict:
                 "binary": rec.get("binary"),
                 "operation": rec.get("operation"),
                 "result": rec.get("result"),
+                "emulator_sha256": rec.get("emulator_sha256"),
+                "emulator_verified": rec.get("emulator_verified"),
+                "emulator_source": rec.get("emulator_source"),
                 "log": {k: (rec.get("log") or {}).get(k) for k in
                         ("source", "bytes", "lines", "app_lines", "read_bytes",
                          "read_full", "truncated")},

@@ -205,6 +205,11 @@ CONFLICT_REASONS = (
     "原导出包 manifest 摘要不一致",
     "原导出包的板型或 files 不符",
     "原导出包的运行号或 bundle 号不符",
+    "原导出包缺少客体文件",
+    "原导出包客体文件摘要不符",
+    "原导出包成员过多",
+    "原导出包里没有唯一的 manifest.json",
+    "原导出包里的 manifest.json",
 )
 UNVERIFIED_REASONS = (
     "导出清单缺少有效的 bundle_sha256",
@@ -294,7 +299,9 @@ def target_view(outdir: str, export: dict) -> dict:
         return target
     target["source"] = "未核对"
     target["note"] = reason or "原导出包不可核对"
-    if reason.startswith(CONFLICT_REASONS):
+    if reason and (reason.startswith(CONFLICT_REASONS)
+                   or not reason.startswith(UNVERIFIED_REASONS)):
+        target["source"] = "冲突"
         target["conflict"] = reason
     return target
 
@@ -310,9 +317,9 @@ def interpret(result, export, run, outdir: str | None = None):
             or result.get("emulator") != EMULATOR):
         raise ValueError("整机结果与本次参考板导出不匹配")
     if outdir and export.get("bundle"):
-        manifest, reason = _bundle_manifest(outdir, export)
-        if not manifest and not str(reason).startswith(UNVERIFIED_REASONS):
-            raise ValueError("原导出包未通过核对：" + reason)
+        view = target_view(outdir, export)
+        if view.get("conflict"):
+            raise ValueError("原导出包未通过核对：" + str(view.get("note") or "清单不一致"))
     emu_sha = str(result.get("emulator_sha256") or "")
     if not re.fullmatch("[0-9a-f]{64}", emu_sha):
         raise ValueError("模拟器摘要格式无效")
@@ -349,9 +356,12 @@ def _evidence_text(run, rec, execution, result, target) -> str:
     lines.append(f"运行号（run_id）：{run.get('run_id') or ''}")
     lines.append(f"离线执行号：{execution}")
     emu = str(result.get("emulator_sha256") or rec.get("emulator_sha256") or "")
-    emu_source = (rec.get("emulator_source")
-                  or ("已登记构建" if emu == KNOWN_EMULATOR_SHA256
-                      else "未与登记构建核对"))
+    if not emu:
+        emu_source = "当时未记录"
+    else:
+        emu_source = (rec.get("emulator_source")
+                      or ("已登记构建" if emu == KNOWN_EMULATOR_SHA256
+                          else "未与登记构建核对"))
     lines.append(f"模拟器 {EMULATOR} · SHA-256 {emu or '未记录'} · {emu_source}")
     lines.append("RV64 · 128 MiB · 磁盘快照 · 仅客体回环网络")
     for name, checksum in FILES.items():
