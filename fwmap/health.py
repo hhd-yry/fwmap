@@ -927,6 +927,16 @@ def _web_lines(web: dict, recorded: bool = False) -> list[str]:
 def build(outdir: str, state: dict | None = None) -> str:
     d = collect(outdir, state)
     run = d.get("run") or {}
+    unp = d.get("unp") if isinstance(d.get("unp"), dict) else {}
+    if d["empty"] and (unp.get("candidates")
+                       or unp.get("status") in ("awaiting_selection", "missing_tools",
+                                                "no_output", "unsolvable")
+                       or unp.get("reason") in ("unpack_failed", "awaiting_selection",
+                                                "missing_tools", "no_output")
+                       or (not unp and str(run.get("input_kind") or "") == "image"
+                           and str(run.get("status") or "") in ("failed", "partial"))):
+        from . import recover
+        return recover.diagnosis_markdown(outdir, run, unp)
     if run.get("mode") == "vm-only" and run.get("vm"):
         return "\n".join(["# 固件运行检查", "", f"输入　`{_clip(run.get('input'), 240)}`",
                           *_vm_lines(run["vm"]),
@@ -1012,6 +1022,24 @@ def build(outdir: str, state: dict | None = None) -> str:
     status_txt = {"completed": "已完成", "partial": "部分完成",
                   "failed": "未完成"}.get(status, "")
     lines += [f"**{name} · 本次体检{status_txt or '状态未记录'}**", ""]
+
+    recovered = run.get("recovered") or {}
+    if recovered:
+        cand = run.get("candidate") or recovered.get("candidate") or {}
+        src = recovered.get("source_image") or os.path.basename(
+            str(run.get("source_image") or ""))
+        rec_sha = str(recovered.get("source_image_sha256") or "")
+        parent_run = str(recovered.get("parent_run_id")
+                         or run.get("parent_run_id") or "当时未记录")
+        lines += ["## 恢复来源", "",
+                  f"- 父归档运行号：`{parent_run}`",
+                  f"- 原镜像：`{src or '当时未记录'}`",
+                  f"- 原镜像 SHA-256：`{rec_sha or '当时未记录'}`",
+                  f"- 使用的候选：**{cand.get('id', '当时未记录')}**"
+                  f"（`{cand.get('relpath') or '当时未记录'}`，"
+                  f"{cand.get('file_count', '?')} 个文件）",
+                  "- 本次主机分析基于从候选目录复制出的 `rootfs/`；"
+                  "父归档和原镜像未被修改。", ""]
 
     t = rep.get("time") or time.strftime("%Y-%m-%d %H:%M")
     elapsed = st.get("elapsed")

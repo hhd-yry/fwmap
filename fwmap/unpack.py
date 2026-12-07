@@ -438,16 +438,173 @@ def fix_exec_bits(root: str) -> int:
     return n
 
 
+def _count_files(root: str, limit: int = 20000) -> tuple[int, bool]:
+    """数普通文件；符号链接不算。超过上限就停下并说「统计未完成」。"""
+    if not root or not os.path.isdir(root):
+        return 0, False
+    n = 0
+    try:
+        for base, dirs, files in os.walk(root):
+            dirs[:] = [d for d in dirs if not os.path.islink(os.path.join(base, d))]
+            for name in files:
+                path = os.path.join(base, name)
+                try:
+                    st = os.stat(path, follow_symlinks=False)
+                except OSError:
+                    continue
+                if not os.path.isfile(path) or os.path.islink(path):
+                    continue
+                if st.st_size >= 0:
+                    n += 1
+                    if n >= limit:
+                        return n, True
+    except OSError:
+        return n, True
+    return n, False
+
+
+def _sample_files(root: str, limit: int = 12) -> list[str]:
+    out: list[str] = []
+    if not root or not os.path.isdir(root):
+        return out
+    try:
+        for base, dirs, files in os.walk(root):
+            dirs[:] = sorted(d for d in dirs
+                             if not os.path.islink(os.path.join(base, d)))
+            for name in sorted(files):
+                path = os.path.join(base, name)
+                if os.path.islink(path):
+                    continue
+                rel = os.path.relpath(path, root).replace(os.sep, "/")
+                out.append(rel)
+                if len(out) >= limit:
+                    return out
+    except OSError:
+        return out
+    return out
+
+
+def _count_elf(root: str, limit: int = 1000) -> int:
+    """候选目录里可分析的程序数（只数 ELF 头，不判断架构）。"""
+    n = 0
+    if not root or not os.path.isdir(root):
+        return n
+    try:
+        for base, dirs, files in os.walk(root):
+            dirs[:] = [d for d in dirs if not os.path.islink(os.path.join(base, d))]
+            for name in files:
+                path = os.path.join(base, name)
+                if os.path.islink(path) or os.path.getsize(path) < 4:
+                    continue
+                try:
+                    with open(path, "rb") as fh:
+                        if fh.read(4) != b"\x7fELF":
+                            continue
+                except OSError:
+                    continue
+                n += 1
+                if n >= limit:
+                    return n
+    except OSError:
+        return n
+    return n
+
+
+def _narrow_single_wrapper(root: str, max_depth: int = 3) -> str:
+    """单层包装目录（squashfs-root/、*.extracted/）往下走，别把包装层当候选。"""
+    cur = os.path.abspath(root)
+    for _ in range(max_depth):
+        try:
+            entries = list(os.scandir(cur))
+        except OSError:
+            break
+        real = [e for e in entries if e.name not in (".DS_Store", "Thumbs.db")]
+        if len(real) != 1:
+            break
+        only = real[0]
+        try:
+            if not only.is_dir(follow_symlinks=False) or only.is_symlink():
+                break
+        except OSError:
+            break
+        cur = os.path.abspath(only.path)
+    return cur
+
+
+def _find_rootfs_candidates(root: str, max_depth: int = 3) -> list[str]:
+    """在有限深度找根目录命中；父子命中只留父目录。"""
+    hits: list[str] = []
+    queue: list[tuple[str, int]] = [(os.path.abspath(root), 0)]
+    seen = 0
+    while queue and seen < 12000:
+        cur, depth = queue.pop(0)
+        seen += 1
+        try:
+            if looks_like_rootfs(cur)["ok"]:
+                hits.append(cur)
+                continue
+        except OSError:
+            continue
+        if depth >= max_depth:
+            continue
+        try:
+            entries = sorted(os.scandir(cur), key=lambda e: e.name)
+        except OSError:
+            continue
+        for entry in entries:
+            try:
+                if entry.is_dir(follow_symlinks=False) and not entry.is_symlink():
+                    queue.append((os.path.abspath(entry.path), depth + 1))
+            except OSError:
+                continue
+    # 嵌套父子去重：父目录已经覆盖子目录，不再单列子目录。
+    kept: list[str] = []
+    for hit in sorted(hits, key=lambda p: (len(p), p)):
+        if any(_inside(parent, hit) for parent in kept):
+            continue
+        kept.append(hit)
+    return kept
+
+
+def _keep_work_outputs(work: str, outdir: str) -> list[str]:
+    """binwalk 在临时目录里写 *.extracted；清理前搬进本次归档。"""
+    moved: list[str] = []
+    if not work or not os.path.isdir(work):
+        return moved
+    try:
+        entries = sorted(os.scandir(work), key=lambda e: e.name)
+    except OSError:
+        return moved
+    for entry in entries:
+        if not entry.name.endswith(".extracted"):
+            continue
+        try:
+            if not entry.is_dir(follow_symlinks=False):
+                continue
+        except OSError:
+            continue
+        dest = os.path.join(outdir, entry.name)
+        if os.path.exists(dest):
+            dest = os.path.join(outdir, "%s-%s" % (entry.name, len(moved) + 1))
+        try:
+            shutil.move(entry.path, dest)
+            moved.append(dest)
+        except OSError:
+            continue
+    return moved
+
+
 def _run_tool(tool: str, image: str, outdir: str, timeout: int = 300) -> dict:
     spec = TOOLS.get(tool)
     if not spec:
-        return {"ok": False, "error": "未知工具"}
+        return {"ok": False, "started": False, "error": "未知工具"}
     exe = spec["cmd"][0]
     found = find_tool(exe)
     if found is None:
         # 分清两件事：**工具没装** 与 **这层壳解不了**。混在一起会让人误判固件。
-        return {"ok": False, "error": f"没装 {exe}（缺工具，不是固件的问题）",
-                "missing": True}
+        return {"ok": False, "started": False,
+                "error": f"没装 {exe}（缺工具，不是固件的问题）",
+                "missing": True, "file_count": 0, "candidate_roots": []}
 
     # 每次尝试都用本次独有的输出目录；上一次留下的 rootfs 不能当本次结果。
     shutil.rmtree(outdir, ignore_errors=True)
@@ -463,59 +620,189 @@ def _run_tool(tool: str, image: str, outdir: str, timeout: int = 300) -> dict:
             shutil.copyfile(image, target_image)
         except OSError as exc:
             shutil.rmtree(work, ignore_errors=True)
-            return {"ok": False, "error": f"复制镜像失败：{exc}"}
+            return {"ok": False, "started": True, "error": f"复制镜像失败：{exc}",
+                    "file_count": 0, "candidate_roots": []}
     cmd = [found] + [c.format(image=target_image, out=outdir)
                      for c in spec["cmd"][1:]]
     try:
         proc = subprocess.run(cmd, capture_output=True, timeout=timeout)
     except subprocess.TimeoutExpired:
+        moved = _keep_work_outputs(work, outdir)
         if work:
             shutil.rmtree(work, ignore_errors=True)
-        return {"ok": False, "error": "超时"}
+        roots = [_narrow_single_wrapper(p) for p in (moved or [outdir])]
+        count = sum(_count_files(p)[0] for p in roots)
+        return {"ok": False, "started": True, "error": "超时", "timeout": True,
+                "error_kind": "timeout", "file_count": count,
+                "candidate_roots": [p for p in roots if os.path.isdir(p)]}
     except OSError as ex:
+        moved = _keep_work_outputs(work, outdir)
         if work:
             shutil.rmtree(work, ignore_errors=True)
-        return {"ok": False, "error": str(ex)[:120]}
+        roots = [_narrow_single_wrapper(p) for p in (moved or [outdir])]
+        count = sum(_count_files(p)[0] for p in roots)
+        return {"ok": False, "started": True, "error": str(ex)[:120],
+                "error_kind": "io", "file_count": count,
+                "candidate_roots": [p for p in roots if os.path.isdir(p)]}
 
-    candidates = [outdir]
-    if work:
-        # 只认本次复制目录里的提取物，不碰原始镜像目录下的旧 .extracted。
-        candidates += [os.path.join(work, name) for name in os.listdir(work)
-                       if name.endswith(".extracted")]
-    best = {"ok": False}
-    found_dir = ""
-    for cand in candidates:
-        v = looks_like_rootfs(cand)
-        if v["ok"]:
-            found_dir = cand
-            break
-        if v.get("elf_hint", 0) > best.get("elf_hint", -1):
-            best = {**v, "dir": cand}
-    if found_dir:
-        if found_dir != outdir:
-            shutil.rmtree(outdir, ignore_errors=True)
-            try:
-                shutil.move(found_dir, outdir)
-            except OSError as exc:
-                if work:
-                    shutil.rmtree(work, ignore_errors=True)
-                return {"ok": False, "error": f"移动解包结果失败：{exc}"}
-        stderr = proc.stderr.decode("latin-1", "replace")[-300:]
-        if work:
-            shutil.rmtree(work, ignore_errors=True)
-        return {"ok": True, "dir": outdir, "verdict": looks_like_rootfs(outdir),
-                "stderr": stderr,
-                "warning": stderr.strip() if proc.returncode else ""}
+    moved = _keep_work_outputs(work, outdir)
     if work:
         shutil.rmtree(work, ignore_errors=True)
-    return {"ok": False, "error": (proc.stderr.decode("latin-1", "replace") or "")[-200:],
-            "verdict": best,
-            "stdout": proc.stdout.decode("latin-1", "replace")[-200:]}
+    raw_roots = moved or [outdir]
+    roots: list[str] = []
+    for raw in raw_roots:
+        narrowed = _narrow_single_wrapper(raw)
+        if narrowed not in roots:
+            roots.append(narrowed)
+    rootfs_hits: list[str] = []
+    for root in roots:
+        for hit in _find_rootfs_candidates(root):
+            if hit not in rootfs_hits:
+                rootfs_hits.append(hit)
+    # 父子命中去重：根目录已经覆盖子目录。
+    dedup: list[str] = []
+    for hit in sorted(rootfs_hits, key=lambda p: (len(p), p)):
+        if any(_inside(parent, hit) for parent in dedup):
+            continue
+        dedup.append(hit)
+    rootfs_hits = dedup
+    file_count = sum(_count_files(p)[0] for p in roots)
+    stderr = proc.stderr.decode("latin-1", "replace")[-300:]
+    stdout = proc.stdout.decode("latin-1", "replace")[-300:]
+    if len(rootfs_hits) == 1:
+        found = rootfs_hits[0]
+        if os.path.abspath(found) != os.path.abspath(outdir):
+            # 旧调用方约定成功时 dir 就是本次工具的 outdir；把唯一根目录转正，
+            # 其余包装层/日志不留在结果里。
+            tmp = outdir + ".rootfs"
+            try:
+                shutil.rmtree(tmp, ignore_errors=True)
+                shutil.move(found, tmp)
+                shutil.rmtree(outdir, ignore_errors=True)
+                shutil.move(tmp, outdir)
+            except OSError as exc:
+                return {"ok": False, "started": True, "exit_code": proc.returncode,
+                        "error": f"移动解包结果失败：{exc}",
+                        "error_kind": "io", "file_count": file_count,
+                        "candidate_roots": roots, "rootfs_candidates": rootfs_hits}
+            found = outdir
+        return {"ok": True, "dir": found,
+                "verdict": looks_like_rootfs(found),
+                "stderr": stderr, "stdout": stdout,
+                "warning": stderr.strip() if proc.returncode else "",
+                "started": True, "exit_code": proc.returncode,
+                "file_count": file_count, "candidate_roots": [found],
+                "rootfs_candidates": [found]}
+    if len(rootfs_hits) > 1:
+        return {"ok": False, "started": True, "exit_code": proc.returncode,
+                "error": "发现多个互不包含的根目录，需要选择",
+                "error_kind": "ambiguous_roots", "file_count": file_count,
+                "candidate_roots": roots, "rootfs_candidates": rootfs_hits,
+                "stderr": stderr, "stdout": stdout}
+    return {"ok": False, "started": True, "exit_code": proc.returncode,
+            "error": (stderr or stdout or "")[-200:],
+            "error_kind": "not_rootfs" if file_count else "no_output",
+            "verdict": {"ok": False, "dirs": [], "elf_hint": 0},
+            "file_count": file_count, "candidate_roots": roots,
+            "rootfs_candidates": [], "stderr": stderr, "stdout": stdout}
 
 
-def unpack(image: str, outdir: str, *, chat=None, log=print, tools=None) -> dict:
-    """完整流程：证据 → 模型选工具 → 依次试 → 验收（像不像 rootfs）。"""
+def _candidate_view(root: str, archive: str, tool: str, cid: int) -> dict:
+    count, truncated = _count_files(root)
+    verdict = looks_like_rootfs(root)
+    files = _sample_files(root)
+    has_web = any(f.lower().endswith(("www/index.html", "index.html"))
+                  for f in files)
+    rel = os.path.relpath(root, archive).replace(os.sep, "/")
+    if verdict["ok"]:
+        reason = "包含标准目录和可执行文件，可直接分析"
+    elif has_web:
+        reason = "包含网页文件，可继续做主机分析"
+    else:
+        reason = "只提取到文件，未识别为根目录"
+    return {
+        "id": cid,
+        "relpath": rel,
+        "tool": tool,
+        "file_count": count,
+        "program_count": _count_elf(root),
+        "file_count_truncated": bool(truncated),
+        "rootfs": bool(verdict["ok"]),
+        "dirs": verdict.get("dirs") or [],
+        "elf_hint": verdict.get("elf_hint", 0),
+        "has_web": has_web,
+        "sample_files": files,
+        "reason": reason,
+    }
+
+
+def _failure(image: str, image_sha: str, outdir: str, pack: dict,
+             tried: list[dict], kept: list[tuple[dict, list[str]]],
+             status: str, reason: str, missing_tools: list[str] | None = None,
+             unsolvable: bool = False, archive_root: str | None = None) -> dict:
+    candidates: list[dict] = []
+    roots: list[tuple[dict, str]] = []       # (尝试记录, 绝对路径)
+    for record, raw_roots in kept:
+        for raw in raw_roots:
+            try:
+                root = _narrow_single_wrapper(raw)
+            except OSError:
+                continue
+            if not os.path.isdir(root):
+                continue
+            if any(_inside(existing, root) for _rec, existing in roots):
+                continue
+            roots = [(rec, r) for rec, r in roots if not _inside(root, r)]
+            roots.append((record, root))
+    for i, (record, root) in enumerate(roots, 1):
+        try:
+            cand = _candidate_view(root, archive_root or outdir,
+                                   str(record.get("tool") or ""), i)
+            if record.get("timeout"):
+                cand["interrupted"] = True
+                cand["reason"] = ("提取超时，文件可能不完整；"
+                                  + str(cand.get("reason") or ""))
+            candidates.append(cand)
+        except OSError:
+            continue
+    if status == "awaiting_selection" and not candidates:
+        status, reason = "unpack_failed", "unpack_failed"
+    diagnostic = {
+        "status": status,
+        "reason": reason,
+        "image": image,
+        "image_sha256": image_sha,
+        "attempts": tried,
+        "candidates": candidates,
+        "resume_hint": ("python -m fwmap resume-unpack <本归档> --candidate "
+                        f"{candidates[0]['id']} -o <新目录>") if candidates else "",
+    }
+    log_tail = {
+        "awaiting_selection": f"已保留 {len(candidates)} 个候选目录，等待用户选择",
+        "missing_tools": "试过的工具这台机器一个都没装",
+        "no_output": "工具跑完但没有提取到普通文件",
+        "unpack_failed": "所有方案都没解开",
+        "unsolvable": "模型判断公开工具解不了这层壳",
+    }.get(status, status)
+    return {"image": image, "ok": False, "attempts": tried, "rootfs": None,
+            "image_sha256": image_sha, "evidence": pack,
+            "unsolvable": unsolvable, "missing_tools": missing_tools or [],
+            "reason": reason, "status": status, "candidates": candidates,
+            "diagnostic": diagnostic, "diagnostic_summary": log_tail}
+
+
+def unpack(image: str, outdir: str, *, chat=None, log=print, tools=None,
+           archive_root: str | None = None) -> dict:
+    """完整流程：证据 → 模型选工具 → 依次试 → 验收（像不像 rootfs）。
+
+    失败不等于「什么都没得到」：工具产出的普通文件会留在本次归档的
+    `unpack-attempts/` 下，并登记成候选目录。调用方据此打开诊断页或续做。
+    `archive_root` 是候选相对路径的基准；一键分析把 rootfs 放在子目录，
+    传归档根，候选路径才能从归档解析。默认等于 outdir。
+    """
+    archive_root = os.path.abspath(archive_root or outdir)
     pack = evidence(image)
+    image_sha = _sha256_file(image)
     log(f"[unpack] {pack['image']} {pack['size_kb']} KB · 头 {pack['head_ascii']!r} · "
         f"熵 {pack['entropy']} · 命中 {[m['magic'] for m in pack['magic_hits']]}"
         + (f" · {pack['note']}" if pack["note"] else ""))
@@ -523,27 +810,50 @@ def unpack(image: str, outdir: str, *, chat=None, log=print, tools=None) -> dict
     attempts = plan(pack, chat=chat)
     if not attempts:
         log("[unpack] 模型判断：公开工具解不了这层壳（如实记录，不硬试）")
-        return {"image": image, "ok": False, "attempts": [], "rootfs": None,
-                "evidence": pack, "unsolvable": True}
+        return _failure(image, image_sha, outdir, pack, [], [], "unsolvable",
+                        "unsolvable", unsolvable=True, archive_root=archive_root)
 
-    tried = []
+    tried: list[dict] = []
+    kept: list[tuple[dict, list[str]]] = []
     os.makedirs(outdir, exist_ok=True)
-    for a in attempts:
+    attempts_dir = os.path.join(outdir, "unpack-attempts")
+    os.makedirs(attempts_dir, exist_ok=True)
+    for index, a in enumerate(attempts, 1):
         tool = a["tool"]
         log(f"[unpack] 试 {tool} —— {a.get('why', '')}")
-        # 每次尝试一个全新的空暂存目录；失败/被占用也不会回头用旧 rootfs。
-        attempt = tempfile.mkdtemp(prefix=f"attempt-{tool}-", dir=outdir)
-        res = _run_tool(tool, image, attempt, timeout=600)
-        tried.append({"tool": tool, **{k: res.get(k) for k in
-                                       ("ok", "dir", "error", "missing",
-                                        "warning")}})
+        # 每次尝试一个本次独有的工作区；失败也保留，供诊断页选择。
+        attempt = os.path.join(attempts_dir, f"{index:03d}-{tool}")
+        try:
+            res = _run_tool(tool, image, attempt, timeout=600)
+        except Exception as exc:                                  # noqa: BLE001
+            res = {"ok": False, "started": True, "error": f"{type(exc).__name__}: {exc}",
+                   "error_kind": "exception", "file_count": 0,
+                   "candidate_roots": []}
+        record = {
+            "tool": tool,
+            "why": str(a.get("why") or ""),
+            "started": bool(res.get("started", True)),
+            "ok": bool(res.get("ok")),
+            "exit_code": res.get("exit_code"),
+            "timeout": bool(res.get("timeout")),
+            "missing": bool(res.get("missing")),
+            "error": str(res.get("error") or ""),
+            "error_kind": str(res.get("error_kind") or ""),
+            "outdir": (os.path.relpath(attempt, archive_root).replace(os.sep, "/")
+                       if os.path.isdir(attempt) else ""),
+            "file_count": int(res.get("file_count") or 0),
+            "candidate_count": len(res.get("candidate_roots") or []),
+            "kept": bool((res.get("file_count") or 0) > 0
+                         and os.path.isdir(attempt)),
+        }
+        tried.append(record)
         if res["ok"]:
             if res.get("warning"):
                 log(f"[unpack] {tool} 有警告但已解出 rootfs："
                     f"{res['warning'][:120]}")
             final = os.path.join(outdir, tool)
             cleanup_error = ""
-            rootfs = res["dir"]
+            rootfs = res.get("dir") or attempt
             if os.path.exists(final):
                 try:
                     shutil.rmtree(final)
@@ -551,15 +861,18 @@ def unpack(image: str, outdir: str, *, chat=None, log=print, tools=None) -> dict
                     cleanup_error = f"旧目录清理失败：{exc}"
             if not cleanup_error:
                 try:
-                    shutil.move(attempt, final)
+                    if os.path.abspath(rootfs) != os.path.abspath(final):
+                        shutil.move(rootfs, final)
                     rootfs = final
                 except OSError as exc:
                     cleanup_error = f"暂存目录转正失败：{exc}"
             if cleanup_error:
                 # 旧目录仍在，但本轮只认刚生成的 attempt；把原因写进证据。
-                log(f"[unpack] {cleanup_error}；本轮使用新暂存目录 {attempt}")
-                tried[-1]["cleanup_error"] = cleanup_error
-            log(f"[unpack] {tool} 成功 → {rootfs}（{res['verdict']['dirs']}）")
+                log(f"[unpack] {cleanup_error}；本轮使用新暂存目录 {rootfs}")
+                record["cleanup_error"] = cleanup_error
+            record["used"] = True
+            log(f"[unpack] {tool} 成功 → {rootfs}"
+                f"（{(res.get('verdict') or {}).get('dirs') or []}）")
             # 7z 的三个老毛病：符号链接变成 0 字节文件、链接目标丢失、执行位丢失。
             # 不补的话解出来的固件"能看不能跑"—— 动态链接的程序全都起不来。
             rec = recover_symlinks(image, rootfs, exe=find_tool("7z"))
@@ -568,24 +881,41 @@ def unpack(image: str, outdir: str, *, chat=None, log=print, tools=None) -> dict
             if rec["linked"] or rec["copied"] or sym["fixed"] or ex:
                 log(f"[unpack] 自动修复汇总：链接 {rec['linked']}、副本 {rec['copied']}、"
                     f"补执行位 {ex}")
+            # 成功时不再保留其他尝试的工作区，避免同一份内容存两遍。
+            shutil.rmtree(attempts_dir, ignore_errors=True)
             return {"image": image, "ok": True, "tool": tool, "rootfs": rootfs,
-                    "image_sha256": _sha256_file(image),
+                    "image_sha256": image_sha,
                     "cleanup_error": cleanup_error,
                     "warning": res.get("warning") or "",
                     "repaired": {"symlinks": rec["linked"] + sym["fixed"],
                                  "copied": rec["copied"], "exec_bits": ex},
-                    "attempts": tried, "evidence": pack, "unsolvable": False}
+                    "attempts": tried, "evidence": pack, "unsolvable": False,
+                    "status": "rootfs_found", "candidates": []}
         log(f"[unpack] {tool} 没成：{str(res.get('error'))[:90]}")
-        shutil.rmtree(attempt, ignore_errors=True)
+        if record["kept"]:
+            roots = res.get("candidate_roots") or [attempt]
+            kept.append((record, [r for r in roots if os.path.isdir(r)]))
+        else:
+            shutil.rmtree(attempt, ignore_errors=True)
 
     missing = [t["tool"] for t in tried if t.get("missing")]
+    if not kept:
+        shutil.rmtree(attempts_dir, ignore_errors=True)
     if tried and len(missing) == len(tried):
         log("[unpack] 试过的工具**这台机器一个都没装** —— 这不是固件的问题，"
             "装一个就能继续（Windows 上装 7-Zip 最省事）")
-        return {"image": image, "ok": False, "attempts": tried, "rootfs": None,
-                "evidence": pack, "unsolvable": False, "missing_tools": missing,
-                "reason": "missing_tools"}
+        return _failure(image, image_sha, outdir, pack, tried, [], "missing_tools",
+                        "missing_tools", missing_tools=missing,
+                        archive_root=archive_root)
+    if kept:
+        log("[unpack] 工具提取到了文件，但没识别出唯一根目录；保留候选，等待选择")
+        return _failure(image, image_sha, outdir, pack, tried, kept,
+                        "awaiting_selection", "awaiting_selection",
+                        archive_root=archive_root)
+    total_files = sum(t.get("file_count") or 0 for t in tried)
+    if tried and total_files == 0:
+        return _failure(image, image_sha, outdir, pack, tried, [], "no_output",
+                        "no_output", archive_root=archive_root)
     log("[unpack] 所有方案都没解开 —— 这台固件的壳目前处理不了")
-    return {"image": image, "ok": False, "attempts": tried, "rootfs": None,
-            "evidence": pack, "unsolvable": False, "missing_tools": [],
-            "reason": "unpack_failed"}
+    return _failure(image, image_sha, outdir, pack, tried, [], "unpack_failed",
+                    "unpack_failed", archive_root=archive_root)
