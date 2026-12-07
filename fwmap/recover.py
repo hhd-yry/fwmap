@@ -122,7 +122,11 @@ def resolve_candidate(parent: str, candidate_id) -> tuple[dict, str, dict]:
         raise ValueError("候选路径不是归档内的相对路径")
     parent_abs = os.path.abspath(parent)
     cand_abs = os.path.abspath(os.path.join(parent_abs, *rel.split("/")))
-    if not _inside(parent_abs, cand_abs):
+    parent_real = os.path.realpath(parent_abs)
+    cand_real = os.path.realpath(cand_abs)
+    if cand_real == parent_real:
+        raise ValueError("候选路径不能是父归档本身")
+    if not _inside(parent_real, cand_real):
         raise ValueError("候选路径越出父归档")
     if not os.path.isdir(cand_abs):
         raise ValueError("候选目录不存在，可能已移动或删除；请重新解包")
@@ -151,6 +155,22 @@ def validate_output(parent: str, outdir: str) -> str:
     return out_abs
 
 
+def _link_target_for_child(src_root: str, dst_root: str, target_path: str,
+                           real: str) -> str | None:
+    """把候选内的链接目标映射成子归档内的相对目标，避免指回父归档。"""
+    try:
+        rel = os.path.relpath(real, src_root)
+    except ValueError:
+        return None
+    if rel in ("", ".") or rel == ".." or rel.startswith(".." + os.sep):
+        return None
+    child_target = os.path.join(dst_root, rel)
+    try:
+        return os.path.relpath(child_target, os.path.dirname(target_path))
+    except ValueError:
+        return None
+
+
 def _copy_candidate(src: str, dst: str) -> dict:
     """复制候选目录；只解析指向候选内部的符号链接，外部目标跳过并计数。"""
     stat = {"files": 0, "links": 0, "copied_links": 0, "skipped_links": 0}
@@ -176,11 +196,15 @@ def _copy_candidate(src: str, dst: str) -> dict:
                 if not _inside(src_abs, real):
                     stat["skipped_links"] += 1
                     continue
-                link = os.readlink(source)
+                mapped = _link_target_for_child(src_abs, dst, target, real)
+                if mapped is None:
+                    stat["skipped_links"] += 1
+                    continue
                 try:
-                    os.symlink(link, target)
+                    os.symlink(mapped, target)
                     stat["copied_links"] += 1
                 except OSError:
+                    # Windows 普通账户建不了符号链接：退到目标文件的独立副本。
                     if os.path.isfile(real):
                         shutil.copy2(real, target)
                         stat["files"] += 1
@@ -233,10 +257,12 @@ def resume(parent: str, candidate_id, outdir: str, *, log=print) -> dict:
 
     child_run_path = os.path.join(out_abs, "run.json")
     child = _load_json(child_run_path)
+    identified = bool(cand.get("rootfs"))
     child["parent_run_id"] = diag["run_id"]
     child["source_image"] = image
     child["source_image_sha256"] = image_sha
     child["candidate"] = dict(cand)
+    child["selection"] = {"ok": True, "rootfs_identified": identified}
     child["recovered"] = {
         "parent_run_id": diag["run_id"],
         "parent_archive": os.path.basename(parent_abs),
@@ -244,6 +270,8 @@ def resume(parent: str, candidate_id, outdir: str, *, log=print) -> dict:
         "candidate_relpath": cand.get("relpath"),
         "candidate_tool": cand.get("tool"),
         "candidate_file_count": cand.get("file_count"),
+        "candidate_rootfs": identified,
+        "selection_ok": True,
         "source_image": os.path.basename(image),
         "source_image_sha256": image_sha,
         "copy": copy_stat,
@@ -253,7 +281,10 @@ def resume(parent: str, candidate_id, outdir: str, *, log=print) -> dict:
     child["unpack"] = {
         "ok": True, "tool": "resume", "rootfs": "rootfs",
         "image": image, "image_sha256": image_sha,
-        "status": "rootfs_found", "parent_run_id": diag["run_id"],
+        # 选择成功与根目录识别结果分开记：候选可以不是 rootfs。
+        "status": "rootfs_found" if identified else "selected_directory",
+        "selection_ok": True, "rootfs_identified": identified,
+        "parent_run_id": diag["run_id"],
         "candidate": dict(cand), "attempts": unpack.get("attempts") or [],
     }
     child.setdefault("files", {})["unpack"] = os.path.join(out_abs, "unpack.json")
@@ -306,6 +337,9 @@ def diagnosis_markdown(outdir: str, run: dict | None = None,
                   "这不是文件损坏。", ""]
     elif status == "no_output":
         lines += ["**结论**：工具执行完了，但没有提取到普通文件。", ""]
+    elif status == "move_failed":
+        lines += ["**结论**：工具解出了根目录，但最终转正失败，且没有留下可读的暂存目录。"
+                  "本次不能返回成功；请查看每次尝试的错误，保留输出后重试。", ""]
     elif status == "missing_record":
         lines += ["**结论**：这个归档没有 `unpack.json`，"
                   "当时未记录候选目录；无法从旧记录恢复。", ""]

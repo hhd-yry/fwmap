@@ -697,7 +697,7 @@ def _run_tool(tool: str, image: str, outdir: str, timeout: int = 300) -> dict:
         return {"ok": False, "started": True, "exit_code": proc.returncode,
                 "error": "发现多个互不包含的根目录，需要选择",
                 "error_kind": "ambiguous_roots", "file_count": file_count,
-                "candidate_roots": roots, "rootfs_candidates": rootfs_hits,
+                "candidate_roots": rootfs_hits, "rootfs_candidates": rootfs_hits,
                 "stderr": stderr, "stdout": stdout}
     return {"ok": False, "started": True, "exit_code": proc.returncode,
             "error": (stderr or stdout or "")[-200:],
@@ -782,6 +782,7 @@ def _failure(image: str, image_sha: str, outdir: str, pack: dict,
         "missing_tools": "试过的工具这台机器一个都没装",
         "no_output": "工具跑完但没有提取到普通文件",
         "unpack_failed": "所有方案都没解开",
+        "move_failed": "根目录转正失败，且没有保留可读的暂存目录",
         "unsolvable": "模型判断公开工具解不了这层壳",
     }.get(status, status)
     return {"image": image, "ok": False, "attempts": tried, "rootfs": None,
@@ -815,6 +816,7 @@ def unpack(image: str, outdir: str, *, chat=None, log=print, tools=None,
 
     tried: list[dict] = []
     kept: list[tuple[dict, list[str]]] = []
+    move_failed = False
     os.makedirs(outdir, exist_ok=True)
     attempts_dir = os.path.join(outdir, "unpack-attempts")
     os.makedirs(attempts_dir, exist_ok=True)
@@ -867,9 +869,31 @@ def unpack(image: str, outdir: str, *, chat=None, log=print, tools=None,
                 except OSError as exc:
                     cleanup_error = f"暂存目录转正失败：{exc}"
             if cleanup_error:
-                # 旧目录仍在，但本轮只认刚生成的 attempt；把原因写进证据。
-                log(f"[unpack] {cleanup_error}；本轮使用新暂存目录 {rootfs}")
-                record["cleanup_error"] = cleanup_error
+                # 旧目录/转正失败：只有根目录仍实际可读，才允许继续使用暂存目录。
+                usable = os.path.isdir(rootfs) and looks_like_rootfs(rootfs)["ok"]
+                if usable:
+                    log(f"[unpack] {cleanup_error}；本轮沿用可读的暂存目录 {rootfs}")
+                    record["cleanup_error"] = cleanup_error
+                    record["kept"] = True
+                else:
+                    move_failed = True
+                    log(f"[unpack] {cleanup_error}；暂存目录也不可用：{rootfs}")
+                    record["cleanup_error"] = cleanup_error
+                    if record["kept"] and os.path.isdir(attempt):
+                        kept.append((record, [attempt]))
+                    else:
+                        shutil.rmtree(attempt, ignore_errors=True)
+                    continue
+            if not os.path.isdir(rootfs) or not looks_like_rootfs(rootfs)["ok"]:
+                # 工具说成功但目录没了/不像根目录：不能返回 ok=True。
+                move_failed = True
+                log(f"[unpack] {tool} 报告成功，但根目录不可用：{rootfs}")
+                record["cleanup_error"] = "根目录不可用"
+                if record["kept"] and os.path.isdir(attempt):
+                    kept.append((record, [attempt]))
+                else:
+                    shutil.rmtree(attempt, ignore_errors=True)
+                continue
             record["used"] = True
             log(f"[unpack] {tool} 成功 → {rootfs}"
                 f"（{(res.get('verdict') or {}).get('dirs') or []}）")
@@ -881,8 +905,10 @@ def unpack(image: str, outdir: str, *, chat=None, log=print, tools=None,
             if rec["linked"] or rec["copied"] or sym["fixed"] or ex:
                 log(f"[unpack] 自动修复汇总：链接 {rec['linked']}、副本 {rec['copied']}、"
                     f"补执行位 {ex}")
-            # 成功时不再保留其他尝试的工作区，避免同一份内容存两遍。
-            shutil.rmtree(attempts_dir, ignore_errors=True)
+            # 成功时不再保留其他尝试的工作区；但如果本轮只能沿用 attempts 里的
+            # 暂存目录，就必须保留它，否则函数返回后 rootfs 会被删掉。
+            if not (cleanup_error and _inside(attempts_dir, rootfs)):
+                shutil.rmtree(attempts_dir, ignore_errors=True)
             return {"image": image, "ok": True, "tool": tool, "rootfs": rootfs,
                     "image_sha256": image_sha,
                     "cleanup_error": cleanup_error,
@@ -912,6 +938,9 @@ def unpack(image: str, outdir: str, *, chat=None, log=print, tools=None,
         return _failure(image, image_sha, outdir, pack, tried, kept,
                         "awaiting_selection", "awaiting_selection",
                         archive_root=archive_root)
+    if move_failed:
+        return _failure(image, image_sha, outdir, pack, tried, [], "move_failed",
+                        "move_failed", archive_root=archive_root)
     total_files = sum(t.get("file_count") or 0 for t in tried)
     if tried and total_files == 0:
         return _failure(image, image_sha, outdir, pack, tried, [], "no_output",

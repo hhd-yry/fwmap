@@ -930,9 +930,9 @@ def build(outdir: str, state: dict | None = None) -> str:
     unp = d.get("unp") if isinstance(d.get("unp"), dict) else {}
     if d["empty"] and (unp.get("candidates")
                        or unp.get("status") in ("awaiting_selection", "missing_tools",
-                                                "no_output", "unsolvable")
+                                                "no_output", "unsolvable", "move_failed")
                        or unp.get("reason") in ("unpack_failed", "awaiting_selection",
-                                                "missing_tools", "no_output")
+                                                "missing_tools", "no_output", "move_failed")
                        or (not unp and str(run.get("input_kind") or "") == "image"
                            and str(run.get("status") or "") in ("failed", "partial"))):
         from . import recover
@@ -1031,6 +1031,11 @@ def build(outdir: str, state: dict | None = None) -> str:
         rec_sha = str(recovered.get("source_image_sha256") or "")
         parent_run = str(recovered.get("parent_run_id")
                          or run.get("parent_run_id") or "当时未记录")
+        ident = recovered.get("candidate_rootfs")
+        if ident is None:
+            ident = bool(cand.get("rootfs"))
+        ident_txt = ("已识别为根文件系统" if ident
+                     else "未识别为根文件系统（按用户选择的目录继续）")
         lines += ["## 恢复来源", "",
                   f"- 父归档运行号：`{parent_run}`",
                   f"- 原镜像：`{src or '当时未记录'}`",
@@ -1038,6 +1043,7 @@ def build(outdir: str, state: dict | None = None) -> str:
                   f"- 使用的候选：**{cand.get('id', '当时未记录')}**"
                   f"（`{cand.get('relpath') or '当时未记录'}`，"
                   f"{cand.get('file_count', '?')} 个文件）",
+                  f"- 目录识别：{ident_txt}",
                   "- 本次主机分析基于从候选目录复制出的 `rootfs/`；"
                   "父归档和原镜像未被修改。", ""]
 

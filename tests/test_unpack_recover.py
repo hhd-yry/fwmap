@@ -116,6 +116,126 @@ class UnpackRecoverTests(unittest.TestCase):
             self.assertIn(text, home)
         # 子归档有自己的报告，不再把父归档的候选当成自己的候选。
         self.assertEqual(recover.load_diagnosis(child)["candidates"], [])
+        # 候选不是 rootfs：选择成功与识别结果必须分开写。
+        self.assertEqual(run["unpack"]["status"], "selected_directory")
+        self.assertFalse(run["unpack"]["rootfs_identified"])
+        self.assertTrue(run["selection"]["ok"])
+        self.assertIn("未识别为根文件系统", home)
+        child_unpack = json.loads(Path(child, "unpack.json").read_text(encoding="utf-8"))
+        self.assertEqual(child_unpack["status"], "selected_directory")
+        self.assertFalse(child_unpack["rootfs_identified"])
+
+    def test_move_failure_keeps_readable_staging_rootfs(self):
+        def ok_tool(tool, image, outdir, timeout=600):
+            if tool != "7z":
+                return {"ok": False, "started": False, "missing": True,
+                        "error": "missing", "file_count": 0, "candidate_roots": []}
+            for sub in ("bin", "etc", "lib"):
+                os.makedirs(os.path.join(outdir, sub), exist_ok=True)
+            _write(os.path.join(outdir, "bin", "busybox"), b"\x7fELFxxxx")
+            return {"ok": True, "started": True, "exit_code": 0, "dir": outdir,
+                    "verdict": {"ok": True, "dirs": ["bin", "etc", "lib"],
+                                "elf_hint": 1},
+                    "file_count": 1, "candidate_roots": [outdir]}
+
+        with patch.object(U, "_run_tool", side_effect=ok_tool), \
+                patch.object(U.shutil, "move", side_effect=OSError("denied")):
+            res = U.unpack(self.image, os.path.join(self.tmp, "move"),
+                           chat=lambda *_a, **_k: PLAN, log=lambda *_a: None)
+        # 转正失败但暂存目录仍可读：可以返回成功，但函数退出后目录必须还在。
+        self.assertTrue(res["ok"])
+        self.assertTrue(os.path.isdir(res["rootfs"]))
+        self.assertTrue(os.path.isfile(os.path.join(res["rootfs"],
+                                                    "bin", "busybox")))
+
+    def test_move_failure_without_readable_rootfs_is_not_success(self):
+        def broken_tool(tool, image, outdir, timeout=600):
+            if tool != "7z":
+                return {"ok": False, "started": False, "missing": True,
+                        "error": "missing", "file_count": 0, "candidate_roots": []}
+            os.makedirs(outdir, exist_ok=True)
+            return {"ok": True, "started": True, "exit_code": 0,
+                    "dir": os.path.join(outdir, "does-not-exist"),
+                    "verdict": {"ok": True, "dirs": []},
+                    "file_count": 0, "candidate_roots": []}
+
+        with patch.object(U, "_run_tool", side_effect=broken_tool), \
+                patch.object(U.shutil, "move", side_effect=OSError("denied")):
+            res = U.unpack(self.image, os.path.join(self.tmp, "move-bad"),
+                           chat=lambda *_a, **_k: PLAN, log=lambda *_a: None)
+        self.assertFalse(res["ok"])
+        self.assertEqual(res["status"], "move_failed")
+        self.assertIn("move_failed", recover.diagnosis_markdown(
+            os.path.join(self.tmp, "move-bad"), {}, res))
+
+    def test_multi_root_candidates_are_registered_separately(self):
+        def multi_tool(tool, image, outdir, timeout=600):
+            if tool != "7z":
+                return {"ok": False, "started": False, "missing": True,
+                        "error": "missing", "file_count": 0, "candidate_roots": []}
+            roots = []
+            for name in ("system-a", "system-b"):
+                root = os.path.join(outdir, name)
+                for sub in ("bin", "etc"):
+                    os.makedirs(os.path.join(root, sub), exist_ok=True)
+                _write(os.path.join(root, "bin", "sh"), b"x")
+                _write(os.path.join(root, "etc", "readme"), b"x")
+                roots.append(root)
+            return {"ok": False, "started": True, "exit_code": 0,
+                    "error": "两个根目录", "error_kind": "ambiguous_roots",
+                    "file_count": 4, "candidate_roots": roots,
+                    "rootfs_candidates": roots}
+
+        with patch.object(U, "_run_tool", side_effect=multi_tool):
+            res = U.unpack(self.image, os.path.join(self.tmp, "multi"),
+                           chat=lambda *_a, **_k: PLAN, log=lambda *_a: None)
+        self.assertEqual(res["status"], "awaiting_selection")
+        self.assertEqual(len(res["candidates"]), 2)
+        rels = {c["relpath"] for c in res["candidates"]}
+        self.assertEqual(rels, {"unpack-attempts/002-7z/system-a",
+                                "unpack-attempts/002-7z/system-b"})
+        self.assertTrue(all(c["rootfs"] for c in res["candidates"]))
+
+    def test_link_target_is_mapped_into_child(self):
+        src = os.path.join(self.tmp, "link-src")
+        dst = os.path.join(self.tmp, "link-dst")
+        os.makedirs(os.path.join(src, "etc"))
+        _write(os.path.join(src, "etc", "readme"), b"hello")
+        target = os.path.join(dst, "etc", "alias")
+        mapped = recover._link_target_for_child(
+            src, dst, target, os.path.join(src, "etc", "readme"))
+        self.assertIsNotNone(mapped)
+        self.assertEqual(
+            os.path.abspath(os.path.join(os.path.dirname(target), mapped)),
+            os.path.abspath(os.path.join(dst, "etc", "readme")))
+        self.assertIsNone(recover._link_target_for_child(
+            src, dst, target, os.path.join(self.tmp, "outside.txt")))
+
+    def test_internal_link_fallback_survives_parent_move(self):
+        src = os.path.join(self.tmp, "copysrc")
+        dst = os.path.join(self.tmp, "copydst")
+        os.makedirs(os.path.join(src, "etc"))
+        _write(os.path.join(src, "etc", "readme"), b"hello-link")
+        _write(os.path.join(src, "etc", "alias"), b"placeholder")
+        real_islink = os.path.islink
+        real_realpath = os.path.realpath
+
+        def fake_islink(path):
+            return os.path.basename(os.fspath(path)) == "alias" or real_islink(path)
+
+        def fake_realpath(path):
+            if os.path.basename(os.fspath(path)) == "alias":
+                return os.path.abspath(os.path.join(src, "etc", "readme"))
+            return real_realpath(path)
+
+        with patch.object(recover.os.path, "islink", side_effect=fake_islink), \
+                patch.object(recover.os.path, "realpath", side_effect=fake_realpath):
+            stat = recover._copy_candidate(src, dst)
+        # Windows 不能建符号链接时，代码应退到目标文件的独立副本。
+        self.assertEqual(stat["links"], 1)
+        moved = os.path.join(self.tmp, "copysrc-moved")
+        os.rename(src, moved)
+        self.assertEqual(Path(dst, "etc", "alias").read_bytes(), b"hello-link")
 
     def test_validation_rejects_traversal_and_bad_output(self):
         self._make_parent()
@@ -142,6 +262,13 @@ class UnpackRecoverTests(unittest.TestCase):
         self._make_parent()
         data = json.loads(Path(p).read_text(encoding="utf-8"))
         data["candidates"][0]["relpath"] = "."
+        _write(p, json.dumps(data).encode("utf-8"))
+        with self.assertRaisesRegex(ValueError, "父归档本身"):
+            recover.resolve_candidate(self.parent, 1)
+
+        # 文本上不是 "."，但规范化后就是父归档：也要拒绝。
+        os.makedirs(os.path.join(self.parent, "sub"), exist_ok=True)
+        data["candidates"][0]["relpath"] = "sub/.."
         _write(p, json.dumps(data).encode("utf-8"))
         with self.assertRaisesRegex(ValueError, "父归档本身"):
             recover.resolve_candidate(self.parent, 1)
