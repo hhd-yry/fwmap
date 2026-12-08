@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>固件体检报告</title>
+<style>
+ body{font-family:"Microsoft YaHei",system-ui,sans-serif;max-width:900px;margin:32px auto;
+      padding:0 18px;line-height:1.7;color:#1f2937}
+ h1{font-size:24px;border-bottom:2px solid #e5e7eb;padding-bottom:8px}
+ h2{font-size:19px;margin-top:28px;color:#111827}
+ table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
+ th,td{border:1px solid #e5e7eb;padding:6px 9px;text-align:left;vertical-align:top;
+       word-break:break-word;overflow-wrap:anywhere}
+ th{background:#f9fafb;white-space:nowrap}
+ td:first-child{white-space:nowrap}
+ code{background:#f3f4f6;padding:1px 5px;border-radius:4px;font-size:13px}
+ blockquote{margin:12px 0;padding:10px 14px;background:#f9fafb;border-left:4px solid #d1d5db}
+ li{margin:4px 0}
+ li.sub{margin-left:22px;color:#374151}
+ a{color:#1d4ed8}
+ .meta{color:#6b7280;font-size:13px}
+</style></head><body>
+<h1>固件解包诊断</h1>
+<p><b>结论</b>：工具解出了根目录，但最终转正失败，且没有留下可读的暂存目录。本次不能返回成功；请查看每次尝试的错误，保留输出后重试。</p>
+<li>输入镜像：<code>real-rootfs.zip</code></li>
+<li>镜像 SHA-256：<code>9f7dd2697e9d7e398f93943cd75e21f8a7b43a219d3b7fc7e29767136e2e4a52</code></li>
+<li>诊断状态：<code>move_failed</code></li>
+<li>记录文件：<a href="unpack.json">unpack.json</a></li>
+<h2 id="每次尝试">每次尝试</h2>
+<table><tr>
+<th>工具</th>
+<th>启动</th>
+<th>退出码/超时</th>
+<th>提取文件</th>
+<th>说明</th>
+</tr>
+<tr>
+<td><code>7z</code></td>
+<td>是</td>
+<td>0</td>
+<td>2</td>
+<td>暂存目录转正失败：forced move failure；根目录不可读：PermissionError: denied listing</td>
+</tr>
+</table>
+<h2 id="候选目录">候选目录</h2>
+<p>本次没有可用的候选目录（当时未记录，或工具没有提取到文件）。如果这是旧归档，请重新解包一次。</p>
+<blockquote>本页只描述解包阶段；候选目录可以继续做主机分析，但不会改变原归档里的任何文件。</blockquote>
+</body></html>

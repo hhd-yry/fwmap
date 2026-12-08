@@ -32,6 +32,9 @@
 | `MULTI-parent-unpack.json` | 双根候选 JSON（已去本机路径） |
 | `MULTI-child-1-run.json` / `MULTI-child-2-run.json` | 两份子归档运行记录（已去本机路径） |
 | `MOVE-FAILURE.md` | 转正失败后的返回状态与目录检查 |
+| `UNREADABLE-STAGING.md` | 最终复核：移动失败且暂存目录不可读 |
+| `UNREADABLE-STAGING.html` | 对应诊断首页 |
+| `UNREADABLE-STAGING-unpack.json` | 对应解包记录（已去本机路径） |
 | `CANDIDATE-GUARD.md` | 规范化后父归档本身被拒绝 |
 | `LINK-MAPPING.md` | 内部链接映射与父归档移动后的读取 |
 
