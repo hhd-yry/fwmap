@@ -1,0 +1,191 @@
+{
+ "run_id": "0ef0b4baca9341588332f75bd554a45b",
+ "input": "<本机路径>",
+ "input_kind": "recovered",
+ "outdir": "<本机路径>",
+ "started_at": "2026-12-07 17:28:09",
+ "status": "completed",
+ "stages": [
+  {
+   "name": "resume",
+   "ok": true,
+   "detail": "使用父归档候选 1"
+  },
+  {
+   "name": "unpack",
+   "ok": true,
+   "detail": "输入已是解包目录"
+  },
+  {
+   "name": "host_only",
+   "ok": true,
+   "detail": "未运行 VM；可导出离线观察包"
+  },
+  {
+   "name": "forensics",
+   "ok": true,
+   "detail": "适用 0 项，材料 0 项"
+  },
+  {
+   "name": "triage",
+   "ok": true,
+   "detail": "耗时 0 秒"
+  },
+  {
+   "name": "components",
+   "ok": true,
+   "detail": "0 个组件，公告匹配 0"
+  },
+  {
+   "name": "adjudicate",
+   "ok": true,
+   "detail": "没有可裁决的判词"
+  },
+  {
+   "name": "summary",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "files": {
+  "report_html": "<本机路径>",
+  "report_json": "<本机路径>",
+  "components": "<本机路径>",
+  "home_html": "<本机路径>",
+  "home_md": "<本机路径>",
+  "unpack": "<本机路径>"
+ },
+ "notes": [
+  "仅生成主机报告：未在主机运行 VM。可在输出目录导出观察包，交给离线 VM 运行后再导入。"
+ ],
+ "host_only": true,
+ "unpack": {
+  "ok": true,
+  "tool": "resume",
+  "rootfs": "rootfs",
+  "image": "<本机路径>",
+  "image_sha256": "b4218bab3e1812e55f500e0a8384a4b5270dc21d2df264fd5eda55f2d2b22f5b",
+  "status": "selected_directory",
+  "selection_ok": true,
+  "rootfs_identified": false,
+  "parent_run_id": "e07f7476cf7b42f08bc81015c73eba98",
+  "candidate": {
+   "id": 1,
+   "relpath": "rootfs/unpack-attempts/002-7z",
+   "tool": "7z",
+   "file_count": 2,
+   "program_count": 0,
+   "file_count_truncated": false,
+   "rootfs": false,
+   "dirs": [],
+   "elf_hint": 0,
+   "has_web": true,
+   "sample_files": [
+    "config/display.txt",
+    "www/index.html"
+   ],
+   "reason": "包含网页文件，可继续做主机分析"
+  },
+  "attempts": [
+   {
+    "tool": "binwalk",
+    "why": "",
+    "started": false,
+    "ok": false,
+    "exit_code": null,
+    "timeout": false,
+    "missing": true,
+    "error": "没装 binwalk（缺工具，不是固件的问题）",
+    "error_kind": "",
+    "outdir": "",
+    "file_count": 0,
+    "candidate_count": 0,
+    "kept": false
+   },
+   {
+    "tool": "7z",
+    "why": "",
+    "started": true,
+    "ok": false,
+    "exit_code": 0,
+    "timeout": false,
+    "missing": false,
+    "error": "--\r\nPath = <本机路径>\r\nType = zip\r\nPhysical Size = 268\r\n\r\nEverything is Ok\r\n\r\nFiles: 2\r\nSize:       30\r\nCompressed: 268\r\n",
+    "error_kind": "not_rootfs",
+    "outdir": "rootfs/unpack-attempts/002-7z",
+    "file_count": 2,
+    "candidate_count": 1,
+    "kept": true
+   },
+   {
+    "tool": "unsquashfs",
+    "why": "",
+    "started": false,
+    "ok": false,
+    "exit_code": null,
+    "timeout": false,
+    "missing": true,
+    "error": "没装 unsquashfs（缺工具，不是固件的问题）",
+    "error_kind": "",
+    "outdir": "",
+    "file_count": 0,
+    "candidate_count": 0,
+    "kept": false
+   }
+  ]
+ },
+ "forensics": {
+  "registered": [],
+  "collected": [],
+  "skipped": [
+   {
+    "id": "sec-log-backdoor-password",
+    "reason": "这份固件里没有 `usr/sbin/httpd`"
+   }
+  ],
+  "errors": []
+ },
+ "finished_at": "2026-12-07 17:28:09",
+ "parent_run_id": "e07f7476cf7b42f08bc81015c73eba98",
+ "source_image": "<本机路径>",
+ "source_image_sha256": "b4218bab3e1812e55f500e0a8384a4b5270dc21d2df264fd5eda55f2d2b22f5b",
+ "candidate": {
+  "id": 1,
+  "relpath": "rootfs/unpack-attempts/002-7z",
+  "tool": "7z",
+  "file_count": 2,
+  "program_count": 0,
+  "file_count_truncated": false,
+  "rootfs": false,
+  "dirs": [],
+  "elf_hint": 0,
+  "has_web": true,
+  "sample_files": [
+   "config/display.txt",
+   "www/index.html"
+  ],
+  "reason": "包含网页文件，可继续做主机分析"
+ },
+ "selection": {
+  "ok": true,
+  "rootfs_identified": false
+ },
+ "recovered": {
+  "parent_run_id": "e07f7476cf7b42f08bc81015c73eba98",
+  "parent_archive": "sample.zip-auto-20261207-172807",
+  "candidate_id": 1,
+  "candidate_relpath": "rootfs/unpack-attempts/002-7z",
+  "candidate_tool": "7z",
+  "candidate_file_count": 2,
+  "candidate_rootfs": false,
+  "selection_ok": true,
+  "source_image": "sample.zip",
+  "source_image_sha256": "b4218bab3e1812e55f500e0a8384a4b5270dc21d2df264fd5eda55f2d2b22f5b",
+  "copy": {
+   "files": 2,
+   "links": 0,
+   "copied_links": 0,
+   "skipped_links": 0
+  }
+ }
+}

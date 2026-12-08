@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>固件体检报告</title>
+<style>
+ body{font-family:"Microsoft YaHei",system-ui,sans-serif;max-width:900px;margin:32px auto;
+      padding:0 18px;line-height:1.7;color:#1f2937}
+ h1{font-size:24px;border-bottom:2px solid #e5e7eb;padding-bottom:8px}
+ h2{font-size:19px;margin-top:28px;color:#111827}
+ table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
+ th,td{border:1px solid #e5e7eb;padding:6px 9px;text-align:left;vertical-align:top;
+       word-break:break-word;overflow-wrap:anywhere}
+ th{background:#f9fafb;white-space:nowrap}
+ td:first-child{white-space:nowrap}
+ code{background:#f3f4f6;padding:1px 5px;border-radius:4px;font-size:13px}
+ blockquote{margin:12px 0;padding:10px 14px;background:#f9fafb;border-left:4px solid #d1d5db}
+ li{margin:4px 0}
+ li.sub{margin-left:22px;color:#374151}
+ a{color:#1d4ed8}
+ .meta{color:#6b7280;font-size:13px}
+</style></head><body>
+<h1>固件解包诊断</h1>
+<p><b>结论</b>：工具已经提取到文件，但还没有识别出唯一的根目录。请从下面的候选里选一个继续主机分析。</p>
+<li>输入镜像：<code>sample.zip</code></li>
+<li>镜像 SHA-256：<code>b4218bab3e1812e55f500e0a8384a4b5270dc21d2df264fd5eda55f2d2b22f5b</code></li>
+<li>诊断状态：<code>awaiting_selection</code></li>
+<li>记录文件：<a href="unpack.json">unpack.json</a></li>
+<h2 id="每次尝试">每次尝试</h2>
+<table><tr>
+<th>工具</th>
+<th>启动</th>
+<th>退出码/超时</th>
+<th>提取文件</th>
+<th>说明</th>
+</tr>
+<tr>
+<td><code>binwalk</code></td>
+<td>否（缺工具）</td>
+<td>—</td>
+<td>0</td>
+<td>没装 binwalk（缺工具，不是固件的问题）</td>
+</tr>
+<tr>
+<td><code>7z</code></td>
+<td>是</td>
+<td>0</td>
+<td>2</td>
+<td>-- Path = &lt;本机路径&gt; Type = zip Physical Size = 268 Everything is Ok Files: 2 Size: 30 Compressed: 268</td>
+</tr>
+<tr>
+<td><code>unsquashfs</code></td>
+<td>否（缺工具）</td>
+<td>—</td>
+<td>0</td>
+<td>没装 unsquashfs（缺工具，不是固件的问题）</td>
+</tr>
+</table>
+<h2 id="候选目录">候选目录</h2>
+<table><tr>
+<th>编号</th>
+<th>工具</th>
+<th>文件数</th>
+<th>程序数</th>
+<th>相对路径</th>
+<th>说明</th>
+</tr>
+<tr>
+<td><b>1</b></td>
+<td><code>7z</code></td>
+<td>2</td>
+<td>0</td>
+<td><code>rootfs/unpack-attempts/002-7z</code></td>
+<td>包含网页文件，可继续做主机分析</td>
+</tr>
+</table>
+<p>候选里的文件（最多 12 个）：</p>
+<li>候选 1：<code>config/display.txt</code>、<code>www/index.html</code></li>
+<h2 id="如何继续">如何继续</h2>
+<p>命令行：</p>
+<p>```text</p>
+<p>python -m fwmap resume-unpack &lt;本归档&gt; --candidate 1 -o &lt;新目录&gt;</p>
+<p>```</p>
+<p>图形界面：打开这个归档，点「继续主机分析…」，选一个候选目录。</p>
+<blockquote>本页只描述解包阶段；候选目录可以继续做主机分析，但不会改变原归档里的任何文件。</blockquote>
+</body></html>

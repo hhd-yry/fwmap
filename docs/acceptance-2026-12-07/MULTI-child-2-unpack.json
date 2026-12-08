@@ -1,0 +1,78 @@
+{
+ "ok": true,
+ "tool": "resume",
+ "rootfs": "rootfs",
+ "image": "<本机路径>",
+ "image_sha256": "8814c95b9d0dd73ff48e6836edea016da5e9aaccda63fb635d0fa4db838280e4",
+ "status": "rootfs_found",
+ "selection_ok": true,
+ "rootfs_identified": true,
+ "parent_run_id": "316561ba4dd54be888da825028e82006",
+ "candidate": {
+  "id": 2,
+  "relpath": "unpack-attempts/002-7z/system-b",
+  "tool": "7z",
+  "file_count": 2,
+  "program_count": 0,
+  "file_count_truncated": false,
+  "rootfs": true,
+  "dirs": [
+   "bin",
+   "etc"
+  ],
+  "elf_hint": 1,
+  "has_web": false,
+  "sample_files": [
+   "bin/sh",
+   "etc/readme"
+  ],
+  "reason": "包含标准目录和可执行文件，可直接分析"
+ },
+ "attempts": [
+  {
+   "tool": "binwalk",
+   "why": "",
+   "started": false,
+   "ok": false,
+   "exit_code": null,
+   "timeout": false,
+   "missing": true,
+   "error": "没装 binwalk（缺工具，不是固件的问题）",
+   "error_kind": "",
+   "outdir": "",
+   "file_count": 0,
+   "candidate_count": 0,
+   "kept": false
+  },
+  {
+   "tool": "7z",
+   "why": "",
+   "started": true,
+   "ok": false,
+   "exit_code": 0,
+   "timeout": false,
+   "missing": false,
+   "error": "发现多个互不包含的根目录，需要选择",
+   "error_kind": "ambiguous_roots",
+   "outdir": "unpack-attempts/002-7z",
+   "file_count": 4,
+   "candidate_count": 2,
+   "kept": true
+  },
+  {
+   "tool": "unsquashfs",
+   "why": "",
+   "started": false,
+   "ok": false,
+   "exit_code": null,
+   "timeout": false,
+   "missing": true,
+   "error": "没装 unsquashfs（缺工具，不是固件的问题）",
+   "error_kind": "",
+   "outdir": "",
+   "file_count": 0,
+   "candidate_count": 0,
+   "kept": false
+  }
+ ]
+}

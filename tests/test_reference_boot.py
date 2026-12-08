@@ -66,7 +66,9 @@ class ReferenceBootTests(unittest.TestCase):
             for item in ("TinyEMU 2019-12-21 整机模拟（RISC-V RV64）",
                          "部分完成（2/3）", "PID1=init",
                          "未取得该阶段证据", "构建摘要未核对",
-                         "VM 回传结果包 SHA-256", pkg_sha):
+                         "VM 回传结果包 SHA-256", pkg_sha,
+                         "模拟器构建", ref.KNOWN_EMULATOR_SHA256,
+                         "已登记构建"):
                 self.assertIn(item, home)
             self.assertNotIn("log.html#L3", home)
             self.assertNotIn("qemu-user", home)
@@ -94,6 +96,9 @@ class ReferenceBootTests(unittest.TestCase):
                 self.assertIn("VM 回传结果包 SHA-256", page)
                 self.assertIn(pkg_sha, page)
                 self.assertIn("部分完成（2/3）", page)
+                self.assertIn("模拟器构建", page)
+                self.assertIn(ref.KNOWN_EMULATOR_SHA256, page)
+                self.assertIn("已登记构建", page)
                 self.assertNotIn("qemu-user", page)
                 self.assertNotIn("#L3", page)
                 evidence = manifest["checks"][0]["evidence"]
@@ -160,6 +165,71 @@ class ReferenceBootTests(unittest.TestCase):
                 observation.share(tmp, str(good))
             self.assertEqual(good.read_bytes(), before_zip)
             self.assertEqual((root / "run.json").read_bytes(), before_run)
+
+    def test_emulator_status_on_home_and_missing_record(self):
+        target = {"model": ref.BOARD, "arch": "riscv64",
+                  "binary": "kernel-riscv64.bin",
+                  "binary_sha256": ref.FILES["kernel-riscv64.bin"]}
+        export = make_export(target=target)
+        rec = {
+            "id": "rv64-boot", "title": "整机冷启动",
+            "emulator_sha256": "f" * 64,
+            "emulator_source": "未与登记构建核对",
+            "checks": [], "result": {"text": "取得 3/3 段证据"},
+        }
+        page = observation._share_html(
+            {"run_id": "run1", "status": "partial",
+             "offline_import": {"execution_id": "5" * 32}},
+            dict(export, target=export["target"]), [rec], {})
+        self.assertIn("模拟器构建", page)
+        self.assertIn("f" * 64, page)
+        self.assertIn("未与登记构建核对", page)
+        # 旧记录没有模拟器摘要：写「当时未记录」，不能写「已登记」。
+        old = dict(rec)
+        old.pop("emulator_sha256")
+        old.pop("emulator_source")
+        page = observation._share_html(
+            {"run_id": "run1", "status": "partial",
+             "offline_import": {"execution_id": "5" * 32}},
+            dict(export, target=export["target"]), [old], {})
+        self.assertIn("模拟器构建", page)
+        self.assertIn("当时未记录", page)
+
+    def test_missing_guest_member_is_conflict(self):
+        target = {"model": ref.BOARD, "arch": "riscv64",
+                  "binary": "kernel-riscv64.bin",
+                  "binary_sha256": ref.FILES["kernel-riscv64.bin"]}
+        export = make_export(target=target)
+        execution = "9" * 32
+        result = make_result(export, execution, [
+            KERNEL, "PID1=init", "FWMAP-RV64-" + execution])
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pkg = self._attach(tmp, export, result)
+            observation.attach(tmp, str(pkg))
+            # 原导出包只带 manifest、缺少客体文件：这是冲突，不是「未核对」。
+            manifest = dict(export)
+            data = json.dumps(manifest, ensure_ascii=False).encode("utf-8")
+            import io
+            with tarfile.open(root / "bad.tar.gz", "w:gz") as archive:
+                info = tarfile.TarInfo("rv64-bad/manifest.json")
+                info.size = len(data)
+                archive.addfile(info, io.BytesIO(data))
+            bad = dict(export, bundle="bad.tar.gz",
+                       bundle_sha256=observation._sha256_path(root / "bad.tar.gz"))
+            view = ref.target_view(tmp, bad)
+            self.assertEqual(view["source"], "冲突")
+            self.assertIn("缺少客体文件", view.get("conflict") or "")
+            with self.assertRaisesRegex(ValueError, "缺少客体文件"):
+                ref.interpret(result, bad,
+                              {"mode": "rv64-reference", "run_id": "run1"},
+                              outdir=tmp)
+            observation._write_json(root / "offline/export.json", bad)
+            with self.assertRaisesRegex(ValueError, "缺少客体文件"):
+                observation.share(tmp, str(root / "share-bad.zip"))
+            context = self.assertRaisesRegex(ValueError, "缺少客体文件")
+            with context:
+                observation.attach(tmp, str(pkg))
 
     def test_newer_execution_keeps_current_home(self):
         target = {"model": ref.BOARD, "arch": "riscv64",
@@ -235,7 +305,7 @@ class ReferenceBootTests(unittest.TestCase):
                               {"mode": "rv64-reference", "run_id": "run1"},
                               outdir=tmp)
             view = ref.target_view(tmp, bad)
-            self.assertEqual(view["source"], "未核对")
+            self.assertEqual(view["source"], "冲突")
             self.assertIn("manifest", view["conflict"])
 
     def test_old_target_backfill(self):

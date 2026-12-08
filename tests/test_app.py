@@ -320,6 +320,52 @@ def main() -> int:
     ok &= check("部分完成：列出已产出", "解包" in text, text)
     ok &= check("部分完成：列出未完成", "静态分析" in text and "未完成" in text, text)
 
+    # 3.8) 解包失败后的恢复：命令拼接、诊断读取、子归档目录不能落在父归档里
+    resume_parent = os.path.join(tmp, "resume-parent")
+    cand = os.path.join(resume_parent, "rootfs", "unpack-attempts", "002-7z")
+    os.makedirs(os.path.join(cand, "www"))
+    open(os.path.join(cand, "www", "index.html"), "w", encoding="utf-8").write("x")
+    with open(os.path.join(resume_parent, "run.json"), "w", encoding="utf-8") as fh:
+        json.dump({"run_id": "r" * 32, "input": "sample.zip",
+                   "input_kind": "image", "status": "partial"}, fh)
+    with open(os.path.join(resume_parent, "unpack.json"), "w", encoding="utf-8") as fh:
+        json.dump({"status": "awaiting_selection",
+                   "image": "sample.zip",
+                   "image_sha256": "a" * 64,
+                   "candidates": [{"id": 1, "relpath":
+                                   "rootfs/unpack-attempts/002-7z",
+                                   "tool": "7z", "file_count": 1}],
+                   "attempts": []}, fh)
+    cmd = app.build_resume_cmd(resume_parent, 1, os.path.join(tmp, "child"))
+    ok &= check("恢复命令走 resume-unpack",
+                "resume-unpack" in cmd and "--candidate" in cmd
+                and resume_parent in cmd, cmd)
+    diag = app.read_recovery(resume_parent)
+    ok &= check("GUI 读到的候选与 unpack.json 一致",
+                diag.get("candidates") and diag["candidates"][0]["id"] == 1, diag)
+    ctx = {"parent": resume_parent, "run_id": "r" * 32,
+           "candidates": diag["candidates"], "diag": diag}
+    form = Mock(proc=None, last_outdir=resume_parent, last_run_id="r" * 32)
+    form.status = Mock()
+    form._busy = Mock()
+    form._run_offline = Mock()
+    with patch.object(app, "OUT_DIR", Path(os.path.join(tmp, "out"))):
+        app.App._start_recovery(form, ctx, 1)
+    args, kwargs = form._run_offline.call_args
+    cmd2 = args[0]
+    new_dir = form.last_outdir
+    ok &= check("恢复命令使用父归档和候选号",
+                "resume-unpack" in cmd2 and resume_parent in cmd2
+                and "1" in cmd2 and new_dir in cmd2, cmd2)
+    ok &= check("子归档目录不是父归档的子目录",
+                os.path.commonpath([os.path.abspath(new_dir),
+                                    os.path.abspath(resume_parent)])
+                != os.path.abspath(resume_parent), (new_dir, resume_parent))
+    ok &= check("恢复任务记录回退上下文",
+                form.pack_context.get("kind") == "resume"
+                and form.pack_context.get("old") == resume_parent,
+                form.pack_context)
+
     # 这个测试会造一个 300 MB 的假权重，跑完必须删干净 —— 忘了删会堆出几十 GB。
     import shutil
 

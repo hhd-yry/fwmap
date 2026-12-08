@@ -126,6 +126,23 @@ def save_config(cfg: dict) -> None:
         pass
 
 
+def build_resume_cmd(parent: str, candidate, outdir: str) -> list[str]:
+    """把「继续主机分析」翻译成 CLI；与手工命令走同一条路径。"""
+    return [sys.executable, "-m", "fwmap", "resume-unpack", parent,
+            "--candidate", str(candidate), "-o", outdir]
+
+
+def read_recovery(outdir: str) -> dict:
+    """读归档的解包诊断；读不到就返回空，不猜。"""
+    if not outdir or not os.path.isdir(outdir):
+        return {}
+    try:
+        from . import recover
+        return recover.load_diagnosis(outdir)
+    except Exception:                                      # noqa: BLE001
+        return {}
+
+
 def looks_like_rootfs(path: str) -> tuple[bool, str]:
     """选的东西能不能直接开跑：**原始固件镜像**或已解包目录都算合法。
 
@@ -242,6 +259,8 @@ class App(tk.Tk):
         self.started_at = 0.0
         self.last_outdir = ""
         self.last_mode = ""
+        self.last_run_id = ""
+        self.recover_context: dict | None = None
         self.pack_context: dict | None = None
         self._build()
         self._prefill_model()
@@ -344,8 +363,13 @@ class App(tk.Tk):
         self.b_doctor.pack(side="left")
         self.b_vm = ttk.Button(btns, text="固件运行检查", command=lambda: self._start("vm"))
         self.b_vm.pack(side="left", padx=6)
+        self.b_archive = ttk.Button(btns, text="打开已有归档…", command=self._open_archive)
+        self.b_archive.pack(side="left", padx=6)
         self.b_stop = ttk.Button(btns, text="停止", command=self._stop, state="disabled")
         self.b_stop.pack(side="left", padx=8)
+        self.b_recover = ttk.Button(btns, text="继续主机分析…", command=self._recover,
+                                    state="disabled")
+        self.b_recover.pack(side="right", padx=(8, 0))
         self.b_report_open = ttk.Button(btns, text="打开报告", command=self._open_report,
                                         state="disabled")
         self.b_report_open.pack(side="right", padx=(8, 0))
@@ -475,6 +499,180 @@ class App(tk.Tk):
     def _target_kind(self) -> str:
         return target_kind(self.target.get())
 
+    # ---------------------------------------------------------- 解包失败后的恢复
+    def _refresh_recover_state(self) -> dict:
+        """从本次归档读候选；按钮只对这份诊断和这个运行号生效。"""
+        self.recover_context = None
+        if not self.last_outdir or not os.path.isdir(self.last_outdir):
+            self.b_recover.configure(state="disabled")
+            return {}
+        diag = read_recovery(self.last_outdir)
+        candidates = diag.get("candidates") or []
+        unpack = diag.get("unpack") or {}
+        if not candidates or unpack.get("ok"):
+            self.b_recover.configure(state="disabled")
+            return {}
+        run_id = str(diag.get("run_id") or "")
+        self.recover_context = {
+            "parent": self.last_outdir,
+            "run_id": run_id,
+            "candidates": candidates,
+            "diag": diag,
+        }
+        self.last_run_id = run_id
+        self.b_recover.configure(state="normal")
+        total = sum(int(c.get("file_count") or 0) for c in candidates)
+        self.status.set(f"解包未完成：已保留 {total} 个文件、"
+                        f"{len(candidates)} 个候选目录，点「继续主机分析…」选择")
+        self._log(f"[i] 已保留 {len(candidates)} 个候选目录；"
+                  "点「继续主机分析…」选一个目录继续。\n", "info")
+        return self.recover_context
+
+    def _open_archive(self) -> None:
+        """打开已有归档：不重跑，只恢复报告入口和候选选择。"""
+        if self.proc:
+            messagebox.showinfo("还在运行", "先等当前任务跑完。")
+            return
+        p = filedialog.askdirectory(title="选一次一键分析的归档目录（含 run.json）")
+        if not p:
+            return
+        if not os.path.isfile(os.path.join(p, "run.json")):
+            messagebox.showerror("不是归档", "这个目录里没有 run.json，不是一次分析的归档。")
+            return
+        self._log_clear()
+        self.last_outdir = p
+        self.last_mode = "archive"
+        self.started_at = 0.0
+        try:
+            with open(os.path.join(p, "run.json"), encoding="utf-8-sig") as fh:
+                self.last_run_id = str(json.load(fh).get("run_id") or "")
+        except (OSError, ValueError):
+            self.last_run_id = ""
+        report = self._find_report()
+        self.b_report_open.configure(state="normal" if report else "disabled")
+        self.b_open.configure(state="normal")
+        self._log(f"归档：{p}\n", "dim")
+        ctx = self._refresh_recover_state()
+        if ctx:
+            self._log(f"[i] 这个归档有 {len(ctx['candidates'])} 个候选目录，"
+                      "可以继续主机分析。\n", "ok")
+        else:
+            self.status.set("归档已打开" if report else "归档里没有可打开的报告")
+            if report:
+                self._log(f"[+] 报告：{report}\n", "ok")
+
+    def _recover(self) -> None:
+        if self.proc:
+            return
+        expected = self.last_run_id
+        ctx = self._refresh_recover_state()
+        if not ctx:
+            messagebox.showinfo("没有候选", "当前归档没有可选择的候选目录。")
+            return
+        if expected and ctx.get("run_id") != expected:
+            messagebox.showwarning("归档已变化",
+                                   "这个归档的运行号和刚才读到的不一致，已重新刷新。")
+            return
+        self._show_candidate_dialog(ctx)
+
+    def _show_candidate_dialog(self, ctx: dict) -> None:
+        top = tk.Toplevel(self)
+        top.title("选择继续分析的目录")
+        top.transient(self)
+        top.geometry("860x420")
+        ttk.Label(top, text="工具已经提取到文件，但没有识别出唯一根目录。"
+                           "选一个候选目录继续主机分析。",
+                  font=("Microsoft YaHei UI", 10)).pack(anchor="w", padx=12, pady=(10, 4))
+        box = ttk.Frame(top)
+        box.pack(fill="both", expand=True, padx=12, pady=6)
+        cols = ("id", "tool", "files", "path", "why")
+        tree = ttk.Treeview(box, columns=cols, show="headings", height=10)
+        for col, title, width in (("id", "编号", 50), ("tool", "工具", 80),
+                                  ("files", "文件数", 70), ("path", "相对路径", 330),
+                                  ("why", "说明", 260)):
+            tree.heading(col, text=title)
+            tree.column(col, width=width, anchor="w")
+        ys = ttk.Scrollbar(box, orient="vertical", command=tree.yview)
+        tree.configure(yscrollcommand=ys.set)
+        tree.pack(side="left", fill="both", expand=True)
+        ys.pack(side="right", fill="y")
+        for c in ctx["candidates"]:
+            tree.insert("", "end", iid=str(c.get("id")), values=(
+                c.get("id"), c.get("tool") or "", c.get("file_count", 0),
+                c.get("relpath") or "", c.get("reason") or ""))
+        first = ctx["candidates"][0].get("id")
+        if first is not None:
+            tree.selection_set(str(first))
+            tree.focus(str(first))
+        hint = ttk.Label(top, text="", foreground="#475467")
+        hint.pack(anchor="w", padx=12)
+
+        def pick_id() -> str:
+            sel = tree.selection()
+            return sel[0] if sel else ""
+
+        def open_dir() -> None:
+            cid = pick_id()
+            if not cid:
+                return
+            try:
+                from . import recover
+                _cand, path, _diag = recover.resolve_candidate(ctx["parent"], cid)
+            except Exception as exc:                        # noqa: BLE001
+                hint.configure(text=str(exc), foreground="#b42318")
+                return
+            try:
+                os.startfile(path)                          # type: ignore[attr-defined]
+            except AttributeError:
+                subprocess.run(["xdg-open", path])
+            except Exception:                               # noqa: BLE001
+                hint.configure(text=path, foreground="#475467")
+
+        def go() -> None:
+            cid = pick_id()
+            if not cid:
+                hint.configure(text="先选一个候选目录。", foreground="#b42318")
+                return
+            top.destroy()
+            self._start_recovery(ctx, cid)
+
+        tree.bind("<Double-1>", lambda _e: go())
+        tree.bind("<<TreeviewSelect>>", lambda _e: hint.configure(text="", foreground="#475467"))
+        bar = ttk.Frame(top)
+        bar.pack(fill="x", padx=12, pady=(4, 12))
+        ttk.Button(bar, text="打开目录", command=open_dir).pack(side="left")
+        ttk.Button(bar, text="取消", command=top.destroy).pack(side="right")
+        ttk.Button(bar, text="用此目录继续主机分析", command=go).pack(side="right", padx=8)
+        top.grab_set()
+
+    def _start_recovery(self, ctx: dict, candidate) -> None:
+        if self.proc:
+            return
+        parent = ctx["parent"]
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        base = OUT_DIR / f"{Path(parent).name}-recovered-{stamp}"
+        outdir = base
+        n = 1
+        while outdir.exists():
+            outdir = base.with_name(base.name + f"-{n}")
+            n += 1
+        try:
+            from . import recover
+            recover.resolve_candidate(parent, candidate)
+        except Exception as exc:                            # noqa: BLE001
+            messagebox.showerror("候选不可用", str(exc))
+            return
+        old = self.last_outdir
+        self.pack_context = {"old": old, "new": str(outdir), "kind": "resume"}
+        self.last_outdir = str(outdir)
+        self.last_mode = "resume"
+        self.last_run_id = ""
+        self._busy(True)
+        self.status.set("正在用候选目录继续主机分析…")
+        self._run_offline(
+            build_resume_cmd(parent, candidate, str(outdir)),
+            "用所选目录继续主机分析", mode="resume")
+
     def _sync_capability(self) -> None:
         """按当前目标刷新能力提示；动态勾选框随之启用或禁用。"""
         cap = capability(self._target_kind())
@@ -564,13 +762,13 @@ class App(tk.Tk):
             self.last_outdir = p
         return p or ""
 
-    def _run_offline(self, cmd: list[str], label: str) -> None:
+    def _run_offline(self, cmd: list[str], label: str, mode: str = "offline") -> None:
         if self.proc:
             messagebox.showinfo("还在运行", "先等当前分析或导出/导入跑完。")
             return
         self._log_clear()
         self._log(f"$ {' '.join(cmd)}\n\n", "dim")
-        self.last_mode = "offline"
+        self.last_mode = mode
         self.offline_label = label
         self.started_at = time.time()
         self._busy(True)
@@ -609,9 +807,13 @@ class App(tk.Tk):
     def _finish_offline(self, code: int) -> None:
         self.proc = None
         ctx = getattr(self, "pack_context", None)
-        if ctx and code != 0:
-            # 建包失败/取消：回到上一份可用归档。
+        keep_child = bool(ctx and code != 0 and ctx.get("kind") == "resume"
+                          and os.path.isfile(os.path.join(str(ctx.get("new") or ""),
+                                                         "run.json")))
+        if ctx and code != 0 and not keep_child:
+            # 建包/恢复失败：回到上一份可用归档。
             self.last_outdir = str(ctx.get("old") or "")
+            self.last_mode = "archive"
             self.pack_context = None
             ctx = None
         self._busy(False)
@@ -624,7 +826,7 @@ class App(tk.Tk):
             self._log(f"\n[+] {label}完成，用时 {secs:.0f} 秒\n", "ok")
             self.status.set(f"{label}完成：{self.last_outdir}")
             self.b_open.configure(state="normal")
-            if ctx:
+            if ctx and ctx.get("kind") != "resume":
                 bundle = None
                 try:
                     found = sorted(Path(str(ctx.get("new") or "")).glob("rv64-*.tar.gz"))
@@ -642,11 +844,21 @@ class App(tk.Tk):
                         self.clipboard_append(str(bundle))
                     except tk.TclError:
                         pass
-                self.pack_context = None
+            self.pack_context = None
         else:
             self._log(f"\n[!] {label}失败（退出码 {code}），用时 {secs:.0f} 秒\n", "err")
-            self.status.set(f"{label}失败：看上面的日志")
-            messagebox.showerror(label + "失败", "看日志窗口里的最后几行。")
+            if keep_child:
+                self.status.set(f"{label}未完全完成：子归档已保留，可打开报告查看")
+                self.pack_context = None
+                messagebox.showwarning(label + "未完全完成",
+                                       "主机分析没有全部完成，但子归档已保留；"
+                                       "可以打开报告查看已产出的部分。")
+            else:
+                self.status.set(f"{label}失败：看上面的日志")
+                messagebox.showerror(label + "失败", "看日志窗口里的最后几行。")
+                self.pack_context = None
+        # 子归档没有候选；回到父归档失败时重新启用父归档的候选按钮。
+        self._refresh_recover_state()
 
     def _pack_reference(self) -> None:
         """为 TinyEMU RV64 参考板建包；复用离线任务、停止、导入和分享控件。"""
@@ -771,6 +983,13 @@ class App(tk.Tk):
         self.pb.pack_forget()
         secs = time.time() - self.started_at
         report = self._find_report()
+        # 记下本次归档的运行号：之后打开候选/恢复前会比较，避免拿到别的运行的候选。
+        try:
+            with open(os.path.join(self.last_outdir or "", "run.json"),
+                      encoding="utf-8-sig") as fh:
+                self.last_run_id = str(json.load(fh).get("run_id") or "")
+        except (OSError, ValueError):
+            self.last_run_id = ""
         # doctor 的退出码 1 表示「有缺项」，不是失败 —— 别把红色警告当成程序崩了
         missing = self.last_mode == "doctor" and code == 1
         # 部分完成也会返回非零，但报告是有的：按「部分完成」说，别只说退出码
@@ -803,6 +1022,18 @@ class App(tk.Tk):
             if hint:
                 self._log(f"    {hint}\n", "err")
         self.b_report_open.configure(state="normal" if report else "disabled")
+
+        # 解包失败但保留了候选：把下一步直接放在状态栏，不让用户猜。
+        ctx = self._refresh_recover_state()
+        if ctx:
+            total = sum(int(c.get("file_count") or 0) for c in ctx["candidates"])
+            self._log(f"\n[i] 解包未完成，但已保留 {total} 个文件、"
+                      f"{len(ctx['candidates'])} 个候选目录。点「继续主机分析…」选一个。\n",
+                      "info")
+            self.status.set(f"解包未完成：已保留 {len(ctx['candidates'])} 个候选目录，"
+                            "点「继续主机分析…」选择")
+        elif self.last_mode in ("auto", "report") and report:
+            self.b_recover.configure(state="disabled")
 
         # 跑完给一个明确的结束点：以前只出 survey.json，屏幕上就几行滚动的字，
         # 新手不知道已经好了。
@@ -915,8 +1146,8 @@ class App(tk.Tk):
 
     def _find_report(self) -> str:
         """只认**本次运行**在输出目录顶层写出的首页（不递归，见模块级函数）。"""
-        # 离线操作处理已选归档，导出和重复导入都可能保留原首页的修改时间。
-        archived = getattr(self, "last_mode", "") == "offline"
+        # 离线/打开归档/恢复处理已有归档，导出和重复导入都可能保留原首页的修改时间。
+        archived = getattr(self, "last_mode", "") in ("offline", "archive", "resume")
         return find_run_report(self.last_outdir, 0.0 if archived else getattr(self, "started_at", 0.0))
 
     def _run_status(self) -> str:
@@ -925,7 +1156,8 @@ class App(tk.Tk):
     def _busy(self, running: bool) -> None:
         state = "disabled" if running else "normal"
         for b in (self.b_auto, self.b_report, self.b_doctor, self.b_vm,
-                  self.b_pack, self.b_attach, self.b_share, self.b_pack_ref):
+                  self.b_pack, self.b_attach, self.b_share, self.b_pack_ref,
+                  self.b_archive, self.b_recover):
             b.configure(state=state)
         self.b_stop.configure(state="normal" if running else "disabled")
         self.b_open.configure(state="normal" if self.last_outdir else "disabled")
@@ -933,6 +1165,8 @@ class App(tk.Tk):
             self.b_report_open.configure(state="disabled")
             self.pb.pack(fill="x", pady=(12, 6), before=self.log.master)
             self.pb.start(12)
+        elif getattr(self, "recover_context", None):
+            self.b_recover.configure(state="normal")
 
     def _open_out(self) -> None:
         if not self.last_outdir or not os.path.isdir(self.last_outdir):

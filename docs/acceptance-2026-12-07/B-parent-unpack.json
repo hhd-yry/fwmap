@@ -1,0 +1,160 @@
+{
+ "image": "<本机路径>",
+ "ok": false,
+ "attempts": [
+  {
+   "tool": "binwalk",
+   "why": "",
+   "started": false,
+   "ok": false,
+   "exit_code": null,
+   "timeout": false,
+   "missing": true,
+   "error": "没装 binwalk（缺工具，不是固件的问题）",
+   "error_kind": "",
+   "outdir": "",
+   "file_count": 0,
+   "candidate_count": 0,
+   "kept": false
+  },
+  {
+   "tool": "7z",
+   "why": "",
+   "started": true,
+   "ok": false,
+   "exit_code": 0,
+   "timeout": false,
+   "missing": false,
+   "error": "--\r\nPath = <本机路径>\r\nType = zip\r\nPhysical Size = 268\r\n\r\nEverything is Ok\r\n\r\nFiles: 2\r\nSize:       30\r\nCompressed: 268\r\n",
+   "error_kind": "not_rootfs",
+   "outdir": "rootfs/unpack-attempts/002-7z",
+   "file_count": 2,
+   "candidate_count": 1,
+   "kept": true
+  },
+  {
+   "tool": "unsquashfs",
+   "why": "",
+   "started": false,
+   "ok": false,
+   "exit_code": null,
+   "timeout": false,
+   "missing": true,
+   "error": "没装 unsquashfs（缺工具，不是固件的问题）",
+   "error_kind": "",
+   "outdir": "",
+   "file_count": 0,
+   "candidate_count": 0,
+   "kept": false
+  }
+ ],
+ "rootfs": null,
+ "image_sha256": "b4218bab3e1812e55f500e0a8384a4b5270dc21d2df264fd5eda55f2d2b22f5b",
+ "evidence": {
+  "image": "sample.zip",
+  "size_kb": 0,
+  "head_hex": "504b03041400000000000406855d1b69",
+  "head_ascii": "PK...........].i",
+  "entropy": 4.4,
+  "magic_hits": [],
+  "magic_offsets": {},
+  "note": ""
+ },
+ "unsolvable": false,
+ "missing_tools": [],
+ "reason": "awaiting_selection",
+ "status": "awaiting_selection",
+ "candidates": [
+  {
+   "id": 1,
+   "relpath": "rootfs/unpack-attempts/002-7z",
+   "tool": "7z",
+   "file_count": 2,
+   "program_count": 0,
+   "file_count_truncated": false,
+   "rootfs": false,
+   "dirs": [],
+   "elf_hint": 0,
+   "has_web": true,
+   "sample_files": [
+    "config/display.txt",
+    "www/index.html"
+   ],
+   "reason": "包含网页文件，可继续做主机分析"
+  }
+ ],
+ "diagnostic": {
+  "status": "awaiting_selection",
+  "reason": "awaiting_selection",
+  "image": "<本机路径>",
+  "image_sha256": "b4218bab3e1812e55f500e0a8384a4b5270dc21d2df264fd5eda55f2d2b22f5b",
+  "attempts": [
+   {
+    "tool": "binwalk",
+    "why": "",
+    "started": false,
+    "ok": false,
+    "exit_code": null,
+    "timeout": false,
+    "missing": true,
+    "error": "没装 binwalk（缺工具，不是固件的问题）",
+    "error_kind": "",
+    "outdir": "",
+    "file_count": 0,
+    "candidate_count": 0,
+    "kept": false
+   },
+   {
+    "tool": "7z",
+    "why": "",
+    "started": true,
+    "ok": false,
+    "exit_code": 0,
+    "timeout": false,
+    "missing": false,
+    "error": "--\r\nPath = <本机路径>\r\nType = zip\r\nPhysical Size = 268\r\n\r\nEverything is Ok\r\n\r\nFiles: 2\r\nSize:       30\r\nCompressed: 268\r\n",
+    "error_kind": "not_rootfs",
+    "outdir": "rootfs/unpack-attempts/002-7z",
+    "file_count": 2,
+    "candidate_count": 1,
+    "kept": true
+   },
+   {
+    "tool": "unsquashfs",
+    "why": "",
+    "started": false,
+    "ok": false,
+    "exit_code": null,
+    "timeout": false,
+    "missing": true,
+    "error": "没装 unsquashfs（缺工具，不是固件的问题）",
+    "error_kind": "",
+    "outdir": "",
+    "file_count": 0,
+    "candidate_count": 0,
+    "kept": false
+   }
+  ],
+  "candidates": [
+   {
+    "id": 1,
+    "relpath": "rootfs/unpack-attempts/002-7z",
+    "tool": "7z",
+    "file_count": 2,
+    "program_count": 0,
+    "file_count_truncated": false,
+    "rootfs": false,
+    "dirs": [],
+    "elf_hint": 0,
+    "has_web": true,
+    "sample_files": [
+     "config/display.txt",
+     "www/index.html"
+    ],
+    "reason": "包含网页文件，可继续做主机分析"
+   }
+  ],
+  "resume_hint": "python -m fwmap resume-unpack <本归档> --candidate 1 -o <新目录>"
+ },
+ "diagnostic_summary": "已保留 1 个候选目录，等待用户选择"
+}

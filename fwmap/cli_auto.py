@@ -147,10 +147,25 @@ def _clear_stale(outdir: str) -> list[str]:
     return gone
 
 
+def _write_json_atomic(path: str, data: dict) -> None:
+    tmp = path + ".tmp-%s" % os.getpid()
+    try:
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, ensure_ascii=False, indent=1, default=str)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+    finally:
+        try:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+        except OSError:
+            pass
+
+
 def _write_run(outdir: str, data: dict) -> str:
     path = os.path.join(outdir, "run.json")
-    with open(path, "w", encoding="utf-8") as fh:
-        json.dump(data, fh, ensure_ascii=False, indent=1, default=str)
+    _write_json_atomic(path, data)
     return path
 
 
@@ -200,24 +215,45 @@ def cmd_auto(args) -> int:
         print(f"{next_step()} 解包 {os.path.basename(src)}"
               f"（约 {os.path.getsize(src) // 1024} KB）…")
         res = U.unpack(src, os.path.join(outdir, "rootfs"),
-                       chat=lambda _m, **_k: OFFLINE_PLAN, log=_log)
+                       chat=lambda _m, **_k: OFFLINE_PLAN, log=_log,
+                       archive_root=outdir)
         run["unpack"] = {k: res.get(k) for k in
                          ("ok", "tool", "rootfs", "image_sha256",
                           "cleanup_error", "warning", "repaired", "reason",
-                          "missing_tools")}
+                          "status", "candidates", "attempts", "missing_tools")}
+        if res.get("image_sha256"):
+            run["image_sha256"] = res["image_sha256"]
         if res.get("ok"):
             run["files"]["unpack"] = os.path.join(outdir, "unpack.json")
-            with open(run["files"]["unpack"], "w", encoding="utf-8") as fh:
-                json.dump(res, fh, ensure_ascii=False, indent=1, default=str)
+            _write_json_atomic(run["files"]["unpack"], res)
         if not res.get("ok"):
             reason = res.get("reason") or ""
             ev = res.get("evidence") or {}
-            run["status"] = "failed"
-            stage("unpack", False, reason or "unpack_failed")
+            candidates = res.get("candidates") or []
             run["files"]["unpack"] = os.path.join(outdir, "unpack.json")
-            with open(run["files"]["unpack"], "w", encoding="utf-8") as fh:
-                json.dump(res, fh, ensure_ascii=False, indent=1, default=str)
-            if reason == "missing_tools":
+            _write_json_atomic(run["files"]["unpack"], res)
+            run["status"] = "partial" if candidates else "failed"
+            run["finished_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
+            detail = (f"已提取 {sum(int(c.get('file_count') or 0) for c in candidates)} "
+                      f"个文件，{len(candidates)} 个候选待选择"
+                      if candidates else (reason or "unpack_failed"))
+            stage("unpack", False, detail)
+            # 解包失败也要有首页：诊断页是普通用户继续操作的入口。
+            try:
+                from . import health
+                paths = health.write(outdir, state=run)
+                run["files"]["home_html"] = paths["html"]
+                run["files"]["home_md"] = paths["md"]
+                print(f"[+] 诊断页：{paths['html']}")
+            except Exception as exc:                          # noqa: BLE001
+                print(f"[!] 诊断页没生成：{type(exc).__name__}: {exc}")
+            if candidates:
+                print(f"\n[i] 已保留 {len(candidates)} 个候选目录，"
+                      "可以在图形界面点「继续主机分析」，或用：")
+                print(f"    python -m fwmap resume-unpack \"{outdir}\" "
+                      f"--candidate {candidates[0].get('id')} -o <新目录>")
+                print("    已经提取到的文件仍在本次归档里，不会丢。")
+            elif reason == "missing_tools":
                 print("\n[!] 这台机器**没有装解包工具**：" + "、".join(res["missing_tools"]))
                 print("    Windows 上装 7-Zip 最省事；装完不用加 PATH，本工具会自己找。")
                 print("    这不是固件的问题，装好再跑一次即可。")
@@ -230,6 +266,8 @@ def cmd_auto(args) -> int:
                 print("\n[!] 这个文件**不像固件镜像**：没有识别到已知的固件头"
                       "（squashfs/cramfs/uImage/UBI 等），体积也只有 " + size_txt + "。")
                 print("    请确认选的是厂商发布的固件包，而不是说明文档或升级工具。")
+            elif reason == "no_output":
+                print("\n[!] 工具跑完但没有提取到普通文件。")
             else:
                 print("\n[!] 试过的方案都没解开。")
                 print("    先把镜像和这行日志留着，别当成「固件坏了」。")

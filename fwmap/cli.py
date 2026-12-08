@@ -471,6 +471,16 @@ def main(argv: list[str] | None = None) -> int:
     up.set_defaults(func=lambda a: __import__(
         "fwmap.cli_unpack", fromlist=["cmd_unpack"]).cmd_unpack(a))
 
+    ru = sub.add_parser(
+        "resume-unpack",
+        help="从解包失败的父归档里选一个候选目录，生成新的主机分析归档")
+    ru.add_argument("parent", help="含 unpack.json / 候选目录的父归档")
+    ru.add_argument("--candidate", required=True, help="候选编号，如 1")
+    ru.add_argument("-o", "--out", required=True, help="新的子归档目录")
+    ru.set_defaults(func=lambda a: __import__(
+        "fwmap.recover", fromlist=["main"]).main([
+            a.parent, "--candidate", str(a.candidate), "-o", a.out]))
+
     au = sub.add_parser("auto",
                         help="一个入口：固件镜像或已解包目录 → 自动出 HTML 报告")
     au.add_argument("input", help="固件镜像（.bin/.img/.trx）或已解包目录")

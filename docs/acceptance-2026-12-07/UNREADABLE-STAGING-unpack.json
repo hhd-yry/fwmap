@@ -1,0 +1,66 @@
+{
+ "image": "<本机路径>",
+ "ok": false,
+ "attempts": [
+  {
+   "tool": "7z",
+   "why": "",
+   "started": true,
+   "ok": true,
+   "exit_code": 0,
+   "timeout": false,
+   "missing": false,
+   "error": "",
+   "error_kind": "",
+   "outdir": "unpack-attempts/001-7z",
+   "file_count": 2,
+   "candidate_count": 1,
+   "kept": true,
+   "cleanup_error": "暂存目录转正失败：forced move failure；根目录不可读：PermissionError: denied listing"
+  }
+ ],
+ "rootfs": null,
+ "image_sha256": "9f7dd2697e9d7e398f93943cd75e21f8a7b43a219d3b7fc7e29767136e2e4a52",
+ "evidence": {
+  "image": "real-rootfs.zip",
+  "size_kb": 0,
+  "head_hex": "504b0304140000000000c449885d8316",
+  "head_ascii": "PK.........I.]..",
+  "entropy": 3.76,
+  "magic_hits": [],
+  "magic_offsets": {},
+  "note": ""
+ },
+ "unsolvable": false,
+ "missing_tools": [],
+ "reason": "move_failed",
+ "status": "move_failed",
+ "candidates": [],
+ "diagnostic": {
+  "status": "move_failed",
+  "reason": "move_failed",
+  "image": "<本机路径>",
+  "image_sha256": "9f7dd2697e9d7e398f93943cd75e21f8a7b43a219d3b7fc7e29767136e2e4a52",
+  "attempts": [
+   {
+    "tool": "7z",
+    "why": "",
+    "started": true,
+    "ok": true,
+    "exit_code": 0,
+    "timeout": false,
+    "missing": false,
+    "error": "",
+    "error_kind": "",
+    "outdir": "unpack-attempts/001-7z",
+    "file_count": 2,
+    "candidate_count": 1,
+    "kept": true,
+    "cleanup_error": "暂存目录转正失败：forced move failure；根目录不可读：PermissionError: denied listing"
+   }
+  ],
+  "candidates": [],
+  "resume_hint": ""
+ },
+ "diagnostic_summary": "根目录转正失败，且没有保留可读的暂存目录"
+}

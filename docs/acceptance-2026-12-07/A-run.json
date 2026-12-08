@@ -1,0 +1,122 @@
+{
+ "run_id": "10a35381fb484ce4a2ec50b2309d5c83",
+ "input": "<本机路径>",
+ "input_kind": "image",
+ "outdir": "<本机路径>",
+ "started_at": "2026-12-07 15:04:54",
+ "status": "completed",
+ "stages": [
+  {
+   "name": "unpack",
+   "ok": true,
+   "detail": "tool=7z"
+  },
+  {
+   "name": "host_only",
+   "ok": true,
+   "detail": "未运行 VM；可导出离线观察包"
+  },
+  {
+   "name": "forensics",
+   "ok": true,
+   "detail": "适用 0 项，材料 0 项"
+  },
+  {
+   "name": "triage",
+   "ok": true,
+   "detail": "耗时 531 秒"
+  },
+  {
+   "name": "components",
+   "ok": true,
+   "detail": "2 个组件，公告匹配 0"
+  },
+  {
+   "name": "adjudicate",
+   "ok": true,
+   "detail": "没有可裁决的判词"
+  },
+  {
+   "name": "summary",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "files": {
+  "unpack": "<本机路径>",
+  "report_html": "<本机路径>",
+  "report_json": "<本机路径>",
+  "components": "<本机路径>",
+  "home_html": "<本机路径>",
+  "home_md": "<本机路径>"
+ },
+ "notes": [
+  "Windows 无法创建符号链接：68 个链接改用目标文件的副本。副本与链接在“谁指向谁”上等价，但**文件是独立的拷贝**，修改其中一处不会影响另一处；动态验证需要在 Linux 上做。",
+  "补了 178 个执行位（7z 不保留）。",
+  "仅生成主机报告：未在主机运行 VM。可在输出目录导出观察包，交给离线 VM 运行后再导入。"
+ ],
+ "host_only": true,
+ "unpack": {
+  "ok": true,
+  "tool": "7z",
+  "rootfs": "<本机路径>",
+  "image_sha256": "de339f183ad4c701f3f672e5461dfa6c7f114fd42f627655133f740cf7cb6e74",
+  "cleanup_error": "",
+  "warning": "ROR: Dangerous link path was ignored : usr\\bin\\logger : ..\\..\\bin\\busybox\r\nERROR: Dangerous link path was ignored : usr\\bin\\test : ..\\..\\bin\\busybox\r\nERROR: Dangerous link path was ignored : usr\\bin\\tty : ..\\..\\bin\\busybox\r\nERROR: Dangerous link path was ignored : usr\\bin\\xargs : ..\\..\\bin\\busybox",
+  "repaired": {
+   "symlinks": 0,
+   "copied": 68,
+   "exec_bits": 178
+  },
+  "reason": null,
+  "status": "rootfs_found",
+  "candidates": [],
+  "attempts": [
+   {
+    "tool": "binwalk",
+    "why": "",
+    "started": false,
+    "ok": false,
+    "exit_code": null,
+    "timeout": false,
+    "missing": true,
+    "error": "没装 binwalk（缺工具，不是固件的问题）",
+    "error_kind": "",
+    "outdir": "",
+    "file_count": 0,
+    "candidate_count": 0,
+    "kept": false
+   },
+   {
+    "tool": "7z",
+    "why": "",
+    "started": true,
+    "ok": true,
+    "exit_code": 2,
+    "timeout": false,
+    "missing": false,
+    "error": "",
+    "error_kind": "",
+    "outdir": "rootfs/unpack-attempts/002-7z",
+    "file_count": 536,
+    "candidate_count": 1,
+    "kept": true,
+    "used": true
+   }
+  ],
+  "missing_tools": null
+ },
+ "image_sha256": "de339f183ad4c701f3f672e5461dfa6c7f114fd42f627655133f740cf7cb6e74",
+ "forensics": {
+  "registered": [],
+  "collected": [],
+  "skipped": [
+   {
+    "id": "sec-log-backdoor-password",
+    "reason": "这份固件里没有 `usr/sbin/httpd`"
+   }
+  ],
+  "errors": []
+ },
+ "finished_at": "2026-12-07 15:13:55"
+}

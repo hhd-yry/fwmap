@@ -1,0 +1,197 @@
+{
+ "run_id": "e8f73a59ed4347f19d3b3a11b06e9370",
+ "input": "<本机路径>",
+ "input_kind": "recovered",
+ "outdir": "<本机路径>",
+ "started_at": "2026-12-07 17:26:17",
+ "status": "completed",
+ "stages": [
+  {
+   "name": "resume",
+   "ok": true,
+   "detail": "使用父归档候选 1"
+  },
+  {
+   "name": "unpack",
+   "ok": true,
+   "detail": "输入已是解包目录"
+  },
+  {
+   "name": "host_only",
+   "ok": true,
+   "detail": "未运行 VM；可导出离线观察包"
+  },
+  {
+   "name": "forensics",
+   "ok": true,
+   "detail": "适用 0 项，材料 0 项"
+  },
+  {
+   "name": "triage",
+   "ok": true,
+   "detail": "耗时 0 秒"
+  },
+  {
+   "name": "components",
+   "ok": true,
+   "detail": "0 个组件，公告匹配 0"
+  },
+  {
+   "name": "adjudicate",
+   "ok": true,
+   "detail": "没有可裁决的判词"
+  },
+  {
+   "name": "summary",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "files": {
+  "report_html": "<本机路径>",
+  "report_json": "<本机路径>",
+  "components": "<本机路径>",
+  "home_html": "<本机路径>",
+  "home_md": "<本机路径>",
+  "unpack": "<本机路径>"
+ },
+ "notes": [
+  "仅生成主机报告：未在主机运行 VM。可在输出目录导出观察包，交给离线 VM 运行后再导入。"
+ ],
+ "host_only": true,
+ "unpack": {
+  "ok": true,
+  "tool": "resume",
+  "rootfs": "rootfs",
+  "image": "<本机路径>",
+  "image_sha256": "8814c95b9d0dd73ff48e6836edea016da5e9aaccda63fb635d0fa4db838280e4",
+  "status": "rootfs_found",
+  "selection_ok": true,
+  "rootfs_identified": true,
+  "parent_run_id": "316561ba4dd54be888da825028e82006",
+  "candidate": {
+   "id": 1,
+   "relpath": "unpack-attempts/002-7z/system-a",
+   "tool": "7z",
+   "file_count": 2,
+   "program_count": 0,
+   "file_count_truncated": false,
+   "rootfs": true,
+   "dirs": [
+    "bin",
+    "etc"
+   ],
+   "elf_hint": 1,
+   "has_web": false,
+   "sample_files": [
+    "bin/sh",
+    "etc/readme"
+   ],
+   "reason": "包含标准目录和可执行文件，可直接分析"
+  },
+  "attempts": [
+   {
+    "tool": "binwalk",
+    "why": "",
+    "started": false,
+    "ok": false,
+    "exit_code": null,
+    "timeout": false,
+    "missing": true,
+    "error": "没装 binwalk（缺工具，不是固件的问题）",
+    "error_kind": "",
+    "outdir": "",
+    "file_count": 0,
+    "candidate_count": 0,
+    "kept": false
+   },
+   {
+    "tool": "7z",
+    "why": "",
+    "started": true,
+    "ok": false,
+    "exit_code": 0,
+    "timeout": false,
+    "missing": false,
+    "error": "发现多个互不包含的根目录，需要选择",
+    "error_kind": "ambiguous_roots",
+    "outdir": "unpack-attempts/002-7z",
+    "file_count": 4,
+    "candidate_count": 2,
+    "kept": true
+   },
+   {
+    "tool": "unsquashfs",
+    "why": "",
+    "started": false,
+    "ok": false,
+    "exit_code": null,
+    "timeout": false,
+    "missing": true,
+    "error": "没装 unsquashfs（缺工具，不是固件的问题）",
+    "error_kind": "",
+    "outdir": "",
+    "file_count": 0,
+    "candidate_count": 0,
+    "kept": false
+   }
+  ]
+ },
+ "forensics": {
+  "registered": [],
+  "collected": [],
+  "skipped": [
+   {
+    "id": "sec-log-backdoor-password",
+    "reason": "这份固件里没有 `usr/sbin/httpd`"
+   }
+  ],
+  "errors": []
+ },
+ "finished_at": "2026-12-07 17:26:17",
+ "parent_run_id": "316561ba4dd54be888da825028e82006",
+ "source_image": "<本机路径>",
+ "source_image_sha256": "8814c95b9d0dd73ff48e6836edea016da5e9aaccda63fb635d0fa4db838280e4",
+ "candidate": {
+  "id": 1,
+  "relpath": "unpack-attempts/002-7z/system-a",
+  "tool": "7z",
+  "file_count": 2,
+  "program_count": 0,
+  "file_count_truncated": false,
+  "rootfs": true,
+  "dirs": [
+   "bin",
+   "etc"
+  ],
+  "elf_hint": 1,
+  "has_web": false,
+  "sample_files": [
+   "bin/sh",
+   "etc/readme"
+  ],
+  "reason": "包含标准目录和可执行文件，可直接分析"
+ },
+ "selection": {
+  "ok": true,
+  "rootfs_identified": true
+ },
+ "recovered": {
+  "parent_run_id": "316561ba4dd54be888da825028e82006",
+  "parent_archive": "review-fix-multi-20261207",
+  "candidate_id": 1,
+  "candidate_relpath": "unpack-attempts/002-7z/system-a",
+  "candidate_tool": "7z",
+  "candidate_file_count": 2,
+  "candidate_rootfs": true,
+  "selection_ok": true,
+  "source_image": "multi.zip",
+  "source_image_sha256": "8814c95b9d0dd73ff48e6836edea016da5e9aaccda63fb635d0fa4db838280e4",
+  "copy": {
+   "files": 2,
+   "links": 0,
+   "copied_links": 0,
+   "skipped_links": 0
+  }
+ }
+}
