@@ -363,10 +363,16 @@ def diagnosis_markdown(outdir: str, run: dict | None = None,
                 started = "是" if a.get("started") else "否"
             code = "超时" if a.get("timeout") else (
                 str(a.get("exit_code")) if a.get("exit_code") is not None else "—")
+            detail_parts = []
+            if a.get("error"):
+                detail_parts.append(str(a.get("error")))
+            if a.get("cleanup_error"):
+                detail_parts.append(str(a.get("cleanup_error")))
+            detail = "；".join(detail_parts) or str(a.get("error_kind") or "—")
             lines.append(
                 f"| `{a.get('tool') or '?'}` | {started} | {code} | "
                 f"{a.get('file_count', 0)} | "
-                f"{_scrub(a.get('error') or a.get('error_kind') or '—', paths)} |")
+                f"{_scrub(detail, paths)} |")
         lines += [""]
 
     if candidates:

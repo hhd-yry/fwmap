@@ -125,6 +125,62 @@ class UnpackRecoverTests(unittest.TestCase):
         self.assertEqual(child_unpack["status"], "selected_directory")
         self.assertFalse(child_unpack["rootfs_identified"])
 
+    def test_unreadable_staging_after_move_failure(self):
+        """真实 7z 解包后：移动失败 + 暂存目录拒绝列举 -> move_failed + 首页原因。"""
+        import zipfile
+        if U.find_tool("7z") is None:
+            print("skip：本机没有 7z")
+            return
+        image = os.path.join(self.tmp, "real-rootfs.zip")
+        with zipfile.ZipFile(image, "w") as archive:
+            archive.writestr("bin/sh", b"x")
+            archive.writestr("etc/readme", b"y")
+        out = os.path.join(self.tmp, "unreadable")
+        real_move = U.shutil.move
+        real_looks = U.looks_like_rootfs
+        real_dir_readable = U._dir_readable
+        state = {"deny": False}
+
+        def fake_move(src, dst, *a, **k):
+            if os.path.basename(os.fspath(dst)) == "7z":
+                state["deny"] = True
+                raise OSError("forced move failure")
+            return real_move(src, dst, *a, **k)
+
+        def fake_looks(path):
+            if state["deny"] and "unpack-attempts" in os.fspath(path):
+                raise PermissionError("denied listing")
+            return real_looks(path)
+
+        def fake_dir_readable(path):
+            if state["deny"] and "unpack-attempts" in os.fspath(path):
+                return False
+            return real_dir_readable(path)
+
+        with patch.object(U.shutil, "move", side_effect=fake_move), \
+                patch.object(U, "looks_like_rootfs", side_effect=fake_looks), \
+                patch.object(U, "_dir_readable", side_effect=fake_dir_readable):
+            res = U.unpack(image, out, chat=lambda *_a, **_k: PLAN,
+                           log=lambda *_a: None)
+        self.assertFalse(res["ok"])
+        self.assertEqual(res["status"], "move_failed")
+        self.assertEqual(res["reason"], "move_failed")
+        # 7z 行必须同时保留移动失败和读取失败原因。
+        attempt = next(a for a in res["attempts"] if a["tool"] == "7z")
+        self.assertIn("forced move failure", attempt.get("cleanup_error") or "")
+        self.assertIn("根目录不可读", attempt.get("cleanup_error") or "")
+
+        recover._write_json_atomic(os.path.join(out, "run.json"),
+                                   {"run_id": "u" * 32, "input": image,
+                                    "input_kind": "image", "status": "failed",
+                                    "outdir": out})
+        recover._write_json_atomic(os.path.join(out, "unpack.json"), res)
+        page = health.build(out)
+        self.assertIn("move_failed", page)
+        self.assertIn("7z", page)
+        self.assertIn("根目录不可读", page)
+        self.assertNotIn("C:\\", page)
+
     def test_move_failure_keeps_readable_staging_rootfs(self):
         def ok_tool(tool, image, outdir, timeout=600):
             if tool != "7z":

@@ -594,6 +594,28 @@ def _keep_work_outputs(work: str, outdir: str) -> list[str]:
     return moved
 
 
+def _dir_readable(path: str) -> bool:
+    try:
+        with os.scandir(path) as entries:
+            next(entries, None)
+        return True
+    except OSError:
+        return False
+
+
+def _rootfs_state(path: str) -> tuple[bool, str]:
+    """复查根目录；不可读时返回原因而不是让 PermissionError 中断流程。"""
+    if not path or not os.path.isdir(path):
+        return False, "目录不存在"
+    try:
+        verdict = looks_like_rootfs(path)
+    except OSError as exc:
+        return False, f"根目录不可读：{type(exc).__name__}: {exc}"
+    if verdict.get("ok"):
+        return True, ""
+    return False, str(verdict.get("reason") or "目录不像根文件系统")
+
+
 def _run_tool(tool: str, image: str, outdir: str, timeout: int = 300) -> dict:
     spec = TOOLS.get(tool)
     if not spec:
@@ -870,26 +892,29 @@ def unpack(image: str, outdir: str, *, chat=None, log=print, tools=None,
                     cleanup_error = f"暂存目录转正失败：{exc}"
             if cleanup_error:
                 # 旧目录/转正失败：只有根目录仍实际可读，才允许继续使用暂存目录。
-                usable = os.path.isdir(rootfs) and looks_like_rootfs(rootfs)["ok"]
+                usable, why = _rootfs_state(rootfs)
                 if usable:
                     log(f"[unpack] {cleanup_error}；本轮沿用可读的暂存目录 {rootfs}")
                     record["cleanup_error"] = cleanup_error
                     record["kept"] = True
                 else:
                     move_failed = True
-                    log(f"[unpack] {cleanup_error}；暂存目录也不可用：{rootfs}")
-                    record["cleanup_error"] = cleanup_error
-                    if record["kept"] and os.path.isdir(attempt):
+                    log(f"[unpack] {cleanup_error}；暂存目录不可用：{why}")
+                    record["cleanup_error"] = cleanup_error + "；" + why
+                    if record["kept"] and os.path.isdir(attempt) \
+                            and _dir_readable(attempt):
                         kept.append((record, [attempt]))
                     else:
                         shutil.rmtree(attempt, ignore_errors=True)
                     continue
-            if not os.path.isdir(rootfs) or not looks_like_rootfs(rootfs)["ok"]:
-                # 工具说成功但目录没了/不像根目录：不能返回 ok=True。
+            usable, why = _rootfs_state(rootfs)
+            if not usable:
+                # 工具说成功但目录没了/不可读/不像根目录：不能返回 ok=True。
                 move_failed = True
-                log(f"[unpack] {tool} 报告成功，但根目录不可用：{rootfs}")
-                record["cleanup_error"] = "根目录不可用"
-                if record["kept"] and os.path.isdir(attempt):
+                log(f"[unpack] {tool} 报告成功，但根目录不可用：{why}")
+                record["cleanup_error"] = why
+                if record["kept"] and os.path.isdir(attempt) \
+                        and _dir_readable(attempt):
                     kept.append((record, [attempt]))
                 else:
                     shutil.rmtree(attempt, ignore_errors=True)
