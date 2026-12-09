@@ -24,26 +24,37 @@ def check(name, cond, detail=""):
     return cond
 
 
-def make_archive(tmp: Path, run_id="test-run-1") -> Path:
+def make_archive(tmp: Path, run_id="test-run-1", obs_run=None,
+                 old_format=False) -> Path:
     archive = tmp / "archive"
     (archive / "observations" / "obs-test-login").mkdir(parents=True)
-    (archive / "run.json").write_text(json.dumps({
-        "run_id": run_id, "started_at": "2026-12-09 10:00:00",
-        "status": "completed",
+    if old_format:
+        run_json = {"started_at": "2026-12-09 10:00:00", "status": "completed"}
+        if obs_run is None:
+            obs_run = "2026-12-09 10:00:00"
+    else:
+        run_json = {"run_id": run_id, "started_at": "2026-12-09 10:00:00",
+                    "status": "completed"}
+        if obs_run is None:
+            obs_run = run_id
+    run_json.update({
         "stages": [
             {"name": "log_obs", "ok": True, "detail": "0 行"},
             {"name": "triage", "ok": True, "detail": "耗时 12 秒"}],
         "web": {"status": 200, "bytes": 6131, "page": "login_page",
                 "checks": [{"status": 200, "bytes": 6131, "page": "login_page"}]},
-    }, ensure_ascii=False), encoding="utf-8")
+    })
+    (archive / "run.json").write_text(
+        json.dumps(run_json, ensure_ascii=False), encoding="utf-8")
     (archive / "verdicts.json").write_text(json.dumps({
-        "schema": 4, "run": run_id, "items": []}, ensure_ascii=False),
-        encoding="utf-8")
+        "schema": 4, "run": str(run_json.get("run_id")
+                                or run_json.get("started_at")), "items": []},
+        ensure_ascii=False), encoding="utf-8")
     (archive / "体检报告.md").write_text(
         "# 体检报告\n采集通道有效性未核实。\n没有采集自检，不能区分。\n",
         encoding="utf-8")
     obs = {
-        "schema": 1, "id": "obs-test-login", "run": "2026-12-09 10:00:00",
+        "schema": 1, "id": "obs-test-login", "run": obs_run,
         "title": "管理员登录请求与系统日志", "binary": "sbin/httpd",
         "operation": {"kind": "login", "path": "/login.cgi", "confirmed": True,
                       "basis": "收到 HTTP 200；响应里没有成功标记 index.asp。"},
@@ -204,6 +215,144 @@ def main() -> int:
     html_text = SR.render_review_html(fake_review, cat, archive, archive)
     ok &= check("理由里的脚本被转义", "&lt;script&gt;" in html_text
                 and "<script>" not in html_text)
+
+    # 9) 运行身份：明确冲突必须在加载模型前拒用
+    mismatch = tmp / "ident-mismatch"
+    mismatch.mkdir()
+    src = tmp / "archive"
+    import shutil
+    shutil.copytree(src / "observations", mismatch / "observations")
+    (mismatch / "run.json").write_text(json.dumps({
+        "run_id": "run-A", "started_at": "2026-12-09 10:00:00",
+        "status": "completed"}), encoding="utf-8")
+    obs_path = mismatch / "observations" / "obs-test-login" / "observation.json"
+    obs = json.loads(obs_path.read_text(encoding="utf-8"))
+    obs["run"] = "run-B"
+    obs_path.write_text(json.dumps(obs, ensure_ascii=False), encoding="utf-8")
+    cat_b = SR.build_catalog(mismatch)
+    ok &= check("异次观察：来源不匹配并中止", not cat_b.get("ok")
+                and cat_b.get("stage") == "identity"
+                and "来源不匹配" in (cat_b.get("reason") or ""), cat_b)
+    ok &= check("异次观察：保留比对字段",
+                (cat_b.get("identity") or {}).get("compared", {}).get(
+                    "observation.json.run") == "run-B", cat_b.get("identity"))
+    called = {"n": 0}
+
+    def never(msgs):
+        called["n"] += 1
+        raise AssertionError("身份不符时不应调用模型")
+    review_b = SR.run_review(str(mismatch), "no-base", "no-adapter",
+                             generate_fn=never, save=False,
+                             log=lambda *_: None)
+    ok &= check("身份不符不加载模型/不调用生成",
+                review_b.get("status") == "failed"
+                and review_b.get("failure_stage") == "identity"
+                and called["n"] == 0, review_b.get("failure_reason"))
+    ok &= check("异次观察内容未进入材料",
+                not (review_b.get("materials") or [])
+                and "run-B" not in json.dumps(review_b.get("materials"),
+                                              ensure_ascii=False), review_b)
+
+    # 10) 旧格式：没有 run_id 时逐字核对 started_at
+    old = tmp / "old-format"
+    old.mkdir()
+    make_old = make_archive(old, old_format=True)
+    cat_old = SR.build_catalog(make_old)
+    ok &= check("旧格式按 started_at 核对成功",
+                cat_old.get("ok") and (cat_old.get("identity") or {}).get("method")
+                == "started_at" and (cat_old.get("identity") or {}).get("status")
+                == "match", cat_old.get("identity"))
+
+    # 11) partial + 缺字段：不得凭空写 HTTP 200/文件存在/登录页/零行/观察成功
+    missing_archive = tmp / "missing-fields"
+    (missing_archive / "observations" / "obs-partial").mkdir(parents=True)
+    (missing_archive / "run.json").write_text(json.dumps({
+        "run_id": "run-partial", "started_at": "2026-12-09 11:00:00",
+        "status": "partial", "stages": []}), encoding="utf-8")
+    (missing_archive / "observations" / "obs-partial" / "observation.json"
+     ).write_text(json.dumps({
+         "id": "obs-partial", "run": "run-partial",
+         "operation": {"kind": "login", "path": "/login.cgi",
+                       "confirmed": False,
+                       "basis": "操作未完成：请求未收到响应"},
+         "log": {"source": "/var/log/messages", "collected": False},
+         "result": {"kind": "incomplete", "text": "操作未完成"},
+     }, ensure_ascii=False), encoding="utf-8")
+    cat_a = SR.build_catalog(missing_archive)
+    ok &= check("缺观测归档仍可生成材料（逐项标未记录）", cat_a.get("ok"),
+                cat_a.get("reason"))
+    all_text = " ".join(m["text"] for m in (cat_a.get("materials") or []))
+    forbidden = ["HTTP 200", "文件存在", "LOGIN 登录页", "应用事件行数：0",
+                 "观察阶段 log_obs：成功"]
+    ok &= check("缺观测时不出现无来源的成功/零值",
+                not any(x in all_text for x in forbidden),
+                [x for x in forbidden if x in all_text])
+    ok &= check("缺观测时逐项写未记录/未采集",
+                "未记录响应状态" in all_text and "未采集（collected=false）" in all_text
+                and "网页检查：未记录" in all_text, all_text)
+    missing = cat_a.get("missing_materials") or []
+    ok &= check("缺项清单覆盖关键字段",
+                any("响应状态" in x for x in missing)
+                and any("网页检查" in x for x in missing)
+                and any("采集" in x for x in missing), missing)
+    preview = SR.render_catalog_preview(cat_a, str(missing_archive))
+    ok &= check("材料预览页与材料同源", "日志源：/var/log/messages" in preview
+                and "缺项清单" in preview and "HTTP 200" not in preview)
+
+    # 12) 引用定位：r2→log.app_lines、r3→log.collector/log.window
+    snapshot = next(m for m in cat["materials"] if m["type"] == "日志快照")
+    collector = next(m for m in cat["materials"] if m["type"] == "采集器记录")
+    loc_snap = SR.locate_citation(snapshot, archive)
+    paths = [f.get("json_path") for f in loc_snap.get("fields") or []]
+    ok &= check("快照引用定位到 log.app_lines",
+                "$.log.app_lines" in paths, paths)
+    app_field = next((f for f in loc_snap.get("fields") or []
+                      if f.get("json_path") == "$.log.app_lines"), {})
+    ok &= check("快照引用读到 app_lines=0", app_field.get("value") == 0,
+                app_field)
+    loc_col = SR.locate_citation(collector, archive)
+    c_paths = [f.get("json_path") for f in loc_col.get("fields") or []]
+    ok &= check("采集器引用定位到 collector/window",
+                "$.log.collector.cmd" in c_paths
+                and "$.log.window.started" in c_paths, c_paths)
+    ok &= check("引用定位核对源文件摘要", loc_snap.get("status") == "ok",
+                loc_snap.get("status"))
+
+    # 13) 旧记录：没有 evidence_fields 时从保存材料重建定位
+    old_material = {"id": "r2", "type": "日志快照",
+                    "text": "旧记录材料",
+                    "source": {"file": "observations/obs-test-login/observation.json",
+                               "json_path": "$.log",
+                               "sha256": SR.sha256_file(
+                                   archive / "observations" / "obs-test-login"
+                                   / "observation.json")},
+                    "evidence": {"file": "observations/obs-test-login/observation.json",
+                                 "json_path": "$.log"}}
+    loc_old = SR.locate_citation(old_material, archive)
+    ok &= check("旧记录按材料类型重建定位",
+                loc_old.get("rebuilt_from_saved_material")
+                and loc_old.get("status") == "ok", loc_old)
+    ok &= check("旧记录重建后仍能定位 app_lines",
+                any(f.get("json_path") == "$.log.app_lines"
+                    for f in loc_old.get("fields") or []), loc_old)
+
+    # 14) 保存复核时写出 evidence 页；旧记录可刷新复核页面
+    review_save = dict(fake_review)
+    review_save["review_id"] = "review-save-test"
+    review_save["created_at"] = "2026-12-09T12:00:00+08:00"
+    review_save["choices"] = cat["choices"]
+    review_save["question"] = cat["question"]
+    review_save["materials"] = cat["materials"]
+    review_save["archive"] = {"path": str(archive), "run_id": "test-run-1"}
+    review_save["baseline"] = cat["baseline"]
+    paths = SR.save_review(str(archive), review_save)
+    ev_file = os.path.join(os.path.dirname(paths["review_json"]),
+                           "evidence", "r2.html")
+    ok &= check("保存复核时生成 evidence 页", os.path.isfile(ev_file), ev_file)
+    page = open(paths["review_html"], encoding="utf-8").read()
+    ok &= check("复核页面链接到依据摘录", "evidence/r2.html" in page)
+    refreshed = SR.refresh_review_html(str(archive), "review-save-test")
+    ok &= check("旧记录刷新复核页面", os.path.isfile(refreshed))
 
     print("\n" + ("ALL OK" if ok else "SOME FAILED"))
     return 0 if ok else 1

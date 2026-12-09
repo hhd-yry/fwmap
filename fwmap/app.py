@@ -701,20 +701,40 @@ class App(tk.Tk):
         top = tk.Toplevel(self)
         top.title("专项模型复核 · " + str(review.get("review_id") or ""))
         top.transient(self)
-        top.geometry("900x680")
+        top.geometry("920x700")
         frame = ttk.Frame(top, padding=(12, 10))
         frame.pack(fill="both", expand=True)
         final = review.get("final") or {}
         status = review.get("status")
-        archive = (review.get("archive") or {}).get("path") or ""
+        archive = self._archive_dir() or (review.get("archive") or {}).get("path") or ""
+        identity = review.get("identity") or {}
+        identity_rebuilt = False
+        if not identity and archive:
+            try:
+                from . import special_review as _sr
+                identity = _sr.identity_for_archive(archive) or {}
+                identity_rebuilt = bool(identity)
+            except Exception:                            # noqa: BLE001
+                identity = {}
+        identity_txt = "无法重建（缺身份字段）"
+        if identity:
+            identity_txt = {"match": "匹配", "mismatch": "不匹配",
+                            "unverified": "未核对"}.get(
+                                str(identity.get("status")),
+                                str(identity.get("status") or "未记录"))
+            if identity.get("method"):
+                identity_txt += f"（{identity['method']}）"
+            if identity_rebuilt:
+                identity_txt += "，旧记录按当前归档重建"
         head = (f"状态：{status}　归档：{archive}\n"
                 f"运行号：{(review.get('archive') or {}).get('run_id')}　"
+                f"来源核对：{identity_txt}　"
                 f"原判词：{(review.get('baseline') or {}).get('verdict_items')} 条　"
                 f"归档复核前后一致："
                 f"{'是' if review.get('archive_unchanged') else '否'}")
         ttk.Label(frame, text=head, foreground="#475467").pack(anchor="w")
         body = tk.Text(frame, wrap="word", font=("Microsoft YaHei UI", 10),
-                       height=26)
+                       height=27)
         ys = ttk.Scrollbar(frame, orient="vertical", command=body.yview)
         body.configure(yscrollcommand=ys.set)
         body.pack(side="left", fill="both", expand=True, pady=(8, 8))
@@ -724,6 +744,8 @@ class App(tk.Tk):
             lines.append("结论：" + str(final.get("claim")))
             lines.append("引用：" + "、".join(final.get("citations") or []))
             lines.append("理由：" + str(final.get("reason")))
+            if review.get("interpretation"):
+                lines.append("对外说明：" + str(review["interpretation"]))
         else:
             lines.append("未完成原因：" + str(review.get("failure_reason") or "未知"))
         lines.append("")
@@ -734,24 +756,35 @@ class App(tk.Tk):
             lines.append(f"  {r.get('attempt')}. {r['id']}（{m.get('type', '')}）"
                          + ("　[重复]" if r.get("duplicate") else ""))
         lines.append("")
-        lines.append("引用依据：")
+        lines.append("引用依据（点下方“依据 rN”看具体字段/摘录）：")
         for cid in final.get("citations") or []:
             m = mats.get(cid) or {}
-            src = m.get("source") or {}
             lines.append(f"  {cid} · {m.get('type', '')}：{m.get('text', '')}")
-            loc = str(src.get("file") or "")
-            if src.get("json_path"):
-                loc += " · " + str(src["json_path"])
-            if src.get("line"):
-                loc += f" · 第 {src['line']} 行"
-            lines.append(f"      位置：{loc}")
+            try:
+                from . import special_review as _sr
+                located = _sr.locate_citation(m, archive) if archive else {}
+            except Exception as exc:                        # noqa: BLE001
+                located = {"status": "error", "reason": str(exc), "fields": []}
+            first = (located.get("fields") or [{}])[0]
+            loc_txt = located.get("status") or "未定位"
+            if located.get("reason"):
+                loc_txt += "：" + str(located.get("reason"))
+            lines.append(f"      定位：{loc_txt}")
+            if first.get("file"):
+                pos = str(first["file"])
+                if first.get("json_path"):
+                    pos += " · " + str(first["json_path"])
+                if first.get("line"):
+                    pos += f" · 第 {first['line']} 行"
+                lines.append(f"      首先位置：{pos}")
+                if first.get("excerpt"):
+                    lines.append(f"      值/摘录：{first['excerpt']}")
         if review.get("missing_materials"):
             lines.append("")
             lines.append("材料缺项：" + "、".join(
                 str(x) for x in review["missing_materials"])
                 + "（归档没有记录这些字段，结论只覆盖已有材料）")
         model = review.get("model") or {}
-        adapter_id = model.get("adapter_identity") or {}
         lines.append("")
         lines.append("模型身份：")
         lines.append(f"  基座：{model.get('base')}")
@@ -765,28 +798,110 @@ class App(tk.Tk):
         body.configure(state="disabled")
         bar = ttk.Frame(frame)
         bar.pack(fill="x")
-        paths = review.get("paths") or {}
-        html_path = paths.get("review_html") or ""
-        if not html_path and review.get("_path"):
-            candidate = os.path.join(os.path.dirname(review["_path"]),
-                                     "review.html")
-            if os.path.isfile(candidate):
-                html_path = candidate
-        if html_path:
-            ttk.Button(bar, text="打开复核页面",
-                       command=lambda: self._open_path(html_path)).pack(side="left")
+        ttk.Button(
+            bar, text="打开复核页面",
+            command=lambda r=review, a=archive: self._open_review_html(r, a)
+        ).pack(side="left")
         report = self._find_report()
         if report:
             ttk.Button(bar, text="打开原归档报告",
                        command=lambda: self._open_path(report)).pack(side="left", padx=6)
         for cid in final.get("citations") or []:
-            m = mats.get(cid) or {}
-            ev = m.get("evidence") or {}
-            if ev.get("file") and archive:
-                target = os.path.join(archive, str(ev["file"]))
-                ttk.Button(
-                    bar, text=f"依据 {cid}",
-                    command=lambda p=target: self._open_path(p)).pack(side="left", padx=4)
+            ttk.Button(
+                bar, text=f"依据 {cid}",
+                command=lambda c=cid, r=review, a=archive:
+                    self._show_evidence(r, c, a)
+            ).pack(side="left", padx=4)
+        ttk.Button(bar, text="关闭", command=top.destroy).pack(side="right")
+        top.grab_set()
+
+    def _open_review_html(self, review: dict, archive: str) -> None:
+        """重建复核页面与 evidence 页后打开（旧记录也能按当前副本定位）。"""
+        rid = str(review.get("review_id") or "")
+        if archive and rid:
+            try:
+                from . import special_review
+                path = special_review.refresh_review_html(archive, rid)
+                self._open_path(path)
+                return
+            except Exception as exc:                         # noqa: BLE001
+                self._log(f"[!] 重建复核页面失败：{exc}\n", "err")
+        paths = review.get("paths") or {}
+        fallback = paths.get("review_html") or ""
+        if not fallback and review.get("_path"):
+            fallback = os.path.join(os.path.dirname(review["_path"]),
+                                    "review.html")
+        if fallback:
+            self._open_path(fallback)
+        else:
+            messagebox.showinfo("没有复核页面", "这条记录没有可打开的复核页面。")
+
+    def _show_evidence(self, review: dict, material_id: str, archive: str) -> None:
+        """点开一条引用：显示可核对的字段路径/值或文本行号与上下文。"""
+        materials = {m["id"]: m for m in review.get("materials") or []}
+        material = materials.get(material_id)
+        if not material:
+            messagebox.showinfo("没有材料", f"复核记录里没有 {material_id}。")
+            return
+        try:
+            from . import special_review
+            located = special_review.locate_citation(material, archive) \
+                if archive else {"status": "no_archive", "reason": "没有打开归档",
+                                 "fields": []}
+        except Exception as exc:                             # noqa: BLE001
+            located = {"status": "error", "reason": str(exc), "fields": []}
+        top = tk.Toplevel(self)
+        top.title(f"引用依据 {material_id} · {material.get('type') or ''}")
+        top.transient(self)
+        top.geometry("880x560")
+        frame = ttk.Frame(top, padding=(12, 10))
+        frame.pack(fill="both", expand=True)
+        status = located.get("status")
+        status_txt = {"ok": "可核对（源文件摘要一致）",
+                      "source_changed": "源文件摘要已变化",
+                      "field_missing": "登记字段找不到",
+                      "no_location": "没有可解析定位",
+                      "no_archive": "没有打开归档"}.get(status, str(status))
+        ttk.Label(frame, text=f"状态：{status_txt}"
+                             + (f"　原因：{located.get('reason')}"
+                                if located.get("reason") else ""),
+                  foreground="#475467").pack(anchor="w")
+        body = tk.Text(frame, wrap="word", font=("Microsoft YaHei UI", 10),
+                       height=22)
+        ys = ttk.Scrollbar(frame, orient="vertical", command=body.yview)
+        body.configure(yscrollcommand=ys.set)
+        body.pack(side="left", fill="both", expand=True, pady=(8, 8))
+        ys.pack(side="right", fill="y", pady=(8, 8))
+        lines = [f"材料：{material_id} · {material.get('type') or ''}",
+                 str(material.get("text") or ""), "", "可核对位置："]
+        for f in located.get("fields") or []:
+            pos = str(f.get("file") or "")
+            if f.get("json_path"):
+                pos += " · " + str(f["json_path"])
+            if f.get("line"):
+                pos += f" · 第 {f['line']} 行"
+            lines.append(f"  - {pos}")
+            lines.append(f"      值/摘录：{f.get('excerpt') or f.get('value_text') or '（无）'}")
+            lines.append(f"      字段状态：{f.get('status')}"
+                         + (f"（{f.get('reason')}）" if f.get("reason") else ""))
+        if not located.get("fields"):
+            lines.append("  （没有可解析的定位字段）")
+        if located.get("rebuilt_from_saved_material"):
+            lines.append("")
+            lines.append("说明：这是旧复核记录，定位按当前归档的对应字段重建。")
+        body.insert("1.0", "\n".join(lines))
+        body.configure(state="disabled")
+        bar = ttk.Frame(frame)
+        bar.pack(fill="x")
+        src = material.get("source") or {}
+        target = os.path.join(archive, str(src.get("file") or "")) \
+            if archive and src.get("file") else ""
+        if target and os.path.isfile(target):
+            ttk.Button(bar, text="打开来源文件",
+                       command=lambda p=target: self._open_path(p)).pack(side="left")
+        ttk.Button(bar, text="打开复核页面",
+                   command=lambda r=review, a=archive:
+                       self._open_review_html(r, a)).pack(side="left", padx=6)
         ttk.Button(bar, text="关闭", command=top.destroy).pack(side="right")
         top.grab_set()
 
