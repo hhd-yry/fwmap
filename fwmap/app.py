@@ -122,6 +122,7 @@ def save_config(cfg: dict) -> None:
     try:
         with open(CFG_FILE, "w", encoding="utf-8") as fh:
             json.dump(cfg, fh, ensure_ascii=False, indent=2)
+            fh.write("\n")            # 统一以换行结尾，避免 git 工作区无谓变脏
     except OSError:
         pass
 
