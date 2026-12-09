@@ -429,8 +429,21 @@ def locate_citation(material, archive_dir) -> dict:
             item["reason"] = "源文件摘要与保存材料登记时不一致（来源已变）"
         fields.append(item)
     digest_ok = all(f.get("status") == "ok" for f in fields) if fields else False
+    # 核对保存材料登记的源文件摘要（旧记录在 source 里，新记录在 evidence_fields 里）
+    source = material.get("source") or {}
+    source_digest = {"file": source.get("file"),
+                     "registered_sha256": source.get("sha256"),
+                     "current_sha256": None, "match": None, "checked": False}
+    if source.get("file"):
+        cur = _sha_or_none(archive_dir, source["file"])
+        source_digest["current_sha256"] = cur
+        if source.get("sha256") and cur:
+            source_digest["checked"] = True
+            source_digest["match"] = source["sha256"] == cur
     if not fields:
         status, reason = "no_location", "这条材料没有可解析的定位字段"
+    elif source_digest.get("checked") and source_digest.get("match") is False:
+        status, reason = "source_changed", "保存材料登记的源文件摘要与当前文件不一致（来源已变）"
     elif digest_ok:
         status, reason = "ok", ""
     elif any(f.get("status") == "changed" for f in fields):
@@ -441,6 +454,7 @@ def locate_citation(material, archive_dir) -> dict:
         "material_id": material.get("id"), "type": material.get("type"),
         "text": material.get("text"), "source": material.get("source"),
         "fields": fields, "status": status, "reason": reason,
+        "source_digest": source_digest,
         "rebuilt_from_saved_material": rebuilt,
         "archive": archive_dir,
     }
@@ -1599,6 +1613,14 @@ def _evidence_page_html(review, material, located, review_id) -> str:
                     "请以当前文件为准。</p>")
     else:
         rows.append(f"<p class='warn'>定位不完整：{esc(str(located.get('reason') or ''))}</p>")
+    dig = located.get("source_digest") or {}
+    dig_txt = "未登记"
+    if dig.get("checked"):
+        dig_txt = ("一致" if dig.get("match") else "不一致（来源已变）")
+    rows.append(f"<p>源文件摘要：{esc(str(dig.get('file') or '—'))}："
+                f"登记 <code>{esc(str(dig.get('registered_sha256') or '—')[:24])}…</code> / "
+                f"当前 <code>{esc(str(dig.get('current_sha256') or '—')[:24])}…</code>；"
+                f"核对结果：<b>{esc(dig_txt)}</b></p>")
     rows.append("<table border='1' cellspacing='0' cellpadding='8'>"
                 "<tr><th>来源文件</th><th>字段/行号</th><th>实际值/摘录</th>"
                 "<th>状态</th></tr>")

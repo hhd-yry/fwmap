@@ -874,6 +874,15 @@ class App(tk.Tk):
         ys.pack(side="right", fill="y", pady=(8, 8))
         lines = [f"材料：{material_id} · {material.get('type') or ''}",
                  str(material.get("text") or ""), "", "可核对位置："]
+        dig = located.get("source_digest") or {}
+        dig_txt = "未登记"
+        if dig.get("checked"):
+            dig_txt = ("一致" if dig.get("match") else "不一致（来源已变）")
+        if dig.get("file"):
+            lines.append(f"源文件摘要核对：{dig.get('file')}：登记 "
+                         f"{str(dig.get('registered_sha256'))[:16]}… / 当前 "
+                         f"{str(dig.get('current_sha256'))[:16]}… → {dig_txt}")
+            lines.append("")
         for f in located.get("fields") or []:
             pos = str(f.get("file") or "")
             if f.get("json_path"):
