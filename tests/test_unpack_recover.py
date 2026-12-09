@@ -3,6 +3,7 @@
 这里不依赖本机装没装 7z：用假工具写出真实文件，验证的是「失败后文件还在、
 候选可被解析、子归档能生成」这条链路。
 """
+import errno
 import json
 import os
 import shutil
@@ -144,12 +145,12 @@ class UnpackRecoverTests(unittest.TestCase):
         def fake_move(src, dst, *a, **k):
             if os.path.basename(os.fspath(dst)) == "7z":
                 state["deny"] = True
-                raise OSError("forced move failure")
+                raise PermissionError(errno.EACCES, "forced move failure", src)
             return real_move(src, dst, *a, **k)
 
         def fake_looks(path):
             if state["deny"] and "unpack-attempts" in os.fspath(path):
-                raise PermissionError("denied listing")
+                raise PermissionError(errno.EACCES, "denied listing", path)
             return real_looks(path)
 
         def fake_dir_readable(path):
@@ -179,7 +180,12 @@ class UnpackRecoverTests(unittest.TestCase):
         self.assertIn("move_failed", page)
         self.assertIn("7z", page)
         self.assertIn("根目录不可读", page)
-        self.assertNotIn("C:\\", page)
+        row = next(line for line in page.splitlines() if "| `7z` |" in line)
+        self.assertIn("forced move failure", row)
+        self.assertIn("denied listing", row)
+        self.assertIn("<本机路径>", row)
+        self.assertNotIn(self.tmp, page)
+        self.assertNotIn(repr(self.tmp)[1:-1], page)
 
     def test_move_failure_keeps_readable_staging_rootfs(self):
         def ok_tool(tool, image, outdir, timeout=600):

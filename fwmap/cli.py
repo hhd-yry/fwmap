@@ -555,6 +555,19 @@ def main(argv: list[str] | None = None) -> int:
     ga.set_defaults(func=lambda a: __import__("fwmap.app", fromlist=["run"]).run(
         [a.rootfs] if getattr(a, "rootfs", None) else []))
 
+    sr = sub.add_parser(
+        "special-review",
+        help="用专项适配器复核已有归档：最多读 3 条材料，写 reviews/<id>/review.json")
+    sr.add_argument("archive", help="已有归档目录（含 run.json 与 observations/）")
+    sr.add_argument("--base", required=True, help="专项适配器对应的基座模型目录")
+    sr.add_argument("--adapter", required=True, help="本轮适配器目录（adapter_config.json）")
+    sr.add_argument("--max-new-tokens", type=int, default=160,
+                    help="每回合最多新 token（默认 160）")
+    sr.add_argument("--read-budget", type=int, default=3,
+                    help="读取次数上限（默认 3）")
+    sr.set_defaults(func=lambda a: __import__(
+        "fwmap.special_review", fromlist=["run"]).run(a))
+
     ex = sub.add_parser("export", help="把链导出成别人的工具能直接吃的格式（目前是 Mango）")
     ex.add_argument("--to", choices=["mango"], default="mango", help="目标格式（默认 mango）")
     ex.add_argument("input", help="m3 --flow 的 flow.json")

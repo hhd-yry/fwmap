@@ -64,6 +64,8 @@ def _scrub(value: object, paths: tuple[str, ...], limit: int = 180) -> str:
     text = str(value or "")
     for path in paths:
         if path:
+            # OSError formats its filename with repr(), escaping Windows separators.
+            text = text.replace(repr(path)[1:-1], "<本机路径>")
             text = text.replace(path, "<本机路径>")
             text = text.replace(path.replace("\\", "/"), "<本机路径>")
     return _short(text, limit)

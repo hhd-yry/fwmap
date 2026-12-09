@@ -264,6 +264,7 @@ class App(tk.Tk):
         self.pack_context: dict | None = None
         self._build()
         self._prefill_model()
+        self._prefill_special()
         self._tidy_out()
         self._validate()          # 初始状态：还没选目标时也要显示检查范围提示
 
@@ -287,6 +288,19 @@ class App(tk.Tk):
         if m:
             self.model.set(m)
         self._validate_model(quiet=True)
+
+    def _prefill_special(self) -> None:
+        """专项复核的基座/适配器路径单独记在 config.json，不跟普通复核混用。"""
+        cfg = load_config()
+        base = (cfg.get("special_base") or "").strip()
+        if not base:
+            base = self.model.get().strip()      # 默认同一基座，适配器另选
+        if base:
+            self.special_base.set(base)
+        adapter = (cfg.get("special_adapter") or "").strip()
+        if adapter:
+            self.special_adapter.set(adapter)
+        self._sync_special_buttons()
 
     # ---------------------------------------------------------------- 界面
     def _build(self) -> None:
@@ -348,6 +362,34 @@ class App(tk.Tk):
         self.model_hint = ttk.Label(mrow, text="", foreground="#667085", font=(ui, 9))
         self.model_hint.pack(side="left", padx=(8, 0))
         self.model.trace_add("write", lambda *_: self._validate_model(quiet=True))
+
+        # 专项复核：单独配置基座与适配器；只对“已打开的归档”生效。
+        srow = ttk.Frame(pad)
+        srow.pack(fill="x", pady=(6, 0))
+        ttk.Label(srow, text="专项复核：基座").pack(side="left")
+        self.special_base = tk.StringVar()
+        ttk.Entry(srow, textvariable=self.special_base, width=34).pack(
+            side="left", padx=(4, 4))
+        ttk.Button(srow, text="选择…", command=self._choose_special_base).pack(side="left")
+        ttk.Label(srow, text="  适配器").pack(side="left")
+        self.special_adapter = tk.StringVar()
+        ttk.Entry(srow, textvariable=self.special_adapter, width=34).pack(
+            side="left", padx=(4, 4))
+        ttk.Button(srow, text="选择…", command=self._choose_special_adapter).pack(side="left")
+
+        sbtn = ttk.Frame(pad)
+        sbtn.pack(fill="x", pady=(2, 0))
+        self.b_special = ttk.Button(sbtn, text="用专项模型复核",
+                                    command=self._special_review, state="disabled")
+        self.b_special.pack(side="left")
+        self.b_special_list = ttk.Button(sbtn, text="查看复核记录…",
+                                         command=self._show_special_reviews,
+                                         state="disabled")
+        self.b_special_list.pack(side="left", padx=6)
+        self.special_hint = ttk.Label(
+            sbtn, text="先「打开已有归档」，再选基座与适配器；只读，最多读 3 条材料",
+            foreground="#667085", font=(ui, 9))
+        self.special_hint.pack(side="left", padx=(8, 0))
 
         ttk.Separator(pad).pack(fill="x", pady=10)
 
@@ -487,7 +529,254 @@ class App(tk.Tk):
     def _save_cfg(self) -> None:
         cfg = load_config()
         cfg["model"] = self.model.get().strip()
+        if self.special_base.get().strip():
+            cfg["special_base"] = self.special_base.get().strip()
+        if self.special_adapter.get().strip():
+            cfg["special_adapter"] = self.special_adapter.get().strip()
         save_config(cfg)
+
+    # ---------------------------------------------------------- 专项模型复核
+    def _choose_special_base(self) -> None:
+        p = filedialog.askdirectory(title="选专项适配器对应的基座模型目录")
+        if p:
+            self.special_base.set(p)
+            self._save_cfg()
+
+    def _choose_special_adapter(self) -> None:
+        p = filedialog.askdirectory(title="选本轮适配器目录（含 adapter_config.json）")
+        if p:
+            self.special_adapter.set(p)
+            self._save_cfg()
+
+    def _archive_dir(self) -> str:
+        d = self.last_outdir
+        if d and os.path.isfile(os.path.join(d, "run.json")):
+            return d
+        return ""
+
+    def _sync_special_buttons(self) -> None:
+        archive = self._archive_dir()
+        running = bool(self.proc)
+        self.b_special.configure(
+            state="normal" if archive and not running else "disabled")
+        has = False
+        if archive:
+            try:
+                from . import special_review
+                has = bool(special_review.load_reviews(archive))
+            except Exception:                                # noqa: BLE001
+                has = False
+        self.b_special_list.configure(state="normal" if has else "disabled")
+
+    def _special_review(self) -> None:
+        """用专项适配器复核当前归档：后台子进程 + 只读归档。"""
+        if self.proc:
+            messagebox.showinfo("还在运行", "先等当前任务跑完。")
+            return
+        archive = self._archive_dir()
+        if not archive:
+            messagebox.showwarning(
+                "先打开归档", "专项复核只对已有归档使用：先点「打开已有归档…」选一次分析目录。")
+            return
+        base = self.special_base.get().strip()
+        adapter = self.special_adapter.get().strip()
+        if not base or not os.path.isdir(base):
+            messagebox.showwarning(
+                "基座路径不对", "专项复核要单独配置基座模型目录（含 config.json）。")
+            return
+        if not adapter or not os.path.isdir(adapter):
+            messagebox.showwarning(
+                "适配器路径不对", "选本轮训练出的适配器目录（含 adapter_config.json 与权重）。")
+            return
+        self._save_cfg()
+        cmd = [sys.executable, "-m", "fwmap", "special-review", archive,
+               "--base", base, "--adapter", adapter]
+        self._log_clear()
+        self._run_offline(cmd, "专项模型复核", mode="special")
+
+    def _latest_review(self) -> dict | None:
+        archive = self._archive_dir()
+        if not archive:
+            return None
+        try:
+            from . import special_review
+            reviews = special_review.load_reviews(archive)
+        except Exception:                                    # noqa: BLE001
+            return None
+        return reviews[-1] if reviews else None
+
+    def _after_special(self, code: int) -> None:
+        self._sync_special_buttons()
+        review = self._latest_review()
+        if review is None:
+            messagebox.showerror(
+                "专项复核失败", "没有生成复核记录；看日志窗口里的最后几行。")
+            return
+        status = review.get("status")
+        claim = (review.get("final") or {}).get("claim")
+        if status == "submitted":
+            self.status.set(f"专项复核完成：{claim}（只读，未改动原判词）")
+            self._log(f"[+] 专项复核完成：{claim}\n", "ok")
+            self._show_review(review)
+        else:
+            reason = review.get("failure_reason") or "未知原因"
+            self.status.set("专项复核未完成：归档原报告仍可打开")
+            self._log(f"[!] 专项复核未完成：{reason}\n", "err")
+            messagebox.showwarning(
+                "专项复核未完成",
+                f"原因：{reason}\n\n原归档与判词没有被改动，仍可打开报告查看。")
+            self._show_review(review)
+
+    def _open_path(self, path: str) -> None:
+        if not path or not os.path.exists(path):
+            messagebox.showinfo("打不开", f"路径不存在：{path}")
+            return
+        try:
+            os.startfile(path)                               # type: ignore[attr-defined]
+        except AttributeError:
+            subprocess.run(["xdg-open", path])
+        except Exception as exc:                             # noqa: BLE001
+            messagebox.showinfo("打不开", f"{path}\n\n{exc}")
+
+    def _show_special_reviews(self) -> None:
+        archive = self._archive_dir()
+        if not archive:
+            messagebox.showwarning("先打开归档", "先点「打开已有归档…」。")
+            return
+        try:
+            from . import special_review
+            reviews = special_review.load_reviews(archive)
+        except Exception as exc:                             # noqa: BLE001
+            messagebox.showerror("读取失败", str(exc))
+            return
+        if not reviews:
+            messagebox.showinfo("还没有复核记录", "这个归档还没有「专项模型复核」记录。")
+            return
+        top = tk.Toplevel(self)
+        top.title("专项复核记录")
+        top.transient(self)
+        top.geometry("880x420")
+        ttk.Label(top, text="选择一条复核记录查看（只读；每次复核生成新编号）",
+                  font=("Microsoft YaHei UI", 10)).pack(anchor="w", padx=12,
+                                                        pady=(10, 4))
+        box = ttk.Frame(top)
+        box.pack(fill="both", expand=True, padx=12, pady=6)
+        cols = ("time", "status", "claim", "reads", "review")
+        tree = ttk.Treeview(box, columns=cols, show="headings", height=10)
+        for col, title, width in (("time", "时间", 150), ("status", "状态", 80),
+                                  ("claim", "结论", 230), ("reads", "读取", 70),
+                                  ("review", "复核编号", 300)):
+            tree.heading(col, text=title)
+            tree.column(col, width=width, anchor="w")
+        ys = ttk.Scrollbar(box, orient="vertical", command=tree.yview)
+        tree.configure(yscrollcommand=ys.set)
+        tree.pack(side="left", fill="both", expand=True)
+        ys.pack(side="right", fill="y")
+        for i, r in enumerate(reviews):
+            final = r.get("final") or {}
+            tree.insert("", "end", iid=str(i), values=(
+                r.get("created_at") or "", r.get("status") or "",
+                final.get("claim") or (r.get("failure_reason") or ""),
+                len(r.get("read_ids") or []), r.get("review_id") or ""))
+
+        def pick() -> dict | None:
+            sel = tree.selection()
+            return reviews[int(sel[0])] if sel else None
+
+        def open_detail() -> None:
+            r = pick()
+            if r:
+                self._show_review(r)
+
+        tree.bind("<Double-1>", lambda _e: open_detail())
+        bar = ttk.Frame(top)
+        bar.pack(fill="x", padx=12, pady=(4, 12))
+        ttk.Button(bar, text="查看详情", command=open_detail).pack(side="left")
+        ttk.Button(bar, text="关闭", command=top.destroy).pack(side="right")
+        top.grab_set()
+
+    def _show_review(self, review: dict) -> None:
+        """展示一条复核记录：结论、读取轨迹、引用依据、模型身份。"""
+        top = tk.Toplevel(self)
+        top.title("专项模型复核 · " + str(review.get("review_id") or ""))
+        top.transient(self)
+        top.geometry("900x680")
+        frame = ttk.Frame(top, padding=(12, 10))
+        frame.pack(fill="both", expand=True)
+        final = review.get("final") or {}
+        status = review.get("status")
+        archive = (review.get("archive") or {}).get("path") or ""
+        head = (f"状态：{status}　归档：{archive}\n"
+                f"运行号：{(review.get('archive') or {}).get('run_id')}　"
+                f"原判词：{(review.get('baseline') or {}).get('verdict_items')} 条　"
+                f"归档复核前后一致："
+                f"{'是' if review.get('archive_unchanged') else '否'}")
+        ttk.Label(frame, text=head, foreground="#475467").pack(anchor="w")
+        body = tk.Text(frame, wrap="word", font=("Microsoft YaHei UI", 10),
+                       height=26)
+        ys = ttk.Scrollbar(frame, orient="vertical", command=body.yview)
+        body.configure(yscrollcommand=ys.set)
+        body.pack(side="left", fill="both", expand=True, pady=(8, 8))
+        ys.pack(side="right", fill="y", pady=(8, 8))
+        lines = []
+        if status == "submitted":
+            lines.append("结论：" + str(final.get("claim")))
+            lines.append("引用：" + "、".join(final.get("citations") or []))
+            lines.append("理由：" + str(final.get("reason")))
+        else:
+            lines.append("未完成原因：" + str(review.get("failure_reason") or "未知"))
+        lines.append("")
+        lines.append("读取轨迹：")
+        mats = {m["id"]: m for m in review.get("materials") or []}
+        for r in review.get("reads") or []:
+            m = mats.get(r["id"]) or {}
+            lines.append(f"  {r.get('attempt')}. {r['id']}（{m.get('type', '')}）"
+                         + ("　[重复]" if r.get("duplicate") else ""))
+        lines.append("")
+        lines.append("引用依据：")
+        for cid in final.get("citations") or []:
+            m = mats.get(cid) or {}
+            src = m.get("source") or {}
+            lines.append(f"  {cid} · {m.get('type', '')}：{m.get('text', '')}")
+            loc = str(src.get("file") or "")
+            if src.get("json_path"):
+                loc += " · " + str(src["json_path"])
+            if src.get("line"):
+                loc += f" · 第 {src['line']} 行"
+            lines.append(f"      位置：{loc}")
+        model = review.get("model") or {}
+        adapter_id = model.get("adapter_identity") or {}
+        lines.append("")
+        lines.append("模型身份：")
+        lines.append(f"  基座：{model.get('base')}")
+        lines.append(f"  基座 config SHA-256：{model.get('loaded_base_config_sha256')}")
+        lines.append(f"  适配器：{model.get('adapter')}")
+        lines.append(f"  适配器权重 SHA-256：{model.get('loaded_adapter_sha256')}")
+        lines.append(f"  量化/解码：4-bit NF4 / FP16 / 贪心；读取预算 "
+                     f"{review.get('read_budget')}；"
+                     f"耗时 {review.get('timings', {}).get('total_s')} s")
+        body.insert("1.0", "\n".join(lines))
+        body.configure(state="disabled")
+        bar = ttk.Frame(frame)
+        bar.pack(fill="x")
+        paths = review.get("paths") or {}
+        if paths.get("review_html"):
+            ttk.Button(bar, text="打开复核页面",
+                       command=lambda: self._open_path(paths["review_html"])).pack(side="left")
+        report = self._find_report()
+        if report:
+            ttk.Button(bar, text="打开原归档报告",
+                       command=lambda: self._open_path(report)).pack(side="left", padx=6)
+        for cid in final.get("citations") or []:
+            m = mats.get(cid) or {}
+            ev = m.get("evidence") or {}
+            if ev.get("file") and archive:
+                target = os.path.join(archive, str(ev["file"]))
+                ttk.Button(
+                    bar, text=f"依据 {cid}",
+                    command=lambda p=target: self._open_path(p)).pack(side="left", padx=4)
+        ttk.Button(bar, text="关闭", command=top.destroy).pack(side="right")
+        top.grab_set()
 
     def _validate(self) -> bool:
         t = self.target.get().strip()
@@ -560,6 +849,7 @@ class App(tk.Tk):
             self.status.set("归档已打开" if report else "归档里没有可打开的报告")
             if report:
                 self._log(f"[+] 报告：{report}\n", "ok")
+        self._sync_special_buttons()
 
     def _recover(self) -> None:
         if self.proc:
@@ -806,6 +1096,18 @@ class App(tk.Tk):
 
     def _finish_offline(self, code: int) -> None:
         self.proc = None
+        if getattr(self, "last_mode", "") == "special":
+            self._busy(False)
+            self.pb.stop()
+            self.pb.pack_forget()
+            secs = time.time() - getattr(self, "started_at", time.time())
+            if code == 0:
+                self._log(f"\n[+] 专项模型复核完成，用时 {secs:.0f} 秒\n", "ok")
+            else:
+                self._log(f"\n[!] 专项模型复核未完成（退出码 {code}），"
+                          f"用时 {secs:.0f} 秒\n", "err")
+            self._after_special(code)
+            return
         ctx = getattr(self, "pack_context", None)
         keep_child = bool(ctx and code != 0 and ctx.get("kind") == "resume"
                           and os.path.isfile(os.path.join(str(ctx.get("new") or ""),
@@ -1167,6 +1469,7 @@ class App(tk.Tk):
             self.pb.start(12)
         elif getattr(self, "recover_context", None):
             self.b_recover.configure(state="normal")
+        self._sync_special_buttons()
 
     def _open_out(self) -> None:
         if not self.last_outdir or not os.path.isdir(self.last_outdir):
