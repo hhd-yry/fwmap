@@ -356,6 +356,18 @@ def build_catalog(archive_dir) -> dict:
         f"{('triage ' + triage) if triage else '耗时未记录'}。",
         "run.json", "$.status, $.stages"))
 
+    # 证据优先的固定目录顺序：先给“通道/快照/采集器”，再给请求与解释性记录。
+    # 这是接口设计（训练侧使用同款提示；目录类型名沿用训练集），不是对模型的提示词改写。
+    order = ["采集通道", "日志快照", "采集器记录", "请求回执", "观察结果",
+             "日志窗口", "认证说明", "覆盖范围", "网页检查", "运行状态"]
+    by_type = {m["type"]: m for m in materials}
+    try:
+        materials = [by_type[t] for t in order]
+    except KeyError:                                        # 理论上不会发生
+        materials = sorted(materials, key=lambda m: m["id"])
+    for i, m in enumerate(materials, 1):
+        m["id"] = f"r{i}"
+
     question = (f"运行 {run_id} 的这次采集，"
                 "能否支撑“请求发出后应用没有写日志”的判断？")
     choices = ["本窗口未观察到", "采集无效", "观察到本次事件"]
