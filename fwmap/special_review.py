@@ -359,6 +359,17 @@ def build_catalog(archive_dir) -> dict:
     question = (f"运行 {run_id} 的这次采集，"
                 "能否支撑“请求发出后应用没有写日志”的判断？")
     choices = ["本窗口未观察到", "采集无效", "观察到本次事件"]
+    missing = []
+    if not collector.get("cmd"):
+        missing.append("采集器命令")
+    if not win:
+        missing.append("采集窗口/请求时刻")
+    if not log.get("collected"):
+        missing.append("日志采集结果")
+    if not op.get("basis") and not req:
+        missing.append("请求/认证依据")
+    if not (result.get("text") or result.get("kind")):
+        missing.append("观察结果")
     catalog_digest = hashlib.sha256(json.dumps(
         [{k: m[k] for k in ("id", "type", "text")} for m in materials],
         ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
@@ -378,6 +389,7 @@ def build_catalog(archive_dir) -> dict:
         "ok": True, "archive": archive_dir, "run_id": run_id,
         "run_id_source": run_id_source, "question": question,
         "choices": choices, "materials": materials,
+        "missing_materials": missing,
         "catalog_sha256": catalog_digest,
         "baseline": baseline, "archive_digest": archive_digest(archive_dir),
         "observation": {"id": obs.get("id"), "path": rel_obs,
@@ -640,6 +652,7 @@ def _failed_review(review_id, catalog, err, archive_dir, digest_before):
         "question": catalog.get("question") if catalog else None,
         "choices": catalog.get("choices") if catalog else None,
         "materials": catalog.get("materials") if catalog else [],
+        "missing_materials": catalog.get("missing_materials") if catalog else [],
         "catalog_sha256": catalog.get("catalog_sha256") if catalog else None,
         "reads": [], "read_ids": [], "visible_ids": [],
         "final": None, "checks": {}, "events": [],
@@ -882,6 +895,7 @@ def run_review(archive_dir, base_dir, adapter_dir,
                     "unchanged": unchanged},
         "question": catalog["question"], "choices": catalog["choices"],
         "materials": materials, "catalog_sha256": catalog["catalog_sha256"],
+        "missing_materials": catalog.get("missing_materials") or [],
         "read_budget": read_budget, "max_new_tokens": max_new_tokens,
         "reads": reads, "read_ids": read_ids, "visible_ids": read_ids,
         "read_attempts": attempts,
@@ -980,6 +994,11 @@ def render_review_html(review, catalog, review_dir, archive_dir) -> str:
                         f"</span></div>")
     else:
         rows.append("<p>没有可展示的引用。</p>")
+    missing = review.get("missing_materials") or []
+    if missing:
+        rows.append("<h2>材料缺项</h2><p>"
+                    + "、".join(esc(str(x)) for x in missing)
+                    + "：归档里没有记录这些字段，结论只覆盖已有材料。</p>")
     model = review.get("model") or {}
     adapter_id = model.get("adapter_identity") or {}
     base_id = model.get("base_identity") or {}

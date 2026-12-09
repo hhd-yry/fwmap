@@ -1,3 +1,5 @@
 {
-  "model": "C:\\deepseek\\tools\\models\\Qwen2.5-Coder-7B-Instruct"
+  "model": "C:\\deepseek\\tools\\models\\Qwen2.5-Coder-7B-Instruct",
+  "special_base": "C:\\deepseek\\tools\\models\\Qwen2.5-Coder-7B-Instruct",
+  "special_adapter": "C:\\deepseek\\qwen7b-round5-20261209\\training\\adapter-r5"
 }

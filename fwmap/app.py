@@ -744,6 +744,11 @@ class App(tk.Tk):
             if src.get("line"):
                 loc += f" · 第 {src['line']} 行"
             lines.append(f"      位置：{loc}")
+        if review.get("missing_materials"):
+            lines.append("")
+            lines.append("材料缺项：" + "、".join(
+                str(x) for x in review["missing_materials"])
+                + "（归档没有记录这些字段，结论只覆盖已有材料）")
         model = review.get("model") or {}
         adapter_id = model.get("adapter_identity") or {}
         lines.append("")
@@ -760,9 +765,15 @@ class App(tk.Tk):
         bar = ttk.Frame(frame)
         bar.pack(fill="x")
         paths = review.get("paths") or {}
-        if paths.get("review_html"):
+        html_path = paths.get("review_html") or ""
+        if not html_path and review.get("_path"):
+            candidate = os.path.join(os.path.dirname(review["_path"]),
+                                     "review.html")
+            if os.path.isfile(candidate):
+                html_path = candidate
+        if html_path:
             ttk.Button(bar, text="打开复核页面",
-                       command=lambda: self._open_path(paths["review_html"])).pack(side="left")
+                       command=lambda: self._open_path(html_path)).pack(side="left")
         report = self._find_report()
         if report:
             ttk.Button(bar, text="打开原归档报告",
