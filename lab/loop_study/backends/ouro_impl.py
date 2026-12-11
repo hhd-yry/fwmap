@@ -400,32 +400,35 @@ class OuroSession:
                 "adapter": adapter_info}
 
     def _find_shared_layers(self):
+        """解析到 OuroModel.layers；同时返回解析后的根模型（OuroModel），
+        因为深度 forward hook 必须挂在真正被 generate 调用的模块上
+        （PeftModel.generate 委托给 base 模型，外层 wrapper 的 forward hook 不触发）。"""
         torch = self.torch
-        candidates = []
-        try:
-            candidates.append(("model.model.layers",
-                               self.model.model.layers))
-        except AttributeError:
-            pass
-        for path in ("model.layers", "model.decoder.layers",
-                     "transformer.h", "model.transformer.h"):
-            obj = self.model
+        obj = self.model
+        seen = set()
+        path_desc = []
+        while not hasattr(obj, "layers") and id(obj) not in seen:
+            seen.add(id(obj))
+            if hasattr(obj, "base_model"):
+                obj = obj.base_model
+                path_desc.append("base_model")
+            elif hasattr(obj, "model"):
+                obj = obj.model
+                path_desc.append("model")
+            else:
+                break
+        if hasattr(obj, "layers"):
             try:
-                for part in path.split("."):
-                    obj = getattr(obj, part)
-                candidates.append((path, obj))
-            except AttributeError:
-                continue
-        for name, layers in candidates:
-            try:
-                if layers is not None and len(layers) > 0:
-                    return name, layers[0]
+                if obj.layers is not None and len(obj.layers) > 0:
+                    name = "resolved:" + ".".join(path_desc + ["layers"]) \
+                        if path_desc else "layers"
+                    return name, obj.layers[0], obj
             except TypeError:
-                continue
+                pass
         raise BackendUnavailable(
             "ouro",
-            "找不到共享块层（尝试 model.model.layers/model.layers/"
-            "model.decoder.layers/transformer.h），无法统计 actual_depth",
+            "找不到共享块层（解析链 " + "->".join(path_desc or ["model"]) +
+            " 未得到 layers），无法统计 actual_depth",
             stage="hook", paths=[str(self.ref["snapshot"])])
 
     def load(self) -> dict:
@@ -461,6 +464,23 @@ class OuroSession:
                 stage="template", paths=[str(self.ref["template"])]) from exc
         kwargs = {"trust_remote_code": True, "low_cpu_mem_usage": True,
                   "device_map": {"": 0}}
+        # 关键：OuroModel.__init__ 会在构造时把 config.total_ut_steps 读成实例属性
+        # self.total_ut_steps，forward 循环用实例属性、UniversalTransformerCache 的
+        # max_cache_size 用 config.total_ut_steps。若加载后再改 config，两者不一致
+        # 会导致 "Cache index N exceeds configured max_cache_size" 或实际深度错。
+        try:
+            from transformers import AutoConfig
+            cfg = AutoConfig.from_pretrained(
+                str(self.ref["snapshot"]), trust_remote_code=True,
+                local_files_only=True)
+            cfg.total_ut_steps = int(self.ref["depth"])
+            cfg.early_exit_threshold = float(self.ref["early_exit_threshold"])
+            cfg.use_cache = True
+            kwargs["config"] = cfg
+        except Exception as exc:                             # noqa: BLE001
+            raise BackendUnavailable(
+                "ouro", f"构造 Ouro config 失败：{type(exc).__name__}: {exc}",
+                stage="load_base", paths=[str(self.ref["snapshot"])]) from exc
         if str(self.ref["precision"]).startswith("4bit"):
             try:
                 from transformers import BitsAndBytesConfig
@@ -493,8 +513,17 @@ class OuroSession:
         # 深度配置：total_ut_steps 2/4 + early_exit_threshold=1.0
         depth_cfg = {"requested_depth": self.ref["depth"],
                      "total_ut_steps_set": None,
-                     "early_exit_threshold_set": None}
+                     "early_exit_threshold_set": None,
+                     "model_total_ut_steps_set": None}
         try:
+            _inner = getattr(self.model, "model", self.model)
+            if hasattr(_inner, "total_ut_steps"):
+                _inner.total_ut_steps = int(self.ref["depth"])
+            if hasattr(_inner, "early_exit_threshold"):
+                _inner.early_exit_threshold = float(
+                    self.ref["early_exit_threshold"])
+            depth_cfg["model_total_ut_steps_set"] = getattr(
+                _inner, "total_ut_steps", None)
             setattr(self.model.config, "total_ut_steps", self.ref["depth"])
             setattr(self.model.config, "early_exit_threshold",
                     self.ref["early_exit_threshold"])
@@ -525,12 +554,12 @@ class OuroSession:
                     "ouro", f"适配器加载失败：{type(exc).__name__}: {exc}",
                     stage="load_adapter",
                     paths=[str(self.ref["adapter"])]) from exc
-        hook_name, layer0 = self._find_shared_layers()
+        hook_name, layer0, root_model = self._find_shared_layers()
         torch.cuda.reset_peak_memory_stats()
         # P0 修正：同时挂模型级 forward 计数与 layer0 调用计数，
         # actual_depth = layer0_calls / model_forwards（详见 DepthCounter）。
         self._depth_counter = DepthCounter(
-            self.model, layer0, self.ref["depth"],
+            root_model, layer0, self.ref["depth"],
             self.ref["early_exit_threshold"]).install()
         self._load_seconds = round(time.time() - self._load_t0, 2)
         # 适配器/快照权重身份

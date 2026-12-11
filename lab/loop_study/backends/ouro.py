@@ -172,6 +172,14 @@ def _load_impl():
     if not IMPL_PATH.is_file():
         raise LoopStudyError(f"集成层不存在：{IMPL_PATH}", stage="ouro-impl",
                              paths=[IMPL_PATH])
+    # ouro_impl.py 使用包内相对导入（from .. import ...），必须作为
+    # lab.loop_study.backends.ouro_impl 导入；按文件路径 exec 会触发
+    # "attempted relative import with no known parent package"。
+    try:
+        import importlib as _il
+        return _il.import_module("lab.loop_study.backends.ouro_impl")
+    except Exception:  # noqa: BLE001  回退到文件加载（兼容无包上下文调用）
+        pass
     spec = importlib.util.spec_from_file_location(
         "_loop_study_ouro_impl", str(IMPL_PATH))
     if spec is None or spec.loader is None:
