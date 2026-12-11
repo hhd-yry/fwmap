@@ -354,6 +354,41 @@ def main() -> int:
     refreshed = SR.refresh_review_html(str(archive), "review-save-test")
     ok &= check("旧记录刷新复核页面", os.path.isfile(refreshed))
 
+    # 回看只能用登记的文件。临时移走原观察，有另一条观察也不能代替。
+    old_path = archive / old_material["source"]["file"]
+    other_path = archive / "observations/other/observation.json"
+    other_path.parent.mkdir()
+    old_path.rename(other_path)
+    missing_loc = SR.locate_citation(old_material, archive)
+    ok &= check("原观察丢失时拒绝借用其他文件",
+                missing_loc["status"] == "field_missing"
+                and not any(f.get("found") for f in missing_loc["fields"]))
+    ok &= check("原观察丢失时回看不标为来源匹配",
+                SR.identity_for_archive(archive, review_save)["status"] == "unverified")
+    other_path.rename(old_path)
+    old_without_sha = {**old_material, "source": {"file": old_material["source"]["file"]}}
+    ok &= check("旧记录无摘要时明确标注未核对",
+                SR.locate_citation(old_without_sha, archive)["status"] == "unverified")
+    ok &= check("新记录没有证据字段时保留缺项",
+                SR.locate_citation({**old_material, "evidence_fields": []},
+                                   archive)["status"] == "no_location")
+    historical = {**review_save, "archive": {"run_id": "older-run"}}
+    ok &= check("其它运行的已保存回答不显示来源匹配",
+                SR.identity_for_archive(archive, historical)["status"] == "mismatch")
+
+    # 未完成观察可能已创建文件，但其行数是写入方的占位值。
+    ob = SR.load_json(old_path)
+    ob["result"]["kind"] = "incomplete"
+    ob["log"]["channel"] = {"configured": True}
+    ob["operation"]["request"] = {"authenticated": None}
+    ob["operation"]["basis"] = ""
+    old_path.write_text(json.dumps(ob), encoding="utf-8")
+    texts = {m["type"]: m["text"] for m in SR.build_catalog(archive)["materials"]}
+    ok &= check("未完成观察的占位零行不作为实测", "应用事件行数：未记录" in texts["日志快照"])
+    ok &= check("已配置但未记录结果的通道不判失败", "未核实" in texts["采集通道"]
+                and "未通过" not in texts["采集通道"])
+    ok &= check("认证标记为 null 时保留未知", "认证成功标记：未记录" in texts["请求回执"])
+
     print("\n" + ("ALL OK" if ok else "SOME FAILED"))
     return 0 if ok else 1
 

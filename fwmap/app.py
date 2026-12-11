@@ -704,15 +704,16 @@ class App(tk.Tk):
         top.geometry("920x700")
         frame = ttk.Frame(top, padding=(12, 10))
         frame.pack(fill="both", expand=True)
+        from . import special_review
         final = review.get("final") or {}
         status = review.get("status")
         archive = self._archive_dir() or (review.get("archive") or {}).get("path") or ""
         identity = review.get("identity") or {}
         identity_rebuilt = False
-        if not identity and archive:
+        if archive and (status == "submitted" or not identity):
             try:
                 from . import special_review as _sr
-                identity = _sr.identity_for_archive(archive) or {}
+                identity = _sr.identity_for_archive(archive, review) or {}
                 identity_rebuilt = bool(identity)
             except Exception:                            # noqa: BLE001
                 identity = {}
@@ -725,7 +726,7 @@ class App(tk.Tk):
             if identity.get("method"):
                 identity_txt += f"（{identity['method']}）"
             if identity_rebuilt:
-                identity_txt += "，旧记录按当前归档重建"
+                identity_txt += "，按当前副本核对"
         head = (f"状态：{status}　归档：{archive}\n"
                 f"运行号：{(review.get('archive') or {}).get('run_id')}　"
                 f"来源核对：{identity_txt}　"
@@ -744,8 +745,10 @@ class App(tk.Tk):
             lines.append("结论：" + str(final.get("claim")))
             lines.append("引用：" + "、".join(final.get("citations") or []))
             lines.append("理由：" + str(final.get("reason")))
-            if review.get("interpretation"):
-                lines.append("对外说明：" + str(review["interpretation"]))
+            explanation = review.get("interpretation") or special_review.review_interpretation(
+                final, review.get("materials") or [])
+            if explanation:
+                lines.append("对外说明：" + explanation)
         else:
             lines.append("未完成原因：" + str(review.get("failure_reason") or "未知"))
         lines.append("")
@@ -860,6 +863,7 @@ class App(tk.Tk):
         status_txt = {"ok": "可核对（源文件摘要一致）",
                       "source_changed": "源文件摘要已变化",
                       "field_missing": "登记字段找不到",
+                      "unverified": "字段已定位，登记摘要未核对",
                       "no_location": "没有可解析定位",
                       "no_archive": "没有打开归档"}.get(status, str(status))
         ttk.Label(frame, text=f"状态：{status_txt}"
@@ -903,9 +907,8 @@ class App(tk.Tk):
         bar = ttk.Frame(frame)
         bar.pack(fill="x")
         src = material.get("source") or {}
-        target = os.path.join(archive, str(src.get("file") or "")) \
-            if archive and src.get("file") else ""
-        if target and os.path.isfile(target):
+        target = special_review.archive_file(archive, src.get("file")) if archive else None
+        if target:
             ttk.Button(bar, text="打开来源文件",
                        command=lambda p=target: self._open_path(p)).pack(side="left")
         ttk.Button(bar, text="打开复核页面",

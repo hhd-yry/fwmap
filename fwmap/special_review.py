@@ -134,12 +134,25 @@ def _first_int(pattern: str, text: str):
     return int(m.group(1)) if m else None
 
 
-def _rel(archive_dir, rel_path: str) -> Path:
-    return Path(archive_dir) / rel_path
+def archive_file(archive_dir, rel_path):
+    """只解析当前归档内登记的相对文件名。"""
+    if not isinstance(rel_path, str) or not rel_path:
+        return None
+    path = Path(rel_path)
+    if path.anchor or ".." in path.parts:
+        return None
+    try:
+        root = Path(archive_dir).resolve()
+        target = (root / path).resolve()
+        return target if target.is_relative_to(root) and target.is_file() else None
+    except (OSError, ValueError, RuntimeError):
+        return None
 
 
 def _sha_or_none(archive_dir, rel_path: str):
-    p = _rel(archive_dir, rel_path)
+    p = archive_file(archive_dir, rel_path)
+    if p is None:
+        return None
     try:
         return sha256_file(p)
     except OSError:
@@ -171,7 +184,7 @@ def _observation_candidates(archive_dir):
     out = []
     for p in sorted(obs_root.glob("*/observation.json")):
         obs = _load_json_file(p)
-        if obs is None:
+        if not isinstance(obs, dict):
             continue
         out.append({"path": p, "rel": p.relative_to(Path(archive_dir)).as_posix(),
                     "obs": obs})
@@ -254,8 +267,7 @@ def _select_observation(run, archive_dir):
     for c in candidates:
         identity = _check_observation_identity(run, c["obs"], archive_dir)
         checked.append({"path": c["rel"], "identity": identity,
-                        "is_log": _is_log_observation(c["obs"]),
-                        "score": _observation_score(c["obs"])})
+                        "is_log": _is_log_observation(c["obs"])})
     confirmed = [c for c, meta in zip(candidates, checked)
                  if meta["identity"]["status"] == "match" and meta["is_log"]]
     if confirmed:
@@ -323,9 +335,9 @@ def _short(value, limit=320):
 def _evidence_item(archive_dir, spec, cache):
     """把一条“字段位置”变成可核对的值/摘录，并记录来源摘要。"""
     rel = str(spec.get("file") or "")
-    file_path = Path(archive_dir) / rel
+    file_path = archive_file(archive_dir, rel)
     item = {"file": rel, "sha256": _sha_or_none(archive_dir, rel)}
-    if not file_path.is_file():
+    if file_path is None:
         item.update({"status": "missing", "reason": "源文件不存在"})
         return item
     if spec.get("json_path"):
@@ -411,7 +423,7 @@ def locate_citation(material, archive_dir) -> dict:
             specs.append({"file": f["file"],
                           "json_path": f.get("json_path"),
                           "line": f.get("line")})
-    if not specs:
+    if "evidence_fields" not in material:
         specs = _legacy_evidence_specs(material, archive_dir)
         rebuilt = True
     cache = {}
@@ -419,10 +431,13 @@ def locate_citation(material, archive_dir) -> dict:
         item = _evidence_item(archive_dir, spec, cache)
         saved_sha = None
         for f in material.get("evidence_fields") or []:
-            if (f.get("file") == item["file"]
+            if (isinstance(f, dict) and f.get("file") == item["file"]
                     and f.get("json_path") == item.get("json_path")
                     and f.get("line") == item.get("line")):
                 saved_sha = f.get("sha256")
+        source = material.get("source") or {}
+        if not saved_sha and source.get("file") == item["file"]:
+            saved_sha = source.get("sha256")
         item["registered_sha256"] = saved_sha
         if saved_sha and item.get("sha256") and saved_sha != item["sha256"]:
             item["status"] = "changed"
@@ -444,8 +459,12 @@ def locate_citation(material, archive_dir) -> dict:
         status, reason = "no_location", "这条材料没有可解析的定位字段"
     elif source_digest.get("checked") and source_digest.get("match") is False:
         status, reason = "source_changed", "保存材料登记的源文件摘要与当前文件不一致（来源已变）"
-    elif digest_ok:
+    elif source.get("file") and not source_digest["current_sha256"]:
+        status, reason = "field_missing", "登记的源文件缺失或不可读取"
+    elif digest_ok and all(f.get("registered_sha256") for f in fields):
         status, reason = "ok", ""
+    elif digest_ok:
+        status, reason = "unverified", "字段可定位，缺少可核对的登记摘要"
     elif any(f.get("status") == "changed" for f in fields):
         status, reason = "source_changed", "源文件摘要变化，按当前副本定位"
     else:
@@ -467,14 +486,10 @@ def _legacy_evidence_specs(material, archive_dir):
     evidence = material.get("evidence") or {}
     specs = []
     obs_file = source.get("file") or ""
-    obs_path = Path(archive_dir) / obs_file if obs_file else None
-    obs = _load_json_file(obs_path) if obs_path and obs_path.is_file() else None
-    if obs is None:
-        # 从归档里挑第一个 observation.json 作为定位文件
-        cands = _observation_candidates(archive_dir)
-        if cands:
-            obs = cands[0]["obs"]
-            obs_file = cands[0]["rel"]
+    # 旧材料也只引用登记过的文件。文件丢失时保留原位置并报告缺项。
+    if mtype == "采集通道" and obs_file == "体检报告.md":
+        return [{"file": obs_file, "line": line} for line in dict.fromkeys(
+            [source.get("line"), evidence.get("line")]) if line]
     mapping = {
         "日志快照": ["$.log.collected", "$.log.bytes", "$.log.lines",
                     "$.log.app_lines"],
@@ -493,16 +508,9 @@ def _legacy_evidence_specs(material, archive_dir):
                     "$.web.checks[0].page"],
         "运行状态": ["$.status", "$.stages"],
     }
-    if obs is not None and obs_file:
+    if obs_file:
         for path in mapping.get(mtype, []):
             specs.append({"file": obs_file, "json_path": path})
-        # 采集通道缺失时用归档报告的两行说明
-        if mtype == "采集通道":
-            report_md = Path(archive_dir) / "体检报告.md"
-            for needle in ("采集通道有效性未核实", "不能区分"):
-                line = _find_line(report_md, needle)
-                if line:
-                    specs.append({"file": "体检报告.md", "line": line})
         # 观察结果在旧 log 里没有 $.result.text 时，用 result 整个对象
         if mtype == "观察结果":
             specs.append({"file": obs_file, "json_path": "$.result"})
@@ -542,11 +550,27 @@ def _attach_evidence(materials, archive_dir):
             m["source"] = src
 
 
-def identity_for_archive(archive_dir) -> dict | None:
+def identity_for_archive(archive_dir, review=None) -> dict | None:
     """打开旧复核记录时，用当前归档的 run.json/observation.json 重建来源核对。"""
     run = _load_json_file(Path(archive_dir) / "run.json")
-    if run is None:
+    if not isinstance(run, dict):
         return None
+    if review is not None:
+        saved_run = (review.get("archive") or {}).get("run_id")
+        current_run = run.get("run_id") or run.get("started_at")
+        compared = {"review.archive.run_id": saved_run, "run.json.identity": current_run}
+        if not saved_run or not current_run or saved_run != current_run:
+            return {"status": "mismatch" if saved_run and current_run else "unverified",
+                    "method": "review", "compared": compared, "rebuilt": True}
+        sources = {(m.get("source") or {}).get("file") for m in review.get("materials") or []}
+        paths = [f for f in sources if f and Path(f).name == "observation.json"]
+        if len(paths) == 1:
+            path = archive_file(archive_dir, paths[0])
+            obs = _load_json_file(path) if path else None
+            if isinstance(obs, dict):
+                return {**_check_observation_identity(run, obs, archive_dir), "rebuilt": True}
+        return {"status": "unverified", "method": "review", "compared": compared,
+                "reason": "原复核没有唯一可读的观察来源", "rebuilt": True}
     selection = _select_observation(run, archive_dir)
     if selection.get("ok"):
         identity = selection.get("identity") or {}
@@ -642,7 +666,7 @@ def build_catalog(archive_dir) -> dict:
                 "reason": "不是归档：目录里没有 run.json",
                 "archive": archive_dir}
     run = _load_json_file(run_path)
-    if run is None:
+    if not isinstance(run, dict):
         return {"ok": False, "stage": "archive",
                 "reason": "run.json 读取失败", "archive": archive_dir}
     verdict_path = Path(archive_dir) / "verdicts.json"
@@ -709,7 +733,7 @@ def build_catalog(archive_dir) -> dict:
         status_code = req.get("status")
         status_path = "$.operation.request.status"
     elif basis:
-        status_code = _first_int_or_none(r"HTTP\s+(\d{3})", basis)
+        status_code = _first_int_or_none(r"(?:收到|返回)\s*HTTP\s+(\d{3})\b", basis)
         if status_code is not None:
             status_path = "$.operation.basis"
     bytes_count = None
@@ -718,10 +742,10 @@ def build_catalog(archive_dir) -> dict:
         bytes_count = req.get("bytes")
         bytes_path = "$.operation.request.bytes"
     elif basis:
-        bytes_count = _first_int_or_none(r"(\d+)\s*字节", basis)
+        bytes_count = _first_int_or_none(r"(?:收到|返回)\s*HTTP\s+\d{3}\s*[（(](\d+)\s*字节", basis)
         if bytes_count is not None:
             bytes_path = "$.operation.basis"
-    if "authenticated" in req:
+    if isinstance(req.get("authenticated"), bool):
         auth_txt = ("认证成功标记：出现" if req.get("authenticated")
                     else "认证成功标记：未出现")
         auth_path = "$.operation.request.authenticated"
@@ -749,23 +773,25 @@ def build_catalog(archive_dir) -> dict:
         {"file": rel_obs, "json_path": "$.operation"}, r1_specs)
 
     # r2 日志快照：collected 与 bytes/lines/app_lines 分别读取
-    collected_present = "collected" in log
     collected = log.get("collected")
     source_name = str(log.get("source") or "日志源未记录")
-    if collected_present and collected is False:
+    if collected is False:
         snap_txt = (f"日志源：{source_name}；采集状态：未采集（collected=false）；"
                     "字节数：未记录；行数：未记录；应用事件行数：未记录。")
         missing.extend(["日志采集状态（未采集）", "日志字节数", "日志行数",
                         "应用事件行数"])
         snap_specs = [{"file": rel_obs, "json_path": "$.log.collected"}]
     else:
-        snap_status = ("采集状态：成功" if collected is True
+        snap_status = ("采集状态：已采集" if collected is True
                        else "采集状态：未记录")
+        incomplete = result.get("kind") == "incomplete"
         parts = [f"日志源：{source_name}", snap_status]
+        if incomplete:
+            parts.append("观察未完成，缺少已核对的快照计数")
         snap_specs = [{"file": rel_obs, "json_path": "$.log.collected"}]
         for key, label in (("bytes", "字节数"), ("lines", "行数"),
                            ("app_lines", "应用事件行数")):
-            if key in log:
+            if collected is True and not incomplete and type(log.get(key)) is int and log[key] >= 0:
                 parts.append(f"{label}：{log.get(key)}")
                 snap_specs.append({"file": rel_obs,
                                    "json_path": f"$.log.{key}"})
@@ -773,7 +799,7 @@ def build_catalog(archive_dir) -> dict:
                 parts.append(f"{label}：未记录")
                 missing.append(f"日志{label}")
         snap_txt = "；".join(parts) + "。"
-        if not collected_present:
+        if not isinstance(collected, bool):
             missing.append("日志采集状态")
     mat("r2", "日志快照", snap_txt,
         {"file": rel_obs, "json_path": "$.log"}, snap_specs)
@@ -786,14 +812,14 @@ def build_catalog(archive_dir) -> dict:
         collector_specs.append({"file": rel_obs, "json_path": "$.log.collector.cmd"})
     else:
         missing.append("采集器命令")
-    if "exit" in collector:
+    if collector.get("exit") is not None:
         exit_txt = f"退出码：{collector.get('exit')}"
         collector_specs.append({"file": rel_obs,
                                 "json_path": "$.log.collector.exit"})
     else:
         exit_txt = "退出码：未记录"
         missing.append("采集器退出码")
-    if "alive" in collector:
+    if isinstance(collector.get("alive"), bool):
         alive_txt = f"进程存活：{'是' if collector.get('alive') else '否'}"
         collector_specs.append({"file": rel_obs,
                                 "json_path": "$.log.collector.alive"})
@@ -846,7 +872,7 @@ def build_catalog(archive_dir) -> dict:
     # r5 日志窗口（解释性记录，独立于采集器）
     if log.get("window_text"):
         win_txt = f"日志窗口按来宾时钟记录为 {log.get('window_text')}"
-        win_complete = log.get("window", {}).get("complete")
+        win_complete = win.get("complete")
         if win_complete is not None:
             win_txt += f"；窗口完整性：{'完整' if win_complete else '不完整'}"
         win_txt += "。"
@@ -868,17 +894,22 @@ def build_catalog(archive_dir) -> dict:
         elif channel.get("configured") is False:
             ch_txt = ("采集通道自检：未配置；有效性未核实，"
                       "不能区分“确实没有记录”与“没有采到”。")
+        elif channel.get("ok") is False:
+            ch_txt = "采集通道自检：未通过。"
+            if channel.get("reason"):
+                ch_txt += str(channel["reason"])
         else:
-            ch_txt = ("采集通道自检：未通过（"
-                      + str(channel.get("reason") or "控制记录没有落盘") + "）。")
+            ch_txt = "采集通道自检结果：未记录，有效性未核实。"
+            missing.append("采集通道自检结果")
         channel_specs.append({"file": rel_obs, "json_path": "$.log.channel"})
     else:
         report_md = Path(archive_dir) / "体检报告.md"
         line1 = _find_line(report_md, "采集通道有效性未核实")
         line2 = _find_line(report_md, "不能区分")
         if line1 or line2:
-            ch_txt = ("采集通道自检：observation.json 未记录该字段；"
-                      "归档报告写明“采集通道有效性未核实”“不能区分确实没有记录与没有采到”。")
+            ch_txt = "采集通道自检：observation.json 未记录该字段，有效性未核实。"
+            if line2:
+                ch_txt += "归档报告对日志缺失的解释见摘录。"
             if line1:
                 channel_specs.append({"file": "体检报告.md", "line": line1})
             if line2:
@@ -968,7 +999,10 @@ def build_catalog(archive_dir) -> dict:
     status_line = f"本次运行状态：{status or '未记录'}"
     if stage_log_obs:
         ok_flag = stage_log_obs.get("ok")
-        obs_line = f"观察阶段 log_obs：{'成功' if ok_flag else '未成功'}"
+        stage_text = "未记录"
+        if isinstance(ok_flag, bool):
+            stage_text = "成功" if ok_flag else "未成功"
+        obs_line = f"观察阶段 log_obs：{stage_text}"
         if stage_log_obs.get("detail"):
             obs_line += f"（{stage_log_obs.get('detail')}）"
     else:
@@ -1269,6 +1303,15 @@ def _final_problem(obj, strict, choices, read_ids):
     return ""
 
 
+def review_interpretation(final, materials):
+    channel_mats = [m for m in materials if m.get("type") == "采集通道"]
+    if (final and final.get("claim") == "采集无效" and channel_mats
+            and ("未核实" in str(channel_mats[0].get("text") or "")
+                 or "未记录" in str(channel_mats[0].get("text") or ""))):
+        return "现有记录不足以确认该窗口内没有应用日志（采集通道未核实）。"
+    return None
+
+
 def _failed_review(review_id, catalog, err, archive_dir, digest_before):
     return {
         "schema": 1, "review_id": review_id,
@@ -1301,8 +1344,18 @@ def _review_id():
     return "review-" + time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:4]
 
 
+def _review_location(archive_dir, review_id):
+    if not isinstance(review_id, str) or not re.fullmatch(r"review-[A-Za-z0-9_-]+", review_id):
+        raise ValueError("复核编号无效")
+    root = Path(archive_dir).resolve() / REVIEW_DIRNAME
+    d = root / review_id
+    if root.resolve() != root or d.resolve() != d or (d / "evidence").resolve() != d / "evidence":
+        raise ValueError("复核记录目录与当前归档不一致")
+    return d
+
+
 def _review_dir(archive_dir, review_id):
-    d = Path(archive_dir) / REVIEW_DIRNAME / review_id
+    d = _review_location(archive_dir, review_id)
     d.mkdir(parents=True, exist_ok=True)
     return d
 
@@ -1531,12 +1584,6 @@ def run_review(archive_dir, base_dir, adapter_dir,
         "vram_need_gb": env.get("vram_need_gb"),
         "load_seconds": round(load_s, 2) if load_s is not None else None,
     }
-    channel_mats = [m for m in materials if m.get("type") == "采集通道"]
-    interpretation = None
-    if (final and final.get("claim") == "采集无效" and channel_mats
-            and ("未核实" in str(channel_mats[0].get("text") or "")
-                 or "未记录" in str(channel_mats[0].get("text") or ""))):
-        interpretation = "现有记录不足以确认该窗口内没有应用日志（采集通道未核实）。"
     review = {
         "schema": 1, "review_id": review_id,
         "created_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
@@ -1553,7 +1600,7 @@ def run_review(archive_dir, base_dir, adapter_dir,
         "materials": materials, "catalog_sha256": catalog["catalog_sha256"],
         "missing_materials": catalog.get("missing_materials") or [],
         "identity": catalog.get("identity"),
-        "interpretation": interpretation,
+        "interpretation": review_interpretation(final, materials),
         "read_budget": read_budget, "max_new_tokens": max_new_tokens,
         "reads": reads, "read_ids": read_ids, "visible_ids": read_ids,
         "read_attempts": attempts,
@@ -1635,8 +1682,8 @@ def _evidence_page_html(review, material, located, review_id) -> str:
                     f"<td>{esc(str(f.get('status')))}</td></tr>")
     rows.append("</table>")
     source = material.get("source") or {}
-    target = Path(located.get("archive") or "") / str(source.get("file") or "")
-    if source.get("file") and target.is_file():
+    target = archive_file(located["archive"], source.get("file"))
+    if target:
         rows.append(f"<p><a href='{esc(_file_uri(target))}' target='_blank'>"
                     "打开来源文件</a></p>")
     rows.append("<p class='note'>本页只展示已脱敏的归档字段/摘录；"
@@ -1663,6 +1710,8 @@ def _build_evidence_pages(review, archive_dir, review_dir) -> dict:
     pages = {}
     materials = {m["id"]: m for m in review.get("materials") or []}
     for cid in (review.get("final") or {}).get("citations") or []:
+        if not isinstance(cid, str) or not re.fullmatch(r"r[1-9][0-9]*", cid):
+            continue
         m = materials.get(cid)
         if not m:
             continue
@@ -1685,7 +1734,7 @@ def render_review_html(review, catalog, review_dir, archive_dir) -> str:
         rows.append("<div class='kv'><b>引用：</b>"
                     + "、".join(esc(c) for c in final["citations"]) + "</div>")
         rows.append(f"<div class='reason'><b>理由：</b>{esc(final['reason'])}</div>")
-        interp = review.get("interpretation")
+        interp = review.get("interpretation") or review_interpretation(final, materials.values())
         if interp:
             rows.append(f"<div class='kv'><b>对外说明：</b>{esc(interp)}</div>")
     else:
@@ -1695,8 +1744,8 @@ def render_review_html(review, catalog, review_dir, archive_dir) -> str:
     rows.append("<h2>来源核对</h2>")
     identity = review.get("identity") or {}
     rebuilt_identity = False
-    if not identity:
-        identity = identity_for_archive(archive_dir) or {}
+    if review.get("status") == "submitted" or not identity:
+        identity = identity_for_archive(archive_dir, review) or {}
         rebuilt_identity = bool(identity)
     if identity:
         text = {"match": "匹配", "mismatch": "不匹配",
@@ -1708,8 +1757,8 @@ def render_review_html(review, catalog, review_dir, archive_dir) -> str:
                     + esc(json.dumps(identity.get("compared"), ensure_ascii=False))
                     + "</code></p>")
         if rebuilt_identity:
-            rows.append("<p class='warn'>旧记录未保存身份核对字段；"
-                        "以上按当前归档的 run.json 与 observation.json 重建。</p>")
+            rows.append("<p class='warn'>本页回看时核对复核记录、"
+                        "当前归档与登记的观察来源。</p>")
     else:
         rows.append("<p class='warn'>无法重建来源核对：归档缺少身份字段。</p>")
     rows.append("<h2>读取轨迹</h2>")
@@ -1727,6 +1776,8 @@ def render_review_html(review, catalog, review_dir, archive_dir) -> str:
     rows.append("<h2>引用依据</h2>")
     if final and final.get("citations"):
         for cid in final["citations"]:
+            if not isinstance(cid, str) or not re.fullmatch(r"r[1-9][0-9]*", cid):
+                continue
             m = materials.get(cid)
             if not m:
                 continue
@@ -1737,8 +1788,8 @@ def render_review_html(review, catalog, review_dir, archive_dir) -> str:
                 links.append(f"<a href='{esc(ev_rel)}'>打开依据摘录</a>")
             source = m.get("source") or {}
             if source.get("file"):
-                target = Path(archive_dir) / str(source["file"])
-                if target.is_file():
+                target = archive_file(archive_dir, source["file"])
+                if target:
                     frag = f"#L{source['line']}" if source.get("line") else ""
                     links.append(f"<a href='{esc(_file_uri(target))}{frag}' "
                                  "target='_blank'>打开源文件</a>")
@@ -1814,11 +1865,15 @@ table.meta th{width:230px;background:#f9fafb}
 
 def refresh_review_html(archive_dir, review_id) -> str:
     """从保存的 review.json 重建 review.html 与 evidence 页（旧记录也能看）。"""
-    review_dir = Path(archive_dir) / REVIEW_DIRNAME / str(review_id)
+    review_dir = _review_location(archive_dir, review_id)
     review_path = review_dir / "review.json"
     if not review_path.is_file():
         raise FileNotFoundError(f"复核记录不存在：{review_path}")
+    if review_path.resolve() != review_path:
+        raise ValueError("复核记录文件与当前归档不一致")
     review = load_json(review_path)
+    if review.get("review_id") != review_id:
+        raise ValueError("复核编号与记录目录不一致")
     pages = _build_evidence_pages(review, archive_dir, review_dir)
     catalog = {"ok": True, "materials": review.get("materials") or [],
                "question": review.get("question"),
@@ -1861,6 +1916,8 @@ def load_reviews(archive_dir) -> list[dict]:
         try:
             data = load_json(p)
         except (OSError, ValueError):
+            continue
+        if not isinstance(data, dict) or data.get("review_id") != p.parent.name:
             continue
         data["_path"] = str(p)
         out.append(data)
