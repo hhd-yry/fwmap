@@ -1,4 +1,6 @@
-# lab.loop_study —— R6 可回放工具（历史回放 / 实时宿主 / 评分 / 对照页）
+# lab.loop_study 离线复核与模型对照
+
+第七、八轮的 [公开结果与复算入口](../../experiments/archive-review/README.md) 可直接使用仓库内文件核对，无需显卡或模型。训练、真实推理和离线评分是独立步骤。下文保留第六轮实验的原始运行说明。
 
 **第一条可复现命令（历史回放，最先跑这个；不耗 GPU）**：
 
@@ -8,8 +10,7 @@
 > 生成 `out/loop-study/replay-r5/compare.html`（离线单文件，双击可开）、
 > `out/loop-study/replay-r5/replay-check.json`（脚本断言结果）与 `replay.log`。
 
-本包只写 `lab/loop_study/**` 与 `out/loop-study/replay*`；不改 `fwmap/` 产品代码、
-不改 R5、不跑 GPU 重推理。真实归档回看仍走产品 `fwmap.special_review` 路径。
+上述历史回放命令只写入指定的回放目录，保留第五轮记录。真实归档回看仍走产品 `fwmap.special_review` 路径。
 
 ---
 

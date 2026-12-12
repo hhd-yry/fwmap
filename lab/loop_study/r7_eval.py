@@ -9,10 +9,10 @@ from .backends.qwen import QwenBackend
 from .run import run_session
 
 
-def bank():
+def bank(root=ROOT, template="R7"):
     old=cases.load_offline("old16")
-    new=[cases._make_case(dataset="new24", template="R7",mode_policy=["select"],**item)
-         for item in load(ROOT/"cases.json")]
+    new=[cases._make_case(dataset="new24", template=template,mode_policy=["select"],**item)
+         for item in load(root/"cases.json")]
     return ([(c,"select") for c in new] +
             [(c,m) for m in ("direct","select") for c in old["cases"]])
 
@@ -98,24 +98,37 @@ def run_group(b,jobs,protocol,condition,manifest):
         return [h.result() for h in handles]
 
 
-def evaluate(name,width):
-    verify()
+def evaluate(name,width,experiment="R7"):
+    if experiment=="R8":
+        from . import r8_data
+        r8_data.verify()
+        root=r8_data.ROOT
+    else:
+        verify()
+        root=ROOT
     protocol=prompts.get_protocol()
     prompts.assert_frozen(protocol)
     assert protocol["read_budget"]==3 and protocol["max_new_tokens"]==160
-    a=ADAPTER if name=="B" else ROOT/"candidate"
-    train=load(ROOT/"train-result.json")
-    assert train["freeze"]==digest(ROOT/"freeze.json")
-    assert digest(a/"adapter_model.safetensors")==train["source" if name=="B" else "candidate"]
-    jobs=bank()
+    previous=experiment=="R8" and name=="R7"
+    a=ADAPTER if name=="B" else (ROOT if previous else root)/"candidate"
+    train=load(root/"train-result.json")
+    assert train["freeze"]==digest(root/"freeze.json")
+    expected=load(ROOT/"train-result.json")["candidate"] if previous else train["source" if name=="B" else "candidate"]
+    assert digest(a/"adapter_model.safetensors")==expected
+    jobs=bank(root,experiment)
     assert len(jobs)==56
+    if previous:
+        jobs=[job for job in jobs if job[0]["dataset"]=="new24"]
+        assert len(jobs)==24
     condition=dict(name=name,kind="qwen",base=str(BASE),adapter=str(a),use_adapter=True)
-    folder=ROOT/"evaluation"/name
+    folder=root/"evaluation"/name
     meta=folder/"manifest.json"
-    weights=ROOT/"base-sha.json"
+    weights=root/"base-sha.json"
     if not weights.exists():
-        save(weights,{p.name:digest(p) for p in sorted(BASE.glob("*.safetensors"))})
-    manifest=dict(experiment="R7",condition=condition,protocol=prompts.protocol_summary(protocol),
+        baseline=ROOT/"base-sha.json"
+        save(weights,load(baseline) if baseline.exists() else
+             {p.name:digest(p) for p in sorted(BASE.glob("*.safetensors"))})
+    manifest=dict(experiment=experiment,condition=condition,protocol=prompts.protocol_summary(protocol),
                   decoding=dict(max_new_tokens=160,do_sample=False),batch_size=width,
                   models={"qwen":{"weights_sha256":load(weights)}},
                   model_sha=digest(a/"adapter_model.safetensors"),freeze=train["freeze"],
@@ -129,10 +142,10 @@ def evaluate(name,width):
     identity=b.load()
     print(name,identity["adapter_weight_sha256"],flush=True)
     assert identity["adapter_weight_sha256"]==manifest["model_sha"]
-    if name=="R7":
+    if name==experiment:
         from .r7_train import encode
         import torch
-        ids,positions=encode(b.tok,load(ROOT/"train.json")[0])
+        ids,positions=encode(b.tok,load(root/"train.json")[0])
         x=torch.tensor([ids],device="cuda")
         idx=torch.tensor(positions,device="cuda")
         with torch.inference_mode():
@@ -143,7 +156,7 @@ def evaluate(name,width):
                                       absolute_difference=abs(loss-train["probe_loss"])))
         assert abs(loss-train["probe_loss"])<0.002
     for j in range(0,len(jobs),width):
-        if (ROOT/"STOP").exists():
+        if (root/"STOP").exists():
             return
         group=jobs[j:j+width]
         paths=[folder/"runs"/f"{case['case_id']}-{m}.json" for case,m in group]
@@ -161,7 +174,10 @@ def evaluate(name,width):
 
 if __name__=="__main__":
     arg=argparse.ArgumentParser()
-    arg.add_argument("condition",choices=["B","R7"])
+    arg.add_argument("condition",choices=["B","R7","R8"])
+    arg.add_argument("--experiment",choices=["R7","R8"],default="R7")
     arg.add_argument("--width",type=int,choices=[1,2,4],default=4)
     opts=arg.parse_args()
-    evaluate(opts.condition,opts.width)
+    if opts.condition=="R8" and opts.experiment!="R8":
+        arg.error("R8 requires --experiment R8")
+    evaluate(opts.condition,opts.width,opts.experiment)

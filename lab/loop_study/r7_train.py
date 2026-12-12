@@ -28,9 +28,10 @@ def encode(tok, row):
     return ids,supervision
 
 
-def train():
+def train(root=ROOT, check=verify):
     started=time.time()
-    cfg=verify()
+    cfg=check()
+    ROOT=root
     dest=ROOT/"candidate"
     if (ROOT/"train-result.json").exists():
         raise FileExistsError("Training completed. Preserve candidate.")
@@ -55,6 +56,8 @@ def train():
     assert all(p.requires_grad==(".lora_" in k and k in trainable) for k,p in model.named_parameters())
     model.train()
     model.config.use_cache=False
+    if cfg.get("checkpointing"):
+        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant":False})
     params=list(trainable.values())
     initial=params[0].detach().clone()
     opt=torch.optim.AdamW(params,lr=cfg["lr"],weight_decay=0.0,foreach=False)
@@ -110,6 +113,8 @@ def train():
             print("Stopped at a checkpoint",flush=True)
             return
     model.eval()
+    if cfg.get("checkpointing"):
+        model.gradient_checkpointing_disable()
     model.config.use_cache=True
     change=float((params[0].detach()-initial).abs().max())
     assert change>0
@@ -125,4 +130,11 @@ def train():
     print("saved",dest,flush=True)
 
 if __name__=="__main__":
-    train()
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--r8",action="store_true")
+    if parser.parse_args().r8:
+        from . import r8_data
+        train(r8_data.ROOT,r8_data.verify)
+    else:
+        train()

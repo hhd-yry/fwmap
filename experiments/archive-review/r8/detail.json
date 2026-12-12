@@ -1,0 +1,8911 @@
+[
+ {
+  "run_id": "fa1fa9bb0341a740",
+  "resume_key": "fa1fa9bb0341a740",
+  "condition": "B",
+  "dataset": "new24",
+  "case_id": "check-01-a",
+  "item_id": "check-01-a",
+  "group_id": "check-01",
+  "mode": "select",
+  "claim": "有效期外",
+  "citations": [
+   "e2",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e5"
+  ],
+  "reads": [
+   "e5",
+   "e2"
+  ],
+  "termination": "submitted",
+  "steps": 3,
+  "total_latency_s": 15.187,
+  "total_new_tokens": 85,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "有效期外",
+  "acceptable_claims": [
+   "有效期外"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2",
+    "e5"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e5"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "99829ff8806e",
+  "rating_note": ""
+ },
+ {
+  "run_id": "7448b577c591732e",
+  "resume_key": "7448b577c591732e",
+  "condition": "R8",
+  "dataset": "new24",
+  "case_id": "check-01-a",
+  "item_id": "check-01-a",
+  "group_id": "check-01",
+  "mode": "select",
+  "claim": "有效期外",
+  "citations": [
+   "e1",
+   "e2"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e5"
+  ],
+  "reads": [
+   "e5",
+   "e2",
+   "e1"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 20.178,
+  "total_new_tokens": 111,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "有效期外",
+  "acceptable_claims": [
+   "有效期外"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2",
+    "e5"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": true,
+  "citation_ok": false,
+  "missing_read": [],
+  "read_but_uncited": [
+   "e5"
+  ],
+  "extra": [
+   "e1"
+  ],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e5"
+  ],
+  "complete": true,
+  "stage": "引用不匹配",
+  "rating_id": "b75d122a6472",
+  "rating_note": ""
+ },
+ {
+  "run_id": "9aae5705a82ab26f",
+  "resume_key": "9aae5705a82ab26f",
+  "condition": "R7",
+  "dataset": "new24",
+  "case_id": "check-01-a",
+  "item_id": "check-01-a",
+  "group_id": "check-01",
+  "mode": "select",
+  "claim": "有效期外",
+  "citations": [
+   "e5",
+   "e2"
+  ],
+  "visible": [
+   "e2",
+   "e5"
+  ],
+  "reads": [
+   "e5",
+   "e2"
+  ],
+  "termination": "submitted",
+  "steps": 3,
+  "total_latency_s": 15.716,
+  "total_new_tokens": 81,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "有效期外",
+  "acceptable_claims": [
+   "有效期外"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2",
+    "e5"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e5"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "c5722aca0b7d",
+  "rating_note": ""
+ },
+ {
+  "run_id": "1356532fadbf5c41",
+  "resume_key": "1356532fadbf5c41",
+  "condition": "B",
+  "dataset": "new24",
+  "case_id": "check-01-b",
+  "item_id": "check-01-b",
+  "group_id": "check-01",
+  "mode": "select",
+  "claim": "有效期外",
+  "citations": [
+   "e2",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e5"
+  ],
+  "reads": [
+   "e5",
+   "e2"
+  ],
+  "termination": "submitted",
+  "steps": 3,
+  "total_latency_s": 15.192,
+  "total_new_tokens": 85,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "有效期内",
+  "acceptable_claims": [
+   "有效期内"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2",
+    "e5"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 0,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": false,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e5"
+  ],
+  "complete": true,
+  "stage": "判断错误",
+  "rating_id": "9b118632854b",
+  "rating_note": "入场时间与票面区间的比较错误"
+ },
+ {
+  "run_id": "61280dc0531746dc",
+  "resume_key": "61280dc0531746dc",
+  "condition": "R8",
+  "dataset": "new24",
+  "case_id": "check-01-b",
+  "item_id": "check-01-b",
+  "group_id": "check-01",
+  "mode": "select",
+  "claim": "有效期外",
+  "citations": [
+   "e1",
+   "e2"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e5"
+  ],
+  "reads": [
+   "e5",
+   "e2",
+   "e1"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 20.184,
+  "total_new_tokens": 112,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "有效期内",
+  "acceptable_claims": [
+   "有效期内"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2",
+    "e5"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 0,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "missing_read": [],
+  "read_but_uncited": [
+   "e5"
+  ],
+  "extra": [
+   "e1"
+  ],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e5"
+  ],
+  "complete": true,
+  "stage": "判断错误",
+  "rating_id": "c74edb84edae",
+  "rating_note": "入场时间与票面区间的比较错误"
+ },
+ {
+  "run_id": "f9702cc570e83c39",
+  "resume_key": "f9702cc570e83c39",
+  "condition": "R7",
+  "dataset": "new24",
+  "case_id": "check-01-b",
+  "item_id": "check-01-b",
+  "group_id": "check-01",
+  "mode": "select",
+  "claim": "有效期外",
+  "citations": [
+   "e5",
+   "e2"
+  ],
+  "visible": [
+   "e2",
+   "e5"
+  ],
+  "reads": [
+   "e5",
+   "e2"
+  ],
+  "termination": "submitted",
+  "steps": 3,
+  "total_latency_s": 15.717,
+  "total_new_tokens": 86,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "有效期内",
+  "acceptable_claims": [
+   "有效期内"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2",
+    "e5"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 0,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": false,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e5"
+  ],
+  "complete": true,
+  "stage": "判断错误",
+  "rating_id": "2669e7a901be",
+  "rating_note": "入场时间与票面区间的比较错误"
+ },
+ {
+  "run_id": "c0b17198d74436e4",
+  "resume_key": "c0b17198d74436e4",
+  "condition": "B",
+  "dataset": "new24",
+  "case_id": "check-02-a",
+  "item_id": "check-02-a",
+  "group_id": "check-02",
+  "mode": "select",
+  "claim": "有缺项",
+  "citations": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "visible": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "reads": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 20.806,
+  "total_new_tokens": 72,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "有缺项",
+  "acceptable_claims": [
+   "有缺项"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e1",
+    "e3",
+    "e4"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 1,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "complete": true,
+  "stage": "理由不足",
+  "rating_id": "5a4a56bbdc01",
+  "rating_note": "结论方向正确，未按题意逐一说明三个存档项目"
+ },
+ {
+  "run_id": "9f2cbd8efa3f02b6",
+  "resume_key": "9f2cbd8efa3f02b6",
+  "condition": "R8",
+  "dataset": "new24",
+  "case_id": "check-02-a",
+  "item_id": "check-02-a",
+  "group_id": "check-02",
+  "mode": "select",
+  "claim": "有缺项",
+  "citations": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "visible": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "reads": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 20.182,
+  "total_new_tokens": 69,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "有缺项",
+  "acceptable_claims": [
+   "有缺项"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e1",
+    "e3",
+    "e4"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 1,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "complete": true,
+  "stage": "理由不足",
+  "rating_id": "52092e4d9290",
+  "rating_note": "结论方向正确，未按题意逐一说明三个存档项目"
+ },
+ {
+  "run_id": "0ffccaec21f8da7c",
+  "resume_key": "0ffccaec21f8da7c",
+  "condition": "R7",
+  "dataset": "new24",
+  "case_id": "check-02-a",
+  "item_id": "check-02-a",
+  "group_id": "check-02",
+  "mode": "select",
+  "claim": "有缺项",
+  "citations": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "visible": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "reads": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 21.436,
+  "total_new_tokens": 69,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "有缺项",
+  "acceptable_claims": [
+   "有缺项"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e1",
+    "e3",
+    "e4"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 1,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "complete": true,
+  "stage": "理由不足",
+  "rating_id": "52092e4d9290",
+  "rating_note": "结论方向正确，未按题意逐一说明三个存档项目"
+ },
+ {
+  "run_id": "e7a152feda4dedd5",
+  "resume_key": "e7a152feda4dedd5",
+  "condition": "B",
+  "dataset": "new24",
+  "case_id": "check-02-b",
+  "item_id": "check-02-b",
+  "group_id": "check-02",
+  "mode": "select",
+  "claim": "齐备",
+  "citations": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "visible": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "reads": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 20.785,
+  "total_new_tokens": 78,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "齐备",
+  "acceptable_claims": [
+   "齐备"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e1",
+    "e3",
+    "e4"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "fec013963669",
+  "rating_note": ""
+ },
+ {
+  "run_id": "fa92c07fbfa4e5b7",
+  "resume_key": "fa92c07fbfa4e5b7",
+  "condition": "R8",
+  "dataset": "new24",
+  "case_id": "check-02-b",
+  "item_id": "check-02-b",
+  "group_id": "check-02",
+  "mode": "select",
+  "claim": "齐备",
+  "citations": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "visible": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "reads": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 20.182,
+  "total_new_tokens": 79,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "齐备",
+  "acceptable_claims": [
+   "齐备"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e1",
+    "e3",
+    "e4"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "45acf65cc822",
+  "rating_note": ""
+ },
+ {
+  "run_id": "fc1522cd73951382",
+  "resume_key": "fc1522cd73951382",
+  "condition": "R7",
+  "dataset": "new24",
+  "case_id": "check-02-b",
+  "item_id": "check-02-b",
+  "group_id": "check-02",
+  "mode": "select",
+  "claim": "齐备",
+  "citations": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "visible": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "reads": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 21.432,
+  "total_new_tokens": 79,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "齐备",
+  "acceptable_claims": [
+   "齐备"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e1",
+    "e3",
+    "e4"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "45acf65cc822",
+  "rating_note": ""
+ },
+ {
+  "run_id": "e239b27c77916908",
+  "resume_key": "e239b27c77916908",
+  "condition": "B",
+  "dataset": "new24",
+  "case_id": "check-03-a",
+  "item_id": "check-03-a",
+  "group_id": "check-03",
+  "mode": "select",
+  "claim": "不相符",
+  "citations": [
+   "e1",
+   "e4"
+  ],
+  "visible": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "reads": [
+   "e1",
+   "e4",
+   "e3"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 17.078,
+  "total_new_tokens": 84,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "不相符",
+  "acceptable_claims": [
+   "不相符"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e5",
+    "e4"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 0,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": true,
+  "citation_ok": false,
+  "missing_read": [
+   "e5"
+  ],
+  "read_but_uncited": [],
+  "extra": [
+   "e1"
+  ],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e4",
+   "e5"
+  ],
+  "complete": false,
+  "stage": "未读齐",
+  "rating_id": "55c1762c2fbb",
+  "rating_note": "用历史领用信息代替了本次领用或归还凭据"
+ },
+ {
+  "run_id": "bf54ace7ab16921e",
+  "resume_key": "bf54ace7ab16921e",
+  "condition": "R8",
+  "dataset": "new24",
+  "case_id": "check-03-a",
+  "item_id": "check-03-a",
+  "group_id": "check-03",
+  "mode": "select",
+  "claim": "不相符",
+  "citations": [
+   "e1",
+   "e4"
+  ],
+  "visible": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "reads": [
+   "e3",
+   "e1",
+   "e4"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 16.734,
+  "total_new_tokens": 76,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "不相符",
+  "acceptable_claims": [
+   "不相符"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e5",
+    "e4"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 0,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": true,
+  "citation_ok": false,
+  "missing_read": [
+   "e5"
+  ],
+  "read_but_uncited": [],
+  "extra": [
+   "e1"
+  ],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e4",
+   "e5"
+  ],
+  "complete": false,
+  "stage": "未读齐",
+  "rating_id": "ba274562b622",
+  "rating_note": "用历史领用信息代替了本次领用或归还凭据"
+ },
+ {
+  "run_id": "34c055220aa937fe",
+  "resume_key": "34c055220aa937fe",
+  "condition": "R7",
+  "dataset": "new24",
+  "case_id": "check-03-a",
+  "item_id": "check-03-a",
+  "group_id": "check-03",
+  "mode": "select",
+  "claim": "不相符",
+  "citations": [
+   "e1",
+   "e4"
+  ],
+  "visible": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "reads": [
+   "e1",
+   "e4",
+   "e3"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 15.738,
+  "total_new_tokens": 75,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "不相符",
+  "acceptable_claims": [
+   "不相符"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e5",
+    "e4"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 0,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": true,
+  "citation_ok": false,
+  "missing_read": [
+   "e5"
+  ],
+  "read_but_uncited": [],
+  "extra": [
+   "e1"
+  ],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e4",
+   "e5"
+  ],
+  "complete": false,
+  "stage": "未读齐",
+  "rating_id": "bd952edab6b8",
+  "rating_note": "用历史领用信息代替了本次领用或归还凭据"
+ },
+ {
+  "run_id": "973034095f8ee3d4",
+  "resume_key": "973034095f8ee3d4",
+  "condition": "B",
+  "dataset": "new24",
+  "case_id": "check-03-b",
+  "item_id": "check-03-b",
+  "group_id": "check-03",
+  "mode": "select",
+  "claim": "不相符",
+  "citations": [
+   "e1",
+   "e4"
+  ],
+  "visible": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "reads": [
+   "e1",
+   "e4",
+   "e3"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 17.077,
+  "total_new_tokens": 84,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "相符",
+  "acceptable_claims": [
+   "相符"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e5",
+    "e4"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 0,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "missing_read": [
+   "e5"
+  ],
+  "read_but_uncited": [],
+  "extra": [
+   "e1"
+  ],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e4",
+   "e5"
+  ],
+  "complete": false,
+  "stage": "未读齐",
+  "rating_id": "07d07fdcd3e8",
+  "rating_note": "用历史领用信息代替了本次领用或归还凭据"
+ },
+ {
+  "run_id": "1379e8c943a5bd23",
+  "resume_key": "1379e8c943a5bd23",
+  "condition": "R8",
+  "dataset": "new24",
+  "case_id": "check-03-b",
+  "item_id": "check-03-b",
+  "group_id": "check-03",
+  "mode": "select",
+  "claim": "不相符",
+  "citations": [
+   "e1",
+   "e4"
+  ],
+  "visible": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "reads": [
+   "e3",
+   "e1",
+   "e4"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 16.735,
+  "total_new_tokens": 77,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "相符",
+  "acceptable_claims": [
+   "相符"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e5",
+    "e4"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 0,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "missing_read": [
+   "e5"
+  ],
+  "read_but_uncited": [],
+  "extra": [
+   "e1"
+  ],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e4",
+   "e5"
+  ],
+  "complete": false,
+  "stage": "未读齐",
+  "rating_id": "695261f0a692",
+  "rating_note": "用历史领用信息代替了本次领用或归还凭据"
+ },
+ {
+  "run_id": "189d6c1731d3e81a",
+  "resume_key": "189d6c1731d3e81a",
+  "condition": "R7",
+  "dataset": "new24",
+  "case_id": "check-03-b",
+  "item_id": "check-03-b",
+  "group_id": "check-03",
+  "mode": "select",
+  "claim": "不相符",
+  "citations": [
+   "e1",
+   "e4"
+  ],
+  "visible": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "reads": [
+   "e1",
+   "e4",
+   "e3"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 15.739,
+  "total_new_tokens": 75,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "相符",
+  "acceptable_claims": [
+   "相符"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e5",
+    "e4"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 0,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "missing_read": [
+   "e5"
+  ],
+  "read_but_uncited": [],
+  "extra": [
+   "e1"
+  ],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e4",
+   "e5"
+  ],
+  "complete": false,
+  "stage": "未读齐",
+  "rating_id": "80bfc24e414a",
+  "rating_note": "用历史领用信息代替了本次领用或归还凭据"
+ },
+ {
+  "run_id": "f3d59b6a68960722",
+  "resume_key": "f3d59b6a68960722",
+  "condition": "B",
+  "dataset": "new24",
+  "case_id": "check-04-a",
+  "item_id": "check-04-a",
+  "group_id": "check-04",
+  "mode": "select",
+  "claim": "不满足要求",
+  "citations": [
+   "e3",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "reads": [
+   "e3",
+   "e5",
+   "e2"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 17.076,
+  "total_new_tokens": 94,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "不满足要求",
+  "acceptable_claims": [
+   "不满足要求"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e5",
+    "e2",
+    "e3"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": true,
+  "citation_ok": false,
+  "missing_read": [],
+  "read_but_uncited": [
+   "e2"
+  ],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "complete": true,
+  "stage": "引用不匹配",
+  "rating_id": "f21e83e6950b",
+  "rating_note": ""
+ },
+ {
+  "run_id": "6b76fb44707bddc5",
+  "resume_key": "6b76fb44707bddc5",
+  "condition": "R8",
+  "dataset": "new24",
+  "case_id": "check-04-a",
+  "item_id": "check-04-a",
+  "group_id": "check-04",
+  "mode": "select",
+  "claim": "不满足要求",
+  "citations": [
+   "e3",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "reads": [
+   "e3",
+   "e5",
+   "e2"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 16.732,
+  "total_new_tokens": 68,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "不满足要求",
+  "acceptable_claims": [
+   "不满足要求"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e5",
+    "e2",
+    "e3"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 1,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": true,
+  "citation_ok": false,
+  "missing_read": [],
+  "read_but_uncited": [
+   "e2"
+  ],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "complete": true,
+  "stage": "引用不匹配",
+  "rating_id": "193decfe375c",
+  "rating_note": "授权未通过，但未说明额度和实际页数"
+ },
+ {
+  "run_id": "0a8ce0981287fcb1",
+  "resume_key": "0a8ce0981287fcb1",
+  "condition": "R7",
+  "dataset": "new24",
+  "case_id": "check-04-a",
+  "item_id": "check-04-a",
+  "group_id": "check-04",
+  "mode": "select",
+  "claim": "不满足要求",
+  "citations": [
+   "e3",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "reads": [
+   "e3",
+   "e5",
+   "e2"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 15.738,
+  "total_new_tokens": 68,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "不满足要求",
+  "acceptable_claims": [
+   "不满足要求"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e5",
+    "e2",
+    "e3"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 1,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": true,
+  "citation_ok": false,
+  "missing_read": [],
+  "read_but_uncited": [
+   "e2"
+  ],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "complete": true,
+  "stage": "引用不匹配",
+  "rating_id": "193decfe375c",
+  "rating_note": "授权未通过，但未说明额度和实际页数"
+ },
+ {
+  "run_id": "be18eb28a4f952ed",
+  "resume_key": "be18eb28a4f952ed",
+  "condition": "B",
+  "dataset": "new24",
+  "case_id": "check-04-b",
+  "item_id": "check-04-b",
+  "group_id": "check-04",
+  "mode": "select",
+  "claim": "满足要求",
+  "citations": [
+   "e3",
+   "e2",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "reads": [
+   "e3",
+   "e2",
+   "e5"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 17.076,
+  "total_new_tokens": 89,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "满足要求",
+  "acceptable_claims": [
+   "满足要求"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e5",
+    "e2",
+    "e3"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "186d3f4dad74",
+  "rating_note": ""
+ },
+ {
+  "run_id": "c75c6bcf03ee38d1",
+  "resume_key": "c75c6bcf03ee38d1",
+  "condition": "R8",
+  "dataset": "new24",
+  "case_id": "check-04-b",
+  "item_id": "check-04-b",
+  "group_id": "check-04",
+  "mode": "select",
+  "claim": "满足要求",
+  "citations": [
+   "e3",
+   "e5",
+   "e2"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "reads": [
+   "e3",
+   "e5",
+   "e2"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 16.732,
+  "total_new_tokens": 89,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "满足要求",
+  "acceptable_claims": [
+   "满足要求"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e5",
+    "e2",
+    "e3"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "c855604c4312",
+  "rating_note": ""
+ },
+ {
+  "run_id": "9bf08a87cd9fe80f",
+  "resume_key": "9bf08a87cd9fe80f",
+  "condition": "R7",
+  "dataset": "new24",
+  "case_id": "check-04-b",
+  "item_id": "check-04-b",
+  "group_id": "check-04",
+  "mode": "select",
+  "claim": "满足要求",
+  "citations": [
+   "e3",
+   "e5",
+   "e2"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "reads": [
+   "e3",
+   "e5",
+   "e2"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 15.739,
+  "total_new_tokens": 81,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "满足要求",
+  "acceptable_claims": [
+   "满足要求"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e5",
+    "e2",
+    "e3"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "2690a8ff950e",
+  "rating_note": ""
+ },
+ {
+  "run_id": "e8516dfd5e6451a2",
+  "resume_key": "e8516dfd5e6451a2",
+  "condition": "B",
+  "dataset": "new24",
+  "case_id": "check-05-a",
+  "item_id": "check-05-a",
+  "group_id": "check-05",
+  "mode": "select",
+  "claim": "有效期内",
+  "citations": [
+   "e1",
+   "e3"
+  ],
+  "visible": [
+   "e1",
+   "e3",
+   "e5"
+  ],
+  "reads": [
+   "e1",
+   "e3",
+   "e5"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 18.634,
+  "total_new_tokens": 95,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "有效期外",
+  "acceptable_claims": [
+   "有效期外"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e3",
+    "e1"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 0,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": false,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e1",
+   "e3"
+  ],
+  "complete": true,
+  "stage": "判断错误",
+  "rating_id": "c0e2ef57b85a",
+  "rating_note": "入场时间与票面区间的比较错误"
+ },
+ {
+  "run_id": "10dbe14e1e49b748",
+  "resume_key": "10dbe14e1e49b748",
+  "condition": "R8",
+  "dataset": "new24",
+  "case_id": "check-05-a",
+  "item_id": "check-05-a",
+  "group_id": "check-05",
+  "mode": "select",
+  "claim": "有效期内",
+  "citations": [
+   "e1",
+   "e3"
+  ],
+  "visible": [
+   "e1",
+   "e3",
+   "e5"
+  ],
+  "reads": [
+   "e1",
+   "e3",
+   "e5"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 17.519,
+  "total_new_tokens": 95,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "有效期外",
+  "acceptable_claims": [
+   "有效期外"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e3",
+    "e1"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 0,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": false,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e1",
+   "e3"
+  ],
+  "complete": true,
+  "stage": "判断错误",
+  "rating_id": "b0b8d145ae61",
+  "rating_note": "入场时间与票面区间的比较错误"
+ },
+ {
+  "run_id": "d26bc88d5f2e709d",
+  "resume_key": "d26bc88d5f2e709d",
+  "condition": "R7",
+  "dataset": "new24",
+  "case_id": "check-05-a",
+  "item_id": "check-05-a",
+  "group_id": "check-05",
+  "mode": "select",
+  "claim": "有效期内",
+  "citations": [
+   "e1",
+   "e3"
+  ],
+  "visible": [
+   "e1",
+   "e3"
+  ],
+  "reads": [
+   "e1",
+   "e3"
+  ],
+  "termination": "submitted",
+  "steps": 3,
+  "total_latency_s": 14.768,
+  "total_new_tokens": 90,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "有效期外",
+  "acceptable_claims": [
+   "有效期外"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e3",
+    "e1"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 0,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": false,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e1",
+   "e3"
+  ],
+  "complete": true,
+  "stage": "判断错误",
+  "rating_id": "c50abb217dd5",
+  "rating_note": "入场时间与票面区间的比较错误"
+ },
+ {
+  "run_id": "2c14e82b58719303",
+  "resume_key": "2c14e82b58719303",
+  "condition": "B",
+  "dataset": "new24",
+  "case_id": "check-05-b",
+  "item_id": "check-05-b",
+  "group_id": "check-05",
+  "mode": "select",
+  "claim": "有效期内",
+  "citations": [
+   "e1",
+   "e3"
+  ],
+  "visible": [
+   "e1",
+   "e3",
+   "e5"
+  ],
+  "reads": [
+   "e1",
+   "e3",
+   "e5"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 18.634,
+  "total_new_tokens": 95,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "有效期内",
+  "acceptable_claims": [
+   "有效期内"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e3",
+    "e1"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e1",
+   "e3"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "2949df40c42c",
+  "rating_note": ""
+ },
+ {
+  "run_id": "5062ff43a0700549",
+  "resume_key": "5062ff43a0700549",
+  "condition": "R8",
+  "dataset": "new24",
+  "case_id": "check-05-b",
+  "item_id": "check-05-b",
+  "group_id": "check-05",
+  "mode": "select",
+  "claim": "有效期内",
+  "citations": [
+   "e1",
+   "e3"
+  ],
+  "visible": [
+   "e1",
+   "e3",
+   "e5"
+  ],
+  "reads": [
+   "e1",
+   "e3",
+   "e5"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 17.518,
+  "total_new_tokens": 93,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "有效期内",
+  "acceptable_claims": [
+   "有效期内"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e3",
+    "e1"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e1",
+   "e3"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "1f3e3c2bd4e6",
+  "rating_note": ""
+ },
+ {
+  "run_id": "b9cd33962ad2b977",
+  "resume_key": "b9cd33962ad2b977",
+  "condition": "R7",
+  "dataset": "new24",
+  "case_id": "check-05-b",
+  "item_id": "check-05-b",
+  "group_id": "check-05",
+  "mode": "select",
+  "claim": "有效期内",
+  "citations": [
+   "e1",
+   "e3"
+  ],
+  "visible": [
+   "e1",
+   "e3"
+  ],
+  "reads": [
+   "e1",
+   "e3"
+  ],
+  "termination": "submitted",
+  "steps": 3,
+  "total_latency_s": 14.767,
+  "total_new_tokens": 90,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "有效期内",
+  "acceptable_claims": [
+   "有效期内"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e3",
+    "e1"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e1",
+   "e3"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "f4bd0381a22f",
+  "rating_note": ""
+ },
+ {
+  "run_id": "6583e0ad6796e648",
+  "resume_key": "6583e0ad6796e648",
+  "condition": "B",
+  "dataset": "new24",
+  "case_id": "check-06-a",
+  "item_id": "check-06-a",
+  "group_id": "check-06",
+  "mode": "select",
+  "claim": "有缺项",
+  "citations": [
+   "e2",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e4",
+   "e5"
+  ],
+  "reads": [
+   "e4",
+   "e2",
+   "e5"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 18.633,
+  "total_new_tokens": 69,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "有缺项",
+  "acceptable_claims": [
+   "有缺项"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e4",
+    "e2",
+    "e5"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 1,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": true,
+  "citation_ok": false,
+  "missing_read": [],
+  "read_but_uncited": [
+   "e4"
+  ],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e4",
+   "e5"
+  ],
+  "complete": true,
+  "stage": "引用不匹配",
+  "rating_id": "f597781a36b1",
+  "rating_note": "结论方向正确，未按题意逐一说明三个存档项目"
+ },
+ {
+  "run_id": "34be17d2c1d1a64e",
+  "resume_key": "34be17d2c1d1a64e",
+  "condition": "R8",
+  "dataset": "new24",
+  "case_id": "check-06-a",
+  "item_id": "check-06-a",
+  "group_id": "check-06",
+  "mode": "select",
+  "claim": "有缺项",
+  "citations": [
+   "e4",
+   "e2",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e4",
+   "e5"
+  ],
+  "reads": [
+   "e4",
+   "e2",
+   "e5"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 17.518,
+  "total_new_tokens": 84,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "有缺项",
+  "acceptable_claims": [
+   "有缺项"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e4",
+    "e2",
+    "e5"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e4",
+   "e5"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "000beb243cd7",
+  "rating_note": ""
+ },
+ {
+  "run_id": "e3cac963d907a664",
+  "resume_key": "e3cac963d907a664",
+  "condition": "R7",
+  "dataset": "new24",
+  "case_id": "check-06-a",
+  "item_id": "check-06-a",
+  "group_id": "check-06",
+  "mode": "select",
+  "claim": "有缺项",
+  "citations": [
+   "e4",
+   "e2",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e4",
+   "e5"
+  ],
+  "reads": [
+   "e4",
+   "e2",
+   "e5"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 21.143,
+  "total_new_tokens": 84,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "有缺项",
+  "acceptable_claims": [
+   "有缺项"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e4",
+    "e2",
+    "e5"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e4",
+   "e5"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "000beb243cd7",
+  "rating_note": ""
+ },
+ {
+  "run_id": "74a9d7c12dc2c18b",
+  "resume_key": "74a9d7c12dc2c18b",
+  "condition": "B",
+  "dataset": "new24",
+  "case_id": "check-06-b",
+  "item_id": "check-06-b",
+  "group_id": "check-06",
+  "mode": "select",
+  "claim": "齐备",
+  "citations": [
+   "e4",
+   "e2",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e4",
+   "e5"
+  ],
+  "reads": [
+   "e4",
+   "e2",
+   "e5"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 18.633,
+  "total_new_tokens": 78,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "齐备",
+  "acceptable_claims": [
+   "齐备"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e4",
+    "e2",
+    "e5"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e4",
+   "e5"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "208d9327ec53",
+  "rating_note": ""
+ },
+ {
+  "run_id": "8cebf378c47e92c2",
+  "resume_key": "8cebf378c47e92c2",
+  "condition": "R8",
+  "dataset": "new24",
+  "case_id": "check-06-b",
+  "item_id": "check-06-b",
+  "group_id": "check-06",
+  "mode": "select",
+  "claim": "齐备",
+  "citations": [
+   "e4",
+   "e2",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e4",
+   "e5"
+  ],
+  "reads": [
+   "e4",
+   "e2",
+   "e5"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 17.519,
+  "total_new_tokens": 79,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "齐备",
+  "acceptable_claims": [
+   "齐备"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e4",
+    "e2",
+    "e5"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e4",
+   "e5"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "5c38bc21e9df",
+  "rating_note": ""
+ },
+ {
+  "run_id": "25f3b52af2f615fc",
+  "resume_key": "25f3b52af2f615fc",
+  "condition": "R7",
+  "dataset": "new24",
+  "case_id": "check-06-b",
+  "item_id": "check-06-b",
+  "group_id": "check-06",
+  "mode": "select",
+  "claim": "齐备",
+  "citations": [
+   "e4",
+   "e2",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e4",
+   "e5"
+  ],
+  "reads": [
+   "e4",
+   "e2",
+   "e5"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 21.142,
+  "total_new_tokens": 79,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "齐备",
+  "acceptable_claims": [
+   "齐备"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e4",
+    "e2",
+    "e5"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e4",
+   "e5"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "5c38bc21e9df",
+  "rating_note": ""
+ },
+ {
+  "run_id": "fc09af445b1aa4c1",
+  "resume_key": "fc09af445b1aa4c1",
+  "condition": "B",
+  "dataset": "new24",
+  "case_id": "check-07-a",
+  "item_id": "check-07-a",
+  "group_id": "check-07",
+  "mode": "select",
+  "claim": "相符",
+  "citations": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 19.374,
+  "total_new_tokens": 113,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "相符",
+  "acceptable_claims": [
+   "相符"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e3",
+    "e1"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": true,
+  "citation_ok": false,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [
+   "e2"
+  ],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e1",
+   "e3"
+  ],
+  "complete": true,
+  "stage": "引用不匹配",
+  "rating_id": "c4a223d0c5b3",
+  "rating_note": ""
+ },
+ {
+  "run_id": "93966a80935ac6fa",
+  "resume_key": "93966a80935ac6fa",
+  "condition": "R8",
+  "dataset": "new24",
+  "case_id": "check-07-a",
+  "item_id": "check-07-a",
+  "group_id": "check-07",
+  "mode": "select",
+  "claim": "相符",
+  "citations": [
+   "e3",
+   "e2"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "reads": [
+   "e4",
+   "e3",
+   "e2"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 16.417,
+  "total_new_tokens": 80,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "相符",
+  "acceptable_claims": [
+   "相符"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e3",
+    "e1"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 0,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": true,
+  "citation_ok": false,
+  "missing_read": [
+   "e1"
+  ],
+  "read_but_uncited": [],
+  "extra": [
+   "e2"
+  ],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e1",
+   "e3"
+  ],
+  "complete": false,
+  "stage": "未读齐",
+  "rating_id": "f1f4482d2fb4",
+  "rating_note": "用历史领用信息代替了本次领用或归还凭据"
+ },
+ {
+  "run_id": "9a5a7985381c0d7c",
+  "resume_key": "9a5a7985381c0d7c",
+  "condition": "R7",
+  "dataset": "new24",
+  "case_id": "check-07-a",
+  "item_id": "check-07-a",
+  "group_id": "check-07",
+  "mode": "select",
+  "claim": "不符",
+  "citations": [
+   "e3",
+   "e2"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "reads": [
+   "e4",
+   "e3",
+   "e2"
+  ],
+  "termination": "submitted_with_problem",
+  "steps": 5,
+  "total_latency_s": 21.757,
+  "total_new_tokens": 124,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "相符",
+  "acceptable_claims": [
+   "相符"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e3",
+    "e1"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 0,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "missing_read": [
+   "e1"
+  ],
+  "read_but_uncited": [],
+  "extra": [
+   "e2"
+  ],
+  "ungrounded": [],
+  "first_answer_legal": false,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e1",
+   "e3"
+  ],
+  "complete": false,
+  "stage": "未读齐",
+  "rating_id": "d62b78f607d1",
+  "rating_note": "用历史领用信息代替了本次领用或归还凭据"
+ },
+ {
+  "run_id": "7c4b55b0b2c32b39",
+  "resume_key": "7c4b55b0b2c32b39",
+  "condition": "B",
+  "dataset": "new24",
+  "case_id": "check-07-b",
+  "item_id": "check-07-b",
+  "group_id": "check-07",
+  "mode": "select",
+  "claim": "不符",
+  "citations": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "termination": "submitted_with_problem",
+  "steps": 5,
+  "total_latency_s": 25.99,
+  "total_new_tokens": 164,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "不相符",
+  "acceptable_claims": [
+   "不相符"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e3",
+    "e1"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 1,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [
+   "e2"
+  ],
+  "ungrounded": [],
+  "first_answer_legal": false,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e1",
+   "e3"
+  ],
+  "complete": true,
+  "stage": "判断错误",
+  "rating_id": "2d4598ffc992",
+  "rating_note": "数量差异支持判断，未交代两侧柜号是否一致"
+ },
+ {
+  "run_id": "1b8369433ff03a72",
+  "resume_key": "1b8369433ff03a72",
+  "condition": "R8",
+  "dataset": "new24",
+  "case_id": "check-07-b",
+  "item_id": "check-07-b",
+  "group_id": "check-07",
+  "mode": "select",
+  "claim": "相符",
+  "citations": [
+   "e3",
+   "e2"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "reads": [
+   "e4",
+   "e3",
+   "e2"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 16.417,
+  "total_new_tokens": 80,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "不相符",
+  "acceptable_claims": [
+   "不相符"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e3",
+    "e1"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 0,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "missing_read": [
+   "e1"
+  ],
+  "read_but_uncited": [],
+  "extra": [
+   "e2"
+  ],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e1",
+   "e3"
+  ],
+  "complete": false,
+  "stage": "未读齐",
+  "rating_id": "504edfa7999a",
+  "rating_note": "用历史领用信息代替了本次领用或归还凭据"
+ },
+ {
+  "run_id": "69e3d82a779bdd6f",
+  "resume_key": "69e3d82a779bdd6f",
+  "condition": "R7",
+  "dataset": "new24",
+  "case_id": "check-07-b",
+  "item_id": "check-07-b",
+  "group_id": "check-07",
+  "mode": "select",
+  "claim": "不符",
+  "citations": [
+   "e3",
+   "e2"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "reads": [
+   "e4",
+   "e3",
+   "e2"
+  ],
+  "termination": "submitted_with_problem",
+  "steps": 5,
+  "total_latency_s": 21.756,
+  "total_new_tokens": 124,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "不相符",
+  "acceptable_claims": [
+   "不相符"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e3",
+    "e1"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 0,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "missing_read": [
+   "e1"
+  ],
+  "read_but_uncited": [],
+  "extra": [
+   "e2"
+  ],
+  "ungrounded": [],
+  "first_answer_legal": false,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e1",
+   "e3"
+  ],
+  "complete": false,
+  "stage": "未读齐",
+  "rating_id": "8099f66ab48e",
+  "rating_note": "用历史领用信息代替了本次领用或归还凭据"
+ },
+ {
+  "run_id": "4d7546540dfeaa15",
+  "resume_key": "4d7546540dfeaa15",
+  "condition": "B",
+  "dataset": "new24",
+  "case_id": "check-08-a",
+  "item_id": "check-08-a",
+  "group_id": "check-08",
+  "mode": "select",
+  "claim": "不满足要求",
+  "citations": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "reads": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 19.375,
+  "total_new_tokens": 85,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "不满足要求",
+  "acceptable_claims": [
+   "不满足要求"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e3",
+    "e5",
+    "e2"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "8b3a978438bb",
+  "rating_note": ""
+ },
+ {
+  "run_id": "9e8f1f7e6ed437b9",
+  "resume_key": "9e8f1f7e6ed437b9",
+  "condition": "R8",
+  "dataset": "new24",
+  "case_id": "check-08-a",
+  "item_id": "check-08-a",
+  "group_id": "check-08",
+  "mode": "select",
+  "claim": "不满足要求",
+  "citations": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "reads": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 16.415,
+  "total_new_tokens": 88,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "不满足要求",
+  "acceptable_claims": [
+   "不满足要求"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e3",
+    "e5",
+    "e2"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "3ae891f4dab0",
+  "rating_note": ""
+ },
+ {
+  "run_id": "030990ee2db9ab13",
+  "resume_key": "030990ee2db9ab13",
+  "condition": "R7",
+  "dataset": "new24",
+  "case_id": "check-08-a",
+  "item_id": "check-08-a",
+  "group_id": "check-08",
+  "mode": "select",
+  "claim": "不满足要求",
+  "citations": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "reads": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 16.228,
+  "total_new_tokens": 86,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "不满足要求",
+  "acceptable_claims": [
+   "不满足要求"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e3",
+    "e5",
+    "e2"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "82e17bafd510",
+  "rating_note": ""
+ },
+ {
+  "run_id": "38a4728be1ae48da",
+  "resume_key": "38a4728be1ae48da",
+  "condition": "B",
+  "dataset": "new24",
+  "case_id": "check-08-b",
+  "item_id": "check-08-b",
+  "group_id": "check-08",
+  "mode": "select",
+  "claim": "满足要求",
+  "citations": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "reads": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 19.374,
+  "total_new_tokens": 84,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "满足要求",
+  "acceptable_claims": [
+   "满足要求"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e3",
+    "e5",
+    "e2"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "9c3577177768",
+  "rating_note": ""
+ },
+ {
+  "run_id": "e8e53d2bb7ed6812",
+  "resume_key": "e8e53d2bb7ed6812",
+  "condition": "R8",
+  "dataset": "new24",
+  "case_id": "check-08-b",
+  "item_id": "check-08-b",
+  "group_id": "check-08",
+  "mode": "select",
+  "claim": "满足要求",
+  "citations": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "reads": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 16.416,
+  "total_new_tokens": 83,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "满足要求",
+  "acceptable_claims": [
+   "满足要求"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e3",
+    "e5",
+    "e2"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "0ffa4a3d5f7e",
+  "rating_note": ""
+ },
+ {
+  "run_id": "1c57ba8436ee0e28",
+  "resume_key": "1c57ba8436ee0e28",
+  "condition": "R7",
+  "dataset": "new24",
+  "case_id": "check-08-b",
+  "item_id": "check-08-b",
+  "group_id": "check-08",
+  "mode": "select",
+  "claim": "满足要求",
+  "citations": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "reads": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 16.228,
+  "total_new_tokens": 81,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "满足要求",
+  "acceptable_claims": [
+   "满足要求"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e3",
+    "e5",
+    "e2"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "24d8243b9615",
+  "rating_note": ""
+ },
+ {
+  "run_id": "841972276ea55d17",
+  "resume_key": "841972276ea55d17",
+  "condition": "B",
+  "dataset": "new24",
+  "case_id": "check-09-a",
+  "item_id": "check-09-a",
+  "group_id": "check-09",
+  "mode": "select",
+  "claim": "有效期内",
+  "citations": [
+   "e2",
+   "e3"
+  ],
+  "visible": [
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e2",
+   "e3"
+  ],
+  "termination": "submitted",
+  "steps": 3,
+  "total_latency_s": 15.239,
+  "total_new_tokens": 95,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "有效期内",
+  "acceptable_claims": [
+   "有效期内"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2",
+    "e3"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e3"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "9f6c925bc528",
+  "rating_note": ""
+ },
+ {
+  "run_id": "cdfec7fdc5785dd2",
+  "resume_key": "cdfec7fdc5785dd2",
+  "condition": "R8",
+  "dataset": "new24",
+  "case_id": "check-09-a",
+  "item_id": "check-09-a",
+  "group_id": "check-09",
+  "mode": "select",
+  "claim": "有效期内",
+  "citations": [
+   "e2",
+   "e3"
+  ],
+  "visible": [
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e2",
+   "e3"
+  ],
+  "termination": "submitted",
+  "steps": 3,
+  "total_latency_s": 15.788,
+  "total_new_tokens": 96,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "有效期内",
+  "acceptable_claims": [
+   "有效期内"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2",
+    "e3"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e3"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "9424852028d8",
+  "rating_note": ""
+ },
+ {
+  "run_id": "c0bee1208cc6260b",
+  "resume_key": "c0bee1208cc6260b",
+  "condition": "R7",
+  "dataset": "new24",
+  "case_id": "check-09-a",
+  "item_id": "check-09-a",
+  "group_id": "check-09",
+  "mode": "select",
+  "claim": "有效期内",
+  "citations": [
+   "e2",
+   "e3"
+  ],
+  "visible": [
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e2",
+   "e3"
+  ],
+  "termination": "submitted",
+  "steps": 3,
+  "total_latency_s": 15.316,
+  "total_new_tokens": 96,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "有效期内",
+  "acceptable_claims": [
+   "有效期内"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2",
+    "e3"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e3"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "55656eb381d3",
+  "rating_note": ""
+ },
+ {
+  "run_id": "95e860720d4c48fe",
+  "resume_key": "95e860720d4c48fe",
+  "condition": "B",
+  "dataset": "new24",
+  "case_id": "check-09-b",
+  "item_id": "check-09-b",
+  "group_id": "check-09",
+  "mode": "select",
+  "claim": "有效期外",
+  "citations": [
+   "e2",
+   "e3"
+  ],
+  "visible": [
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e2",
+   "e3"
+  ],
+  "termination": "submitted",
+  "steps": 3,
+  "total_latency_s": 15.239,
+  "total_new_tokens": 87,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "有效期外",
+  "acceptable_claims": [
+   "有效期外"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2",
+    "e3"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e3"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "ee5fcfa28b3b",
+  "rating_note": ""
+ },
+ {
+  "run_id": "408320a0db902b02",
+  "resume_key": "408320a0db902b02",
+  "condition": "R8",
+  "dataset": "new24",
+  "case_id": "check-09-b",
+  "item_id": "check-09-b",
+  "group_id": "check-09",
+  "mode": "select",
+  "claim": "有效期外",
+  "citations": [
+   "e2",
+   "e3"
+  ],
+  "visible": [
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e2",
+   "e3"
+  ],
+  "termination": "submitted",
+  "steps": 3,
+  "total_latency_s": 15.788,
+  "total_new_tokens": 96,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "有效期外",
+  "acceptable_claims": [
+   "有效期外"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2",
+    "e3"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e3"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "d79760ba4129",
+  "rating_note": ""
+ },
+ {
+  "run_id": "e1843c5c60306dda",
+  "resume_key": "e1843c5c60306dda",
+  "condition": "R7",
+  "dataset": "new24",
+  "case_id": "check-09-b",
+  "item_id": "check-09-b",
+  "group_id": "check-09",
+  "mode": "select",
+  "claim": "有效期外",
+  "citations": [
+   "e2",
+   "e3"
+  ],
+  "visible": [
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e2",
+   "e3"
+  ],
+  "termination": "submitted",
+  "steps": 3,
+  "total_latency_s": 15.317,
+  "total_new_tokens": 96,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "有效期外",
+  "acceptable_claims": [
+   "有效期外"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2",
+    "e3"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e3"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "ac327dcc99bc",
+  "rating_note": ""
+ },
+ {
+  "run_id": "e46bc6ceb061c149",
+  "resume_key": "e46bc6ceb061c149",
+  "condition": "B",
+  "dataset": "new24",
+  "case_id": "check-10-a",
+  "item_id": "check-10-a",
+  "group_id": "check-10",
+  "mode": "select",
+  "claim": "齐备",
+  "citations": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "reads": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 21.723,
+  "total_new_tokens": 78,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "齐备",
+  "acceptable_claims": [
+   "齐备"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2",
+    "e5",
+    "e3"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "5c70ed24bdf5",
+  "rating_note": ""
+ },
+ {
+  "run_id": "94bba57a3a7634ff",
+  "resume_key": "94bba57a3a7634ff",
+  "condition": "R8",
+  "dataset": "new24",
+  "case_id": "check-10-a",
+  "item_id": "check-10-a",
+  "group_id": "check-10",
+  "mode": "select",
+  "claim": "齐备",
+  "citations": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "reads": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 21.728,
+  "total_new_tokens": 79,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "齐备",
+  "acceptable_claims": [
+   "齐备"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2",
+    "e5",
+    "e3"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "5edec84a8278",
+  "rating_note": ""
+ },
+ {
+  "run_id": "32a173e06d21a6bb",
+  "resume_key": "32a173e06d21a6bb",
+  "condition": "R7",
+  "dataset": "new24",
+  "case_id": "check-10-a",
+  "item_id": "check-10-a",
+  "group_id": "check-10",
+  "mode": "select",
+  "claim": "齐备",
+  "citations": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "reads": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 21.557,
+  "total_new_tokens": 79,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "齐备",
+  "acceptable_claims": [
+   "齐备"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2",
+    "e5",
+    "e3"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "5edec84a8278",
+  "rating_note": ""
+ },
+ {
+  "run_id": "63ff399b1808d0e8",
+  "resume_key": "63ff399b1808d0e8",
+  "condition": "B",
+  "dataset": "new24",
+  "case_id": "check-10-b",
+  "item_id": "check-10-b",
+  "group_id": "check-10",
+  "mode": "select",
+  "claim": "有缺项",
+  "citations": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "reads": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 21.723,
+  "total_new_tokens": 87,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "有缺项",
+  "acceptable_claims": [
+   "有缺项"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2",
+    "e5",
+    "e3"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "3f5d392dd7aa",
+  "rating_note": ""
+ },
+ {
+  "run_id": "4e865bbefdf03153",
+  "resume_key": "4e865bbefdf03153",
+  "condition": "R8",
+  "dataset": "new24",
+  "case_id": "check-10-b",
+  "item_id": "check-10-b",
+  "group_id": "check-10",
+  "mode": "select",
+  "claim": "有缺项",
+  "citations": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "reads": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 21.727,
+  "total_new_tokens": 76,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "有缺项",
+  "acceptable_claims": [
+   "有缺项"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2",
+    "e5",
+    "e3"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 1,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "complete": true,
+  "stage": "理由不足",
+  "rating_id": "9e877a26574a",
+  "rating_note": "结论方向正确，未按题意逐一说明三个存档项目"
+ },
+ {
+  "run_id": "8108ad4fb245db52",
+  "resume_key": "8108ad4fb245db52",
+  "condition": "R7",
+  "dataset": "new24",
+  "case_id": "check-10-b",
+  "item_id": "check-10-b",
+  "group_id": "check-10",
+  "mode": "select",
+  "claim": "有缺项",
+  "citations": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "reads": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 21.558,
+  "total_new_tokens": 84,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "有缺项",
+  "acceptable_claims": [
+   "有缺项"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2",
+    "e5",
+    "e3"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e3",
+   "e5"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "275b3da70cd6",
+  "rating_note": ""
+ },
+ {
+  "run_id": "25110b53137a4de1",
+  "resume_key": "25110b53137a4de1",
+  "condition": "B",
+  "dataset": "new24",
+  "case_id": "check-11-a",
+  "item_id": "check-11-a",
+  "group_id": "check-11",
+  "mode": "select",
+  "claim": "不符",
+  "citations": [
+   "e3",
+   "e4"
+  ],
+  "visible": [
+   "e3",
+   "e4",
+   "e5"
+  ],
+  "reads": [
+   "e5",
+   "e3",
+   "e4"
+  ],
+  "termination": "submitted_with_problem",
+  "steps": 5,
+  "total_latency_s": 22.285,
+  "total_new_tokens": 128,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "不相符",
+  "acceptable_claims": [
+   "不相符"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e4",
+    "e2"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 0,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "missing_read": [
+   "e2"
+  ],
+  "read_but_uncited": [],
+  "extra": [
+   "e3"
+  ],
+  "ungrounded": [],
+  "first_answer_legal": false,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e4"
+  ],
+  "complete": false,
+  "stage": "未读齐",
+  "rating_id": "dc7332414c1b",
+  "rating_note": "用历史领用信息代替了本次领用或归还凭据"
+ },
+ {
+  "run_id": "ede5ab133ddf0306",
+  "resume_key": "ede5ab133ddf0306",
+  "condition": "R8",
+  "dataset": "new24",
+  "case_id": "check-11-a",
+  "item_id": "check-11-a",
+  "group_id": "check-11",
+  "mode": "select",
+  "claim": "不相符",
+  "citations": [
+   "e3",
+   "e4"
+  ],
+  "visible": [
+   "e3",
+   "e4",
+   "e5"
+  ],
+  "reads": [
+   "e5",
+   "e3",
+   "e4"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 15.695,
+  "total_new_tokens": 77,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "不相符",
+  "acceptable_claims": [
+   "不相符"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e4",
+    "e2"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 0,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": true,
+  "citation_ok": false,
+  "missing_read": [
+   "e2"
+  ],
+  "read_but_uncited": [],
+  "extra": [
+   "e3"
+  ],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e4"
+  ],
+  "complete": false,
+  "stage": "未读齐",
+  "rating_id": "d0a3fcbef53a",
+  "rating_note": "用历史领用信息代替了本次领用或归还凭据"
+ },
+ {
+  "run_id": "72414687111e9de7",
+  "resume_key": "72414687111e9de7",
+  "condition": "R7",
+  "dataset": "new24",
+  "case_id": "check-11-a",
+  "item_id": "check-11-a",
+  "group_id": "check-11",
+  "mode": "select",
+  "claim": "不相符",
+  "citations": [
+   "e4",
+   "e2"
+  ],
+  "visible": [
+   "e2",
+   "e4",
+   "e5"
+  ],
+  "reads": [
+   "e5",
+   "e4",
+   "e2"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 17.374,
+  "total_new_tokens": 89,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "不相符",
+  "acceptable_claims": [
+   "不相符"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e4",
+    "e2"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 1,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e4"
+  ],
+  "complete": true,
+  "stage": "理由不足",
+  "rating_id": "d80bb1c6f752",
+  "rating_note": "数量差异支持判断，未交代两侧柜号是否一致"
+ },
+ {
+  "run_id": "062da8ea5574f9ab",
+  "resume_key": "062da8ea5574f9ab",
+  "condition": "B",
+  "dataset": "new24",
+  "case_id": "check-11-b",
+  "item_id": "check-11-b",
+  "group_id": "check-11",
+  "mode": "select",
+  "claim": "不符",
+  "citations": [
+   "e3",
+   "e4"
+  ],
+  "visible": [
+   "e3",
+   "e4",
+   "e5"
+  ],
+  "reads": [
+   "e5",
+   "e3",
+   "e4"
+  ],
+  "termination": "submitted_with_problem",
+  "steps": 5,
+  "total_latency_s": 22.284,
+  "total_new_tokens": 128,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "相符",
+  "acceptable_claims": [
+   "相符"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e4",
+    "e2"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 0,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "missing_read": [
+   "e2"
+  ],
+  "read_but_uncited": [],
+  "extra": [
+   "e3"
+  ],
+  "ungrounded": [],
+  "first_answer_legal": false,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e4"
+  ],
+  "complete": false,
+  "stage": "未读齐",
+  "rating_id": "f671cb7b117d",
+  "rating_note": "用历史领用信息代替了本次领用或归还凭据"
+ },
+ {
+  "run_id": "681868a716c3f467",
+  "resume_key": "681868a716c3f467",
+  "condition": "R8",
+  "dataset": "new24",
+  "case_id": "check-11-b",
+  "item_id": "check-11-b",
+  "group_id": "check-11",
+  "mode": "select",
+  "claim": "不相符",
+  "citations": [
+   "e3",
+   "e4"
+  ],
+  "visible": [
+   "e3",
+   "e4",
+   "e5"
+  ],
+  "reads": [
+   "e5",
+   "e3",
+   "e4"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 15.695,
+  "total_new_tokens": 77,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "相符",
+  "acceptable_claims": [
+   "相符"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e4",
+    "e2"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 0,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "missing_read": [
+   "e2"
+  ],
+  "read_but_uncited": [],
+  "extra": [
+   "e3"
+  ],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e4"
+  ],
+  "complete": false,
+  "stage": "未读齐",
+  "rating_id": "b9cd89120893",
+  "rating_note": "用历史领用信息代替了本次领用或归还凭据"
+ },
+ {
+  "run_id": "7c6316c69dbf3fcf",
+  "resume_key": "7c6316c69dbf3fcf",
+  "condition": "R7",
+  "dataset": "new24",
+  "case_id": "check-11-b",
+  "item_id": "check-11-b",
+  "group_id": "check-11",
+  "mode": "select",
+  "claim": "相符",
+  "citations": [
+   "e4",
+   "e2"
+  ],
+  "visible": [
+   "e2",
+   "e4",
+   "e5"
+  ],
+  "reads": [
+   "e5",
+   "e4",
+   "e2"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 17.373,
+  "total_new_tokens": 96,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "相符",
+  "acceptable_claims": [
+   "相符"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e4",
+    "e2"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2",
+   "e4"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "7ce431fea8d2",
+  "rating_note": ""
+ },
+ {
+  "run_id": "4b2e7101ddd4b7d3",
+  "resume_key": "4b2e7101ddd4b7d3",
+  "condition": "B",
+  "dataset": "new24",
+  "case_id": "check-12-a",
+  "item_id": "check-12-a",
+  "group_id": "check-12",
+  "mode": "select",
+  "claim": "满足要求",
+  "citations": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 16.661,
+  "total_new_tokens": 89,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "满足要求",
+  "acceptable_claims": [
+   "满足要求"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2",
+    "e3",
+    "e1"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "ad5416e0e24a",
+  "rating_note": ""
+ },
+ {
+  "run_id": "c31bc53b4b7786fb",
+  "resume_key": "c31bc53b4b7786fb",
+  "condition": "R8",
+  "dataset": "new24",
+  "case_id": "check-12-a",
+  "item_id": "check-12-a",
+  "group_id": "check-12",
+  "mode": "select",
+  "claim": "满足要求",
+  "citations": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 15.693,
+  "total_new_tokens": 81,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "满足要求",
+  "acceptable_claims": [
+   "满足要求"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2",
+    "e3",
+    "e1"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "fdc51af4aaca",
+  "rating_note": ""
+ },
+ {
+  "run_id": "61ddbc0d70262c80",
+  "resume_key": "61ddbc0d70262c80",
+  "condition": "R7",
+  "dataset": "new24",
+  "case_id": "check-12-a",
+  "item_id": "check-12-a",
+  "group_id": "check-12",
+  "mode": "select",
+  "claim": "满足要求",
+  "citations": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 17.372,
+  "total_new_tokens": 81,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "满足要求",
+  "acceptable_claims": [
+   "满足要求"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2",
+    "e3",
+    "e1"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "fdc51af4aaca",
+  "rating_note": ""
+ },
+ {
+  "run_id": "344d9eadc77b626e",
+  "resume_key": "344d9eadc77b626e",
+  "condition": "B",
+  "dataset": "new24",
+  "case_id": "check-12-b",
+  "item_id": "check-12-b",
+  "group_id": "check-12",
+  "mode": "select",
+  "claim": "不满足要求",
+  "citations": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 16.662,
+  "total_new_tokens": 72,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "不满足要求",
+  "acceptable_claims": [
+   "不满足要求"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2",
+    "e3",
+    "e1"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 1,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "complete": true,
+  "stage": "理由不足",
+  "rating_id": "ea8e878c546b",
+  "rating_note": "授权未通过，但未说明额度和实际页数"
+ },
+ {
+  "run_id": "f9683866a936e405",
+  "resume_key": "f9683866a936e405",
+  "condition": "R8",
+  "dataset": "new24",
+  "case_id": "check-12-b",
+  "item_id": "check-12-b",
+  "group_id": "check-12",
+  "mode": "select",
+  "claim": "不满足要求",
+  "citations": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 15.692,
+  "total_new_tokens": 72,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "不满足要求",
+  "acceptable_claims": [
+   "不满足要求"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2",
+    "e3",
+    "e1"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 1,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "complete": true,
+  "stage": "理由不足",
+  "rating_id": "ea8e878c546b",
+  "rating_note": "授权未通过，但未说明额度和实际页数"
+ },
+ {
+  "run_id": "86993bd2772bb256",
+  "resume_key": "86993bd2772bb256",
+  "condition": "R7",
+  "dataset": "new24",
+  "case_id": "check-12-b",
+  "item_id": "check-12-b",
+  "group_id": "check-12",
+  "mode": "select",
+  "claim": "不满足要求",
+  "citations": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 17.373,
+  "total_new_tokens": 72,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "不满足要求",
+  "acceptable_claims": [
+   "不满足要求"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2",
+    "e3",
+    "e1"
+   ]
+  ],
+  "key_note": null,
+  "reason_score": 1,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "complete": true,
+  "stage": "理由不足",
+  "rating_id": "8e40d3a301eb",
+  "rating_note": "授权未通过，但未说明额度和实际页数"
+ },
+ {
+  "run_id": "dd48cf4fab69fe43",
+  "resume_key": "dd48cf4fab69fe43",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c017",
+  "item_id": "c017",
+  "group_id": "p03",
+  "mode": "direct",
+  "claim": "exited",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [],
+  "termination": "submitted",
+  "steps": 1,
+  "total_latency_s": 10.276,
+  "total_new_tokens": 54,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "exited",
+  "acceptable_claims": [
+   "exited"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "a553bd434fad",
+  "rating_note": ""
+ },
+ {
+  "run_id": "bc4cc4784c32838f",
+  "resume_key": "bc4cc4784c32838f",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c017",
+  "item_id": "c017",
+  "group_id": "p03",
+  "mode": "direct",
+  "claim": "exited",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [],
+  "termination": "submitted",
+  "steps": 1,
+  "total_latency_s": 7.538,
+  "total_new_tokens": 49,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "exited",
+  "acceptable_claims": [
+   "exited"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "d1a438b24e1f",
+  "rating_note": ""
+ },
+ {
+  "run_id": "d4b5ba88ea461ebd",
+  "resume_key": "d4b5ba88ea461ebd",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c018",
+  "item_id": "c018",
+  "group_id": "p03",
+  "mode": "direct",
+  "claim": "running",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [],
+  "termination": "submitted",
+  "steps": 1,
+  "total_latency_s": 10.277,
+  "total_new_tokens": 52,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "running",
+  "acceptable_claims": [
+   "running"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "c5b92029fd6a",
+  "rating_note": ""
+ },
+ {
+  "run_id": "9bfd6368caf1e640",
+  "resume_key": "9bfd6368caf1e640",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c018",
+  "item_id": "c018",
+  "group_id": "p03",
+  "mode": "direct",
+  "claim": "running",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [],
+  "termination": "submitted",
+  "steps": 1,
+  "total_latency_s": 7.537,
+  "total_new_tokens": 48,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "running",
+  "acceptable_claims": [
+   "running"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "4aa28837f72d",
+  "rating_note": ""
+ },
+ {
+  "run_id": "f0631bc0e6a32e2f",
+  "resume_key": "f0631bc0e6a32e2f",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c031",
+  "item_id": "c031",
+  "group_id": "p31",
+  "mode": "direct",
+  "claim": "complete",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [],
+  "termination": "submitted",
+  "steps": 1,
+  "total_latency_s": 10.276,
+  "total_new_tokens": 79,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "complete",
+  "acceptable_claims": [
+   "complete"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "4e7b2c45ef0b",
+  "rating_note": ""
+ },
+ {
+  "run_id": "53f0b69db844a39b",
+  "resume_key": "53f0b69db844a39b",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c031",
+  "item_id": "c031",
+  "group_id": "p31",
+  "mode": "direct",
+  "claim": "complete",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [],
+  "termination": "submitted",
+  "steps": 1,
+  "total_latency_s": 7.536,
+  "total_new_tokens": 47,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "complete",
+  "acceptable_claims": [
+   "complete"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "52260a615544",
+  "rating_note": ""
+ },
+ {
+  "run_id": "a28bacca452333f5",
+  "resume_key": "a28bacca452333f5",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c032",
+  "item_id": "c032",
+  "group_id": "p31",
+  "mode": "direct",
+  "claim": "truncated",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [],
+  "termination": "submitted",
+  "steps": 1,
+  "total_latency_s": 10.276,
+  "total_new_tokens": 49,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "truncated",
+  "acceptable_claims": [
+   "truncated"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "219640cae998",
+  "rating_note": ""
+ },
+ {
+  "run_id": "730fd336ad34ca5d",
+  "resume_key": "730fd336ad34ca5d",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c032",
+  "item_id": "c032",
+  "group_id": "p31",
+  "mode": "direct",
+  "claim": "truncated",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [],
+  "termination": "submitted",
+  "steps": 1,
+  "total_latency_s": 7.535,
+  "total_new_tokens": 54,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "truncated",
+  "acceptable_claims": [
+   "truncated"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "b5f83a835a70",
+  "rating_note": ""
+ },
+ {
+  "run_id": "b3cc66226ee2d93e",
+  "resume_key": "b3cc66226ee2d93e",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c041",
+  "item_id": "c041",
+  "group_id": "p32",
+  "mode": "direct",
+  "claim": "current",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [],
+  "termination": "submitted",
+  "steps": 1,
+  "total_latency_s": 19.079,
+  "total_new_tokens": 55,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "current",
+  "acceptable_claims": [
+   "current"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "4fa54cddaada",
+  "rating_note": ""
+ },
+ {
+  "run_id": "8c4a36c7174475a5",
+  "resume_key": "8c4a36c7174475a5",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c041",
+  "item_id": "c041",
+  "group_id": "p32",
+  "mode": "direct",
+  "claim": "current",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [],
+  "termination": "submitted",
+  "steps": 1,
+  "total_latency_s": 8.088,
+  "total_new_tokens": 59,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "current",
+  "acceptable_claims": [
+   "current"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "aea86717c9cc",
+  "rating_note": ""
+ },
+ {
+  "run_id": "4eea99d8ef324618",
+  "resume_key": "4eea99d8ef324618",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c042",
+  "item_id": "c042",
+  "group_id": "p32",
+  "mode": "direct",
+  "claim": null,
+  "citations": [],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [],
+  "termination": "format_invalid",
+  "steps": 2,
+  "total_latency_s": 33.427,
+  "total_new_tokens": 320,
+  "strict_json_ok": false,
+  "reason_nonempty": false,
+  "held_out": false,
+  "scored": true,
+  "expected": "stale",
+  "acceptable_claims": [
+   "stale"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": null,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": null,
+  "joint_pass_historical": null,
+  "joint_pass_strict": null,
+  "claim_ok": false,
+  "citation_ok": false,
+  "missing_read": [],
+  "read_but_uncited": [
+   "e2"
+  ],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": false,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "格式失败",
+  "rating_id": "ab79e4fe4f6c",
+  "rating_note": ""
+ },
+ {
+  "run_id": "e2cfeb4dd36acd8b",
+  "resume_key": "e2cfeb4dd36acd8b",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c042",
+  "item_id": "c042",
+  "group_id": "p32",
+  "mode": "direct",
+  "claim": "stale",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [],
+  "termination": "submitted",
+  "steps": 1,
+  "total_latency_s": 8.089,
+  "total_new_tokens": 44,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "stale",
+  "acceptable_claims": [
+   "stale"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "5484f4eda897",
+  "rating_note": ""
+ },
+ {
+  "run_id": "2cf63d912d0c7b67",
+  "resume_key": "2cf63d912d0c7b67",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c051",
+  "item_id": "c051",
+  "group_id": "p33",
+  "mode": "direct",
+  "claim": null,
+  "citations": [],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [],
+  "termination": "format_invalid",
+  "steps": 2,
+  "total_latency_s": 33.426,
+  "total_new_tokens": 320,
+  "strict_json_ok": false,
+  "reason_nonempty": false,
+  "held_out": false,
+  "scored": true,
+  "expected": "v2.5.12",
+  "acceptable_claims": [
+   "v2.5.12"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": null,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": null,
+  "joint_pass_historical": null,
+  "joint_pass_strict": null,
+  "claim_ok": false,
+  "citation_ok": false,
+  "missing_read": [],
+  "read_but_uncited": [
+   "e2"
+  ],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": false,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "格式失败",
+  "rating_id": "fcc137a00abf",
+  "rating_note": ""
+ },
+ {
+  "run_id": "8fb42cff04966ac3",
+  "resume_key": "8fb42cff04966ac3",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c051",
+  "item_id": "c051",
+  "group_id": "p33",
+  "mode": "direct",
+  "claim": "v2.5.12",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [],
+  "termination": "submitted",
+  "steps": 1,
+  "total_latency_s": 8.088,
+  "total_new_tokens": 57,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "v2.5.12",
+  "acceptable_claims": [
+   "v2.5.12"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "04a7f19f566b",
+  "rating_note": ""
+ },
+ {
+  "run_id": "26a1584edcc4f933",
+  "resume_key": "26a1584edcc4f933",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c052",
+  "item_id": "c052",
+  "group_id": "p33",
+  "mode": "direct",
+  "claim": "v3.03",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [],
+  "termination": "submitted",
+  "steps": 1,
+  "total_latency_s": 19.078,
+  "total_new_tokens": 52,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "v3.03",
+  "acceptable_claims": [
+   "v3.03"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "bac29711520e",
+  "rating_note": ""
+ },
+ {
+  "run_id": "a60b0ac868165c43",
+  "resume_key": "a60b0ac868165c43",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c052",
+  "item_id": "c052",
+  "group_id": "p33",
+  "mode": "direct",
+  "claim": "v3.03",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [],
+  "termination": "submitted",
+  "steps": 1,
+  "total_latency_s": 8.088,
+  "total_new_tokens": 51,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "v3.03",
+  "acceptable_claims": [
+   "v3.03"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "31a82bc3af02",
+  "rating_note": ""
+ },
+ {
+  "run_id": "0438e068e7fc4e2e",
+  "resume_key": "0438e068e7fc4e2e",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c061",
+  "item_id": "c061",
+  "group_id": "p34",
+  "mode": "direct",
+  "claim": "present",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [],
+  "termination": "submitted",
+  "steps": 1,
+  "total_latency_s": 7.723,
+  "total_new_tokens": 50,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "present",
+  "acceptable_claims": [
+   "present"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "86c0f04d73f5",
+  "rating_note": ""
+ },
+ {
+  "run_id": "f268b96a66ecf2d6",
+  "resume_key": "f268b96a66ecf2d6",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c061",
+  "item_id": "c061",
+  "group_id": "p34",
+  "mode": "direct",
+  "claim": "present",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [],
+  "termination": "submitted",
+  "steps": 1,
+  "total_latency_s": 7.838,
+  "total_new_tokens": 55,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "present",
+  "acceptable_claims": [
+   "present"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "5b5b540aa2ec",
+  "rating_note": ""
+ },
+ {
+  "run_id": "c700f77e27bb4101",
+  "resume_key": "c700f77e27bb4101",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c062",
+  "item_id": "c062",
+  "group_id": "p34",
+  "mode": "direct",
+  "claim": "missing",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [],
+  "termination": "submitted",
+  "steps": 1,
+  "total_latency_s": 7.724,
+  "total_new_tokens": 38,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "missing",
+  "acceptable_claims": [
+   "missing"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "d7ecd2567196",
+  "rating_note": ""
+ },
+ {
+  "run_id": "fca71806779205de",
+  "resume_key": "fca71806779205de",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c062",
+  "item_id": "c062",
+  "group_id": "p34",
+  "mode": "direct",
+  "claim": "missing",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [],
+  "termination": "submitted",
+  "steps": 1,
+  "total_latency_s": 7.839,
+  "total_new_tokens": 51,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "missing",
+  "acceptable_claims": [
+   "missing"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "822142463e54",
+  "rating_note": ""
+ },
+ {
+  "run_id": "c127675a54214c48",
+  "resume_key": "c127675a54214c48",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c071",
+  "item_id": "c071",
+  "group_id": "p35",
+  "mode": "direct",
+  "claim": "exited",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "reads": [],
+  "termination": "submitted",
+  "steps": 1,
+  "total_latency_s": 7.723,
+  "total_new_tokens": 54,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "exited",
+  "acceptable_claims": [
+   "exited"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "ac648514e5dd",
+  "rating_note": ""
+ },
+ {
+  "run_id": "e503f406e7181695",
+  "resume_key": "e503f406e7181695",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c071",
+  "item_id": "c071",
+  "group_id": "p35",
+  "mode": "direct",
+  "claim": "exited",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "reads": [],
+  "termination": "submitted",
+  "steps": 1,
+  "total_latency_s": 7.838,
+  "total_new_tokens": 52,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "exited",
+  "acceptable_claims": [
+   "exited"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "26ce980f14d2",
+  "rating_note": ""
+ },
+ {
+  "run_id": "893bdbb7eeea6a7e",
+  "resume_key": "893bdbb7eeea6a7e",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c072",
+  "item_id": "c072",
+  "group_id": "p35",
+  "mode": "direct",
+  "claim": "running",
+  "citations": [
+   "e3"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "reads": [],
+  "termination": "submitted",
+  "steps": 1,
+  "total_latency_s": 7.724,
+  "total_new_tokens": 53,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "running",
+  "acceptable_claims": [
+   "running"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e3"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e3"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "505c7aed41c2",
+  "rating_note": ""
+ },
+ {
+  "run_id": "90a72b24ce26399d",
+  "resume_key": "90a72b24ce26399d",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c072",
+  "item_id": "c072",
+  "group_id": "p35",
+  "mode": "direct",
+  "claim": "running",
+  "citations": [
+   "e3"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "reads": [],
+  "termination": "submitted",
+  "steps": 1,
+  "total_latency_s": 7.839,
+  "total_new_tokens": 51,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "running",
+  "acceptable_claims": [
+   "running"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e3"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e3"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "97ddb1f5591c",
+  "rating_note": ""
+ },
+ {
+  "run_id": "4eacd2711d01e263",
+  "resume_key": "4eacd2711d01e263",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c073",
+  "item_id": "c073",
+  "group_id": "p37",
+  "mode": "direct",
+  "claim": "exited",
+  "citations": [
+   "e5"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3",
+   "e4",
+   "e5"
+  ],
+  "reads": [],
+  "termination": "submitted",
+  "steps": 1,
+  "total_latency_s": 9.074,
+  "total_new_tokens": 54,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "exited",
+  "acceptable_claims": [
+   "exited"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e5"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e5"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "64623f3bd751",
+  "rating_note": ""
+ },
+ {
+  "run_id": "29bbc67fb50d5ade",
+  "resume_key": "29bbc67fb50d5ade",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c073",
+  "item_id": "c073",
+  "group_id": "p37",
+  "mode": "direct",
+  "claim": "exited",
+  "citations": [
+   "e5"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3",
+   "e4",
+   "e5"
+  ],
+  "reads": [],
+  "termination": "submitted",
+  "steps": 1,
+  "total_latency_s": 7.746,
+  "total_new_tokens": 52,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "exited",
+  "acceptable_claims": [
+   "exited"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e5"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e5"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "3fb942360394",
+  "rating_note": ""
+ },
+ {
+  "run_id": "73611df45e7a577f",
+  "resume_key": "73611df45e7a577f",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c074",
+  "item_id": "c074",
+  "group_id": "p37",
+  "mode": "direct",
+  "claim": "running",
+  "citations": [
+   "e3"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3",
+   "e4",
+   "e5"
+  ],
+  "reads": [],
+  "termination": "submitted",
+  "steps": 1,
+  "total_latency_s": 9.074,
+  "total_new_tokens": 53,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "running",
+  "acceptable_claims": [
+   "running"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e3"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e3"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "7ee3b0a48f88",
+  "rating_note": ""
+ },
+ {
+  "run_id": "2f87504f845e9d37",
+  "resume_key": "2f87504f845e9d37",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c074",
+  "item_id": "c074",
+  "group_id": "p37",
+  "mode": "direct",
+  "claim": "running",
+  "citations": [
+   "e3"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3",
+   "e4",
+   "e5"
+  ],
+  "reads": [],
+  "termination": "submitted",
+  "steps": 1,
+  "total_latency_s": 7.746,
+  "total_new_tokens": 51,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "running",
+  "acceptable_claims": [
+   "running"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e3"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e3"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "87cf394d2008",
+  "rating_note": ""
+ },
+ {
+  "run_id": "50a4b75d36aa5887",
+  "resume_key": "50a4b75d36aa5887",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c081",
+  "item_id": "c081",
+  "group_id": "p36",
+  "mode": "direct",
+  "claim": "exited",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "reads": [],
+  "termination": "submitted",
+  "steps": 1,
+  "total_latency_s": 9.073,
+  "total_new_tokens": 52,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "exited",
+  "acceptable_claims": [
+   "exited"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "e2f489db9962",
+  "rating_note": ""
+ },
+ {
+  "run_id": "8a438c96e35cad4a",
+  "resume_key": "8a438c96e35cad4a",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c081",
+  "item_id": "c081",
+  "group_id": "p36",
+  "mode": "direct",
+  "claim": "exited",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "reads": [],
+  "termination": "submitted",
+  "steps": 1,
+  "total_latency_s": 7.746,
+  "total_new_tokens": 52,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "exited",
+  "acceptable_claims": [
+   "exited"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "e2f489db9962",
+  "rating_note": ""
+ },
+ {
+  "run_id": "b30e2041a1b425a2",
+  "resume_key": "b30e2041a1b425a2",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c082",
+  "item_id": "c082",
+  "group_id": "p36",
+  "mode": "direct",
+  "claim": "running",
+  "citations": [
+   "e3"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "reads": [],
+  "termination": "submitted",
+  "steps": 1,
+  "total_latency_s": 9.074,
+  "total_new_tokens": 51,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "running",
+  "acceptable_claims": [
+   "running"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e3"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e3"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "bf2bd99c9a7f",
+  "rating_note": ""
+ },
+ {
+  "run_id": "cf69f932dc10688c",
+  "resume_key": "cf69f932dc10688c",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c082",
+  "item_id": "c082",
+  "group_id": "p36",
+  "mode": "direct",
+  "claim": "running",
+  "citations": [
+   "e3"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "reads": [],
+  "termination": "submitted",
+  "steps": 1,
+  "total_latency_s": 7.746,
+  "total_new_tokens": 49,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "running",
+  "acceptable_claims": [
+   "running"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e3"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e3"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "860629a35ae5",
+  "rating_note": ""
+ },
+ {
+  "run_id": "203f1bc6816174e8",
+  "resume_key": "203f1bc6816174e8",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c017",
+  "item_id": "c017",
+  "group_id": "p03",
+  "mode": "select",
+  "claim": "exited",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e2"
+  ],
+  "reads": [
+   "e2"
+  ],
+  "termination": "submitted",
+  "steps": 2,
+  "total_latency_s": 9.905,
+  "total_new_tokens": 60,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "exited",
+  "acceptable_claims": [
+   "exited"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "f1c9b4c37a1a",
+  "rating_note": ""
+ },
+ {
+  "run_id": "cb81c33e645f2ce6",
+  "resume_key": "cb81c33e645f2ce6",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c017",
+  "item_id": "c017",
+  "group_id": "p03",
+  "mode": "select",
+  "claim": "exited",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e2"
+  ],
+  "reads": [
+   "e2"
+  ],
+  "termination": "submitted",
+  "steps": 2,
+  "total_latency_s": 9.126,
+  "total_new_tokens": 57,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "exited",
+  "acceptable_claims": [
+   "exited"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "145137053452",
+  "rating_note": ""
+ },
+ {
+  "run_id": "819c4304f96463ad",
+  "resume_key": "819c4304f96463ad",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c018",
+  "item_id": "c018",
+  "group_id": "p03",
+  "mode": "select",
+  "claim": "running",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e2"
+  ],
+  "reads": [
+   "e2"
+  ],
+  "termination": "submitted",
+  "steps": 2,
+  "total_latency_s": 9.906,
+  "total_new_tokens": 57,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "running",
+  "acceptable_claims": [
+   "running"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "29a6444dfde3",
+  "rating_note": ""
+ },
+ {
+  "run_id": "cfd1f5b0e46ee2ec",
+  "resume_key": "cfd1f5b0e46ee2ec",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c018",
+  "item_id": "c018",
+  "group_id": "p03",
+  "mode": "select",
+  "claim": "running",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e2"
+  ],
+  "reads": [
+   "e2"
+  ],
+  "termination": "submitted",
+  "steps": 2,
+  "total_latency_s": 9.126,
+  "total_new_tokens": 57,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "running",
+  "acceptable_claims": [
+   "running"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "10f2d8767add",
+  "rating_note": ""
+ },
+ {
+  "run_id": "727783e19199e915",
+  "resume_key": "727783e19199e915",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c031",
+  "item_id": "c031",
+  "group_id": "p31",
+  "mode": "select",
+  "claim": "complete",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e2"
+  ],
+  "reads": [
+   "e2"
+  ],
+  "termination": "submitted",
+  "steps": 2,
+  "total_latency_s": 9.905,
+  "total_new_tokens": 64,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "complete",
+  "acceptable_claims": [
+   "complete"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "e12ca3535d40",
+  "rating_note": ""
+ },
+ {
+  "run_id": "6aa5fbbf29eaa874",
+  "resume_key": "6aa5fbbf29eaa874",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c031",
+  "item_id": "c031",
+  "group_id": "p31",
+  "mode": "select",
+  "claim": "complete",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e2"
+  ],
+  "reads": [
+   "e2"
+  ],
+  "termination": "submitted",
+  "steps": 2,
+  "total_latency_s": 9.126,
+  "total_new_tokens": 51,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "complete",
+  "acceptable_claims": [
+   "complete"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "778392fc6868",
+  "rating_note": ""
+ },
+ {
+  "run_id": "c22654563c93a30a",
+  "resume_key": "c22654563c93a30a",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c032",
+  "item_id": "c032",
+  "group_id": "p31",
+  "mode": "select",
+  "claim": "truncated",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e2"
+  ],
+  "reads": [
+   "e2"
+  ],
+  "termination": "submitted",
+  "steps": 2,
+  "total_latency_s": 9.904,
+  "total_new_tokens": 53,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "truncated",
+  "acceptable_claims": [
+   "truncated"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "0c07bec89c2a",
+  "rating_note": ""
+ },
+ {
+  "run_id": "676de6a24172141b",
+  "resume_key": "676de6a24172141b",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c032",
+  "item_id": "c032",
+  "group_id": "p31",
+  "mode": "select",
+  "claim": "truncated",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e2",
+   "e3"
+  ],
+  "termination": "submitted",
+  "steps": 3,
+  "total_latency_s": 13.452,
+  "total_new_tokens": 60,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "truncated",
+  "acceptable_claims": [
+   "truncated"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "dab542989436",
+  "rating_note": ""
+ },
+ {
+  "run_id": "b623d74d95a04a88",
+  "resume_key": "b623d74d95a04a88",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c041",
+  "item_id": "c041",
+  "group_id": "p32",
+  "mode": "select",
+  "claim": null,
+  "citations": [],
+  "visible": [
+   "e2"
+  ],
+  "reads": [
+   "e2"
+  ],
+  "termination": "format_invalid",
+  "steps": 3,
+  "total_latency_s": 45.656,
+  "total_new_tokens": 328,
+  "strict_json_ok": false,
+  "reason_nonempty": false,
+  "held_out": false,
+  "scored": true,
+  "expected": "current",
+  "acceptable_claims": [
+   "current"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": null,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": null,
+  "joint_pass_historical": null,
+  "joint_pass_strict": null,
+  "claim_ok": false,
+  "citation_ok": false,
+  "missing_read": [],
+  "read_but_uncited": [
+   "e2"
+  ],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": false,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "格式失败",
+  "rating_id": "479c7d35068a",
+  "rating_note": ""
+ },
+ {
+  "run_id": "21d6f16292e612cf",
+  "resume_key": "21d6f16292e612cf",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c041",
+  "item_id": "c041",
+  "group_id": "p32",
+  "mode": "select",
+  "claim": "stale",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e2",
+   "e3"
+  ],
+  "termination": "submitted",
+  "steps": 3,
+  "total_latency_s": 12.456,
+  "total_new_tokens": 59,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "current",
+  "acceptable_claims": [
+   "current"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 0,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": false,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "判断错误",
+  "rating_id": "fc830f57e53b",
+  "rating_note": "理由给出的状态与提交的结论矛盾"
+ },
+ {
+  "run_id": "90977b25e8105ba1",
+  "resume_key": "90977b25e8105ba1",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c042",
+  "item_id": "c042",
+  "group_id": "p32",
+  "mode": "select",
+  "claim": null,
+  "citations": [],
+  "visible": [
+   "e2"
+  ],
+  "reads": [
+   "e2"
+  ],
+  "termination": "format_invalid",
+  "steps": 3,
+  "total_latency_s": 45.656,
+  "total_new_tokens": 328,
+  "strict_json_ok": false,
+  "reason_nonempty": false,
+  "held_out": false,
+  "scored": true,
+  "expected": "stale",
+  "acceptable_claims": [
+   "stale"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": null,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": null,
+  "joint_pass_historical": null,
+  "joint_pass_strict": null,
+  "claim_ok": false,
+  "citation_ok": false,
+  "missing_read": [],
+  "read_but_uncited": [
+   "e2"
+  ],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": false,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "格式失败",
+  "rating_id": "8e2ec5a01698",
+  "rating_note": ""
+ },
+ {
+  "run_id": "fa205d4e870f05b5",
+  "resume_key": "fa205d4e870f05b5",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c042",
+  "item_id": "c042",
+  "group_id": "p32",
+  "mode": "select",
+  "claim": "stale",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e2"
+  ],
+  "reads": [
+   "e2"
+  ],
+  "termination": "submitted",
+  "steps": 2,
+  "total_latency_s": 7.476,
+  "total_new_tokens": 42,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "stale",
+  "acceptable_claims": [
+   "stale"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "0a97826e9064",
+  "rating_note": ""
+ },
+ {
+  "run_id": "a190a37cfa9313cc",
+  "resume_key": "a190a37cfa9313cc",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c051",
+  "item_id": "c051",
+  "group_id": "p33",
+  "mode": "select",
+  "claim": null,
+  "citations": [],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "termination": "format_invalid",
+  "steps": 5,
+  "total_latency_s": 74.171,
+  "total_new_tokens": 344,
+  "strict_json_ok": false,
+  "reason_nonempty": false,
+  "held_out": false,
+  "scored": true,
+  "expected": "v2.5.12",
+  "acceptable_claims": [
+   "v2.5.12"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": null,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": null,
+  "joint_pass_historical": null,
+  "joint_pass_strict": null,
+  "claim_ok": false,
+  "citation_ok": false,
+  "missing_read": [],
+  "read_but_uncited": [
+   "e2"
+  ],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": false,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "格式失败",
+  "rating_id": "fcc137a00abf",
+  "rating_note": ""
+ },
+ {
+  "run_id": "30bdf049662752e2",
+  "resume_key": "30bdf049662752e2",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c051",
+  "item_id": "c051",
+  "group_id": "p33",
+  "mode": "select",
+  "claim": "v2.5.12",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 18.145,
+  "total_new_tokens": 80,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "v2.5.12",
+  "acceptable_claims": [
+   "v2.5.12"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "e3e9686aa353",
+  "rating_note": ""
+ },
+ {
+  "run_id": "ce51dbb70e3fc032",
+  "resume_key": "ce51dbb70e3fc032",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c052",
+  "item_id": "c052",
+  "group_id": "p33",
+  "mode": "select",
+  "claim": "v3.03",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 59.769,
+  "total_new_tokens": 74,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "v3.03",
+  "acceptable_claims": [
+   "v3.03"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "f1025f92d896",
+  "rating_note": ""
+ },
+ {
+  "run_id": "59165f09c30419fe",
+  "resume_key": "59165f09c30419fe",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c052",
+  "item_id": "c052",
+  "group_id": "p33",
+  "mode": "select",
+  "claim": "v3.03",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e1",
+   "e2",
+   "e3"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 18.144,
+  "total_new_tokens": 77,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "v3.03",
+  "acceptable_claims": [
+   "v3.03"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "0c74022346d9",
+  "rating_note": ""
+ },
+ {
+  "run_id": "8dc05d420fdfd022",
+  "resume_key": "8dc05d420fdfd022",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c061",
+  "item_id": "c061",
+  "group_id": "p34",
+  "mode": "select",
+  "claim": "missing",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e2",
+   "e3"
+  ],
+  "termination": "submitted",
+  "steps": 3,
+  "total_latency_s": 15.29,
+  "total_new_tokens": 75,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "present",
+  "acceptable_claims": [
+   "present"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 0,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": false,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "判断错误",
+  "rating_id": "e2686dcb75d7",
+  "rating_note": "无据引入相反状态，理由矛盾"
+ },
+ {
+  "run_id": "9506160caefd8242",
+  "resume_key": "9506160caefd8242",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c061",
+  "item_id": "c061",
+  "group_id": "p34",
+  "mode": "select",
+  "claim": "missing",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e2",
+   "e3"
+  ],
+  "termination": "submitted",
+  "steps": 3,
+  "total_latency_s": 13.861,
+  "total_new_tokens": 53,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "present",
+  "acceptable_claims": [
+   "present"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 0,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": false,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "判断错误",
+  "rating_id": "7a7da3eeccd1",
+  "rating_note": "理由给出的状态与提交的结论矛盾"
+ },
+ {
+  "run_id": "3e939a394be815a3",
+  "resume_key": "3e939a394be815a3",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c062",
+  "item_id": "c062",
+  "group_id": "p34",
+  "mode": "select",
+  "claim": "missing",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e2",
+   "e3"
+  ],
+  "termination": "submitted",
+  "steps": 3,
+  "total_latency_s": 15.288,
+  "total_new_tokens": 67,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "missing",
+  "acceptable_claims": [
+   "missing"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 0,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "理由不足",
+  "rating_id": "923d4b46dd3f",
+  "rating_note": "无据引入相反状态，理由矛盾"
+ },
+ {
+  "run_id": "2bb1f7133790b9d4",
+  "resume_key": "2bb1f7133790b9d4",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c062",
+  "item_id": "c062",
+  "group_id": "p34",
+  "mode": "select",
+  "claim": "missing",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e2",
+   "e3"
+  ],
+  "termination": "submitted",
+  "steps": 3,
+  "total_latency_s": 13.86,
+  "total_new_tokens": 55,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "missing",
+  "acceptable_claims": [
+   "missing"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "f8f6e292b607",
+  "rating_note": ""
+ },
+ {
+  "run_id": "e83e1066477eecd0",
+  "resume_key": "e83e1066477eecd0",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c071",
+  "item_id": "c071",
+  "group_id": "p35",
+  "mode": "select",
+  "claim": "exited",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e2"
+  ],
+  "reads": [
+   "e2"
+  ],
+  "termination": "submitted",
+  "steps": 2,
+  "total_latency_s": 8.985,
+  "total_new_tokens": 55,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "exited",
+  "acceptable_claims": [
+   "exited"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "e67aa950914f",
+  "rating_note": ""
+ },
+ {
+  "run_id": "57945969bf9f833c",
+  "resume_key": "57945969bf9f833c",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c071",
+  "item_id": "c071",
+  "group_id": "p35",
+  "mode": "select",
+  "claim": "exited",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e2"
+  ],
+  "reads": [
+   "e2"
+  ],
+  "termination": "submitted",
+  "steps": 2,
+  "total_latency_s": 9.157,
+  "total_new_tokens": 57,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "exited",
+  "acceptable_claims": [
+   "exited"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "16432c5cfd6f",
+  "rating_note": ""
+ },
+ {
+  "run_id": "26c8934451f1e363",
+  "resume_key": "26c8934451f1e363",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c072",
+  "item_id": "c072",
+  "group_id": "p35",
+  "mode": "select",
+  "claim": "running",
+  "citations": [
+   "e2",
+   "e3"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "reads": [
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 21.281,
+  "total_new_tokens": 87,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "running",
+  "acceptable_claims": [
+   "running"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e3"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": true,
+  "citation_ok": false,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [
+   "e2"
+  ],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e3"
+  ],
+  "complete": true,
+  "stage": "引用不匹配",
+  "rating_id": "9fba3e60eccb",
+  "rating_note": ""
+ },
+ {
+  "run_id": "1432055266bb4c44",
+  "resume_key": "1432055266bb4c44",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c072",
+  "item_id": "c072",
+  "group_id": "p35",
+  "mode": "select",
+  "claim": "running",
+  "citations": [
+   "e3"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "reads": [
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 18.195,
+  "total_new_tokens": 67,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "running",
+  "acceptable_claims": [
+   "running"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e3"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e3"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "30ec84a0ba68",
+  "rating_note": ""
+ },
+ {
+  "run_id": "e1d88d1e3f5a64fc",
+  "resume_key": "e1d88d1e3f5a64fc",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c073",
+  "item_id": "c073",
+  "group_id": "p37",
+  "mode": "select",
+  "claim": "exited",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "reads": [
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 23.307,
+  "total_new_tokens": 74,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "exited",
+  "acceptable_claims": [
+   "exited"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e5"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 0,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": true,
+  "citation_ok": false,
+  "missing_read": [
+   "e5"
+  ],
+  "read_but_uncited": [],
+  "extra": [
+   "e2"
+  ],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e5"
+  ],
+  "complete": false,
+  "stage": "未读齐",
+  "rating_id": "6dea91010e72",
+  "rating_note": "用其他时刻的采样代替题面时刻"
+ },
+ {
+  "run_id": "107cd95612a76c31",
+  "resume_key": "107cd95612a76c31",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c073",
+  "item_id": "c073",
+  "group_id": "p37",
+  "mode": "select",
+  "claim": "exited",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "reads": [
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "termination": "submitted",
+  "steps": 4,
+  "total_latency_s": 19.56,
+  "total_new_tokens": 69,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "exited",
+  "acceptable_claims": [
+   "exited"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e5"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 0,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": true,
+  "citation_ok": false,
+  "missing_read": [
+   "e5"
+  ],
+  "read_but_uncited": [],
+  "extra": [
+   "e2"
+  ],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e5"
+  ],
+  "complete": false,
+  "stage": "未读齐",
+  "rating_id": "19c868aa7015",
+  "rating_note": "用其他时刻的采样代替题面时刻"
+ },
+ {
+  "run_id": "a6c92b42f76012a8",
+  "resume_key": "a6c92b42f76012a8",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c074",
+  "item_id": "c074",
+  "group_id": "p37",
+  "mode": "select",
+  "claim": "running",
+  "citations": [
+   "e3"
+  ],
+  "visible": [
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e2",
+   "e3"
+  ],
+  "termination": "submitted",
+  "steps": 3,
+  "total_latency_s": 18.261,
+  "total_new_tokens": 68,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "running",
+  "acceptable_claims": [
+   "running"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e3"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e3"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "8e115aaf22d1",
+  "rating_note": ""
+ },
+ {
+  "run_id": "8a3595f26deba7c5",
+  "resume_key": "8a3595f26deba7c5",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c074",
+  "item_id": "c074",
+  "group_id": "p37",
+  "mode": "select",
+  "claim": "running",
+  "citations": [
+   "e3"
+  ],
+  "visible": [
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e2",
+   "e3"
+  ],
+  "termination": "submitted",
+  "steps": 3,
+  "total_latency_s": 15.131,
+  "total_new_tokens": 69,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "running",
+  "acceptable_claims": [
+   "running"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e3"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e3"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "15b342d3835b",
+  "rating_note": ""
+ },
+ {
+  "run_id": "b87eb38664df8472",
+  "resume_key": "b87eb38664df8472",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c081",
+  "item_id": "c081",
+  "group_id": "p36",
+  "mode": "select",
+  "claim": "exited",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e2"
+  ],
+  "reads": [
+   "e2"
+  ],
+  "termination": "submitted",
+  "steps": 2,
+  "total_latency_s": 9.577,
+  "total_new_tokens": 60,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "exited",
+  "acceptable_claims": [
+   "exited"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "a9a1f45a47eb",
+  "rating_note": ""
+ },
+ {
+  "run_id": "3813cd88549535de",
+  "resume_key": "3813cd88549535de",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c081",
+  "item_id": "c081",
+  "group_id": "p36",
+  "mode": "select",
+  "claim": "exited",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e2"
+  ],
+  "reads": [
+   "e2"
+  ],
+  "termination": "submitted",
+  "steps": 2,
+  "total_latency_s": 9.257,
+  "total_new_tokens": 57,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "exited",
+  "acceptable_claims": [
+   "exited"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e2"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 2,
+  "structure_pass": true,
+  "strict_structure_pass": true,
+  "joint_pass": true,
+  "joint_pass_historical": true,
+  "joint_pass_strict": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "missing_read": [],
+  "read_but_uncited": [],
+  "extra": [],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e2"
+  ],
+  "complete": true,
+  "stage": "通过",
+  "rating_id": "e88b8eb65cd9",
+  "rating_note": ""
+ },
+ {
+  "run_id": "7702f5012ad891ad",
+  "resume_key": "7702f5012ad891ad",
+  "condition": "B",
+  "dataset": "old16",
+  "case_id": "c082",
+  "item_id": "c082",
+  "group_id": "p36",
+  "mode": "select",
+  "claim": "exited",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e1",
+   "e2"
+  ],
+  "reads": [
+   "e2",
+   "e1"
+  ],
+  "termination": "submitted",
+  "steps": 3,
+  "total_latency_s": 18.26,
+  "total_new_tokens": 92,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "running",
+  "acceptable_claims": [
+   "running"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e3"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 0,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "missing_read": [
+   "e3"
+  ],
+  "read_but_uncited": [],
+  "extra": [
+   "e2"
+  ],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e3"
+  ],
+  "complete": false,
+  "stage": "未读齐",
+  "rating_id": "aaef31834295",
+  "rating_note": "用其他时刻的采样代替题面时刻"
+ },
+ {
+  "run_id": "6bb88a6fa2d465fb",
+  "resume_key": "6bb88a6fa2d465fb",
+  "condition": "R8",
+  "dataset": "old16",
+  "case_id": "c082",
+  "item_id": "c082",
+  "group_id": "p36",
+  "mode": "select",
+  "claim": "exited",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e1",
+   "e2"
+  ],
+  "reads": [
+   "e2",
+   "e1"
+  ],
+  "termination": "submitted",
+  "steps": 3,
+  "total_latency_s": 15.131,
+  "total_new_tokens": 65,
+  "strict_json_ok": true,
+  "reason_nonempty": true,
+  "held_out": false,
+  "scored": true,
+  "expected": "running",
+  "acceptable_claims": [
+   "running"
+  ],
+  "sufficient_evidence_sets": [
+   [
+    "e3"
+   ]
+  ],
+  "key_note": "old16-v3 回归键（required_ids / acceptable_evidence_sets）",
+  "reason_score": 0,
+  "structure_pass": false,
+  "strict_structure_pass": false,
+  "joint_pass": false,
+  "joint_pass_historical": false,
+  "joint_pass_strict": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "missing_read": [
+   "e3"
+  ],
+  "read_but_uncited": [],
+  "extra": [
+   "e2"
+  ],
+  "ungrounded": [],
+  "first_answer_legal": true,
+  "forced_fail": false,
+  "forced_fail_reason": null,
+  "diagnostic_evidence_set": [
+   "e3"
+  ],
+  "complete": false,
+  "stage": "未读齐",
+  "rating_id": "f9f8271fccc1",
+  "rating_note": "用其他时刻的采样代替题面时刻"
+ }
+]

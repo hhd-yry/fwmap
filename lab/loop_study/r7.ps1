@@ -2,10 +2,13 @@
 param(
     [ValidateSet("view","diagnose","prepare","train","evaluate","blind","publish")]
     [string]$Action = "view",
+    [ValidateSet("R7","R8")]
+    [string]$Round = "R7",
     [string]$Python = "$env:LOCALAPPDATA\Programs\Python\Python313\python.exe"
 )
 $ErrorActionPreference="Stop"
-$root="C:\deepseek\fwmap-qwen-r7"
+$root="C:\deepseek\fwmap-qwen-"+$Round.ToLowerInvariant()
+$Round=$Round.ToUpperInvariant()
 $repo=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..\..")).Path
 if ($Action -eq "view") {
     Invoke-Item -LiteralPath (Join-Path $root "report\compare.html")
@@ -31,18 +34,26 @@ try {
         [Environment]::SetEnvironmentVariable($k,$settings[$k],"Process")
     }
     switch ($Action) {
-        "diagnose" { Invoke-FwmapOfflineR7Module r7_replay }
-        "prepare"  { Invoke-FwmapOfflineR7Module r7_data }
-        "train"    { Invoke-FwmapOfflineR7Module r7_train }
+        "diagnose" {
+            if ($Round -eq "R8") { Invoke-FwmapOfflineR7Module r8_audit }
+            else { Invoke-FwmapOfflineR7Module r7_replay }
+        }
+        "prepare"  { Invoke-FwmapOfflineR7Module ($Round.ToLowerInvariant()+"_data") }
+        "train"    {
+            if ($Round -eq "R8") { Invoke-FwmapOfflineR7Module r7_train @("--r8") }
+            else { Invoke-FwmapOfflineR7Module r7_train }
+        }
         "evaluate" {
-            foreach ($name in "R7","B") {
+            $conditions=if ($Round -eq "R8") { @("R8","R7","B") } else { @("R7","B") }
+            foreach ($name in $conditions) {
                 if (Test-Path -LiteralPath "$root\STOP") { break }
+                $target=if ($Round -eq "R8" -and $name -eq "R7") {24} else {56}
                 $existing=@(Get-ChildItem -LiteralPath "$root\evaluation\$name\runs" -File -Filter "*.json" -ErrorAction SilentlyContinue)
-                if ($existing.Count -ne 56) { Invoke-FwmapOfflineR7Module r7_eval @($name) }
+                if ($existing.Count -ne $target) { Invoke-FwmapOfflineR7Module r7_eval @($name,"--experiment",$Round) }
             }
         }
-        "blind"    { Invoke-FwmapOfflineR7Module r7_results @("blind") }
-        "publish"  { Invoke-FwmapOfflineR7Module r7_results @("publish") }
+        "blind"    { Invoke-FwmapOfflineR7Module r7_results @("blind","--experiment",$Round) }
+        "publish"  { Invoke-FwmapOfflineR7Module r7_results @("publish","--experiment",$Round) }
     }
 } finally {
     foreach ($k in $oldSettings.Keys) {
