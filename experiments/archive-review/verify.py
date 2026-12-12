@@ -17,6 +17,31 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
+def verify_reading(scores, published):
+    for name in ("B", "R9"):
+        rows = [r for r in scores if r["condition"] == name and r["dataset"] == "new24"]
+        m = Counter()
+        for r in rows:
+            need = set(r["sufficient_evidence_sets"][0])
+            seq = r["attempted_ids"]
+            got = need <= set(seq[:2])
+            done = need <= set(r["visible"])
+            require(done == r["complete"] and got == r["first_two_complete"], r["case_id"])
+            if r["category"] == "current":
+                m["current_n"] += 1
+                m["current_first_two"] += got
+            if r["category"] == "three":
+                m["triple_n"] += 1
+                m["triple_complete"] += done
+                m["premature_triple"] += not done and len(seq)<3 and r["termination"].startswith("submitted")
+            m["complete_in_two"] += got
+            m["stop_at_two"] += got and len(seq)==2 and r["termination"]=="submitted"
+            m["continued_after_complete"] += done and need <= set(seq[:-1])
+            m["extra_citation"] += bool(set(r["citations"]) - need)
+        require(m["current_n"] == 12 and m["triple_n"] == 6, "case mix")
+        require(dict(m) == published["reading"][name], "read diagnostics " + name)
+
+
 def windows_digest(path):
     # The original reports were audited on Windows before Git EOL conversion.
     data = path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
@@ -108,11 +133,13 @@ def recount(folder):
                   old_not_lower=all(results[t, candidate]["structure_pass"] >= results[t, "B"]["structure_pass"]
                                     for t in expected if t.startswith("old16")))
     require(checks == published["checks"] and all(checks.values()) == published["eligible"], "gate")
+    if candidate == "R9":
+        verify_reading(scores, published)
     print(f'{candidate} verified {len(scores)} records and {len(links.links)} links, eligible={all(checks.values())}')
 
 
 if __name__ == "__main__":
     root = Path(__file__).resolve().parent
-    for name in sys.argv[1:] or ["r7", "r8"]:
-        require(name in ("r7", "r8"), name)
+    for name in sys.argv[1:] or ["r7", "r8", "r9"]:
+        require(name in ("r7", "r8", "r9"), name)
         recount(root / name)

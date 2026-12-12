@@ -1,0 +1,156 @@
+{
+ "metrics": {
+  "new24-select": {
+   "B": {
+    "complete": 22,
+    "claim_ok": 18,
+    "citation_ok": 20,
+    "strict_structure_pass": 16,
+    "structure_pass": 16,
+    "joint_pass_strict": 13,
+    "strict_json_ok": 24,
+    "n": 24,
+    "groups": 3,
+    "zero": 8,
+    "stages": {
+     "理由不足": 3,
+     "通过": 13,
+     "判断错误": 5,
+     "引用不匹配": 1,
+     "未读齐": 2
+    },
+    "median_s": 20.066
+   },
+   "R9": {
+    "complete": 24,
+    "claim_ok": 23,
+    "citation_ok": 22,
+    "strict_structure_pass": 21,
+    "structure_pass": 21,
+    "joint_pass_strict": 20,
+    "strict_json_ok": 24,
+    "n": 24,
+    "groups": 8,
+    "zero": 1,
+    "stages": {
+     "通过": 20,
+     "判断错误": 1,
+     "引用不匹配": 2,
+     "理由不足": 1
+    },
+    "median_s": 14.784
+   }
+  },
+  "old16-direct": {
+   "B": {
+    "complete": 16,
+    "claim_ok": 14,
+    "citation_ok": 14,
+    "strict_structure_pass": 14,
+    "structure_pass": 14,
+    "joint_pass_strict": 14,
+    "strict_json_ok": 14,
+    "n": 16,
+    "groups": 6,
+    "zero": 0,
+    "stages": {
+     "通过": 14,
+     "格式失败": 2
+    },
+    "median_s": 9.194
+   },
+   "R9": {
+    "complete": 16,
+    "claim_ok": 16,
+    "citation_ok": 16,
+    "strict_structure_pass": 16,
+    "structure_pass": 16,
+    "joint_pass_strict": 16,
+    "strict_json_ok": 16,
+    "n": 16,
+    "groups": 8,
+    "zero": 0,
+    "stages": {
+     "通过": 16
+    },
+    "median_s": 7.671
+   }
+  },
+  "old16-select": {
+   "B": {
+    "complete": 14,
+    "claim_ok": 11,
+    "citation_ok": 10,
+    "strict_structure_pass": 9,
+    "structure_pass": 9,
+    "joint_pass_strict": 8,
+    "strict_json_ok": 13,
+    "n": 16,
+    "groups": 2,
+    "zero": 4,
+    "stages": {
+     "通过": 8,
+     "格式失败": 3,
+     "判断错误": 1,
+     "理由不足": 1,
+     "引用不匹配": 1,
+     "未读齐": 2
+    },
+    "median_s": 16.436
+   },
+   "R9": {
+    "complete": 14,
+    "claim_ok": 15,
+    "citation_ok": 14,
+    "strict_structure_pass": 14,
+    "structure_pass": 14,
+    "joint_pass_strict": 14,
+    "strict_json_ok": 16,
+    "n": 16,
+    "groups": 6,
+    "zero": 2,
+    "stages": {
+     "通过": 14,
+     "未读齐": 2
+    },
+    "median_s": 9.637
+   }
+  }
+ },
+ "checks": {
+  "new_pass": true,
+  "group_pass": true,
+  "zero_not_higher": true,
+  "old_not_lower": true
+ },
+ "eligible": true,
+ "review": "Single AI rubric review, identical packets share grade, not two independent reviewers.",
+ "py_peak_gib": {
+  "B": 6.11,
+  "R9": 6.06
+ },
+ "reading": {
+  "B": {
+   "current_first_two": 10,
+   "current_n": 12,
+   "complete_in_two": 16,
+   "stop_at_two": 4,
+   "triple_complete": 4,
+   "triple_n": 6,
+   "premature_triple": 0,
+   "extra_citation": 4,
+   "continued_after_complete": 12
+  },
+  "R9": {
+   "current_first_two": 12,
+   "current_n": 12,
+   "complete_in_two": 18,
+   "stop_at_two": 16,
+   "triple_complete": 6,
+   "triple_n": 6,
+   "premature_triple": 0,
+   "extra_citation": 0,
+   "continued_after_complete": 2
+  }
+ }
+}

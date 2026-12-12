@@ -99,7 +99,11 @@ def run_group(b,jobs,protocol,condition,manifest):
 
 
 def evaluate(name,width,experiment="R7"):
-    if experiment=="R8":
+    if experiment=="R9":
+        from . import r9_data
+        r9_data.verify()
+        root=r9_data.ROOT
+    elif experiment=="R8":
         from . import r8_data
         r8_data.verify()
         root=r8_data.ROOT
@@ -174,10 +178,10 @@ def evaluate(name,width,experiment="R7"):
 
 if __name__=="__main__":
     arg=argparse.ArgumentParser()
-    arg.add_argument("condition",choices=["B","R7","R8"])
-    arg.add_argument("--experiment",choices=["R7","R8"],default="R7")
+    arg.add_argument("condition",choices=["B","R7","R8","R9"])
+    arg.add_argument("--experiment",choices=["R7","R8","R9"],default="R7")
     arg.add_argument("--width",type=int,choices=[1,2,4],default=4)
     opts=arg.parse_args()
-    if opts.condition=="R8" and opts.experiment!="R8":
-        arg.error("R8 requires --experiment R8")
+    if opts.condition not in ("B",opts.experiment) and (opts.experiment,opts.condition)!=("R8","R7"):
+        arg.error("condition is not in the frozen plan")
     evaluate(opts.condition,opts.width,opts.experiment)

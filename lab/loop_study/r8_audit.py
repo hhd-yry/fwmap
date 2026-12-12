@@ -33,10 +33,10 @@ def tensors(path):
             for k,v in header.items() if k!="__metadata__"}
 
 
-def tensor_audit():
+def tensor_audit(root=ROOT):
     before=ADAPTER/"adapter_model.safetensors"
-    after=ROOT/"candidate/adapter_model.safetensors"
-    t=load(ROOT/"train-result.json")
+    after=root/"candidate/adapter_model.safetensors"
+    t=load(root/"train-result.json")
     assert t["candidate"]==digest(after) and t["source"]==digest(before)
     x,y=tensors(before),tensors(after)
     assert x.keys()==y.keys()
@@ -46,20 +46,23 @@ def tensor_audit():
     return {"changed":len(changed),"unchanged":len(x)-len(changed)}
 
 
-def audit():
-    verify()
-    folder=ROOT/"report"
-    pairs=collect(ROOT,"R8")
-    grade(pairs,ROOT/"evaluation")
+def audit(r9=False):
+    from . import r9_data
+    root=r9_data.ROOT if r9 else ROOT
+    experiment="R9" if r9 else "R8"
+    target={"B":56,"R9":56} if r9 else {"B":56,"R8":56,"R7":24}
+    folder=root/"report"
+    pairs=collect(root,experiment)
+    grade(pairs,root/"evaluation")
     scores=load(folder/"detail.json")
     assert [i["score"] for pair in pairs for i in pair]==scores
-    assert len({i["resume_key"] for i in scores})==len(scores)==136
-    assert summarize(pairs,ROOT)==load(folder/"metrics.json")
+    assert len({i["resume_key"] for i in scores})==len(scores)==sum(target.values())
+    assert summarize(pairs,root)==load(folder/"metrics.json")
     counts=Counter()
     for pair in pairs:
         for i in pair:
             r,s,k=i["rec"],i["score"],i["key"]
-            assert r["experiment"]=="R8" and r["condition"] in ("B","R7","R8")
+            assert r["experiment"]==experiment and r["condition"] in target
             assert r["cache_reset_verified"]
             assert not r["backend_error_stage"]
             if r["mode"]=="select":
@@ -71,20 +74,23 @@ def audit():
                        and s["reason_score"]==2 and a.get("reason","").strip())
             assert valid==bool(s["joint_pass_strict"])
             counts[r["condition"]]+=1
-    assert counts=={"B":56,"R8":56,"R7":24}
+    assert counts==target
     parser=Links()
     parser.feed((folder/"compare.html").read_text(encoding="utf8"))
     parser.close()
     assert parser.pairs==56 and len(set(parser.ids))==len(parser.ids)
     assert all(href.startswith("#") and href[1:] in parser.ids for href in parser.links)
-    report=dict(tensors=tensor_audit(),rows=counts,strict_checks=len(scores),pairs=parser.pairs,
+    report=dict(tensors=tensor_audit(root),rows=counts,strict_checks=len(scores),pairs=parser.pairs,
                 citation_links=len(parser.links),links_resolved=True,
-                ratings=len(load(ROOT/"evaluation/ratings.json")["grades"]),
-                review_sha256=digest(ROOT/"review-guide.md"),
+                ratings=len(load(root/"evaluation/ratings.json")["grades"]),
+                review_sha256=digest(root/"review-guide.md"),
                 comparison_sha256=digest(folder/"compare.html"),scores_sha256=digest(folder/"detail.json"))
     save(folder/"audit.json",report)
     print(report)
 
 
 if __name__=="__main__":
-    audit()
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--r9",action="store_true")
+    audit(parser.parse_args().r9)

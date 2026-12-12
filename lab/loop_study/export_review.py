@@ -30,6 +30,10 @@ def export(root, name):
     meta["data_sha256"] = {Path(k).name: value for k, value in freeze["hashes"].items()
                            if Path(k).name in ("train.json", "cases.json", "keys.json")}
     meta["reload"] = load(root / "evaluation" / name.upper() / "reload.json")
+    if name=="r9":
+        meta.update(preference_pairs=training["preference_pairs"],
+                    token_counts=training["weights"],loss_weights=freeze["weights"],
+                    ranking_coefficient=freeze["preference"],training_counts=freeze["counts"])
     if UNSAFE.search(json.dumps(meta, ensure_ascii=False)):
         raise ValueError("Inspect metadata")
     output.mkdir(parents=True, exist_ok=True)
@@ -41,6 +45,6 @@ def export(root, name):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("name", choices=["r7", "r8"])
+    parser.add_argument("name", choices=["r7", "r8", "r9"])
     name = parser.parse_args().name
     export(Path("C:/deepseek/fwmap-qwen-" + name), name)

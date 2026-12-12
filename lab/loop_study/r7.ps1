@@ -2,7 +2,7 @@
 param(
     [ValidateSet("view","diagnose","prepare","train","evaluate","blind","publish")]
     [string]$Action = "view",
-    [ValidateSet("R7","R8")]
+    [ValidateSet("R7","R8","R9")]
     [string]$Round = "R7",
     [string]$Python = "$env:LOCALAPPDATA\Programs\Python\Python313\python.exe"
 )
@@ -25,7 +25,7 @@ $settings=@{
 $oldSettings=@{}
 function Invoke-FwmapOfflineR7Module([string]$ModuleName, [string[]]$Parameters=@()) {
     & $Python -B -u -m "lab.loop_study.$ModuleName" @Parameters
-    if ($LASTEXITCODE -ne 0) {throw "R7 $ModuleName exited with code $LASTEXITCODE"}
+    if ($LASTEXITCODE -ne 0) {throw "$Round $ModuleName exited with code $LASTEXITCODE"}
 }
 Push-Location -LiteralPath $repo
 try {
@@ -35,16 +35,18 @@ try {
     }
     switch ($Action) {
         "diagnose" {
-            if ($Round -eq "R8") { Invoke-FwmapOfflineR7Module r8_audit }
+            if ($Round -eq "R9") { Invoke-FwmapOfflineR7Module r8_audit @("--r9") }
+            elseif ($Round -eq "R8") { Invoke-FwmapOfflineR7Module r8_audit }
             else { Invoke-FwmapOfflineR7Module r7_replay }
         }
         "prepare"  { Invoke-FwmapOfflineR7Module ($Round.ToLowerInvariant()+"_data") }
         "train"    {
-            if ($Round -eq "R8") { Invoke-FwmapOfflineR7Module r7_train @("--r8") }
+            if ($Round -eq "R9") { Invoke-FwmapOfflineR7Module r9_train }
+            elseif ($Round -eq "R8") { Invoke-FwmapOfflineR7Module r7_train @("--r8") }
             else { Invoke-FwmapOfflineR7Module r7_train }
         }
         "evaluate" {
-            $conditions=if ($Round -eq "R8") { @("R8","R7","B") } else { @("R7","B") }
+            $conditions=if ($Round -eq "R8") { @("R8","R7","B") } else { @($Round,"B") }
             foreach ($name in $conditions) {
                 if (Test-Path -LiteralPath "$root\STOP") { break }
                 $target=if ($Round -eq "R8" -and $name -eq "R7") {24} else {56}
