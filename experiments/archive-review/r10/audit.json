@@ -1,0 +1,18 @@
+{
+ "tensors": {
+  "changed": 112,
+  "unchanged": 280
+ },
+ "rows": {
+  "R9": 80,
+  "R10": 80
+ },
+ "strict_checks": 160,
+ "pairs": 80,
+ "citation_links": 294,
+ "links_resolved": true,
+ "ratings": 152,
+ "review_sha256": "651f553c4f6dcb2c8d522fe08032ed0b44b0eeb2216837a34a1423518775b8ff",
+ "comparison_sha256": "f716a3c10db259d7f39b2a33cd68aa71605baa41748f179543ad482b8b14a041",
+ "scores_sha256": "ed3d191c3334eb442522cf90ca45bca930a44c365fa3aeaad6a3884e4250be36"
+}

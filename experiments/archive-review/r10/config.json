@@ -1,0 +1,165 @@
+{
+ "round": "R10",
+ "scope": "offline_synthetic_archive_review",
+ "date": "2026-12-12",
+ "seeds": {
+  "training": 101212,
+  "holdout": 101219,
+  "review_shuffle": 101226
+ },
+ "data": {
+  "train_pairs": {
+   "three": 24,
+   "time": 20,
+   "current": 12
+  },
+  "replay": 16,
+  "replay_categories": [
+   "source_attribution",
+   "conflict_stop",
+   "status",
+   "missing"
+  ],
+  "replay_per_category": 4,
+  "holdout_pairs": {
+   "three": 10,
+   "time": 10,
+   "current": 4
+  },
+  "three_missing_train": [
+   8,
+   8,
+   8
+  ],
+  "three_missing_holdout": [
+   4,
+   3,
+   3
+  ],
+  "time_types": [
+   "same_hour",
+   "cross_hour",
+   "cross_date",
+   "at_start",
+   "at_end"
+  ],
+  "time_pairs_train": [
+   4,
+   4,
+   4,
+   4,
+   4
+  ],
+  "time_pairs_holdout": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "current_recovery_examples": 8,
+  "records_per_case": 5,
+  "max_reads": 3,
+  "max_new_tokens": 160,
+  "tag_prefixes": {
+   "train": {
+    "three": "AR",
+    "time": "AT",
+    "current": "AU"
+   },
+   "holdout": {
+    "three": "HK",
+    "time": "HL",
+    "current": "HM"
+   }
+  }
+ },
+ "training": {
+  "source": "R9",
+  "base": "Qwen2.5-Coder-7B-Instruct",
+  "layers_last": 8,
+  "adapter_tensors": 392,
+  "trainable_tensors": 112,
+  "frozen_adapter_tensors": 280,
+  "trainable_params": 5767168,
+  "optimizer": "AdamW",
+  "weight_decay": 0,
+  "lr": 2.5e-05,
+  "precision": "NF4/FP16",
+  "gradient_checkpointing_reentrant": false,
+  "epochs": 1,
+  "micro_batch": 1,
+  "gradient_accumulation": 4,
+  "steps": 32,
+  "choose_step": 32,
+  "weights": {
+   "read_id": 4,
+   "citation_id": 3,
+   "claim": 2,
+   "reason_three_time": 2,
+   "other_assistant": 1,
+   "ignored": 0
+  },
+  "ranking_coefficient": 0.15,
+  "expected_rank_pairs": 272,
+  "expected_citation_ids_weighted": 272,
+  "expected_masked_actions": 8,
+  "probe_abs_diff_lt": 0.002
+ },
+ "evaluation": {
+  "conditions": [
+   "R9",
+   "R10"
+  ],
+  "sets": {
+   "new48-select": 48,
+   "old16-direct": 16,
+   "old16-select": 16
+  },
+  "new_pairs": {
+   "three": 10,
+   "time": 10,
+   "current": 4
+  },
+  "time_pairs_per_type": {
+   "same_hour": 2,
+   "cross_hour": 2,
+   "cross_date": 2,
+   "at_start": 2,
+   "at_end": 2
+  },
+  "n_per_condition": 80,
+  "total_runs": 160,
+  "batch_size": 4,
+  "max_read_attempts": 3,
+  "max_new_tokens": 160,
+  "do_sample": false,
+  "max_format_repairs": 1
+ },
+ "decision": {
+  "comparison": "R10_minus_R9_same_items",
+  "all_required": true,
+  "min_delta_joint": {
+   "new48-select": 4,
+   "three": 2,
+   "time": 0,
+   "current": 0
+  },
+  "min_delta_pairs_new": 1,
+  "max_delta_zero_new": 0,
+  "max_delta_invalid_json_new": 0,
+  "min_delta_strict_structure": {
+   "old16-direct": 0,
+   "old16-select": 0
+  },
+  "incomplete_or_invalid": "invalid",
+  "miss_any": "keep_R9",
+  "pass_all": "offline_candidate_only",
+  "change_product_default": false
+ },
+ "source_sha256": {
+  "adapter_model.safetensors": "4c7f47a366d57d64f57ea652b5181eb315f5765d8f657add5e8911e63dd0ece6",
+  "adapter_config.json": "13dbf709236088e004a0820824ae97d783922344e30242d3f80499f14b3f8f23"
+ },
+ "note": "脱敏配置：不含本机路径、权重与日志。"
+}

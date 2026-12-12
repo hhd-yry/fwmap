@@ -1,6 +1,6 @@
 # lab.loop_study 离线复核与模型对照
 
-第七至九轮的 [实验结果与复算入口](../../experiments/archive-review/README.md) 可直接使用仓库内文件核对，无需显卡或模型。训练、真实推理和离线评分是独立步骤。下文保留第六轮实验的原始运行说明。
+第七至十轮的 [实验结果与复算入口](../../experiments/archive-review/README.md) 可直接使用仓库内文件核对，无需显卡或模型。训练、真实推理和离线评分是独立步骤。下文保留第六轮实验的原始运行说明。
 
 **第一条可复现命令（历史回放，最先跑这个；不耗 GPU）**：
 
@@ -445,8 +445,7 @@ fixed 直给全链路 48 条且 0 读取**；归档双栏页（真实产品复�
 
 ## 9. 文件
 
-```
-lab/loop_study/
+```lab/loop_study/
 ├── __init__.py       通用 IO/哈希/原子写/分位数/路径常量
 ├── prompts.py        逐字加载 R5 round5_prompts.py + 冻结 B+ 复核提示 + 协议漂移断言
 ├── cases.py          离线题库 / 真实归档冻结 / 新24 / 固定证据（统一 case + key）
@@ -481,3 +480,36 @@ C:\deepseek\work\r6\tool\
 ├── audit-rerun/                  audit probe 复跑输出与 before/after 对照
 └── selftest-report.json          最近一次主自测报告
 ```
+
+## 10. 第七至十轮离线归档复核（R7–R10）
+
+R7–R10 共用一套“冻结清单 → 批量推理 → 匿名理由评阅 → 离线复算”流程，目录为
+`C:\deepseek\fwmap-qwen-r<轮次>`，公开结果在 `experiments/archive-review/`。
+
+| 轮次 | 训练起点 | 新题 | 旧题 | 每条件运行数 |
+|---|---|---|---:|---:|
+| R7/R8/R9 | 第五轮适配器 | 24 选读 | 16 直给 + 16 选读 | 56 |
+| R10 | 第九轮适配器 | 48 选读 | 16 直给 + 16 选读 | 80 |
+
+本机命令（在仓库根目录执行；`prepare/train/evaluate` 需要本机模型与 CUDA）：
+
+```powershell
+.\lab\loop_study\r7.ps1 -Round R10 -Action prepare
+python -m unittest discover -s tests -p test_loop_study_r10.py
+.\lab\loop_study\r7.ps1 -Round R10 -Action train
+.\lab\loop_study\r7.ps1 -Round R10 -Action evaluate
+.\lab\loop_study\r7.ps1 -Round R10 -Action blind
+# 人工/AI 评阅后保存 evaluation\ratings.json，再继续：
+.\lab\loop_study\r7.ps1 -Round R10 -Action publish
+python -m lab.loop_study.export_review r10
+python experiments/archive-review/verify.py r10
+.\lab\loop_study\r7.ps1 -Round R10 -Action view
+```
+
+失败与恢复约定：
+
+- `prepare` 见到 `freeze.json` 即拒绝覆盖；训练见到 `train-result.json` 即拒绝覆盖候选。
+- 训练、评测在每个安全步/批后检查工作目录 `STOP` 文件；删除该文件后重跑同一命令即可续跑。
+- 训练断点 `last.pt` 记录冻结摘要、优化器、已完成步数与随机状态；冻结摘要不符时拒绝恢复。
+- 评测按“每批 4 题”原子写入；一批只写了一半时保留原文件并报错，按相同顺序整批重建。
+- 同题两个条件的提示摘要不一致、条件权重摘要重复、评分包摘要不符时，流程直接报错并拒绝混用。

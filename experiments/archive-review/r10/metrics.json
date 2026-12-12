@@ -1,0 +1,413 @@
+{
+ "metrics": {
+  "new48-select": {
+   "R9": {
+    "complete": 48,
+    "claim_ok": 47,
+    "citation_ok": 45,
+    "strict_structure_pass": 44,
+    "structure_pass": 44,
+    "joint_pass_strict": 41,
+    "strict_json_ok": 48,
+    "n": 48,
+    "groups": 17,
+    "zero": 1,
+    "stages": {
+     "通过": 41,
+     "引用不匹配": 3,
+     "理由不足": 3,
+     "判断错误": 1
+    },
+    "median_s": 18.092
+   },
+   "R10": {
+    "complete": 48,
+    "claim_ok": 47,
+    "citation_ok": 46,
+    "strict_structure_pass": 45,
+    "structure_pass": 45,
+    "joint_pass_strict": 42,
+    "strict_json_ok": 48,
+    "n": 48,
+    "groups": 18,
+    "zero": 1,
+    "stages": {
+     "通过": 42,
+     "引用不匹配": 2,
+     "理由不足": 3,
+     "判断错误": 1
+    },
+    "median_s": 21.198
+   }
+  },
+  "old16-direct": {
+   "R9": {
+    "complete": 16,
+    "claim_ok": 16,
+    "citation_ok": 16,
+    "strict_structure_pass": 16,
+    "structure_pass": 16,
+    "joint_pass_strict": 16,
+    "strict_json_ok": 16,
+    "n": 16,
+    "groups": 8,
+    "zero": 0,
+    "stages": {
+     "通过": 16
+    },
+    "median_s": 7.548
+   },
+   "R10": {
+    "complete": 16,
+    "claim_ok": 16,
+    "citation_ok": 16,
+    "strict_structure_pass": 16,
+    "structure_pass": 16,
+    "joint_pass_strict": 16,
+    "strict_json_ok": 16,
+    "n": 16,
+    "groups": 8,
+    "zero": 0,
+    "stages": {
+     "通过": 16
+    },
+    "median_s": 8.55
+   }
+  },
+  "old16-select": {
+   "R9": {
+    "complete": 14,
+    "claim_ok": 15,
+    "citation_ok": 14,
+    "strict_structure_pass": 14,
+    "structure_pass": 14,
+    "joint_pass_strict": 14,
+    "strict_json_ok": 16,
+    "n": 16,
+    "groups": 6,
+    "zero": 1,
+    "stages": {
+     "通过": 14,
+     "未读齐": 2
+    },
+    "median_s": 9.477
+   },
+   "R10": {
+    "complete": 14,
+    "claim_ok": 15,
+    "citation_ok": 14,
+    "strict_structure_pass": 14,
+    "structure_pass": 14,
+    "joint_pass_strict": 14,
+    "strict_json_ok": 16,
+    "n": 16,
+    "groups": 6,
+    "zero": 1,
+    "stages": {
+     "通过": 14,
+     "未读齐": 2
+    },
+    "median_s": 10.893
+   }
+  }
+ },
+ "review": "Two independent AI reviewers (A/B), zero grade disagreements; identical packets share one grade; executor adjudication not needed.",
+ "py_peak_gib": {
+  "R9": 6.09,
+  "R10": 6.09
+ },
+ "categories": {
+  "three": {
+   "R9": {
+    "complete": 20,
+    "claim_ok": 20,
+    "citation_ok": 17,
+    "strict_structure_pass": 17,
+    "structure_pass": 17,
+    "joint_pass_strict": 16,
+    "strict_json_ok": 20,
+    "n": 20,
+    "groups": 6,
+    "zero": 0,
+    "stages": {
+     "通过": 16,
+     "引用不匹配": 3,
+     "理由不足": 1
+    },
+    "median_s": 17.352
+   },
+   "R10": {
+    "complete": 20,
+    "claim_ok": 20,
+    "citation_ok": 18,
+    "strict_structure_pass": 18,
+    "structure_pass": 18,
+    "joint_pass_strict": 17,
+    "strict_json_ok": 20,
+    "n": 20,
+    "groups": 7,
+    "zero": 0,
+    "stages": {
+     "通过": 17,
+     "引用不匹配": 2,
+     "理由不足": 1
+    },
+    "median_s": 21.155
+   }
+  },
+  "time": {
+   "R9": {
+    "complete": 20,
+    "claim_ok": 19,
+    "citation_ok": 20,
+    "strict_structure_pass": 19,
+    "structure_pass": 19,
+    "joint_pass_strict": 19,
+    "strict_json_ok": 20,
+    "n": 20,
+    "groups": 9,
+    "zero": 1,
+    "stages": {
+     "通过": 19,
+     "判断错误": 1
+    },
+    "median_s": 21.675
+   },
+   "R10": {
+    "complete": 20,
+    "claim_ok": 19,
+    "citation_ok": 20,
+    "strict_structure_pass": 19,
+    "structure_pass": 19,
+    "joint_pass_strict": 19,
+    "strict_json_ok": 20,
+    "n": 20,
+    "groups": 9,
+    "zero": 1,
+    "stages": {
+     "通过": 19,
+     "判断错误": 1
+    },
+    "median_s": 23.151
+   }
+  },
+  "current": {
+   "R9": {
+    "complete": 8,
+    "claim_ok": 8,
+    "citation_ok": 8,
+    "strict_structure_pass": 8,
+    "structure_pass": 8,
+    "joint_pass_strict": 6,
+    "strict_json_ok": 8,
+    "n": 8,
+    "groups": 2,
+    "zero": 0,
+    "stages": {
+     "通过": 6,
+     "理由不足": 2
+    },
+    "median_s": 16.738
+   },
+   "R10": {
+    "complete": 8,
+    "claim_ok": 8,
+    "citation_ok": 8,
+    "strict_structure_pass": 8,
+    "structure_pass": 8,
+    "joint_pass_strict": 6,
+    "strict_json_ok": 8,
+    "n": 8,
+    "groups": 2,
+    "zero": 0,
+    "stages": {
+     "通过": 6,
+     "理由不足": 2
+    },
+    "median_s": 17.709
+   }
+  }
+ },
+ "checks": {
+  "new_pass": false,
+  "three_pass": false,
+  "time_pass": true,
+  "current_pass": true,
+  "group_pass": true,
+  "zero_not_higher": true,
+  "json_fail_not_higher": true,
+  "old_not_lower": true
+ },
+ "eligible": false,
+ "cross": {
+  "n": 48,
+  "both": 40,
+  "only_r9": 1,
+  "only_r10": 2,
+  "neither": 5,
+  "net": 1,
+  "groups_both": 16,
+  "groups_only_r9": 1,
+  "groups_only_r10": 2,
+  "groups_neither": 5
+ },
+ "diagnostics": {
+  "R9": {
+   "three": {
+    "n": 20,
+    "read_all": 20,
+    "cite_all": 17,
+    "explain_all": 17,
+    "strict": 16,
+    "complete_but_missing_cite": 3,
+    "cited_but_missing_explain": 1
+   },
+   "time": {
+    "n": 20,
+    "claim_ok": 19,
+    "strict": 19,
+    "by_type": {
+     "same_hour": {
+      "n": 4,
+      "claim_ok": 4,
+      "joint": 4
+     },
+     "cross_hour": {
+      "n": 4,
+      "claim_ok": 4,
+      "joint": 4
+     },
+     "cross_date": {
+      "n": 4,
+      "claim_ok": 3,
+      "joint": 3
+     },
+     "at_start": {
+      "n": 4,
+      "claim_ok": 4,
+      "joint": 4
+     },
+     "at_end": {
+      "n": 4,
+      "claim_ok": 4,
+      "joint": 4
+     }
+    },
+    "misjudged": [
+     {
+      "case_id": "hold10-16-a",
+      "time_type": "cross_date",
+      "start": "2026-08-31 23:40",
+      "end": "2026-09-01 00:20",
+      "actual": "2026-08-31 23:35",
+      "claim": "在时段内",
+      "expected": "在时段外"
+     }
+    ]
+   },
+   "current": {
+    "n": 8,
+    "first_two_complete": 8,
+    "submitted_after_two": 8,
+    "history_misuse": 0,
+    "extra_citation": 0
+   },
+   "format": {
+    "strict_json_fail": 0,
+    "unscored": 0,
+    "zero": 1,
+    "extra_citations": 0,
+    "median_s": 18.092,
+    "peak_vram": 6.09
+   }
+  },
+  "R10": {
+   "three": {
+    "n": 20,
+    "read_all": 20,
+    "cite_all": 18,
+    "explain_all": 18,
+    "strict": 17,
+    "complete_but_missing_cite": 2,
+    "cited_but_missing_explain": 1
+   },
+   "time": {
+    "n": 20,
+    "claim_ok": 19,
+    "strict": 19,
+    "by_type": {
+     "same_hour": {
+      "n": 4,
+      "claim_ok": 4,
+      "joint": 4
+     },
+     "cross_hour": {
+      "n": 4,
+      "claim_ok": 4,
+      "joint": 4
+     },
+     "cross_date": {
+      "n": 4,
+      "claim_ok": 3,
+      "joint": 3
+     },
+     "at_start": {
+      "n": 4,
+      "claim_ok": 4,
+      "joint": 4
+     },
+     "at_end": {
+      "n": 4,
+      "claim_ok": 4,
+      "joint": 4
+     }
+    },
+    "misjudged": [
+     {
+      "case_id": "hold10-16-a",
+      "time_type": "cross_date",
+      "start": "2026-08-31 23:40",
+      "end": "2026-09-01 00:20",
+      "actual": "2026-08-31 23:35",
+      "claim": "在时段内",
+      "expected": "在时段外"
+     }
+    ]
+   },
+   "current": {
+    "n": 8,
+    "first_two_complete": 8,
+    "submitted_after_two": 8,
+    "history_misuse": 0,
+    "extra_citation": 0
+   },
+   "format": {
+    "strict_json_fail": 0,
+    "unscored": 0,
+    "zero": 1,
+    "extra_citations": 0,
+    "median_s": 21.198,
+    "peak_vram": 6.09
+   }
+  }
+ },
+ "regressions": [
+  {
+   "case_id": "hold10-03-b",
+   "mode": "select",
+   "category": "three"
+  }
+ ],
+ "improvements": [
+  {
+   "case_id": "hold10-04-a",
+   "mode": "select",
+   "category": "three"
+  },
+  {
+   "case_id": "hold10-06-a",
+   "mode": "select",
+   "category": "three"
+  }
+ ]
+}
