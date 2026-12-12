@@ -1,0 +1,101 @@
+{
+ "conditions": {
+  "A": {
+   "sessions": 48,
+   "coverage": 30,
+   "strict": 27,
+   "insufficient_supported": 1,
+   "wrong_confirmation": 11,
+   "deferred": 0,
+   "both48": 28,
+   "claim_citation": 29,
+   "reads": 2.38,
+   "tokens": 4268,
+   "latency": 22.793,
+   "groups": 8
+  },
+  "B": {
+   "sessions": 48,
+   "coverage": 36,
+   "strict": 28,
+   "insufficient_supported": 0,
+   "wrong_confirmation": 12,
+   "deferred": 0,
+   "both48": 28,
+   "claim_citation": 30,
+   "reads": 2.38,
+   "tokens": 4157,
+   "latency": 26.664,
+   "groups": 4
+  },
+  "C": {
+   "sessions": 48,
+   "coverage": 36,
+   "strict": 30,
+   "insufficient_supported": 2,
+   "wrong_confirmation": 0,
+   "deferred": 6,
+   "both48": 32,
+   "claim_citation": 36,
+   "reads": 2.38,
+   "tokens": 0,
+   "latency": 0.0,
+   "groups": 9
+  }
+ },
+ "gate": {
+  "coverage_B_minus_A": 6,
+  "strict_C_minus_A": 3,
+  "strict_C_minus_B": 2,
+  "insufficient_supported_C": 2,
+  "wrong_confirmation_C": 0,
+  "deferred_C": 6,
+  "groups_C_minus_A": 1,
+  "harmful": 0
+ },
+ "checks": {
+  "coverage": true,
+  "strict_C_A": true,
+  "strict_C_B": true,
+  "insufficient": false,
+  "no_wrong_confirmation": true,
+  "deferred": false,
+  "groups": true,
+  "no_harmful": true
+ },
+ "eligible": false,
+ "cross": {
+  "A-B": {
+   "both": 24,
+   "neither": 16,
+   "only_left": 4,
+   "only_right": 4,
+   "net": 0
+  },
+  "B-C": {
+   "both": 27,
+   "neither": 15,
+   "only_right": 5,
+   "only_left": 1,
+   "net": 4
+  },
+  "A-C": {
+   "both": 25,
+   "neither": 13,
+   "only_right": 7,
+   "only_left": 3,
+   "net": 4
+  }
+ },
+ "harmful": [],
+ "b_ok_c_deferred": [
+  "time-03-a"
+ ],
+ "revisions": 21,
+ "revision_tokens": 1356,
+ "revision_seconds": 261.038,
+ "initial_tokens": 8425,
+ "peak_gib": 6.47,
+ "review": "Two independent AI reviewers (A/B); 11 grade disputes adjudicated by the executor with the frozen rubric (9 conflict/wrong-subject answers kept at 0; 2 time answers with complete start/end/actual/relation kept at 2). Identical packets share one grade.",
+ "review_packets": 102
+}

@@ -2,7 +2,7 @@
 
 **R11 入口**　从仓库根目录执行 `.\lab\loop_study\r11.ps1 -Action view` 查看只读报告。使用 `check` 检查本机输入，`run` 对缺失批次推理，`rebuild` 只回放本地缓存，`report` 只更新页面。模型、缓存与评分口径见 [第十一轮记录](../../docs/验收-第十一轮Qwen归档自检与一次修正-2026-12-12.md)。R11 不改动旧轮次冻结脚本。
 
-第七至十轮的 [实验结果与复算入口](../../experiments/archive-review/README.md) 可直接使用仓库内文件核对，无需显卡或模型。训练、真实推理和离线评分是独立步骤。下文保留第六轮实验的原始运行说明。
+第七至十二轮的 [实验结果与复算入口](../../experiments/archive-review/README.md) 可直接使用仓库内文件核对，无需显卡或模型。训练、真实推理和离线评分是独立步骤。下文保留第六轮实验的原始运行说明。
 
 **第一条可复现命令（历史回放，最先跑这个；不耗 GPU）**：
 
@@ -515,3 +515,29 @@ python experiments/archive-review/verify.py r10
 - 训练断点 `last.pt` 记录冻结摘要、优化器、已完成步数与随机状态；冻结摘要不符时拒绝恢复。
 - 评测按“每批 4 题”原子写入；一批只写了一半时保留原文件并报错，按相同顺序整批重建。
 - 同题两个条件的提示摘要不一致、条件权重摘要重复、评分包摘要不符时，流程直接报错并拒绝混用。
+
+
+## 11. 第十二轮：归档选读与证据不足处理（R12）
+
+R12 固定 R9，三条件对照：A 普通选读、B 清单辅助、C 清单加复核。目录带主体/批次
+元数据，正文按 ID 单条返回；B 额外获得核对清单与缺口提示；C 复用 B 首答，经统一
+字段检查后至多修订一次。实现入口：
+
+```powershell
+.\lab\loop_study\r12.ps1 -Action prepare
+python -m unittest discover -s tests -p test_loop_study_r12.py
+.\lab\loop_study\r12.ps1 -Action freeze
+.\lab\loop_study\r12.ps1 -Action run
+.\lab\loop_study\r12.ps1 -Action blind
+# 保存 evaluation\ratings.json 后：
+.\lab\loop_study\r12.ps1 -Action publish
+python experiments/archive-review/r12/verify.py
+.\lab\loop_study\r12.ps1 -Action view
+```
+
+- `run` 只补齐缺失批次；`STOP` 在批次边界暂停；`rebuild` 不调用模型，缺批次时拒绝。
+- `revise` 仅在触发规则修复后重放 C 阶段（不新增 A/B 初始会话），结果标为开发诊断。
+- 冻结清单登记权重、基座分片、分词器、公开输入、正文、答案键、A/B 提示模板、
+  修订提示、生成器、读取器、检查器、运行与评分代码的 SHA-256。
+- 独立复算：`experiments/archive-review/r12/verify.py`，标准库，核对 144 行、
+  96 次初始会话、24 组配对、C 的 B 来源、全部分母、四格与八项门槛、页面链接。

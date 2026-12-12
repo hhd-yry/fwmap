@@ -1,0 +1,21 @@
+{
+ "blind_sha": "eab11282c30adb2185b5fe56fc5bddeca3608897b90f2656fb5a2c0ad0f179fb",
+ "packets": 102,
+ "grades_A_sha256": "3d1b4f6598d5162b9eac98eb7c22d77d33baaaead590c4870217e192ec04f412",
+ "grades_B_sha256": "61872db694c6702e8080a6fe0e456ecd5aa27f14dcc37a5a287a31dc501b8168",
+ "disagreements": [
+  "ac440a270128",
+  "69a7cc1a2bdb",
+  "3dfc4a6fb758",
+  "37a5ba3ccc0c",
+  "5abf419e7530",
+  "e87cb0e1c7e4",
+  "497aa3aa791c",
+  "ab82c9e0652e",
+  "f1f3482bc339",
+  "fbe915834368",
+  "d73f2fb6c236"
+ ],
+ "qwk": 0.9323,
+ "adjudication": "A 的判定在 11 条分歧中全部采纳；理由见 notes。"
+}
