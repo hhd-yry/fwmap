@@ -1,5 +1,11 @@
 # fwmap 离线归档复核实验
 
+## 第十一轮
+
+打开 [R11 离线对照页](r11/compare.html) 或阅读 [实验记录](../../docs/验收-第十一轮Qwen归档自检与一次修正-2026-12-12.md)。本轮固定 R9 权重，对比同一次作答的首答和复核后结果。初次修订输出与修订后的检查规则分开归档。历史回放与新编合成题分列。
+
+在仓库根目录运行 `python -m lab.loop_study.r11_report experiments/archive-review/r11` 复算处理决定和 HTML，再运行 `python -m lab.loop_study.r11_metrics experiments/archive-review/r11` 独立核对结论与引用。不需要模型。下方历轮适配器对照仍使用原有脚本。
+
 每轮使用同一批题目对照候选模型和第五轮 Qwen 7B。轮次之间的新题不同，请在同一轮内比较。合成归档不代表真实固件的分析能力。
 
 ## 第十轮
