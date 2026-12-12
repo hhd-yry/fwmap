@@ -254,7 +254,10 @@ def score_run(rec: dict, case: dict, key: dict | None, *, reason_score,
     claim_ok = claim in claims
     citation_ok = any(set(cites) == s for s in sets) and set(cites) <= visible
     structure = bool(claim_ok and citation_ok and reason_nonempty)
-    primary = sets[0]
+    # Explain against one attainable alternative. min keeps the key order on
+    # ties. An exact visible citation set always wins with distance (0, 0).
+    cited = set(cites)
+    primary = min(sets, key=lambda s: (len(s - visible), len(s ^ cited)))
     joint_hist = (None if reason_score is None
                   else bool(structure and reason_score == 2))
     strict_structure = bool(structure and strict_ok)
@@ -280,9 +283,10 @@ def score_run(rec: dict, case: dict, key: dict | None, *, reason_score,
         "forced_fail": forced_fail,
         "forced_fail_reason": ("termination=" + termination
                                if forced_fail else None),
+        "diagnostic_evidence_set": sorted(primary),
         "missing_read": sorted(primary - visible),
-        "read_but_uncited": sorted((primary & set(reads)) - set(cites)),
-        "extra": sorted(set(cites) - primary),
+        "read_but_uncited": sorted((primary & visible) - cited),
+        "extra": sorted(cited - primary),
         "ungrounded": sorted(c for c in set(cites) if c not in visible),
     })
     return row

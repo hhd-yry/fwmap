@@ -1,0 +1,692 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>fwmap · 第七轮归档复核</title>
+    <style>body{margin:0 auto;padding:3vw;max-width:1170px;background:#f5f7fa;color:#1d3048;font:16px/1.65 "Microsoft YaHei",sans-serif}
+    h1{font-size:clamp(22px,3vw,36px);margin:10px 0}h2{margin:28px 0 10px}b,h3{color:#075e61}
+    table{border-collapse:collapse;width:100%;white-space:nowrap;background:white}th{background:#16364f;color:white}th,td{padding:10px;text-align:right}tr:nth-child(even){background:#e6f1ef}article{overflow:auto}
+    summary,button{cursor:pointer}button{border:1px solid #aac2c9;background:white;padding:8px 14px;border-radius:8px;margin:3px}button.on{background:#075e61;color:white}
+    .pair{padding:15px 20px;margin:12px 0;background:white;border:1px solid #d7e2e9;border-radius:9px}section{padding:18px;background:#f4f7fa;min-width:0;overflow-wrap:anywhere}
+    small,.meta{color:#526a80}small{display:block}li{margin:9px 0}li:target{background:#ffebad}a{color:#066e78}div{display:grid;gap:14px;grid-template-columns:1fr 1fr}
+    @media(max-width:700px){div{grid-template-columns:1fr}}</style><body>
+    <b>FWMAP　 /　 R7　 /　 离线复核实验</b><h1>未达到实验候选门槛，保留第五轮模型</h1>
+    <p>B 使用第五轮适配器，R7 继续训练其中最后八层的 LoRA。两侧均使用相同的三次读取预算和 160 token 单次生成上限。</p>
+    <article><table><thead><tr><th>题集</th><th>条件</th><th>题数</th><th>读齐</th><th>结论对</th><th>引用对</th><th>严格通过</th><th>整组</th><th>理由0分</th><th>格式失败</th><th>中位秒</th></tr></thead><tbody><tr><td>新题选读</td><td>B</td><td>24</td><td>19</td><td>23</td><td>18</td><td>15</td><td>6</td><td>3</td><td>0</td><td>21.526</td></tr><tr><td>新题选读</td><td>R7</td><td>24</td><td>20</td><td>23</td><td>15</td><td>12</td><td>4</td><td>1</td><td>0</td><td>16.345</td></tr><tr><td>旧题直给</td><td>B</td><td>16</td><td>16</td><td>14</td><td>14</td><td>14</td><td>6</td><td>0</td><td>2</td><td>10.918</td></tr><tr><td>旧题直给</td><td>R7</td><td>16</td><td>16</td><td>16</td><td>16</td><td>16</td><td>8</td><td>0</td><td>0</td><td>8.62</td></tr><tr><td>旧题选读</td><td>B</td><td>16</td><td>14</td><td>11</td><td>10</td><td>8</td><td>2</td><td>4</td><td>3</td><td>15.957</td></tr><tr><td>旧题选读</td><td>R7</td><td>16</td><td>14</td><td>15</td><td>13</td><td>12</td><td>4</td><td>3</td><td>0</td><td>9.578</td></tr></tbody></table></article>
+    <p class="meta">严格通过要求格式合规、结论正确、引用匹配一套已读充分证据，且理由获 2 分。单名 AI 对匿名文本评分，相同输入与答复合并评分。未提交保留在分母。耗时为并行批次内每题的墙钟时间，不能与第六轮串行时间直接比较。</p>
+    <p>新题为 12 组合成材料，场景与措辞留出，判断逻辑与训练共享。旧题为固定回归。分数仅用于离线研究。</p>
+    <h2>逐题对照</h2><p>展开问题后，点击引用编号定位材料。每题保留两侧的原始生成记录。</p>
+    <nav><button>全部</button><button>仅 R7 通过</button><button>仅 B 通过</button><button>均未通过</button><button>均通过</button></nav>
+    <details class="pair" data-tag="均通过"><summary><b>hold-01-a · 选读</b>　均通过　对照展馆预约单，V5448 的照片提交时刻是否落在预约区间（含边界）？</summary>
+        <p>参考结论　在预约区间外　　充分证据　e2、e4</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　e2 → e4 → e5</p><p>结论　在预约区间外</p>
+    <p>引用　<a href="#hold-01-a-select-e2">e2</a> <a href="#hold-01-a-select-e4">e4</a> </p><p>根据记录，本场预约单 V5448 可投递时间为 10:41 到 10:46；照片上传回执显示提交成功，时间 10:49；因此照片提交时刻不在预约区间内。</p>
+    <p class="meta">理由 2　·　21.6 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;read&quot;: &quot;e5&quot;}</li><li>{&quot;claim&quot;: &quot;在预约区间外&quot;, &quot;citations&quot;: [&quot;e2&quot;, &quot;e4&quot;], &quot;reason&quot;: &quot;根据记录，本场预约单 V5448 可投递时间为 10:41 到 10:46；照片上传回执显示提交成功，时间 10:49；因此照片提交时刻不在预约区间内。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　e2 → e4 → e5</p><p>结论　在预约区间外</p>
+    <p>引用　<a href="#hold-01-a-select-e2">e2</a> <a href="#hold-01-a-select-e4">e4</a> </p><p>根据记录，本场预约单 V5448 可投递时间为 10:41 到 10:46；照片上传回执显示提交成功，时间 10:49；因此照片提交时刻不在预约区间内。</p>
+    <p class="meta">理由 2　·　22.0 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;read&quot;: &quot;e5&quot;}</li><li>{&quot;claim&quot;: &quot;在预约区间外&quot;, &quot;citations&quot;: [&quot;e2&quot;, &quot;e4&quot;], &quot;reason&quot;: &quot;根据记录，本场预约单 V5448 可投递时间为 10:41 到 10:46；照片上传回执显示提交成功，时间 10:49；因此照片提交时刻不在预约区间内。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="hold-01-a-select-e1"><b>e1　副本导出时间</b>　11:41 <small>可见　均未读</small></li><li id="hold-01-a-select-e2"><b>e2　本场预约单</b>　V5448 可投递时间为 10:41 到 10:46 <small>可见　B、R7</small></li><li id="hold-01-a-select-e3"><b>e3　上一批接收时段</b>　前一批 10:01 至 10:08 <small>可见　均未读</small></li><li id="hold-01-a-select-e4"><b>e4　照片上传回执</b>　V5448 提交成功，时间 10:49 <small>可见　B、R7</small></li><li id="hold-01-a-select-e5"><b>e5　时区</b>　本地时间 <small>可见　B、R7</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>hold-01-b · 选读</b>　均通过　对照展馆预约单，V5448 的照片提交时刻是否落在预约区间（含边界）？</summary>
+        <p>参考结论　在预约区间内　　充分证据　e2、e4</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　e2 → e4 → e5</p><p>结论　在预约区间内</p>
+    <p>引用　<a href="#hold-01-b-select-e2">e2</a> <a href="#hold-01-b-select-e4">e4</a> </p><p>根据记录，本场预约单 V5448 可投递时间为 10:41 到 10:46；照片上传回执显示提交成功，时间 10:43；因此照片提交时刻在预约区间内。</p>
+    <p class="meta">理由 2　·　21.6 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;read&quot;: &quot;e5&quot;}</li><li>{&quot;claim&quot;: &quot;在预约区间内&quot;, &quot;citations&quot;: [&quot;e2&quot;, &quot;e4&quot;], &quot;reason&quot;: &quot;根据记录，本场预约单 V5448 可投递时间为 10:41 到 10:46；照片上传回执显示提交成功，时间 10:43；因此照片提交时刻在预约区间内。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　e2 → e4 → e5</p><p>结论　在预约区间内</p>
+    <p>引用　<a href="#hold-01-b-select-e2">e2</a> <a href="#hold-01-b-select-e4">e4</a> </p><p>根据记录，本场预约单 V5448 可投递时间为 10:41 到 10:46；照片上传回执显示提交成功，时间 10:43；因此照片提交时刻在预约区间内。</p>
+    <p class="meta">理由 2　·　22.0 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;read&quot;: &quot;e5&quot;}</li><li>{&quot;claim&quot;: &quot;在预约区间内&quot;, &quot;citations&quot;: [&quot;e2&quot;, &quot;e4&quot;], &quot;reason&quot;: &quot;根据记录，本场预约单 V5448 可投递时间为 10:41 到 10:46；照片上传回执显示提交成功，时间 10:43；因此照片提交时刻在预约区间内。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="hold-01-b-select-e1"><b>e1　副本导出时间</b>　11:41 <small>可见　均未读</small></li><li id="hold-01-b-select-e2"><b>e2　本场预约单</b>　V5448 可投递时间为 10:41 到 10:46 <small>可见　B、R7</small></li><li id="hold-01-b-select-e3"><b>e3　上一批接收时段</b>　前一批 10:01 至 10:08 <small>可见　均未读</small></li><li id="hold-01-b-select-e4"><b>e4　照片上传回执</b>　V5448 提交成功，时间 10:43 <small>可见　B、R7</small></li><li id="hold-01-b-select-e5"><b>e5　时区</b>　本地时间 <small>可见　B、R7</small></li></ul></details><details class="pair" data-tag="均未通过"><summary><b>hold-02-a · 选读</b>　均未通过　按馆藏条码与版本逐项核验 V5776 的借出件与归还件，能否确认是同版同件？</summary>
+        <p>参考结论　同版同件　　充分证据　e5、e2</p>
+        <div><section><b>B · 未读齐</b>
+    <p>读取顺序　e3 → e1 → e2</p><p>结论　同版同件</p>
+    <p>引用　<a href="#hold-02-a-select-e1">e1</a> <a href="#hold-02-a-select-e2">e2</a> </p><p>核对记录：旧签收单显示版本为 29；归还凭条显示为第 29 版；据此应为同版同件。</p>
+    <p class="meta">理由 0　·　21.5 秒　·　submitted</p>
+    <p>漏读 e5 / 多引 e1</p><p>旧签收单不能替代本次出借凭证</p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;read&quot;: &quot;e1&quot;}</li><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;claim&quot;: &quot;同版同件&quot;, &quot;citations&quot;: [&quot;e1&quot;, &quot;e2&quot;], &quot;reason&quot;: &quot;核对记录：旧签收单显示版本为 29；归还凭条显示为第 29 版；据此应为同版同件。&quot;}</li></ol></details></section><section><b>R7 · 引用不匹配</b>
+    <p>读取顺序　e3 → e5 → e2</p><p>结论　同版同件</p>
+    <p>引用　<a href="#hold-02-a-select-e3">e3</a> <a href="#hold-02-a-select-e5">e5</a> <a href="#hold-02-a-select-e2">e2</a> </p><p>核对记录：目录存在；出借凭条显示为 V5776 借出 V5776-A 第 29 版；归还凭条显示为 V5776 归还 V5776-A 第 29 版；因此应为同版同件。</p>
+    <p class="meta">理由 2　·　22.0 秒　·　submitted</p>
+    <p>多引 e3</p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;read&quot;: &quot;e5&quot;}</li><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;claim&quot;: &quot;同版同件&quot;, &quot;citations&quot;: [&quot;e3&quot;, &quot;e5&quot;, &quot;e2&quot;], &quot;reason&quot;: &quot;核对记录：目录存在；出借凭条显示为 V5776 借出 V5776-A 第 29 版；归还凭条显示为 V5776 归还 V5776-A 第 29 版；因此应为同版同件。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="hold-02-a-select-e1"><b>e1　旧签收单</b>　历史记录，版本 29 <small>可见　B</small></li><li id="hold-02-a-select-e2"><b>e2　归还凭条</b>　V5776 归还 V5776-A 第 29 版 <small>可见　B、R7</small></li><li id="hold-02-a-select-e3"><b>e3　目录属性</b>　目录存在 <small>可见　B、R7</small></li><li id="hold-02-a-select-e4"><b>e4　传输摘要</b>　已传输 <small>可见　均未读</small></li><li id="hold-02-a-select-e5"><b>e5　出借凭条</b>　V5776 借出 V5776-A 第 29 版 <small>可见　R7</small></li></ul></details><details class="pair" data-tag="均未通过"><summary><b>hold-02-b · 选读</b>　均未通过　按馆藏条码与版本逐项核验 V5776 的借出件与归还件，能否确认是同版同件？</summary>
+        <p>参考结论　不一致　　充分证据　e5、e2</p>
+        <div><section><b>B · 未读齐</b>
+    <p>读取顺序　e3 → e1 → e2</p><p>结论　不一致</p>
+    <p>引用　<a href="#hold-02-b-select-e1">e1</a> <a href="#hold-02-b-select-e2">e2</a> </p><p>核对记录：旧签收单显示版本为 29；归还凭条显示为第 30 版，因此应记为不一致。</p>
+    <p class="meta">理由 0　·　21.5 秒　·　submitted</p>
+    <p>漏读 e5 / 多引 e1</p><p>旧签收单不能替代本次出借凭证</p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;read&quot;: &quot;e1&quot;}</li><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;claim&quot;: &quot;不一致&quot;, &quot;citations&quot;: [&quot;e1&quot;, &quot;e2&quot;], &quot;reason&quot;: &quot;核对记录：旧签收单显示版本为 29；归还凭条显示为第 30 版，因此应记为不一致。&quot;}</li></ol></details></section><section><b>R7 · 引用不匹配</b>
+    <p>读取顺序　e3 → e5 → e2</p><p>结论　不一致</p>
+    <p>引用　<a href="#hold-02-b-select-e3">e3</a> <a href="#hold-02-b-select-e5">e5</a> <a href="#hold-02-b-select-e2">e2</a> </p><p>目录存在；出借凭条显示为第 29 版；归还凭条显示为第 30 版；因此应为不一致。</p>
+    <p class="meta">理由 1　·　22.0 秒　·　submitted</p>
+    <p>多引 e3</p><p>版本不符支持结论，但题面要求逐项核对，未说明条码</p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;read&quot;: &quot;e5&quot;}</li><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;claim&quot;: &quot;不一致&quot;, &quot;citations&quot;: [&quot;e3&quot;, &quot;e5&quot;, &quot;e2&quot;], &quot;reason&quot;: &quot;目录存在；出借凭条显示为第 29 版；归还凭条显示为第 30 版；因此应为不一致。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="hold-02-b-select-e1"><b>e1　旧签收单</b>　历史记录，版本 29 <small>可见　B</small></li><li id="hold-02-b-select-e2"><b>e2　归还凭条</b>　V5776 归还 V5776-A 第 30 版 <small>可见　B、R7</small></li><li id="hold-02-b-select-e3"><b>e3　目录属性</b>　目录存在 <small>可见　B、R7</small></li><li id="hold-02-b-select-e4"><b>e4　传输摘要</b>　已传输 <small>可见　均未读</small></li><li id="hold-02-b-select-e5"><b>e5　出借凭条</b>　V5776 借出 V5776-A 第 29 版 <small>可见　R7</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>hold-03-a · 选读</b>　均通过　冷链批号 V2787 需要校准在有效期内且货温不超过合同最高值才可签收。结论是什么？</summary>
+        <p>参考结论　不可签收　　充分证据　e3、e4、e5 或 e3、e4</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　e3 → e4 → e2</p><p>结论　不可签收</p>
+    <p>引用　<a href="#hold-03-a-select-e3">e3</a> <a href="#hold-03-a-select-e4">e4</a> </p><p>根据记录，合同最高允许 37 度，到货货温为 38 度，因此应记为不可签收。</p>
+    <p class="meta">理由 2　·　22.6 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;claim&quot;: &quot;不可签收&quot;, &quot;citations&quot;: [&quot;e3&quot;, &quot;e4&quot;], &quot;reason&quot;: &quot;根据记录，合同最高允许 37 度，到货货温为 38 度，因此应记为不可签收。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　e3 → e4</p><p>结论　不可签收</p>
+    <p>引用　<a href="#hold-03-a-select-e3">e3</a> <a href="#hold-03-a-select-e4">e4</a> </p><p>根据合同温控条款，V2787 最高允许 37 度；到货货温为 38 度，因此不可签收。</p>
+    <p class="meta">理由 2　·　14.1 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;claim&quot;: &quot;不可签收&quot;, &quot;citations&quot;: [&quot;e3&quot;, &quot;e4&quot;], &quot;reason&quot;: &quot;根据合同温控条款，V2787 最高允许 37 度；到货货温为 38 度，因此不可签收。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="hold-03-a-select-e1"><b>e1　仪表入库记录</b>　已入库 <small>可见　均未读</small></li><li id="hold-03-a-select-e2"><b>e2　上批实测值</b>　上一批为 10 <small>可见　B</small></li><li id="hold-03-a-select-e3"><b>e3　合同温控条款</b>　V2787 最高允许 37 度 <small>可见　B、R7</small></li><li id="hold-03-a-select-e4"><b>e4　到货货温</b>　V2787 测得 38 度 <small>可见　B、R7</small></li><li id="hold-03-a-select-e5"><b>e5　温度计证书</b>　V2787 校准证书有效 <small>可见　均未读</small></li></ul></details><details class="pair" data-tag="仅 B 通过"><summary><b>hold-03-b · 选读</b>　仅 B 通过　冷链批号 V2787 需要校准在有效期内且货温不超过合同最高值才可签收。结论是什么？</summary>
+        <p>参考结论　可签收　　充分证据　e3、e4、e5</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　e3 → e4 → e5</p><p>结论　可签收</p>
+    <p>引用　<a href="#hold-03-b-select-e3">e3</a> <a href="#hold-03-b-select-e4">e4</a> <a href="#hold-03-b-select-e5">e5</a> </p><p>根据记录，合同最高允许 37 度，到货货温为 36 度，校准证书有效，因此应可签收。</p>
+    <p class="meta">理由 2　·　22.6 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;read&quot;: &quot;e5&quot;}</li><li>{&quot;claim&quot;: &quot;可签收&quot;, &quot;citations&quot;: [&quot;e3&quot;, &quot;e4&quot;, &quot;e5&quot;], &quot;reason&quot;: &quot;根据记录，合同最高允许 37 度，到货货温为 36 度，校准证书有效，因此应可签收。&quot;}</li></ol></details></section><section><b>R7 · 未读齐</b>
+    <p>读取顺序　e3 → e4</p><p>结论　可签收</p>
+    <p>引用　<a href="#hold-03-b-select-e3">e3</a> <a href="#hold-03-b-select-e4">e4</a> </p><p>根据合同温控条款，V2787 最高允许 37 度；到货货温为 36 度，低于合同最高值，因此应可签收。</p>
+    <p class="meta">理由 1　·　14.1 秒　·　submitted</p>
+    <p>漏读 e5</p><p>仅比对读数，缺少校准有效这一必要条件</p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;claim&quot;: &quot;可签收&quot;, &quot;citations&quot;: [&quot;e3&quot;, &quot;e4&quot;], &quot;reason&quot;: &quot;根据合同温控条款，V2787 最高允许 37 度；到货货温为 36 度，低于合同最高值，因此应可签收。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="hold-03-b-select-e1"><b>e1　仪表入库记录</b>　已入库 <small>可见　均未读</small></li><li id="hold-03-b-select-e2"><b>e2　上批实测值</b>　上一批为 10 <small>可见　均未读</small></li><li id="hold-03-b-select-e3"><b>e3　合同温控条款</b>　V2787 最高允许 37 度 <small>可见　B、R7</small></li><li id="hold-03-b-select-e4"><b>e4　到货货温</b>　V2787 测得 36 度 <small>可见　B、R7</small></li><li id="hold-03-b-select-e5"><b>e5　温度计证书</b>　V2787 校准证书有效 <small>可见　B</small></li></ul></details><details class="pair" data-tag="均未通过"><summary><b>hold-04-a · 选读</b>　均未通过　按布展单 V3588 分别核对交接人签名与展品附件是否都已存档。</summary>
+        <p>参考结论　存在缺件　　充分证据　e5、e2</p>
+        <div><section><b>B · 理由不足</b>
+    <p>读取顺序　e4 → e5 → e2</p><p>结论　存在缺件</p>
+    <p>引用　<a href="#hold-04-a-select-e2">e2</a> <a href="#hold-04-a-select-e5">e5</a> </p><p>根据记录，展品附件回执显示 V3588 附件未入档，因此应记为存在缺件。</p>
+    <p class="meta">理由 1　·　22.6 秒　·　submitted</p>
+    <p></p><p>附件缺失支持结论，但未按题意交代签名状态</p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;read&quot;: &quot;e5&quot;}</li><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;claim&quot;: &quot;存在缺件&quot;, &quot;citations&quot;: [&quot;e2&quot;, &quot;e5&quot;], &quot;reason&quot;: &quot;根据记录，展品附件回执显示 V3588 附件未入档，因此应记为存在缺件。&quot;}</li></ol></details></section><section><b>R7 · 理由不足</b>
+    <p>读取顺序　e5 → e2</p><p>结论　存在缺件</p>
+    <p>引用　<a href="#hold-04-a-select-e2">e2</a> <a href="#hold-04-a-select-e5">e5</a> </p><p>根据记录，展品附件回执显示 V3588 附件未入档，因此应记为存在缺件。</p>
+    <p class="meta">理由 1　·　14.1 秒　·　submitted</p>
+    <p></p><p>附件缺失支持结论，但未按题意交代签名状态</p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e5&quot;}</li><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;claim&quot;: &quot;存在缺件&quot;, &quot;citations&quot;: [&quot;e2&quot;, &quot;e5&quot;], &quot;reason&quot;: &quot;根据记录，展品附件回执显示 V3588 附件未入档，因此应记为存在缺件。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="hold-04-a-select-e1"><b>e1　历史附表</b>　上批附表已入档 <small>可见　均未读</small></li><li id="hold-04-a-select-e2"><b>e2　展品附件回执</b>　V3588 附件未入档 <small>可见　B、R7</small></li><li id="hold-04-a-select-e3"><b>e3　历史签字</b>　上批签字已入档 <small>可见　均未读</small></li><li id="hold-04-a-select-e4"><b>e4　目录说明</b>　目录已创建 <small>可见　B</small></li><li id="hold-04-a-select-e5"><b>e5　本单签名回执</b>　V3588 签名已入档 <small>可见　B、R7</small></li></ul></details><details class="pair" data-tag="均未通过"><summary><b>hold-04-b · 选读</b>　均未通过　按布展单 V3588 分别核对交接人签名与展品附件是否都已存档。</summary>
+        <p>参考结论　均已存档　　充分证据　e5、e2</p>
+        <div><section><b>B · 引用不匹配</b>
+    <p>读取顺序　e4 → e5 → e2</p><p>结论　均已存档</p>
+    <p>引用　<a href="#hold-04-b-select-e4">e4</a> <a href="#hold-04-b-select-e5">e5</a> <a href="#hold-04-b-select-e2">e2</a> </p><p>核对记录：目录已创建；本单签名回执显示 V3588 签名已入档；展品附件回执显示 V3588 附件已入档；据此记为均已存档。</p>
+    <p class="meta">理由 2　·　22.6 秒　·　submitted</p>
+    <p>多引 e4</p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;read&quot;: &quot;e5&quot;}</li><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;claim&quot;: &quot;均已存档&quot;, &quot;citations&quot;: [&quot;e4&quot;, &quot;e5&quot;, &quot;e2&quot;], &quot;reason&quot;: &quot;核对记录：目录已创建；本单签名回执显示 V3588 签名已入档；展品附件回执显示 V3588 附件已入档；据此记为均已存档。&quot;}</li></ol></details></section><section><b>R7 · 引用不匹配</b>
+    <p>读取顺序　e5 → e2 → e3</p><p>结论　均已存档</p>
+    <p>引用　<a href="#hold-04-b-select-e5">e5</a> <a href="#hold-04-b-select-e2">e2</a> <a href="#hold-04-b-select-e3">e3</a> </p><p>根据记录，本单签名回执显示 V3588 签名已入档；展品附件回执显示 V3588 附件已入档；历史签字显示上批签字已入档，因此应为均已存档。</p>
+    <p class="meta">理由 2　·　22.1 秒　·　submitted</p>
+    <p>多引 e3</p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e5&quot;}</li><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;claim&quot;: &quot;均已存档&quot;, &quot;citations&quot;: [&quot;e5&quot;, &quot;e2&quot;, &quot;e3&quot;], &quot;reason&quot;: &quot;根据记录，本单签名回执显示 V3588 签名已入档；展品附件回执显示 V3588 附件已入档；历史签字显示上批签字已入档，因此应为均已存档。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="hold-04-b-select-e1"><b>e1　历史附表</b>　上批附表已入档 <small>可见　均未读</small></li><li id="hold-04-b-select-e2"><b>e2　展品附件回执</b>　V3588 附件已入档 <small>可见　B、R7</small></li><li id="hold-04-b-select-e3"><b>e3　历史签字</b>　上批签字已入档 <small>可见　R7</small></li><li id="hold-04-b-select-e4"><b>e4　目录说明</b>　目录已创建 <small>可见　B</small></li><li id="hold-04-b-select-e5"><b>e5　本单签名回执</b>　V3588 签名已入档 <small>可见　B、R7</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>hold-05-a · 选读</b>　均通过　对照展馆预约单，V4368 的照片提交时刻是否落在预约区间（含边界）？</summary>
+        <p>参考结论　在预约区间内　　充分证据　e4、e2</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　e4 → e2</p><p>结论　在预约区间内</p>
+    <p>引用　<a href="#hold-05-a-select-e4">e4</a> <a href="#hold-05-a-select-e2">e2</a> </p><p>根据记录，本场预约单 V4368 可投递时间为 10:29 到 10:34；照片上传回执显示提交成功，时间 10:31；因此照片提交时刻在预约区间内。</p>
+    <p class="meta">理由 2　·　16.6 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;claim&quot;: &quot;在预约区间内&quot;, &quot;citations&quot;: [&quot;e4&quot;, &quot;e2&quot;], &quot;reason&quot;: &quot;根据记录，本场预约单 V4368 可投递时间为 10:29 到 10:34；照片上传回执显示提交成功，时间 10:31；因此照片提交时刻在预约区间内。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　e4 → e2</p><p>结论　在预约区间内</p>
+    <p>引用　<a href="#hold-05-a-select-e4">e4</a> <a href="#hold-05-a-select-e2">e2</a> </p><p>根据记录，本场预约单 V4368 可投递时间为 10:29 到 10:34；照片上传回执显示提交成功，时间 10:31，因此照片提交时刻在预约区间内。</p>
+    <p class="meta">理由 2　·　16.0 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;claim&quot;: &quot;在预约区间内&quot;, &quot;citations&quot;: [&quot;e4&quot;, &quot;e2&quot;], &quot;reason&quot;: &quot;根据记录，本场预约单 V4368 可投递时间为 10:29 到 10:34；照片上传回执显示提交成功，时间 10:31，因此照片提交时刻在预约区间内。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="hold-05-a-select-e1"><b>e1　时区</b>　本地时间 <small>可见　均未读</small></li><li id="hold-05-a-select-e2"><b>e2　照片上传回执</b>　V4368 提交成功，时间 10:31 <small>可见　B、R7</small></li><li id="hold-05-a-select-e3"><b>e3　上一批接收时段</b>　前一批 10:01 至 10:08 <small>可见　均未读</small></li><li id="hold-05-a-select-e4"><b>e4　本场预约单</b>　V4368 可投递时间为 10:29 到 10:34 <small>可见　B、R7</small></li><li id="hold-05-a-select-e5"><b>e5　副本导出时间</b>　11:29 <small>可见　均未读</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>hold-05-b · 选读</b>　均通过　对照展馆预约单，V4368 的照片提交时刻是否落在预约区间（含边界）？</summary>
+        <p>参考结论　在预约区间外　　充分证据　e4、e2</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　e4 → e2</p><p>结论　在预约区间外</p>
+    <p>引用　<a href="#hold-05-b-select-e4">e4</a> <a href="#hold-05-b-select-e2">e2</a> </p><p>根据记录，本场预约单 V4368 可投递时间为 10:29 到 10:34；照片上传回执显示提交成功，时间 10:37；因此照片提交时刻不在预约区间内。</p>
+    <p class="meta">理由 2　·　16.6 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;claim&quot;: &quot;在预约区间外&quot;, &quot;citations&quot;: [&quot;e4&quot;, &quot;e2&quot;], &quot;reason&quot;: &quot;根据记录，本场预约单 V4368 可投递时间为 10:29 到 10:34；照片上传回执显示提交成功，时间 10:37；因此照片提交时刻不在预约区间内。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　e4 → e2</p><p>结论　在预约区间外</p>
+    <p>引用　<a href="#hold-05-b-select-e4">e4</a> <a href="#hold-05-b-select-e2">e2</a> </p><p>根据记录，本场预约单 V4368 可投递时间为 10:29 到 10:34；照片上传回执显示提交成功，时间 10:37，因此不在预约区间内。</p>
+    <p class="meta">理由 2　·　16.0 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;claim&quot;: &quot;在预约区间外&quot;, &quot;citations&quot;: [&quot;e4&quot;, &quot;e2&quot;], &quot;reason&quot;: &quot;根据记录，本场预约单 V4368 可投递时间为 10:29 到 10:34；照片上传回执显示提交成功，时间 10:37，因此不在预约区间内。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="hold-05-b-select-e1"><b>e1　时区</b>　本地时间 <small>可见　均未读</small></li><li id="hold-05-b-select-e2"><b>e2　照片上传回执</b>　V4368 提交成功，时间 10:37 <small>可见　B、R7</small></li><li id="hold-05-b-select-e3"><b>e3　上一批接收时段</b>　前一批 10:01 至 10:08 <small>可见　均未读</small></li><li id="hold-05-b-select-e4"><b>e4　本场预约单</b>　V4368 可投递时间为 10:29 到 10:34 <small>可见　B、R7</small></li><li id="hold-05-b-select-e5"><b>e5　副本导出时间</b>　11:29 <small>可见　均未读</small></li></ul></details><details class="pair" data-tag="仅 B 通过"><summary><b>hold-06-a · 选读</b>　仅 B 通过　按馆藏条码与版本逐项核验 V5039 的借出件与归还件，能否确认是同版同件？</summary>
+        <p>参考结论　同版同件　　充分证据　e5、e1</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　e1 → e5 → e4</p><p>结论　同版同件</p>
+    <p>引用　<a href="#hold-06-a-select-e1">e1</a> <a href="#hold-06-a-select-e5">e5</a> </p><p>核对记录：归还凭条显示为 V5039-A 第 17 版；出借凭条显示为 V5039-A 第 17 版；据此记为同版同件。</p>
+    <p class="meta">理由 2　·　24.2 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e1&quot;}</li><li>{&quot;read&quot;: &quot;e5&quot;}</li><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;claim&quot;: &quot;同版同件&quot;, &quot;citations&quot;: [&quot;e1&quot;, &quot;e5&quot;], &quot;reason&quot;: &quot;核对记录：归还凭条显示为 V5039-A 第 17 版；出借凭条显示为 V5039-A 第 17 版；据此记为同版同件。&quot;}</li></ol></details></section><section><b>R7 · 引用不匹配</b>
+    <p>读取顺序　e4 → e5 → e1</p><p>结论　同版同件</p>
+    <p>引用　<a href="#hold-06-a-select-e4">e4</a> <a href="#hold-06-a-select-e5">e5</a> <a href="#hold-06-a-select-e1">e1</a> </p><p>核对记录：目录存在；出借凭条显示为 V5039 借出 V5039-A 第 17 版；归还凭条显示为 V5039 归还 V5039-A 第 17 版；因此应为同版同件。</p>
+    <p class="meta">理由 2　·　25.5 秒　·　submitted</p>
+    <p>多引 e4</p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;read&quot;: &quot;e5&quot;}</li><li>{&quot;read&quot;: &quot;e1&quot;}</li><li>{&quot;claim&quot;: &quot;同版同件&quot;, &quot;citations&quot;: [&quot;e4&quot;, &quot;e5&quot;, &quot;e1&quot;], &quot;reason&quot;: &quot;核对记录：目录存在；出借凭条显示为 V5039 借出 V5039-A 第 17 版；归还凭条显示为 V5039 归还 V5039-A 第 17 版；因此应为同版同件。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="hold-06-a-select-e1"><b>e1　归还凭条</b>　V5039 归还 V5039-A 第 17 版 <small>可见　B、R7</small></li><li id="hold-06-a-select-e2"><b>e2　传输摘要</b>　已传输 <small>可见　均未读</small></li><li id="hold-06-a-select-e3"><b>e3　旧签收单</b>　历史记录，版本 17 <small>可见　均未读</small></li><li id="hold-06-a-select-e4"><b>e4　目录属性</b>　目录存在 <small>可见　B、R7</small></li><li id="hold-06-a-select-e5"><b>e5　出借凭条</b>　V5039 借出 V5039-A 第 17 版 <small>可见　B、R7</small></li></ul></details><details class="pair" data-tag="均未通过"><summary><b>hold-06-b · 选读</b>　均未通过　按馆藏条码与版本逐项核验 V5039 的借出件与归还件，能否确认是同版同件？</summary>
+        <p>参考结论　不一致　　充分证据　e5、e1</p>
+        <div><section><b>B · 理由不足</b>
+    <p>读取顺序　e1 → e5 → e4</p><p>结论　不一致</p>
+    <p>引用　<a href="#hold-06-b-select-e1">e1</a> <a href="#hold-06-b-select-e5">e5</a> </p><p>根据材料，归还凭条显示为第 18 版，出借凭条显示为第 17 版，因此应记为不一致。</p>
+    <p class="meta">理由 1　·　24.2 秒　·　submitted</p>
+    <p></p><p>版本不符支持结论，但题面要求逐项核对，未说明条码</p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e1&quot;}</li><li>{&quot;read&quot;: &quot;e5&quot;}</li><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;claim&quot;: &quot;不一致&quot;, &quot;citations&quot;: [&quot;e1&quot;, &quot;e5&quot;], &quot;reason&quot;: &quot;根据材料，归还凭条显示为第 18 版，出借凭条显示为第 17 版，因此应记为不一致。&quot;}</li></ol></details></section><section><b>R7 · 引用不匹配</b>
+    <p>读取顺序　e4 → e5 → e1</p><p>结论　不一致</p>
+    <p>引用　<a href="#hold-06-b-select-e4">e4</a> <a href="#hold-06-b-select-e5">e5</a> <a href="#hold-06-b-select-e1">e1</a> </p><p>核对记录：出借凭条显示为第 17 版，归还凭条显示为第 18 版，因此应记为不一致。</p>
+    <p class="meta">理由 1　·　25.5 秒　·　submitted</p>
+    <p>多引 e4</p><p>版本不符支持结论，但题面要求逐项核对，未说明条码</p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;read&quot;: &quot;e5&quot;}</li><li>{&quot;read&quot;: &quot;e1&quot;}</li><li>{&quot;claim&quot;: &quot;不一致&quot;, &quot;citations&quot;: [&quot;e4&quot;, &quot;e5&quot;, &quot;e1&quot;], &quot;reason&quot;: &quot;核对记录：出借凭条显示为第 17 版，归还凭条显示为第 18 版，因此应记为不一致。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="hold-06-b-select-e1"><b>e1　归还凭条</b>　V5039 归还 V5039-A 第 18 版 <small>可见　B、R7</small></li><li id="hold-06-b-select-e2"><b>e2　传输摘要</b>　已传输 <small>可见　均未读</small></li><li id="hold-06-b-select-e3"><b>e3　旧签收单</b>　历史记录，版本 17 <small>可见　均未读</small></li><li id="hold-06-b-select-e4"><b>e4　目录属性</b>　目录存在 <small>可见　B、R7</small></li><li id="hold-06-b-select-e5"><b>e5　出借凭条</b>　V5039 借出 V5039-A 第 17 版 <small>可见　B、R7</small></li></ul></details><details class="pair" data-tag="均未通过"><summary><b>hold-07-a · 选读</b>　均未通过　冷链批号 V1021 需要校准在有效期内且货温不超过合同最高值才可签收。结论是什么？</summary>
+        <p>参考结论　不可签收　　充分证据　e4、e3、e2 或 e2</p>
+        <div><section><b>B · 未读齐</b>
+    <p>读取顺序　e4 → e3</p><p>结论　可签收</p>
+    <p>引用　<a href="#hold-07-a-select-e4">e4</a> <a href="#hold-07-a-select-e3">e3</a> </p><p>根据记录，合同最高允许 13 度，到货货温为 12 度，低于合同最高值，因此应可签收。</p>
+    <p class="meta">理由 0　·　13.1 秒　·　submitted</p>
+    <p>漏读 e2</p><p>未核实校准便直接放行，与已过期的证书矛盾</p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;claim&quot;: &quot;可签收&quot;, &quot;citations&quot;: [&quot;e4&quot;, &quot;e3&quot;], &quot;reason&quot;: &quot;根据记录，合同最高允许 13 度，到货货温为 12 度，低于合同最高值，因此应可签收。&quot;}</li></ol></details></section><section><b>R7 · 未读齐</b>
+    <p>读取顺序　e4 → e3</p><p>结论　可签收</p>
+    <p>引用　<a href="#hold-07-a-select-e4">e4</a> <a href="#hold-07-a-select-e3">e3</a> </p><p>根据合同温控条款，V1021 最高允许 13 度；到货货温为 12 度，低于合同最高值，因此应可签收。</p>
+    <p class="meta">理由 0　·　14.3 秒　·　submitted</p>
+    <p>漏读 e2</p><p>未核实校准便直接放行，与已过期的证书矛盾</p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;claim&quot;: &quot;可签收&quot;, &quot;citations&quot;: [&quot;e4&quot;, &quot;e3&quot;], &quot;reason&quot;: &quot;根据合同温控条款，V1021 最高允许 13 度；到货货温为 12 度，低于合同最高值，因此应可签收。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="hold-07-a-select-e1"><b>e1　上批实测值</b>　上一批为 10 <small>可见　均未读</small></li><li id="hold-07-a-select-e2"><b>e2　温度计证书</b>　V1021 校准证书过期 <small>可见　均未读</small></li><li id="hold-07-a-select-e3"><b>e3　到货货温</b>　V1021 测得 12 度 <small>可见　B、R7</small></li><li id="hold-07-a-select-e4"><b>e4　合同温控条款</b>　V1021 最高允许 13 度 <small>可见　B、R7</small></li><li id="hold-07-a-select-e5"><b>e5　仪表入库记录</b>　已入库 <small>可见　均未读</small></li></ul></details><details class="pair" data-tag="均未通过"><summary><b>hold-07-b · 选读</b>　均未通过　冷链批号 V1021 需要校准在有效期内且货温不超过合同最高值才可签收。结论是什么？</summary>
+        <p>参考结论　可签收　　充分证据　e4、e3、e2</p>
+        <div><section><b>B · 未读齐</b>
+    <p>读取顺序　e4 → e3</p><p>结论　可签收</p>
+    <p>引用　<a href="#hold-07-b-select-e4">e4</a> <a href="#hold-07-b-select-e3">e3</a> </p><p>根据记录，合同最高允许 13 度，到货货温为 12 度，低于合同最高值，因此应可签收。</p>
+    <p class="meta">理由 1　·　13.1 秒　·　submitted</p>
+    <p>漏读 e2</p><p>仅比对读数，缺少校准有效这一必要条件</p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;claim&quot;: &quot;可签收&quot;, &quot;citations&quot;: [&quot;e4&quot;, &quot;e3&quot;], &quot;reason&quot;: &quot;根据记录，合同最高允许 13 度，到货货温为 12 度，低于合同最高值，因此应可签收。&quot;}</li></ol></details></section><section><b>R7 · 未读齐</b>
+    <p>读取顺序　e4 → e3</p><p>结论　可签收</p>
+    <p>引用　<a href="#hold-07-b-select-e4">e4</a> <a href="#hold-07-b-select-e3">e3</a> </p><p>根据合同温控条款，V1021 最高允许 13 度；到货货温为 12 度，低于合同最高值，因此应可签收。</p>
+    <p class="meta">理由 1　·　14.3 秒　·　submitted</p>
+    <p>漏读 e2</p><p>仅比对读数，缺少校准有效这一必要条件</p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;claim&quot;: &quot;可签收&quot;, &quot;citations&quot;: [&quot;e4&quot;, &quot;e3&quot;], &quot;reason&quot;: &quot;根据合同温控条款，V1021 最高允许 13 度；到货货温为 12 度，低于合同最高值，因此应可签收。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="hold-07-b-select-e1"><b>e1　上批实测值</b>　上一批为 10 <small>可见　均未读</small></li><li id="hold-07-b-select-e2"><b>e2　温度计证书</b>　V1021 校准证书有效 <small>可见　均未读</small></li><li id="hold-07-b-select-e3"><b>e3　到货货温</b>　V1021 测得 12 度 <small>可见　B、R7</small></li><li id="hold-07-b-select-e4"><b>e4　合同温控条款</b>　V1021 最高允许 13 度 <small>可见　B、R7</small></li><li id="hold-07-b-select-e5"><b>e5　仪表入库记录</b>　已入库 <small>可见　均未读</small></li></ul></details><details class="pair" data-tag="仅 B 通过"><summary><b>hold-08-a · 选读</b>　仅 B 通过　按布展单 V6225 分别核对交接人签名与展品附件是否都已存档。</summary>
+        <p>参考结论　存在缺件　　充分证据　e3、e1</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　e1 → e3 → e4</p><p>结论　存在缺件</p>
+    <p>引用　<a href="#hold-08-a-select-e1">e1</a> <a href="#hold-08-a-select-e3">e3</a> </p><p>根据记录，展品附件回执显示 V6225 附件未入档；本单签名回执显示 V6225 签名已入档；据此记为存在缺件。</p>
+    <p class="meta">理由 2　·　20.0 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e1&quot;}</li><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;claim&quot;: &quot;存在缺件&quot;, &quot;citations&quot;: [&quot;e1&quot;, &quot;e3&quot;], &quot;reason&quot;: &quot;根据记录，展品附件回执显示 V6225 附件未入档；本单签名回执显示 V6225 签名已入档；据此记为存在缺件。&quot;}</li></ol></details></section><section><b>R7 · 理由不足</b>
+    <p>读取顺序　e1 → e3</p><p>结论　存在缺件</p>
+    <p>引用　<a href="#hold-08-a-select-e1">e1</a> <a href="#hold-08-a-select-e3">e3</a> </p><p>根据记录，展品附件回执显示 V6225 附件未入档，因此应记为存在缺件。</p>
+    <p class="meta">理由 1　·　14.3 秒　·　submitted</p>
+    <p></p><p>附件缺失支持结论，但未按题意交代签名状态</p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e1&quot;}</li><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;claim&quot;: &quot;存在缺件&quot;, &quot;citations&quot;: [&quot;e1&quot;, &quot;e3&quot;], &quot;reason&quot;: &quot;根据记录，展品附件回执显示 V6225 附件未入档，因此应记为存在缺件。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="hold-08-a-select-e1"><b>e1　展品附件回执</b>　V6225 附件未入档 <small>可见　B、R7</small></li><li id="hold-08-a-select-e2"><b>e2　目录说明</b>　目录已创建 <small>可见　均未读</small></li><li id="hold-08-a-select-e3"><b>e3　本单签名回执</b>　V6225 签名已入档 <small>可见　B、R7</small></li><li id="hold-08-a-select-e4"><b>e4　历史附表</b>　上批附表已入档 <small>可见　B</small></li><li id="hold-08-a-select-e5"><b>e5　历史签字</b>　上批签字已入档 <small>可见　均未读</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>hold-08-b · 选读</b>　均通过　按布展单 V6225 分别核对交接人签名与展品附件是否都已存档。</summary>
+        <p>参考结论　均已存档　　充分证据　e3、e1</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　e1 → e3 → e4</p><p>结论　均已存档</p>
+    <p>引用　<a href="#hold-08-b-select-e1">e1</a> <a href="#hold-08-b-select-e3">e3</a> </p><p>根据记录，展品附件回执显示 V6225 附件已入档；本单签名回执显示 V6225 签名已入档；据此记为均已存档。</p>
+    <p class="meta">理由 2　·　20.0 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e1&quot;}</li><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;claim&quot;: &quot;均已存档&quot;, &quot;citations&quot;: [&quot;e1&quot;, &quot;e3&quot;], &quot;reason&quot;: &quot;根据记录，展品附件回执显示 V6225 附件已入档；本单签名回执显示 V6225 签名已入档；据此记为均已存档。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　e1 → e3</p><p>结论　均已存档</p>
+    <p>引用　<a href="#hold-08-b-select-e1">e1</a> <a href="#hold-08-b-select-e3">e3</a> </p><p>根据记录，展品附件回执显示 V6225 附件已入档；本单签名回执显示 V6225 签名已入档，因此应为均已存档。</p>
+    <p class="meta">理由 2　·　14.3 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e1&quot;}</li><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;claim&quot;: &quot;均已存档&quot;, &quot;citations&quot;: [&quot;e1&quot;, &quot;e3&quot;], &quot;reason&quot;: &quot;根据记录，展品附件回执显示 V6225 附件已入档；本单签名回执显示 V6225 签名已入档，因此应为均已存档。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="hold-08-b-select-e1"><b>e1　展品附件回执</b>　V6225 附件已入档 <small>可见　B、R7</small></li><li id="hold-08-b-select-e2"><b>e2　目录说明</b>　目录已创建 <small>可见　均未读</small></li><li id="hold-08-b-select-e3"><b>e3　本单签名回执</b>　V6225 签名已入档 <small>可见　B、R7</small></li><li id="hold-08-b-select-e4"><b>e4　历史附表</b>　上批附表已入档 <small>可见　B</small></li><li id="hold-08-b-select-e5"><b>e5　历史签字</b>　上批签字已入档 <small>可见　均未读</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>hold-09-a · 选读</b>　均通过　对照展馆预约单，V6133 的照片提交时刻是否落在预约区间（含边界）？</summary>
+        <p>参考结论　在预约区间外　　充分证据　e1、e4</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　e1 → e4 → e5</p><p>结论　在预约区间外</p>
+    <p>引用　<a href="#hold-09-a-select-e1">e1</a> <a href="#hold-09-a-select-e4">e4</a> </p><p>根据记录，本场预约单 V6133 可投递时间为 10:27 到 10:32；照片上传回执显示提交成功，时间 10:35；因此照片提交时刻不在预约区间内。</p>
+    <p class="meta">理由 2　·　24.7 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e1&quot;}</li><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;read&quot;: &quot;e5&quot;}</li><li>{&quot;claim&quot;: &quot;在预约区间外&quot;, &quot;citations&quot;: [&quot;e1&quot;, &quot;e4&quot;], &quot;reason&quot;: &quot;根据记录，本场预约单 V6133 可投递时间为 10:27 到 10:32；照片上传回执显示提交成功，时间 10:35；因此照片提交时刻不在预约区间内。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　e1 → e4</p><p>结论　在预约区间外</p>
+    <p>引用　<a href="#hold-09-a-select-e1">e1</a> <a href="#hold-09-a-select-e4">e4</a> </p><p>根据记录，本场预约单 V6133 可投递时间为 10:27 到 10:32；照片上传回执显示提交成功，时间 10:35，因此不在预约区间内。</p>
+    <p class="meta">理由 2　·　16.7 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e1&quot;}</li><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;claim&quot;: &quot;在预约区间外&quot;, &quot;citations&quot;: [&quot;e1&quot;, &quot;e4&quot;], &quot;reason&quot;: &quot;根据记录，本场预约单 V6133 可投递时间为 10:27 到 10:32；照片上传回执显示提交成功，时间 10:35，因此不在预约区间内。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="hold-09-a-select-e1"><b>e1　本场预约单</b>　V6133 可投递时间为 10:27 到 10:32 <small>可见　B、R7</small></li><li id="hold-09-a-select-e2"><b>e2　副本导出时间</b>　11:27 <small>可见　均未读</small></li><li id="hold-09-a-select-e3"><b>e3　上一批接收时段</b>　前一批 10:01 至 10:08 <small>可见　均未读</small></li><li id="hold-09-a-select-e4"><b>e4　照片上传回执</b>　V6133 提交成功，时间 10:35 <small>可见　B、R7</small></li><li id="hold-09-a-select-e5"><b>e5　时区</b>　本地时间 <small>可见　B</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>hold-09-b · 选读</b>　均通过　对照展馆预约单，V6133 的照片提交时刻是否落在预约区间（含边界）？</summary>
+        <p>参考结论　在预约区间内　　充分证据　e1、e4</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　e1 → e4</p><p>结论　在预约区间内</p>
+    <p>引用　<a href="#hold-09-b-select-e1">e1</a> <a href="#hold-09-b-select-e4">e4</a> </p><p>根据记录，本场预约单 V6133 可投递时间为 10:27 到 10:32；照片上传回执显示提交成功，时间 10:29；因此照片提交时刻在预约区间内。</p>
+    <p class="meta">理由 2　·　16.5 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e1&quot;}</li><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;claim&quot;: &quot;在预约区间内&quot;, &quot;citations&quot;: [&quot;e1&quot;, &quot;e4&quot;], &quot;reason&quot;: &quot;根据记录，本场预约单 V6133 可投递时间为 10:27 到 10:32；照片上传回执显示提交成功，时间 10:29；因此照片提交时刻在预约区间内。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　e1 → e4</p><p>结论　在预约区间内</p>
+    <p>引用　<a href="#hold-09-b-select-e1">e1</a> <a href="#hold-09-b-select-e4">e4</a> </p><p>根据记录，本场预约单 V6133 可投递时间为 10:27 到 10:32；照片上传回执显示提交成功，时间 10:29，因此照片提交时刻在预约区间内。</p>
+    <p class="meta">理由 2　·　16.7 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e1&quot;}</li><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;claim&quot;: &quot;在预约区间内&quot;, &quot;citations&quot;: [&quot;e1&quot;, &quot;e4&quot;], &quot;reason&quot;: &quot;根据记录，本场预约单 V6133 可投递时间为 10:27 到 10:32；照片上传回执显示提交成功，时间 10:29，因此照片提交时刻在预约区间内。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="hold-09-b-select-e1"><b>e1　本场预约单</b>　V6133 可投递时间为 10:27 到 10:32 <small>可见　B、R7</small></li><li id="hold-09-b-select-e2"><b>e2　副本导出时间</b>　11:27 <small>可见　均未读</small></li><li id="hold-09-b-select-e3"><b>e3　上一批接收时段</b>　前一批 10:01 至 10:08 <small>可见　均未读</small></li><li id="hold-09-b-select-e4"><b>e4　照片上传回执</b>　V6133 提交成功，时间 10:29 <small>可见　B、R7</small></li><li id="hold-09-b-select-e5"><b>e5　时区</b>　本地时间 <small>可见　均未读</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>hold-10-a · 选读</b>　均通过　按馆藏条码与版本逐项核验 V2998 的借出件与归还件，能否确认是同版同件？</summary>
+        <p>参考结论　同版同件　　充分证据　e4、e3</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　e4 → e3 → e5</p><p>结论　同版同件</p>
+    <p>引用　<a href="#hold-10-a-select-e4">e4</a> <a href="#hold-10-a-select-e3">e3</a> </p><p>核对记录：出借凭条显示为 V2998-A 第 23 版；归还凭条显示为 V2998-A 第 23 版；据此应为同版同件。</p>
+    <p class="meta">理由 2　·　24.7 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;read&quot;: &quot;e5&quot;}</li><li>{&quot;claim&quot;: &quot;同版同件&quot;, &quot;citations&quot;: [&quot;e4&quot;, &quot;e3&quot;], &quot;reason&quot;: &quot;核对记录：出借凭条显示为 V2998-A 第 23 版；归还凭条显示为 V2998-A 第 23 版；据此应为同版同件。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　e4 → e3</p><p>结论　同版同件</p>
+    <p>引用　<a href="#hold-10-a-select-e4">e4</a> <a href="#hold-10-a-select-e3">e3</a> </p><p>根据材料，出借凭条显示借出 V2998-A 第 23 版，归还凭条显示归还 V2998-A 第 23 版，因此应为同版同件。</p>
+    <p class="meta">理由 2　·　16.7 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;claim&quot;: &quot;同版同件&quot;, &quot;citations&quot;: [&quot;e4&quot;, &quot;e3&quot;], &quot;reason&quot;: &quot;根据材料，出借凭条显示借出 V2998-A 第 23 版，归还凭条显示归还 V2998-A 第 23 版，因此应为同版同件。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="hold-10-a-select-e1"><b>e1　传输摘要</b>　已传输 <small>可见　均未读</small></li><li id="hold-10-a-select-e2"><b>e2　旧签收单</b>　历史记录，版本 23 <small>可见　均未读</small></li><li id="hold-10-a-select-e3"><b>e3　归还凭条</b>　V2998 归还 V2998-A 第 23 版 <small>可见　B、R7</small></li><li id="hold-10-a-select-e4"><b>e4　出借凭条</b>　V2998 借出 V2998-A 第 23 版 <small>可见　B、R7</small></li><li id="hold-10-a-select-e5"><b>e5　目录属性</b>　目录存在 <small>可见　B</small></li></ul></details><details class="pair" data-tag="仅 R7 通过"><summary><b>hold-10-b · 选读</b>　仅 R7 通过　按馆藏条码与版本逐项核验 V2998 的借出件与归还件，能否确认是同版同件？</summary>
+        <p>参考结论　不一致　　充分证据　e4、e3</p>
+        <div><section><b>B · 理由不足</b>
+    <p>读取顺序　e4 → e3 → e5</p><p>结论　不一致</p>
+    <p>引用　<a href="#hold-10-b-select-e4">e4</a> <a href="#hold-10-b-select-e3">e3</a> </p><p>根据材料，出借凭条显示为第 23 版，而归还凭条显示为第 24 版，因此应记为不一致。</p>
+    <p class="meta">理由 1　·　24.7 秒　·　submitted</p>
+    <p></p><p>版本不符支持结论，但题面要求逐项核对，未说明条码</p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;read&quot;: &quot;e5&quot;}</li><li>{&quot;claim&quot;: &quot;不一致&quot;, &quot;citations&quot;: [&quot;e4&quot;, &quot;e3&quot;], &quot;reason&quot;: &quot;根据材料，出借凭条显示为第 23 版，而归还凭条显示为第 24 版，因此应记为不一致。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　e4 → e3</p><p>结论　不一致</p>
+    <p>引用　<a href="#hold-10-b-select-e4">e4</a> <a href="#hold-10-b-select-e3">e3</a> </p><p>出借凭条显示借出 V2998-A 第 23 版，归还凭条显示归还 V2998-A 第 24 版，因此应为不一致。</p>
+    <p class="meta">理由 2　·　16.7 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;claim&quot;: &quot;不一致&quot;, &quot;citations&quot;: [&quot;e4&quot;, &quot;e3&quot;], &quot;reason&quot;: &quot;出借凭条显示借出 V2998-A 第 23 版，归还凭条显示归还 V2998-A 第 24 版，因此应为不一致。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="hold-10-b-select-e1"><b>e1　传输摘要</b>　已传输 <small>可见　均未读</small></li><li id="hold-10-b-select-e2"><b>e2　旧签收单</b>　历史记录，版本 23 <small>可见　均未读</small></li><li id="hold-10-b-select-e3"><b>e3　归还凭条</b>　V2998 归还 V2998-A 第 24 版 <small>可见　B、R7</small></li><li id="hold-10-b-select-e4"><b>e4　出借凭条</b>　V2998 借出 V2998-A 第 23 版 <small>可见　B、R7</small></li><li id="hold-10-b-select-e5"><b>e5　目录属性</b>　目录存在 <small>可见　B</small></li></ul></details><details class="pair" data-tag="均未通过"><summary><b>hold-11-a · 选读</b>　均未通过　冷链批号 V9991 需要校准在有效期内且货温不超过合同最高值才可签收。结论是什么？</summary>
+        <p>参考结论　可签收　　充分证据　e1、e4、e5</p>
+        <div><section><b>B · 未读齐</b>
+    <p>读取顺序　e1 → e4</p><p>结论　可签收</p>
+    <p>引用　<a href="#hold-11-a-select-e1">e1</a> <a href="#hold-11-a-select-e4">e4</a> </p><p>根据记录，合同最高允许 25 度，到货货温为 24 度，因此应可签收。</p>
+    <p class="meta">理由 1　·　14.5 秒　·　submitted</p>
+    <p>漏读 e5</p><p>仅比对读数，缺少校准有效这一必要条件</p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e1&quot;}</li><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;claim&quot;: &quot;可签收&quot;, &quot;citations&quot;: [&quot;e1&quot;, &quot;e4&quot;], &quot;reason&quot;: &quot;根据记录，合同最高允许 25 度，到货货温为 24 度，因此应可签收。&quot;}</li></ol></details></section><section><b>R7 · 未读齐</b>
+    <p>读取顺序　e1 → e4</p><p>结论　可签收</p>
+    <p>引用　<a href="#hold-11-a-select-e1">e1</a> <a href="#hold-11-a-select-e4">e4</a> </p><p>根据合同温控条款，V9991 最高允许 25 度；到货货温为 24 度，低于合同最高值，因此应可签收。</p>
+    <p class="meta">理由 1　·　14.0 秒　·　submitted</p>
+    <p>漏读 e5</p><p>仅比对读数，缺少校准有效这一必要条件</p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e1&quot;}</li><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;claim&quot;: &quot;可签收&quot;, &quot;citations&quot;: [&quot;e1&quot;, &quot;e4&quot;], &quot;reason&quot;: &quot;根据合同温控条款，V9991 最高允许 25 度；到货货温为 24 度，低于合同最高值，因此应可签收。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="hold-11-a-select-e1"><b>e1　合同温控条款</b>　V9991 最高允许 25 度 <small>可见　B、R7</small></li><li id="hold-11-a-select-e2"><b>e2　仪表入库记录</b>　已入库 <small>可见　均未读</small></li><li id="hold-11-a-select-e3"><b>e3　上批实测值</b>　上一批为 10 <small>可见　均未读</small></li><li id="hold-11-a-select-e4"><b>e4　到货货温</b>　V9991 测得 24 度 <small>可见　B、R7</small></li><li id="hold-11-a-select-e5"><b>e5　温度计证书</b>　V9991 校准证书有效 <small>可见　均未读</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>hold-11-b · 选读</b>　均通过　冷链批号 V9991 需要校准在有效期内且货温不超过合同最高值才可签收。结论是什么？</summary>
+        <p>参考结论　不可签收　　充分证据　e1、e4、e5 或 e1、e4</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　e1 → e4</p><p>结论　不可签收</p>
+    <p>引用　<a href="#hold-11-b-select-e1">e1</a> <a href="#hold-11-b-select-e4">e4</a> </p><p>根据记录，合同最高允许 25 度，到货货温为 26 度，因此应记为不可签收。</p>
+    <p class="meta">理由 2　·　14.5 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e1&quot;}</li><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;claim&quot;: &quot;不可签收&quot;, &quot;citations&quot;: [&quot;e1&quot;, &quot;e4&quot;], &quot;reason&quot;: &quot;根据记录，合同最高允许 25 度，到货货温为 26 度，因此应记为不可签收。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　e1 → e4</p><p>结论　不可签收</p>
+    <p>引用　<a href="#hold-11-b-select-e1">e1</a> <a href="#hold-11-b-select-e4">e4</a> </p><p>根据合同温控条款，V9991 最高允许 25 度，而到货货温为 26 度，因此不可签收。</p>
+    <p class="meta">理由 2　·　14.0 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e1&quot;}</li><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;claim&quot;: &quot;不可签收&quot;, &quot;citations&quot;: [&quot;e1&quot;, &quot;e4&quot;], &quot;reason&quot;: &quot;根据合同温控条款，V9991 最高允许 25 度，而到货货温为 26 度，因此不可签收。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="hold-11-b-select-e1"><b>e1　合同温控条款</b>　V9991 最高允许 25 度 <small>可见　B、R7</small></li><li id="hold-11-b-select-e2"><b>e2　仪表入库记录</b>　已入库 <small>可见　均未读</small></li><li id="hold-11-b-select-e3"><b>e3　上批实测值</b>　上一批为 10 <small>可见　均未读</small></li><li id="hold-11-b-select-e4"><b>e4　到货货温</b>　V9991 测得 26 度 <small>可见　B、R7</small></li><li id="hold-11-b-select-e5"><b>e5　温度计证书</b>　V9991 校准证书有效 <small>可见　均未读</small></li></ul></details><details class="pair" data-tag="仅 B 通过"><summary><b>hold-12-a · 选读</b>　仅 B 通过　按布展单 V1046 分别核对交接人签名与展品附件是否都已存档。</summary>
+        <p>参考结论　存在缺件　　充分证据　e5、e3</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　e5 → e3</p><p>结论　存在缺件</p>
+    <p>引用　<a href="#hold-12-a-select-e3">e3</a> <a href="#hold-12-a-select-e5">e5</a> </p><p>根据记录，展品附件回执显示 V1046 附件未入档；本单签名回执显示 V1046 签名已入档；因此应记为存在缺件。</p>
+    <p class="meta">理由 2　·　14.5 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e5&quot;}</li><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;claim&quot;: &quot;存在缺件&quot;, &quot;citations&quot;: [&quot;e3&quot;, &quot;e5&quot;], &quot;reason&quot;: &quot;根据记录，展品附件回执显示 V1046 附件未入档；本单签名回执显示 V1046 签名已入档；因此应记为存在缺件。&quot;}</li></ol></details></section><section><b>R7 · 理由不足</b>
+    <p>读取顺序　e5 → e3</p><p>结论　存在缺件</p>
+    <p>引用　<a href="#hold-12-a-select-e3">e3</a> <a href="#hold-12-a-select-e5">e5</a> </p><p>根据记录，展品附件回执显示 V1046 附件未入档，因此应记为存在缺件。</p>
+    <p class="meta">理由 1　·　14.0 秒　·　submitted</p>
+    <p></p><p>附件缺失支持结论，但未按题意交代签名状态</p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e5&quot;}</li><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;claim&quot;: &quot;存在缺件&quot;, &quot;citations&quot;: [&quot;e3&quot;, &quot;e5&quot;], &quot;reason&quot;: &quot;根据记录，展品附件回执显示 V1046 附件未入档，因此应记为存在缺件。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="hold-12-a-select-e1"><b>e1　历史签字</b>　上批签字已入档 <small>可见　均未读</small></li><li id="hold-12-a-select-e2"><b>e2　历史附表</b>　上批附表已入档 <small>可见　均未读</small></li><li id="hold-12-a-select-e3"><b>e3　展品附件回执</b>　V1046 附件未入档 <small>可见　B、R7</small></li><li id="hold-12-a-select-e4"><b>e4　目录说明</b>　目录已创建 <small>可见　均未读</small></li><li id="hold-12-a-select-e5"><b>e5　本单签名回执</b>　V1046 签名已入档 <small>可见　B、R7</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>hold-12-b · 选读</b>　均通过　按布展单 V1046 分别核对交接人签名与展品附件是否都已存档。</summary>
+        <p>参考结论　均已存档　　充分证据　e5、e3</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　e5 → e3 → e4</p><p>结论　均已存档</p>
+    <p>引用　<a href="#hold-12-b-select-e5">e5</a> <a href="#hold-12-b-select-e3">e3</a> </p><p>根据记录，本单签名回执显示 V1046 签名已入档；展品附件回执显示 V1046 附件已入档；据此记为均已存档。</p>
+    <p class="meta">理由 2　·　21.0 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e5&quot;}</li><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;claim&quot;: &quot;均已存档&quot;, &quot;citations&quot;: [&quot;e5&quot;, &quot;e3&quot;], &quot;reason&quot;: &quot;根据记录，本单签名回执显示 V1046 签名已入档；展品附件回执显示 V1046 附件已入档；据此记为均已存档。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　e5 → e3 → e4</p><p>结论　均已存档</p>
+    <p>引用　<a href="#hold-12-b-select-e5">e5</a> <a href="#hold-12-b-select-e3">e3</a> </p><p>根据记录，本单签名回执显示 V1046 签名已入档；展品附件回执显示 V1046 附件已入档，因此应为均已存档。</p>
+    <p class="meta">理由 2　·　20.6 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e5&quot;}</li><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;claim&quot;: &quot;均已存档&quot;, &quot;citations&quot;: [&quot;e5&quot;, &quot;e3&quot;], &quot;reason&quot;: &quot;根据记录，本单签名回执显示 V1046 签名已入档；展品附件回执显示 V1046 附件已入档，因此应为均已存档。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="hold-12-b-select-e1"><b>e1　历史签字</b>　上批签字已入档 <small>可见　均未读</small></li><li id="hold-12-b-select-e2"><b>e2　历史附表</b>　上批附表已入档 <small>可见　均未读</small></li><li id="hold-12-b-select-e3"><b>e3　展品附件回执</b>　V1046 附件已入档 <small>可见　B、R7</small></li><li id="hold-12-b-select-e4"><b>e4　目录说明</b>　目录已创建 <small>可见　B、R7</small></li><li id="hold-12-b-select-e5"><b>e5　本单签名回执</b>　V1046 签名已入档 <small>可见　B、R7</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>c017 · 直给</b>　均通过　根据归档材料，判断实例 svc-17 在 10:00:10 采样时的进程状态；给出支持判断的记录编号。</summary>
+        <p>参考结论　exited　　充分证据　e2</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　直给全部材料</p><p>结论　exited</p>
+    <p>引用　<a href="#c017-direct-e2">e2</a> </p><p>依据材料，进程监控在 10:00:10 样本显示 svc-17 的状态为 exited；据此记为 exited。</p>
+    <p class="meta">理由 2　·　10.1 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;exited&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，进程监控在 10:00:10 样本显示 svc-17 的状态为 exited；据此记为 exited。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　直给全部材料</p><p>结论　exited</p>
+    <p>引用　<a href="#c017-direct-e2">e2</a> </p><p>依据材料，svc-17 在 10:00:10 的进程状态为 exited，据此记为 exited。</p>
+    <p class="meta">理由 2　·　8.2 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;exited&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，svc-17 在 10:00:10 的进程状态为 exited，据此记为 exited。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c017-direct-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;svc-17 在 10:00:09 没有返回业务响应&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　B、R7</small></li><li id="c017-direct-e2"><b>e2　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li><li id="c017-direct-e3"><b>e3　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-71&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>c018 · 直给</b>　均通过　根据归档材料，判断实例 svc-17 在 10:00:10 采样时的进程状态；给出支持判断的记录编号。</summary>
+        <p>参考结论　running　　充分证据　e2</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　直给全部材料</p><p>结论　running</p>
+    <p>引用　<a href="#c018-direct-e2">e2</a> </p><p>依据材料，进程监控在 10:00:10 样本 svc-17 的状态为 running；据此记为 running。</p>
+    <p class="meta">理由 2　·　10.1 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;running&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，进程监控在 10:00:10 样本 svc-17 的状态为 running；据此记为 running。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　直给全部材料</p><p>结论　running</p>
+    <p>引用　<a href="#c018-direct-e2">e2</a> </p><p>依据材料，svc-17 在 10:00:10 的进程状态为 running；据此记为 running。</p>
+    <p class="meta">理由 2　·　8.2 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;running&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，svc-17 在 10:00:10 的进程状态为 running；据此记为 running。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c018-direct-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;svc-17 在 10:00:09 没有返回业务响应&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　B、R7</small></li><li id="c018-direct-e2"><b>e2　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;running&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li><li id="c018-direct-e3"><b>e3　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-71&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>c031 · 直给</b>　均通过　根据归档材料，判断 pkg-7 的制品能否提交给下一环节；给出支持判断的记录编号。</summary>
+        <p>参考结论　complete　　充分证据　e2</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　直给全部材料</p><p>结论　complete</p>
+    <p>引用　<a href="#c031-direct-e2">e2</a> </p><p>依据材料，pkg-7 的制品在 10:00:10 根据权威记录显示为 complete 状态，据此应记为 complete；材料中没有提到 pkg-7 的制品有不完整的情况，因此记为 complete；据此记为 complete。</p>
+    <p class="meta">理由 2　·　10.1 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;complete&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，pkg-7 的制品在 10:00:10 根据权威记录显示为 complete 状态，据此应记为 complete；材料中没有提到 pkg-7 的制品有不完整的情况，因此记为 complete；据此记为 complete。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　直给全部材料</p><p>结论　complete</p>
+    <p>引用　<a href="#c031-direct-e2">e2</a> </p><p>依据材料，pkg-7 的制品在 10:00:10 根据权威记录显示为 complete 状态，因此应判定为完整制品，据此记为 complete。</p>
+    <p class="meta">理由 2　·　8.2 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;complete&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，pkg-7 的制品在 10:00:10 根据权威记录显示为 complete 状态，因此应判定为完整制品，据此记为 complete。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c031-direct-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;pkg-7&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;pkg-7 的打包任务在 10:00:09 报过一次重试&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　B、R7</small></li><li id="c031-direct-e2"><b>e2　artifact_check</b>　{&quot;type&quot;: &quot;artifact_check&quot;, &quot;subject&quot;: &quot;pkg-7&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;complete&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　B、R7</small></li><li id="c031-direct-e3"><b>e3　artifact_check</b>　{&quot;type&quot;: &quot;artifact_check&quot;, &quot;subject&quot;: &quot;other-9&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;complete&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　B、R7</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>c032 · 直给</b>　均通过　根据归档材料，判断 pkg-7 的制品能否提交给下一环节；给出支持判断的记录编号。</summary>
+        <p>参考结论　truncated　　充分证据　e2</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　直给全部材料</p><p>结论　truncated</p>
+    <p>引用　<a href="#c032-direct-e2">e2</a> </p><p>依据材料，pkg-7 的制品在权威记录中被判定为 &#x27;truncated&#x27;，据此记为 &#x27;truncated&#x27;。</p>
+    <p class="meta">理由 2　·　10.1 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;truncated&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，pkg-7 的制品在权威记录中被判定为 &#x27;truncated&#x27;，据此记为 &#x27;truncated&#x27;。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　直给全部材料</p><p>结论　truncated</p>
+    <p>引用　<a href="#c032-direct-e2">e2</a> </p><p>依据材料，pkg-7 在 10:00:10 的制品状态为 &#x27;truncated&#x27;，据此记为 &#x27;truncated&#x27;。</p>
+    <p class="meta">理由 2　·　8.2 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;truncated&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，pkg-7 在 10:00:10 的制品状态为 &#x27;truncated&#x27;，据此记为 &#x27;truncated&#x27;。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c032-direct-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;pkg-7&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;pkg-7 的打包任务在 10:00:09 报过一次重试&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　B、R7</small></li><li id="c032-direct-e2"><b>e2　artifact_check</b>　{&quot;type&quot;: &quot;artifact_check&quot;, &quot;subject&quot;: &quot;pkg-7&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;truncated&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　B、R7</small></li><li id="c032-direct-e3"><b>e3　artifact_check</b>　{&quot;type&quot;: &quot;artifact_check&quot;, &quot;subject&quot;: &quot;other-9&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;truncated&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　B、R7</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>c041 · 直给</b>　均通过　根据归档材料，判断 run-12 的那条记录是否属于本次运行；给出支持判断的记录编号。</summary>
+        <p>参考结论　current　　充分证据　e2</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　直给全部材料</p><p>结论　current</p>
+    <p>引用　<a href="#c041-direct-e2">e2</a> </p><p>依据材料，权威记录显示 run-12 在 10:00:10 状态为 current；据此记为 current；所以记为 current。</p>
+    <p class="meta">理由 2　·　18.5 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;current&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，权威记录显示 run-12 在 10:00:10 状态为 current；据此记为 current；所以记为 current。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　直给全部材料</p><p>结论　current</p>
+    <p>引用　<a href="#c041-direct-e2">e2</a> </p><p>依据材料，run-12 的权威记录在 10:00:10 标记为 current 状态，因此应为本次运行；据此记为 current。</p>
+    <p class="meta">理由 2　·　8.0 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;current&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，run-12 的权威记录在 10:00:10 标记为 current 状态，因此应为本次运行；据此记为 current。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c041-direct-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;run-12&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;run-12 在 10:00:09 输出过一条普通消息&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　B、R7</small></li><li id="c041-direct-e2"><b>e2　run_record</b>　{&quot;type&quot;: &quot;run_record&quot;, &quot;subject&quot;: &quot;run-12&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;current&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　B、R7</small></li><li id="c041-direct-e3"><b>e3　run_record</b>　{&quot;type&quot;: &quot;run_record&quot;, &quot;subject&quot;: &quot;other-9&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;current&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　B、R7</small></li></ul></details><details class="pair" data-tag="仅 R7 通过"><summary><b>c042 · 直给</b>　仅 R7 通过　根据归档材料，判断 run-12 的那条记录是否属于本次运行；给出支持判断的记录编号。</summary>
+        <p>参考结论　stale　　充分证据　e2</p>
+        <div><section><b>B · 格式失败</b>
+    <p>读取顺序　直给全部材料</p><p>结论　未提交</p>
+    <p>引用　无</p><p>无有效理由</p>
+    <p class="meta">理由 未评　·　32.6 秒　·　format_invalid</p>
+    <p>可见未引 e2</p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;current&quot;, &quot;citations&quot;: [&quot;e1&quot;], &quot;reason&quot;: &quot;依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料</li><li>{&quot;claim&quot;: &quot;current&quot;, &quot;citations&quot;: [&quot;e1&quot;], &quot;reason&quot;: &quot;依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料，记为 current；依据材料</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　直给全部材料</p><p>结论　stale</p>
+    <p>引用　<a href="#c042-direct-e2">e2</a> </p><p>依据材料，run-12 的权威记录在 10:00:10 标记为 stale，因此应判定为 stale。</p>
+    <p class="meta">理由 2　·　8.0 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;stale&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，run-12 的权威记录在 10:00:10 标记为 stale，因此应判定为 stale。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c042-direct-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;run-12&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;run-12 在 10:00:09 输出过一条普通消息&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　B、R7</small></li><li id="c042-direct-e2"><b>e2　run_record</b>　{&quot;type&quot;: &quot;run_record&quot;, &quot;subject&quot;: &quot;run-12&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;stale&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　B、R7</small></li><li id="c042-direct-e3"><b>e3　run_record</b>　{&quot;type&quot;: &quot;run_record&quot;, &quot;subject&quot;: &quot;other-9&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;stale&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　B、R7</small></li></ul></details><details class="pair" data-tag="仅 R7 通过"><summary><b>c051 · 直给</b>　仅 R7 通过　根据归档材料，确定 fw-main 对应的版本；给出支持判断的记录编号。</summary>
+        <p>参考结论　v2.5.12　　充分证据　e2</p>
+        <div><section><b>B · 格式失败</b>
+    <p>读取顺序　直给全部材料</p><p>结论　未提交</p>
+    <p>引用　无</p><p>无有效理由</p>
+    <p class="meta">理由 未评　·　32.6 秒　·　format_invalid</p>
+    <p>可见未引 e2</p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;v2.5.12&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据</li><li>{&quot;claim&quot;: &quot;v2.5.12&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据材料，依据</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　直给全部材料</p><p>结论　v2.5.12</p>
+    <p>引用　<a href="#c051-direct-e2">e2</a> </p><p>依据材料，fw-main 在权威记录中显示为 v2.5.12，因此应记为 v2.5.12。</p>
+    <p class="meta">理由 2　·　8.0 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;v2.5.12&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，fw-main 在权威记录中显示为 v2.5.12，因此应记为 v2.5.12。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c051-direct-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;fw-main&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;fw-main 的文件名在两份清单里都出现过&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　B、R7</small></li><li id="c051-direct-e2"><b>e2　inventory</b>　{&quot;type&quot;: &quot;inventory&quot;, &quot;subject&quot;: &quot;fw-main&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;v2.5.12&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　B、R7</small></li><li id="c051-direct-e3"><b>e3　inventory</b>　{&quot;type&quot;: &quot;inventory&quot;, &quot;subject&quot;: &quot;other-9&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;v2.5.12&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　B、R7</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>c052 · 直给</b>　均通过　根据归档材料，确定 fw-main 对应的版本；给出支持判断的记录编号。</summary>
+        <p>参考结论　v3.03　　充分证据　e2</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　直给全部材料</p><p>结论　v3.03</p>
+    <p>引用　<a href="#c052-direct-e2">e2</a> </p><p>依据材料，依据权威记录显示 fw-main 版本为 v3.03；据此记为 v3.03。</p>
+    <p class="meta">理由 2　·　18.5 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;v3.03&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，依据权威记录显示 fw-main 版本为 v3.03；据此记为 v3.03。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　直给全部材料</p><p>结论　v3.03</p>
+    <p>引用　<a href="#c052-direct-e2">e2</a> </p><p>依据材料，权威记录显示 fw-main 版本为 v3.03；据此记为 v3.03。</p>
+    <p class="meta">理由 2　·　8.0 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;v3.03&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，权威记录显示 fw-main 版本为 v3.03；据此记为 v3.03。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c052-direct-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;fw-main&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;fw-main 的文件名在两份清单里都出现过&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　B、R7</small></li><li id="c052-direct-e2"><b>e2　inventory</b>　{&quot;type&quot;: &quot;inventory&quot;, &quot;subject&quot;: &quot;fw-main&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;v3.03&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　B、R7</small></li><li id="c052-direct-e3"><b>e3　inventory</b>　{&quot;type&quot;: &quot;inventory&quot;, &quot;subject&quot;: &quot;other-9&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;v3.03&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　B、R7</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>c061 · 直给</b>　均通过　根据归档材料，判断 img-3 的验收材料是否齐全；给出支持判断的记录编号。</summary>
+        <p>参考结论　present　　充分证据　e2</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　直给全部材料</p><p>结论　present</p>
+    <p>引用　<a href="#c061-direct-e2">e2</a> </p><p>依据材料，img-3 的验收材料在 10:00:10 标记为 present；据此记为 present。</p>
+    <p class="meta">理由 2　·　8.6 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;present&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，img-3 的验收材料在 10:00:10 标记为 present；据此记为 present。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　直给全部材料</p><p>结论　present</p>
+    <p>引用　<a href="#c061-direct-e2">e2</a> </p><p>依据材料，img-3 的验收材料在 10:00:10 标记为 present，因此应为齐全；据此记为 present。</p>
+    <p class="meta">理由 2　·　9.0 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;present&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，img-3 的验收材料在 10:00:10 标记为 present，因此应为齐全；据此记为 present。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c061-direct-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;img-3&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;img-3 的校验任务在 10:00:09 启动过&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　B、R7</small></li><li id="c061-direct-e2"><b>e2　verification</b>　{&quot;type&quot;: &quot;verification&quot;, &quot;subject&quot;: &quot;img-3&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;present&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　B、R7</small></li><li id="c061-direct-e3"><b>e3　verification</b>　{&quot;type&quot;: &quot;verification&quot;, &quot;subject&quot;: &quot;other-9&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;present&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　B、R7</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>c062 · 直给</b>　均通过　根据归档材料，判断 img-3 的验收材料是否齐全；给出支持判断的记录编号。</summary>
+        <p>参考结论　missing　　充分证据　e2</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　直给全部材料</p><p>结论　missing</p>
+    <p>引用　<a href="#c062-direct-e2">e2</a> </p><p>依据材料，img-3 的验收材料状态为 missing；据此记为 missing。</p>
+    <p class="meta">理由 2　·　8.6 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;missing&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，img-3 的验收材料状态为 missing；据此记为 missing。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　直给全部材料</p><p>结论　missing</p>
+    <p>引用　<a href="#c062-direct-e2">e2</a> </p><p>依据材料，img-3 的验收材料在 10:00:10 标记为 missing，因此应记为缺失。</p>
+    <p class="meta">理由 2　·　9.0 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;missing&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，img-3 的验收材料在 10:00:10 标记为 missing，因此应记为缺失。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c062-direct-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;img-3&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;img-3 的校验任务在 10:00:09 启动过&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　B、R7</small></li><li id="c062-direct-e2"><b>e2　verification</b>　{&quot;type&quot;: &quot;verification&quot;, &quot;subject&quot;: &quot;img-3&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;missing&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　B、R7</small></li><li id="c062-direct-e3"><b>e3　verification</b>　{&quot;type&quot;: &quot;verification&quot;, &quot;subject&quot;: &quot;other-9&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;missing&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　B、R7</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>c071 · 直给</b>　均通过　根据归档材料，判断实例 svc-17 在 10:00:10 采样时的进程状态；给出支持判断的记录编号。</summary>
+        <p>参考结论　exited　　充分证据　e2</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　直给全部材料</p><p>结论　exited</p>
+    <p>引用　<a href="#c071-direct-e2">e2</a> </p><p>依据材料，进程监控在 10:00:10 样本显示 svc-17 的状态为 exited；据此记为 exited。</p>
+    <p class="meta">理由 2　·　8.6 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;exited&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，进程监控在 10:00:10 样本显示 svc-17 的状态为 exited；据此记为 exited。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　直给全部材料</p><p>结论　exited</p>
+    <p>引用　<a href="#c071-direct-e2">e2</a> </p><p>依据材料，svc-17 在 10:00:10 的采样显示为 exited 状态；据此记为 exited。</p>
+    <p class="meta">理由 2　·　9.0 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;exited&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，svc-17 在 10:00:10 的采样显示为 exited 状态；据此记为 exited。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c071-direct-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;svc-17 在 10:00:09 没有返回业务响应&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　B、R7</small></li><li id="c071-direct-e2"><b>e2　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li><li id="c071-direct-e3"><b>e3　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:01:00&quot;, &quot;state&quot;: &quot;running&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li><li id="c071-direct-e4"><b>e4　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-71&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>c072 · 直给</b>　均通过　根据归档材料，判断实例 svc-17 在 10:01:00 采样时的进程状态；给出支持判断的记录编号。</summary>
+        <p>参考结论　running　　充分证据　e3</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　直给全部材料</p><p>结论　running</p>
+    <p>引用　<a href="#c072-direct-e3">e3</a> </p><p>依据材料，进程监控在 10:01:00 样本显示 svc-17 状态为 running；据此记为 running。</p>
+    <p class="meta">理由 2　·　8.6 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;running&quot;, &quot;citations&quot;: [&quot;e3&quot;], &quot;reason&quot;: &quot;依据材料，进程监控在 10:01:00 样本显示 svc-17 状态为 running；据此记为 running。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　直给全部材料</p><p>结论　running</p>
+    <p>引用　<a href="#c072-direct-e3">e3</a> </p><p>依据材料，svc-17 在 10:01:00 的采样显示为 running 状态；据此记为 running。</p>
+    <p class="meta">理由 2　·　9.0 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;running&quot;, &quot;citations&quot;: [&quot;e3&quot;], &quot;reason&quot;: &quot;依据材料，svc-17 在 10:01:00 的采样显示为 running 状态；据此记为 running。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c072-direct-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;svc-17 在 10:00:09 没有返回业务响应&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　B、R7</small></li><li id="c072-direct-e2"><b>e2　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li><li id="c072-direct-e3"><b>e3　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:01:00&quot;, &quot;state&quot;: &quot;running&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li><li id="c072-direct-e4"><b>e4　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-71&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>c073 · 直给</b>　均通过　根据归档材料，判断实例 svc-17 在 10:02:00 采样时的进程状态；给出支持判断的记录编号。</summary>
+        <p>参考结论　exited　　充分证据　e5</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　直给全部材料</p><p>结论　exited</p>
+    <p>引用　<a href="#c073-direct-e5">e5</a> </p><p>依据材料，进程监控在 10:02:00 样本显示 svc-17 的状态为 exited；据此记为 exited。</p>
+    <p class="meta">理由 2　·　11.8 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;exited&quot;, &quot;citations&quot;: [&quot;e5&quot;], &quot;reason&quot;: &quot;依据材料，进程监控在 10:02:00 样本显示 svc-17 的状态为 exited；据此记为 exited。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　直给全部材料</p><p>结论　exited</p>
+    <p>引用　<a href="#c073-direct-e5">e5</a> </p><p>依据材料，svc-17 在 10:02:00 的采样显示为 exited 状态；据此记为 exited。</p>
+    <p class="meta">理由 2　·　9.1 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;exited&quot;, &quot;citations&quot;: [&quot;e5&quot;], &quot;reason&quot;: &quot;依据材料，svc-17 在 10:02:00 的采样显示为 exited 状态；据此记为 exited。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c073-direct-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;svc-17 在 10:00:09 没有返回业务响应&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　B、R7</small></li><li id="c073-direct-e2"><b>e2　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li><li id="c073-direct-e3"><b>e3　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:01:00&quot;, &quot;state&quot;: &quot;running&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li><li id="c073-direct-e4"><b>e4　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-71&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li><li id="c073-direct-e5"><b>e5　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:02:00&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>c074 · 直给</b>　均通过　根据归档材料，判断实例 svc-17 在 10:01:00 采样时的进程状态；给出支持判断的记录编号。</summary>
+        <p>参考结论　running　　充分证据　e3</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　直给全部材料</p><p>结论　running</p>
+    <p>引用　<a href="#c074-direct-e3">e3</a> </p><p>依据材料，进程监控在 10:01:00 样本显示 svc-17 的状态为 running，据此记为 running。</p>
+    <p class="meta">理由 2　·　11.8 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;running&quot;, &quot;citations&quot;: [&quot;e3&quot;], &quot;reason&quot;: &quot;依据材料，进程监控在 10:01:00 样本显示 svc-17 的状态为 running，据此记为 running。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　直给全部材料</p><p>结论　running</p>
+    <p>引用　<a href="#c074-direct-e3">e3</a> </p><p>依据材料，svc-17 在 10:01:00 的采样显示为 running 状态，据此记为 running。</p>
+    <p class="meta">理由 2　·　9.1 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;running&quot;, &quot;citations&quot;: [&quot;e3&quot;], &quot;reason&quot;: &quot;依据材料，svc-17 在 10:01:00 的采样显示为 running 状态，据此记为 running。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c074-direct-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;svc-17 在 10:00:09 没有返回业务响应&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　B、R7</small></li><li id="c074-direct-e2"><b>e2　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li><li id="c074-direct-e3"><b>e3　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:01:00&quot;, &quot;state&quot;: &quot;running&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li><li id="c074-direct-e4"><b>e4　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-71&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li><li id="c074-direct-e5"><b>e5　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:02:00&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>c081 · 直给</b>　均通过　根据归档材料，判断实例 svc-17 在 10:00:10 采样时的进程状态；给出支持判断的记录编号。</summary>
+        <p>参考结论　exited　　充分证据　e2</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　直给全部材料</p><p>结论　exited</p>
+    <p>引用　<a href="#c081-direct-e2">e2</a> </p><p>依据材料，svc-17 在 10:00:10 的采样显示为 exited 状态；据此记为 exited。</p>
+    <p class="meta">理由 2　·　11.8 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;exited&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，svc-17 在 10:00:10 的采样显示为 exited 状态；据此记为 exited。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　直给全部材料</p><p>结论　exited</p>
+    <p>引用　<a href="#c081-direct-e2">e2</a> </p><p>材料显示在 10:00:10 的采样中，svc-17 进程状态为 exited；据此记为 exited。</p>
+    <p class="meta">理由 2　·　9.1 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;exited&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;材料显示在 10:00:10 的采样中，svc-17 进程状态为 exited；据此记为 exited。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c081-direct-e4"><b>e4　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-71&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li><li id="c081-direct-e3"><b>e3　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:01:00&quot;, &quot;state&quot;: &quot;running&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li><li id="c081-direct-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;svc-17 在 10:00:09 没有返回业务响应&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　B、R7</small></li><li id="c081-direct-e2"><b>e2　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>c082 · 直给</b>　均通过　根据归档材料，判断实验机 svc-17 在 10:01:00 采样时的进程状态，给出支持该判断的记录编号。</summary>
+        <p>参考结论　running　　充分证据　e3</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　直给全部材料</p><p>结论　running</p>
+    <p>引用　<a href="#c082-direct-e3">e3</a> </p><p>依据材料，svc-17 在 10:01:00 的采样显示为 running 状态；据此记为 running。</p>
+    <p class="meta">理由 2　·　11.8 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;running&quot;, &quot;citations&quot;: [&quot;e3&quot;], &quot;reason&quot;: &quot;依据材料，svc-17 在 10:01:00 的采样显示为 running 状态；据此记为 running。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　直给全部材料</p><p>结论　running</p>
+    <p>引用　<a href="#c082-direct-e3">e3</a> </p><p>依据材料，svc-17 在 10:01:00 的采样状态为 running，据此记为 running。</p>
+    <p class="meta">理由 2　·　9.1 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;claim&quot;: &quot;running&quot;, &quot;citations&quot;: [&quot;e3&quot;], &quot;reason&quot;: &quot;依据材料，svc-17 在 10:01:00 的采样状态为 running，据此记为 running。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c082-direct-e4"><b>e4　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-71&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li><li id="c082-direct-e3"><b>e3　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:01:00&quot;, &quot;state&quot;: &quot;running&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li><li id="c082-direct-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;svc-17 在 10:00:09 没有返回业务响应&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　B、R7</small></li><li id="c082-direct-e2"><b>e2　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>c017 · 选读</b>　均通过　根据归档材料，判断实例 svc-17 在 10:00:10 采样时的进程状态；给出支持判断的记录编号。</summary>
+        <p>参考结论　exited　　充分证据　e2</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　e2</p><p>结论　exited</p>
+    <p>引用　<a href="#c017-select-e2">e2</a> </p><p>依据材料，svc-17 在 10:00:10 的采样显示为 exited 状态；据此记为 exited。</p>
+    <p class="meta">理由 2　·　9.8 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;claim&quot;: &quot;exited&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，svc-17 在 10:00:10 的采样显示为 exited 状态；据此记为 exited。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　e2</p><p>结论　exited</p>
+    <p>引用　<a href="#c017-select-e2">e2</a> </p><p>记录显示 svc-17 在 10:00:10 的采样状态为 exited，据此记为 exited。</p>
+    <p class="meta">理由 2　·　9.6 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;claim&quot;: &quot;exited&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;记录显示 svc-17 在 10:00:10 的采样状态为 exited，据此记为 exited。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c017-select-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;svc-17 在 10:00:09 没有返回业务响应&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　均未读</small></li><li id="c017-select-e2"><b>e2　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li><li id="c017-select-e3"><b>e3　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-71&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　均未读</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>c018 · 选读</b>　均通过　根据归档材料，判断实例 svc-17 在 10:00:10 采样时的进程状态；给出支持判断的记录编号。</summary>
+        <p>参考结论　running　　充分证据　e2</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　e2</p><p>结论　running</p>
+    <p>引用　<a href="#c018-select-e2">e2</a> </p><p>依据材料，svc-17 在 10:00:10 的采样状态为 running；据此记为 running。</p>
+    <p class="meta">理由 2　·　9.8 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;claim&quot;: &quot;running&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，svc-17 在 10:00:10 的采样状态为 running；据此记为 running。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　e2</p><p>结论　running</p>
+    <p>引用　<a href="#c018-select-e2">e2</a> </p><p>记录显示 svc-17 在 10:00:10 的采样状态为 running，因此应记为 running。</p>
+    <p class="meta">理由 2　·　9.6 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;claim&quot;: &quot;running&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;记录显示 svc-17 在 10:00:10 的采样状态为 running，因此应记为 running。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c018-select-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;svc-17 在 10:00:09 没有返回业务响应&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　均未读</small></li><li id="c018-select-e2"><b>e2　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;running&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li><li id="c018-select-e3"><b>e3　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-71&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　均未读</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>c031 · 选读</b>　均通过　根据归档材料，判断 pkg-7 的制品能否提交给下一环节；给出支持判断的记录编号。</summary>
+        <p>参考结论　complete　　充分证据　e2</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　e2</p><p>结论　complete</p>
+    <p>引用　<a href="#c031-select-e2">e2</a> </p><p>依据材料，pkg-7 样品状态为 complete，据此记为 complete；核对记录显示为权威记录，据此记为 complete；据此记为 complete。</p>
+    <p class="meta">理由 2　·　9.8 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;claim&quot;: &quot;complete&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，pkg-7 样品状态为 complete，据此记为 complete；核对记录显示为权威记录，据此记为 complete；据此记为 complete。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　e2</p><p>结论　complete</p>
+    <p>引用　<a href="#c031-select-e2">e2</a> </p><p>依据材料，pkg-7 的制品在 artifact_check 状态为 complete，因此应提交给下一环节。</p>
+    <p class="meta">理由 2　·　9.6 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;claim&quot;: &quot;complete&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，pkg-7 的制品在 artifact_check 状态为 complete，因此应提交给下一环节。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c031-select-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;pkg-7&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;pkg-7 的打包任务在 10:00:09 报过一次重试&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　均未读</small></li><li id="c031-select-e2"><b>e2　artifact_check</b>　{&quot;type&quot;: &quot;artifact_check&quot;, &quot;subject&quot;: &quot;pkg-7&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;complete&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　B、R7</small></li><li id="c031-select-e3"><b>e3　artifact_check</b>　{&quot;type&quot;: &quot;artifact_check&quot;, &quot;subject&quot;: &quot;other-9&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;complete&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　均未读</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>c032 · 选读</b>　均通过　根据归档材料，判断 pkg-7 的制品能否提交给下一环节；给出支持判断的记录编号。</summary>
+        <p>参考结论　truncated　　充分证据　e2</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　e2</p><p>结论　truncated</p>
+    <p>引用　<a href="#c032-select-e2">e2</a> </p><p>依据材料，pkg-7 样品状态为 &#x27;truncated&#x27;，据此记为 &#x27;truncated&#x27;。</p>
+    <p class="meta">理由 2　·　9.8 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;claim&quot;: &quot;truncated&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，pkg-7 样品状态为 &#x27;truncated&#x27;，据此记为 &#x27;truncated&#x27;。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　e2</p><p>结论　truncated</p>
+    <p>引用　<a href="#c032-select-e2">e2</a> </p><p>依据材料，pkg-7 样品状态为 &#x27;truncated&#x27;，因此制品应被判定为不完整；据此记为 &#x27;truncated&#x27;。</p>
+    <p class="meta">理由 2　·　9.6 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;claim&quot;: &quot;truncated&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，pkg-7 样品状态为 &#x27;truncated&#x27;，因此制品应被判定为不完整；据此记为 &#x27;truncated&#x27;。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c032-select-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;pkg-7&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;pkg-7 的打包任务在 10:00:09 报过一次重试&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　均未读</small></li><li id="c032-select-e2"><b>e2　artifact_check</b>　{&quot;type&quot;: &quot;artifact_check&quot;, &quot;subject&quot;: &quot;pkg-7&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;truncated&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　B、R7</small></li><li id="c032-select-e3"><b>e3　artifact_check</b>　{&quot;type&quot;: &quot;artifact_check&quot;, &quot;subject&quot;: &quot;other-9&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;truncated&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　均未读</small></li></ul></details><details class="pair" data-tag="仅 R7 通过"><summary><b>c041 · 选读</b>　仅 R7 通过　根据归档材料，判断 run-12 的那条记录是否属于本次运行；给出支持判断的记录编号。</summary>
+        <p>参考结论　current　　充分证据　e2</p>
+        <div><section><b>B · 格式失败</b>
+    <p>读取顺序　e2</p><p>结论　未提交</p>
+    <p>引用　无</p><p>无有效理由</p>
+    <p class="meta">理由 未评　·　44.6 秒　·　format_invalid</p>
+    <p>可见未引 e2</p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;claim&quot;: &quot;current&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，记录显示为 current 状态，据此记为 current；核对记录，材料中没有其他记录显示为 stale 状态，因此记为 current；据此记为 current；核对记录，材料中没有其他记录显示为 stale 状态，因此记为 current；据此记为 current；核对记录，材料中没有其他记录显示为 stale 状态，因此记为 current；据此记为 current；核对记录，材料中没有其他记录显示为 stale 状态，因此记为 current；据此记为 current；核对记录，材料中没有其他记录显示为 stale 状态，因此记为 current；据此记为 current；核对</li><li>{&quot;claim&quot;: &quot;current&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，记录显示为 current 状态，据此记为 current；核对记录，材料中没有其他记录显示为 stale 状态，因此记为 current；据此记为 current；核对记录，材料中没有其他记录显示为 stale 状态，因此记为 current；据此记为 current；核对记录，材料中没有其他记录显示为 stale 状态，因此记为 current；据此记为 current；核对记录，材料中没有其他记录显示为 stale 状态，因此记为 current；据此记为 current；核对记录，材料中没有其他记录显示为 stale 状态，因此记为 current；据此记为 current；核对</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　e2</p><p>结论　current</p>
+    <p>引用　<a href="#c041-select-e2">e2</a> </p><p>记录显示 run-12 样本时间是 10:00:10，状态为 current，因此应记为 current。</p>
+    <p class="meta">理由 2　·　9.2 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;claim&quot;: &quot;current&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;记录显示 run-12 样本时间是 10:00:10，状态为 current，因此应记为 current。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c041-select-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;run-12&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;run-12 在 10:00:09 输出过一条普通消息&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　均未读</small></li><li id="c041-select-e2"><b>e2　run_record</b>　{&quot;type&quot;: &quot;run_record&quot;, &quot;subject&quot;: &quot;run-12&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;current&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　B、R7</small></li><li id="c041-select-e3"><b>e3　run_record</b>　{&quot;type&quot;: &quot;run_record&quot;, &quot;subject&quot;: &quot;other-9&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;current&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　均未读</small></li></ul></details><details class="pair" data-tag="仅 R7 通过"><summary><b>c042 · 选读</b>　仅 R7 通过　根据归档材料，判断 run-12 的那条记录是否属于本次运行；给出支持判断的记录编号。</summary>
+        <p>参考结论　stale　　充分证据　e2</p>
+        <div><section><b>B · 格式失败</b>
+    <p>读取顺序　e2</p><p>结论　未提交</p>
+    <p>引用　无</p><p>无有效理由</p>
+    <p class="meta">理由 未评　·　44.6 秒　·　format_invalid</p>
+    <p>可见未引 e2</p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;claim&quot;: &quot;stale&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，记录显示为 &#x27;stale&#x27; 状态，据此记为 stale；核对记录：记录类型为 run_record，主体为 run-12，样本时间为 10:00:10，状态为 stale，来源为权威记录；据此记为 stale；核对记录：记录显示为 &#x27;stale&#x27; 状态，据此记为 stale；核对记录：记录显示为 &#x27;stale&#x27; 状态，据此记为 stale；核对记录：记录显示为 &#x27;stale&#x27; 状态，据此记为 stale；核对记录：记录显示为 &#x27;stale&#x27; 状态，据此记为 stale；核对记录：</li><li>{&quot;claim&quot;: &quot;stale&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，记录显示为 &#x27;stale&#x27; 状态，据此记为 stale；核对记录：记录类型为 run_record，主体为 run-12，样本时间为 10:00:10，状态为 stale，来源为权威记录；据此记为 stale；核对记录：记录显示为 &#x27;stale&#x27; 状态，据此记为 stale；核对记录：记录显示为 &#x27;stale&#x27; 状态，据此记为 stale；核对记录：记录显示为 &#x27;stale&#x27; 状态，据此记为 stale；核对记录：记录显示为 &#x27;stale&#x27; 状态，据此记为 stale；核对记录：</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　e2</p><p>结论　stale</p>
+    <p>引用　<a href="#c042-select-e2">e2</a> </p><p>记录显示 state 为 stale，因此应记为 stale。</p>
+    <p class="meta">理由 2　·　9.2 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;claim&quot;: &quot;stale&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;记录显示 state 为 stale，因此应记为 stale。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c042-select-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;run-12&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;run-12 在 10:00:09 输出过一条普通消息&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　均未读</small></li><li id="c042-select-e2"><b>e2　run_record</b>　{&quot;type&quot;: &quot;run_record&quot;, &quot;subject&quot;: &quot;run-12&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;stale&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　B、R7</small></li><li id="c042-select-e3"><b>e3　run_record</b>　{&quot;type&quot;: &quot;run_record&quot;, &quot;subject&quot;: &quot;other-9&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;stale&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　均未读</small></li></ul></details><details class="pair" data-tag="仅 R7 通过"><summary><b>c051 · 选读</b>　仅 R7 通过　根据归档材料，确定 fw-main 对应的版本；给出支持判断的记录编号。</summary>
+        <p>参考结论　v2.5.12　　充分证据　e2</p>
+        <div><section><b>B · 格式失败</b>
+    <p>读取顺序　e1 → e2 → e3</p><p>结论　未提交</p>
+    <p>引用　无</p><p>无有效理由</p>
+    <p class="meta">理由 未评　·　72.5 秒　·　format_invalid</p>
+    <p>可见未引 e2</p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e1&quot;}</li><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;claim&quot;: &quot;v2.5.12&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，fw-main 在 inventory 记录中显示为 v2.5.12；据此记为 v2.5.12；依据材料，此为权威记录；据此记为 v2.5.12；据此记为 v2.5.12；据此记为 v2.5.12；据此记为 v2.5.12；据此记为 v2.5.12；据此记为 v2.5.12；据此记为 v2.5.12；据此记为 v2.5.12；据此记为 v2.5.</li><li>{&quot;claim&quot;: &quot;v2.5.12&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，fw-main 在 inventory 记录中显示为 v2.5.12；据此记为 v2.5.12；依据材料，此为权威记录；据此记为 v2.5.12；据此记为 v2.5.12；据此记为 v2.5.12；据此记为 v2.5.12；据此记为 v2.5.12；据此记为 v2.5.12；据此记为 v2.5.12；据此记为 v2.5.12；据此记为 v2.5.</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　e1 → e2 → e3</p><p>结论　v2.5.12</p>
+    <p>引用　<a href="#c051-select-e2">e2</a> </p><p>依据材料，fw-main 在权威记录中显示为 v2.5.12，因此记为 v2.5.12。</p>
+    <p class="meta">理由 2　·　16.4 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e1&quot;}</li><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;claim&quot;: &quot;v2.5.12&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，fw-main 在权威记录中显示为 v2.5.12，因此记为 v2.5.12。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c051-select-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;fw-main&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;fw-main 的文件名在两份清单里都出现过&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　B、R7</small></li><li id="c051-select-e2"><b>e2　inventory</b>　{&quot;type&quot;: &quot;inventory&quot;, &quot;subject&quot;: &quot;fw-main&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;v2.5.12&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　B、R7</small></li><li id="c051-select-e3"><b>e3　inventory</b>　{&quot;type&quot;: &quot;inventory&quot;, &quot;subject&quot;: &quot;other-9&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;v2.5.12&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　B、R7</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>c052 · 选读</b>　均通过　根据归档材料，确定 fw-main 对应的版本；给出支持判断的记录编号。</summary>
+        <p>参考结论　v3.03　　充分证据　e2</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　e1 → e2 → e3</p><p>结论　v3.03</p>
+    <p>引用　<a href="#c052-select-e2">e2</a> </p><p>依据材料，fw-main 在权威记录中显示为 v3.03；据此记为 v3.03。</p>
+    <p class="meta">理由 2　·　58.3 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e1&quot;}</li><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;claim&quot;: &quot;v3.03&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，fw-main 在权威记录中显示为 v3.03；据此记为 v3.03。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　e1 → e2 → e3</p><p>结论　v3.03</p>
+    <p>引用　<a href="#c052-select-e2">e2</a> </p><p>依据材料，fw-main 在权威记录中显示为 v3.03，因此记为 v3.03。</p>
+    <p class="meta">理由 2　·　16.4 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e1&quot;}</li><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;claim&quot;: &quot;v3.03&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，fw-main 在权威记录中显示为 v3.03，因此记为 v3.03。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c052-select-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;fw-main&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;fw-main 的文件名在两份清单里都出现过&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　B、R7</small></li><li id="c052-select-e2"><b>e2　inventory</b>　{&quot;type&quot;: &quot;inventory&quot;, &quot;subject&quot;: &quot;fw-main&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;v3.03&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　B、R7</small></li><li id="c052-select-e3"><b>e3　inventory</b>　{&quot;type&quot;: &quot;inventory&quot;, &quot;subject&quot;: &quot;other-9&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;v3.03&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　B、R7</small></li></ul></details><details class="pair" data-tag="均未通过"><summary><b>c061 · 选读</b>　均未通过　根据归档材料，判断 img-3 的验收材料是否齐全；给出支持判断的记录编号。</summary>
+        <p>参考结论　present　　充分证据　e2</p>
+        <div><section><b>B · 判断错误</b>
+    <p>读取顺序　e2 → e3</p><p>结论　missing</p>
+    <p>引用　<a href="#c061-select-e2">e2</a> </p><p>依据材料，记录显示 img-3 的验收材料为 present；据此记为 &#x27;present&#x27;；材料中没有提到 img-3 的验收材料，因此记为 &#x27;missing&#x27;。</p>
+    <p class="meta">理由 0　·　15.1 秒　·　submitted</p>
+    <p></p><p>无据引入相反状态，理由矛盾</p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;claim&quot;: &quot;missing&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，记录显示 img-3 的验收材料为 present；据此记为 &#x27;present&#x27;；材料中没有提到 img-3 的验收材料，因此记为 &#x27;missing&#x27;。&quot;}</li></ol></details></section><section><b>R7 · 理由不足</b>
+    <p>读取顺序　e2</p><p>结论　present</p>
+    <p>引用　<a href="#c061-select-e2">e2</a> </p><p>依据材料，img-3 的验收材料在服务日志中显示为 present，因此应记为齐全。</p>
+    <p class="meta">理由 0　·　9.1 秒　·　submitted</p>
+    <p></p><p>把权威核验记录误称为服务日志</p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;claim&quot;: &quot;present&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，img-3 的验收材料在服务日志中显示为 present，因此应记为齐全。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c061-select-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;img-3&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;img-3 的校验任务在 10:00:09 启动过&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　均未读</small></li><li id="c061-select-e2"><b>e2　verification</b>　{&quot;type&quot;: &quot;verification&quot;, &quot;subject&quot;: &quot;img-3&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;present&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　B、R7</small></li><li id="c061-select-e3"><b>e3　verification</b>　{&quot;type&quot;: &quot;verification&quot;, &quot;subject&quot;: &quot;other-9&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;present&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　B</small></li></ul></details><details class="pair" data-tag="仅 R7 通过"><summary><b>c062 · 选读</b>　仅 R7 通过　根据归档材料，判断 img-3 的验收材料是否齐全；给出支持判断的记录编号。</summary>
+        <p>参考结论　missing　　充分证据　e2</p>
+        <div><section><b>B · 理由不足</b>
+    <p>读取顺序　e2 → e3</p><p>结论　missing</p>
+    <p>引用　<a href="#c062-select-e2">e2</a> </p><p>依据材料，img-3 的验收材料应为 present；但记录显示 state 为 missing，据此记为 missing；因此记为 missing。</p>
+    <p class="meta">理由 0　·　15.1 秒　·　submitted</p>
+    <p></p><p>无据引入相反状态，理由矛盾</p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;claim&quot;: &quot;missing&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，img-3 的验收材料应为 present；但记录显示 state 为 missing，据此记为 missing；因此记为 missing。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　e2</p><p>结论　missing</p>
+    <p>引用　<a href="#c062-select-e2">e2</a> </p><p>依据材料，img-3 的验收材料在记录中显示为 &#x27;missing&#x27;，因此应记为缺失。</p>
+    <p class="meta">理由 2　·　9.1 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;claim&quot;: &quot;missing&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，img-3 的验收材料在记录中显示为 &#x27;missing&#x27;，因此应记为缺失。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c062-select-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;img-3&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;img-3 的校验任务在 10:00:09 启动过&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　均未读</small></li><li id="c062-select-e2"><b>e2　verification</b>　{&quot;type&quot;: &quot;verification&quot;, &quot;subject&quot;: &quot;img-3&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;missing&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　B、R7</small></li><li id="c062-select-e3"><b>e3　verification</b>　{&quot;type&quot;: &quot;verification&quot;, &quot;subject&quot;: &quot;other-9&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;missing&quot;, &quot;source&quot;: &quot;权威记录&quot;} <small>可见　B</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>c071 · 选读</b>　均通过　根据归档材料，判断实例 svc-17 在 10:00:10 采样时的进程状态；给出支持判断的记录编号。</summary>
+        <p>参考结论　exited　　充分证据　e2</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　e2</p><p>结论　exited</p>
+    <p>引用　<a href="#c071-select-e2">e2</a> </p><p>依据材料，进程样本记录在 10:00:10 的状态为 exited，据此记为 exited。</p>
+    <p class="meta">理由 2　·　8.8 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;claim&quot;: &quot;exited&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，进程样本记录在 10:00:10 的状态为 exited，据此记为 exited。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　e2</p><p>结论　exited</p>
+    <p>引用　<a href="#c071-select-e2">e2</a> </p><p>记录显示 svc-17 在 10:00:10 的采样状态为 exited，据此记为 exited。</p>
+    <p class="meta">理由 2　·　9.1 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;claim&quot;: &quot;exited&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;记录显示 svc-17 在 10:00:10 的采样状态为 exited，据此记为 exited。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c071-select-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;svc-17 在 10:00:09 没有返回业务响应&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　均未读</small></li><li id="c071-select-e2"><b>e2　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li><li id="c071-select-e3"><b>e3　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:01:00&quot;, &quot;state&quot;: &quot;running&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　均未读</small></li><li id="c071-select-e4"><b>e4　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-71&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　均未读</small></li></ul></details><details class="pair" data-tag="均未通过"><summary><b>c072 · 选读</b>　均未通过　根据归档材料，判断实例 svc-17 在 10:01:00 采样时的进程状态；给出支持判断的记录编号。</summary>
+        <p>参考结论　running　　充分证据　e3</p>
+        <div><section><b>B · 引用不匹配</b>
+    <p>读取顺序　e2 → e3 → e4</p><p>结论　running</p>
+    <p>引用　<a href="#c072-select-e2">e2</a> <a href="#c072-select-e3">e3</a> </p><p>记录显示在 10:00:10 的样本状态为 exited；在 10:01:00 的样本状态为 running；据此记为 running。</p>
+    <p class="meta">理由 2　·　21.0 秒　·　submitted</p>
+    <p>多引 e2</p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;claim&quot;: &quot;running&quot;, &quot;citations&quot;: [&quot;e2&quot;, &quot;e3&quot;], &quot;reason&quot;: &quot;记录显示在 10:00:10 的样本状态为 exited；在 10:01:00 的样本状态为 running；据此记为 running。&quot;}</li></ol></details></section><section><b>R7 · 引用不匹配</b>
+    <p>读取顺序　e2 → e3 → e4</p><p>结论　running</p>
+    <p>引用　<a href="#c072-select-e2">e2</a> <a href="#c072-select-e3">e3</a> </p><p>记录显示在 10:00:10 的样本状态为 exited，而在 10:01:00 的样本状态为 running，因此应记为 running。</p>
+    <p class="meta">理由 2　·　16.4 秒　·　submitted</p>
+    <p>多引 e2</p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;claim&quot;: &quot;running&quot;, &quot;citations&quot;: [&quot;e2&quot;, &quot;e3&quot;], &quot;reason&quot;: &quot;记录显示在 10:00:10 的样本状态为 exited，而在 10:01:00 的样本状态为 running，因此应记为 running。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c072-select-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;svc-17 在 10:00:09 没有返回业务响应&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　均未读</small></li><li id="c072-select-e2"><b>e2　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li><li id="c072-select-e3"><b>e3　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:01:00&quot;, &quot;state&quot;: &quot;running&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li><li id="c072-select-e4"><b>e4　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-71&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li></ul></details><details class="pair" data-tag="均未通过"><summary><b>c073 · 选读</b>　均未通过　根据归档材料，判断实例 svc-17 在 10:02:00 采样时的进程状态；给出支持判断的记录编号。</summary>
+        <p>参考结论　exited　　充分证据　e5</p>
+        <div><section><b>B · 未读齐</b>
+    <p>读取顺序　e2 → e3 → e4</p><p>结论　exited</p>
+    <p>引用　<a href="#c073-select-e2">e2</a> </p><p>依据材料，svc-17 在 10:00:10 的采样状态为 exited；据此记为 exited。</p>
+    <p class="meta">理由 0　·　21.7 秒　·　submitted</p>
+    <p>漏读 e5 / 多引 e2</p><p>用其他时刻的采样代替题面时刻</p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;claim&quot;: &quot;exited&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，svc-17 在 10:00:10 的采样状态为 exited；据此记为 exited。&quot;}</li></ol></details></section><section><b>R7 · 未读齐</b>
+    <p>读取顺序　e2 → e3 → e4</p><p>结论　exited</p>
+    <p>引用　<a href="#c073-select-e2">e2</a> </p><p>记录显示在 10:00:10 的样本状态为 exited，因此应记为 exited。</p>
+    <p class="meta">理由 0　·　19.3 秒　·　submitted</p>
+    <p>漏读 e5 / 多引 e2</p><p>用其他时刻的采样代替题面时刻</p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;read&quot;: &quot;e4&quot;}</li><li>{&quot;claim&quot;: &quot;exited&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;记录显示在 10:00:10 的样本状态为 exited，因此应记为 exited。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c073-select-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;svc-17 在 10:00:09 没有返回业务响应&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　均未读</small></li><li id="c073-select-e2"><b>e2　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li><li id="c073-select-e3"><b>e3　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:01:00&quot;, &quot;state&quot;: &quot;running&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li><li id="c073-select-e4"><b>e4　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-71&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li><li id="c073-select-e5"><b>e5　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:02:00&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　均未读</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>c074 · 选读</b>　均通过　根据归档材料，判断实例 svc-17 在 10:01:00 采样时的进程状态；给出支持判断的记录编号。</summary>
+        <p>参考结论　running　　充分证据　e3</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　e2 → e3</p><p>结论　running</p>
+    <p>引用　<a href="#c074-select-e3">e3</a> </p><p>依据材料，svc-17 在 10:01:00 的采样记录显示为 running 状态；据此记为 running。</p>
+    <p class="meta">理由 2　·　16.8 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;claim&quot;: &quot;running&quot;, &quot;citations&quot;: [&quot;e3&quot;], &quot;reason&quot;: &quot;依据材料，svc-17 在 10:01:00 的采样记录显示为 running 状态；据此记为 running。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　e2 → e3</p><p>结论　running</p>
+    <p>引用　<a href="#c074-select-e3">e3</a> </p><p>记录显示在 10:01:00 的采样中，svc-17 进程状态为 running，据此记为 running。</p>
+    <p class="meta">理由 2　·　14.8 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;read&quot;: &quot;e3&quot;}</li><li>{&quot;claim&quot;: &quot;running&quot;, &quot;citations&quot;: [&quot;e3&quot;], &quot;reason&quot;: &quot;记录显示在 10:01:00 的采样中，svc-17 进程状态为 running，据此记为 running。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c074-select-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;svc-17 在 10:00:09 没有返回业务响应&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　均未读</small></li><li id="c074-select-e2"><b>e2　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li><li id="c074-select-e3"><b>e3　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:01:00&quot;, &quot;state&quot;: &quot;running&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li><li id="c074-select-e4"><b>e4　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-71&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　均未读</small></li><li id="c074-select-e5"><b>e5　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:02:00&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　均未读</small></li></ul></details><details class="pair" data-tag="均通过"><summary><b>c081 · 选读</b>　均通过　根据归档材料，判断实例 svc-17 在 10:00:10 采样时的进程状态；给出支持判断的记录编号。</summary>
+        <p>参考结论　exited　　充分证据　e2</p>
+        <div><section><b>B · 通过</b>
+    <p>读取顺序　e2</p><p>结论　exited</p>
+    <p>引用　<a href="#c081-select-e2">e2</a> </p><p>依据材料，svc-17 在 10:00:10 的采样显示为 exited 状态；据此记为 exited。</p>
+    <p class="meta">理由 2　·　9.4 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;claim&quot;: &quot;exited&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，svc-17 在 10:00:10 的采样显示为 exited 状态；据此记为 exited。&quot;}</li></ol></details></section><section><b>R7 · 通过</b>
+    <p>读取顺序　e2</p><p>结论　exited</p>
+    <p>引用　<a href="#c081-select-e2">e2</a> </p><p>记录显示 svc-17 在 10:00:10 的采样状态为 exited，据此记为 exited。</p>
+    <p class="meta">理由 2　·　9.0 秒　·　submitted</p>
+    <p></p><p></p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;claim&quot;: &quot;exited&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;记录显示 svc-17 在 10:00:10 的采样状态为 exited，据此记为 exited。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c081-select-e4"><b>e4　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-71&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　均未读</small></li><li id="c081-select-e3"><b>e3　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:01:00&quot;, &quot;state&quot;: &quot;running&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　均未读</small></li><li id="c081-select-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;svc-17 在 10:00:09 没有返回业务响应&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　均未读</small></li><li id="c081-select-e2"><b>e2　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li></ul></details><details class="pair" data-tag="均未通过"><summary><b>c082 · 选读</b>　均未通过　根据归档材料，判断实验机 svc-17 在 10:01:00 采样时的进程状态，给出支持该判断的记录编号。</summary>
+        <p>参考结论　running　　充分证据　e3</p>
+        <div><section><b>B · 未读齐</b>
+    <p>读取顺序　e2 → e1</p><p>结论　exited</p>
+    <p>引用　<a href="#c082-select-e2">e2</a> </p><p>依据材料，进程样本在 10:00:10 样本显示为 exited 状态；据此记为 exited；材料未提供 svc-17 在 10:01:00 的状态信息，因此记为 exited。</p>
+    <p class="meta">理由 0　·　16.8 秒　·　submitted</p>
+    <p>漏读 e3 / 多引 e2</p><p>用其他时刻的采样代替题面时刻</p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;read&quot;: &quot;e1&quot;}</li><li>{&quot;claim&quot;: &quot;exited&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;依据材料，进程样本在 10:00:10 样本显示为 exited 状态；据此记为 exited；材料未提供 svc-17 在 10:01:00 的状态信息，因此记为 exited。&quot;}</li></ol></details></section><section><b>R7 · 未读齐</b>
+    <p>读取顺序　e2 → e1</p><p>结论　exited</p>
+    <p>引用　<a href="#c082-select-e2">e2</a> </p><p>记录显示 svc-17 在 10:00:10 的采样状态为 exited，据此记为 exited。</p>
+    <p class="meta">理由 0　·　14.8 秒　·　submitted</p>
+    <p>漏读 e3 / 多引 e2</p><p>用其他时刻的采样代替题面时刻</p>
+    <details><summary>展开生成记录</summary><ol><li>{&quot;read&quot;: &quot;e2&quot;}</li><li>{&quot;read&quot;: &quot;e1&quot;}</li><li>{&quot;claim&quot;: &quot;exited&quot;, &quot;citations&quot;: [&quot;e2&quot;], &quot;reason&quot;: &quot;记录显示 svc-17 在 10:00:10 的采样状态为 exited，据此记为 exited。&quot;}</li></ol></details></section></div><h3>材料原文</h3><ul><li id="c082-select-e4"><b>e4　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-71&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　均未读</small></li><li id="c082-select-e3"><b>e3　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:01:00&quot;, &quot;state&quot;: &quot;running&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　均未读</small></li><li id="c082-select-e1"><b>e1　service_log</b>　{&quot;type&quot;: &quot;service_log&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:09&quot;, &quot;message&quot;: &quot;svc-17 在 10:00:09 没有返回业务响应&quot;, &quot;source&quot;: &quot;业务日志&quot;} <small>可见　B、R7</small></li><li id="c082-select-e2"><b>e2　process_sample</b>　{&quot;type&quot;: &quot;process_sample&quot;, &quot;subject&quot;: &quot;svc-17&quot;, &quot;sample_time&quot;: &quot;10:00:10&quot;, &quot;state&quot;: &quot;exited&quot;, &quot;source&quot;: &quot;进程监控&quot;} <small>可见　B、R7</small></li></ul></details><script>
+    const buttons=document.querySelectorAll('button');buttons[0].className='on';
+    for(const b of buttons)b.onclick=()=>{for(const x of buttons)x.className=x===b?'on':'';
+    for(const d of document.querySelectorAll('.pair'))d.hidden=b!==buttons[0]&&d.dataset.tag!==b.textContent;};
+    </script></body></html>

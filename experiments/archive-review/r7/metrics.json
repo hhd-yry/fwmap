@@ -1,0 +1,133 @@
+{
+ "metrics": {
+  "new24-select": {
+   "B": {
+    "complete": 19,
+    "claim_ok": 23,
+    "citation_ok": 18,
+    "strict_structure_pass": 18,
+    "structure_pass": 18,
+    "joint_pass_strict": 15,
+    "strict_json_ok": 24,
+    "n": 24,
+    "groups": 6,
+    "zero": 3,
+    "stages": {
+     "通过": 15,
+     "未读齐": 5,
+     "理由不足": 3,
+     "引用不匹配": 1
+    },
+    "median_s": 21.526
+   },
+   "R7": {
+    "complete": 20,
+    "claim_ok": 23,
+    "citation_ok": 15,
+    "strict_structure_pass": 15,
+    "structure_pass": 15,
+    "joint_pass_strict": 12,
+    "strict_json_ok": 24,
+    "n": 24,
+    "groups": 4,
+    "zero": 1,
+    "stages": {
+     "通过": 12,
+     "引用不匹配": 5,
+     "未读齐": 4,
+     "理由不足": 3
+    },
+    "median_s": 16.345
+   }
+  },
+  "old16-direct": {
+   "B": {
+    "complete": 16,
+    "claim_ok": 14,
+    "citation_ok": 14,
+    "strict_structure_pass": 14,
+    "structure_pass": 14,
+    "joint_pass_strict": 14,
+    "strict_json_ok": 14,
+    "n": 16,
+    "groups": 6,
+    "zero": 0,
+    "stages": {
+     "通过": 14,
+     "格式失败": 2
+    },
+    "median_s": 10.918
+   },
+   "R7": {
+    "complete": 16,
+    "claim_ok": 16,
+    "citation_ok": 16,
+    "strict_structure_pass": 16,
+    "structure_pass": 16,
+    "joint_pass_strict": 16,
+    "strict_json_ok": 16,
+    "n": 16,
+    "groups": 8,
+    "zero": 0,
+    "stages": {
+     "通过": 16
+    },
+    "median_s": 8.62
+   }
+  },
+  "old16-select": {
+   "B": {
+    "complete": 14,
+    "claim_ok": 11,
+    "citation_ok": 10,
+    "strict_structure_pass": 9,
+    "structure_pass": 9,
+    "joint_pass_strict": 8,
+    "strict_json_ok": 13,
+    "n": 16,
+    "groups": 2,
+    "zero": 4,
+    "stages": {
+     "通过": 8,
+     "格式失败": 3,
+     "判断错误": 1,
+     "理由不足": 1,
+     "引用不匹配": 1,
+     "未读齐": 2
+    },
+    "median_s": 15.957
+   },
+   "R7": {
+    "complete": 14,
+    "claim_ok": 15,
+    "citation_ok": 13,
+    "strict_structure_pass": 13,
+    "structure_pass": 13,
+    "joint_pass_strict": 12,
+    "strict_json_ok": 16,
+    "n": 16,
+    "groups": 4,
+    "zero": 3,
+    "stages": {
+     "通过": 12,
+     "理由不足": 1,
+     "引用不匹配": 1,
+     "未读齐": 2
+    },
+    "median_s": 9.578
+   }
+  }
+ },
+ "checks": {
+  "new_pass": false,
+  "group_pass": false,
+  "zero_not_higher": true,
+  "old_not_lower": true
+ },
+ "eligible": false,
+ "review": "Single AI rubric review, identical packets share grade, not two independent reviewers.",
+ "py_peak_gib": {
+  "B": 6.11,
+  "R7": 6.07
+ }
+}

@@ -1,0 +1,148 @@
+{
+ "source": "5ba5bb8e5c13148e4a5ce6023aad887244bce930cbd10bb5aabb5b8c50086aeb",
+ "candidate": "7a4453fa3edb3a5fe28b6508b3cede9b5529940013eb63e273c0ad9bf80bd283",
+ "steps": [
+  {
+   "step": 1,
+   "loss": 0.347024,
+   "norm": 0.71673,
+   "seconds": 29.285,
+   "peak_gib": 7.855
+  },
+  {
+   "step": 2,
+   "loss": 0.475637,
+   "norm": 0.45914,
+   "seconds": 30.283,
+   "peak_gib": 8.018
+  },
+  {
+   "step": 3,
+   "loss": 0.398078,
+   "norm": 0.57621,
+   "seconds": 25.885,
+   "peak_gib": 8.018
+  },
+  {
+   "step": 4,
+   "loss": 0.308092,
+   "norm": 0.42137,
+   "seconds": 30.436,
+   "peak_gib": 8.256
+  },
+  {
+   "step": 5,
+   "loss": 0.375137,
+   "norm": 0.55691,
+   "seconds": 22.152,
+   "peak_gib": 8.256
+  },
+  {
+   "step": 6,
+   "loss": 0.37944,
+   "norm": 0.39714,
+   "seconds": 32.717,
+   "peak_gib": 8.256
+  },
+  {
+   "step": 7,
+   "loss": 0.330639,
+   "norm": 0.37238,
+   "seconds": 26.817,
+   "peak_gib": 8.256
+  },
+  {
+   "step": 8,
+   "loss": 0.34527,
+   "norm": 0.50402,
+   "seconds": 31.519,
+   "peak_gib": 8.256
+  },
+  {
+   "step": 9,
+   "loss": 0.396385,
+   "norm": 0.43761,
+   "seconds": 36.372,
+   "peak_gib": 8.256
+  },
+  {
+   "step": 10,
+   "loss": 0.370134,
+   "norm": 0.3769,
+   "seconds": 29.843,
+   "peak_gib": 8.256
+  },
+  {
+   "step": 11,
+   "loss": 0.37445,
+   "norm": 0.46134,
+   "seconds": 29.064,
+   "peak_gib": 8.256
+  },
+  {
+   "step": 12,
+   "loss": 0.383772,
+   "norm": 0.38255,
+   "seconds": 25.721,
+   "peak_gib": 8.256
+  },
+  {
+   "step": 13,
+   "loss": 0.317509,
+   "norm": 0.53693,
+   "seconds": 18.953,
+   "peak_gib": 8.256
+  },
+  {
+   "step": 14,
+   "loss": 0.309133,
+   "norm": 0.37801,
+   "seconds": 25.842,
+   "peak_gib": 8.256
+  },
+  {
+   "step": 15,
+   "loss": 0.372334,
+   "norm": 0.53077,
+   "seconds": 24.83,
+   "peak_gib": 8.256
+  },
+  {
+   "step": 16,
+   "loss": 0.259928,
+   "norm": 0.4013,
+   "seconds": 23.415,
+   "peak_gib": 8.256
+  }
+ ],
+ "trainable": 5767168,
+ "layers": 28,
+ "probe_loss": 0.154806450009346,
+ "supervised_tokens": 5032,
+ "max_length": 772,
+ "plan": {
+  "seed": 71212,
+  "split": "32 synthetic fit + 32 R5 replay; 12 new held pairs, shared logic, distinct subjects and wording",
+  "max_reads": 3,
+  "max_new_tokens": 160,
+  "batch": 4,
+  "lr": 5e-05,
+  "train_layers": 8,
+  "gate": {
+   "new_net": 3,
+   "groups_net": 1,
+   "reason_zero_no_increase": true,
+   "old_structure_no_decrease": true
+  }
+ },
+ "data_sha256": {
+  "train.json": "c1bcfc8e7193ac2ce657416d156a68e63e169a6128ad629ce1be0f39d51cd7f0",
+  "cases.json": "bac3aa7a5e1c67bc3038974062056c56aec89efa851107b09344a24407b6bf62",
+  "keys.json": "ecb43c4f5195ebefbbf74e1ab33bd43793c3d8eab5c44a031e38f12024cabc70"
+ },
+ "reload": {
+  "probe_before": 0.154806450009346,
+  "probe_after": 0.154806450009346,
+  "absolute_difference": 0.0
+ }
+}

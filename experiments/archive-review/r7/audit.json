@@ -1,0 +1,11 @@
+{
+ "archive_pairs": 56,
+ "citation_links": 164,
+ "all_links_resolved": true,
+ "runs": 112,
+ "checked_joint": 112,
+ "r5_preserved": true,
+ "comparison_sha256": "4b946804cc2718a4904345bbd12a7c6eda516a2d83b3301151c58e1260d6c4c0",
+ "scores_sha256": "73529fb09b2398b2337e7d1505282b1c8d7cd66440ca52738f0457882383188e",
+ "example_ratings": 105
+}

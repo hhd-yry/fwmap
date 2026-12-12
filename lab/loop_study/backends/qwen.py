@@ -244,8 +244,8 @@ class QwenBackend(BackendSession):
                 and self._cache_stats["kv_cache_reused_across_turns"] == 0
                 and self._cache_stats["generates"]
                 == self._cache_stats["input_ids_rebuilt"]),
-            "note": "Qwen2.5-Coder-7B-Instruct + R5 adapter-r5；加载前已核对"
-                    "适配器登记的基座身份；每次 generate 重建完整输入、"
+            "note": ("已核对适配器登记的基座身份；" if self.adapter else "仅基座；") +
+                    "每次 generate 重建完整输入、"
                     "不跨回合复用 KV cache。",
         }
         return self._identity
