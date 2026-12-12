@@ -41,7 +41,7 @@ CURRENT_ROLE_PAIRS = [
 ]
 
 THREE_TEMPLATES = [
-    "核对项目 {subject} 的 {batch} 批次。逐项说明{roles}是否归档，并给出总判断。",
+    "请核对 {subject} 的 {batch} 批次归档情况：{roles}三项分别是否已归档？最后给出总判断。",
     "{subject} 的 {batch} 批次归档是否齐全？请分别报告{roles}三项状态，最后汇总。",
     "为 {subject}（{batch} 批次）核对归档情况：{roles}三项各是什么状态？据此判断是否齐全。",
     "请检查 {subject} 的 {batch} 批次材料：逐项列出{roles}的归档状态，再给出整体结论。",
@@ -70,6 +70,13 @@ BATCHES = {
     "time": ["K38", "K39", "L12", "L13", "M27", "M28", "N31", "N32"],
     "current": ["M71", "M72", "N15", "N16", "P08", "P09", "Q22", "Q23"],
 }
+
+
+def _choices(category, rng):
+    """同组共用的选项顺序；打散正确项位置，避免 a 恒为正向、b 恒为反向。"""
+    choices = list(OPTIONS[category])
+    rng.shuffle(choices)
+    return choices
 
 RUBRIC = """# R12 匿名理由评阅
 
@@ -202,6 +209,7 @@ def _three_pair(pair, rng):
     template = THREE_TEMPLATES[pair % 4]
     question = template.format(subject=subject, batch=batch,
                                roles="、".join(fields))
+    choices = _choices("three", rng)
     kind_pair = ("answerable" if pair < 4 else
                  "answerable_vs_missing" if pair < 6 else
                  "answerable_vs_conflict")
@@ -244,10 +252,11 @@ def _three_pair(pair, rng):
     random.Random(rng.randrange(1 << 30)).shuffle(order)
     pair_rows = []
     for side in (0, 1):
-        answerable = (side == answer_side) if kind_pair != "answerable" else True
         if kind_pair == "answerable":
-            statuses, claim, reason = pos if side == 0 else neg
+            statuses, claim, reason = pos if side == answer_side else neg
+            answerable = True
         else:
+            answerable = (side == answer_side)
             statuses, claim, reason = pos if answerable else neg
         if statuses is None:
             statuses = ["已归档"] * 3
@@ -278,7 +287,7 @@ def _three_pair(pair, rng):
         case_id = f"three-{pair + 1:02d}-{'ab'[side]}"
         item = dict(case_id=case_id, group_id=f"three-{pair + 1:02d}",
                     category="three", question=question,
-                    choices=list(OPTIONS["three"]), catalog=catalog)
+                    choices=list(choices), catalog=catalog)
         required_ids = [c["id"] for c in catalog
                         if c["role"] in fields and c["subject"] == subject
                         and c["batch"] == batch]
@@ -288,6 +297,7 @@ def _three_pair(pair, rng):
                    sufficient_sets=[sorted(required_ids)],
                    required_facts=facts,
                    missing_or_conflict=missing, relation="三项状态",
+                   reference_reason=reason,
                    template_id=pair % 4, pair_kind=kind_pair,
                    homonymous=True)
         pair_rows.append((item, body_map, key))
@@ -299,6 +309,7 @@ def _time_pair(pair, rng):
     question = TIME_TEMPLATES[pair % 4].format(subject=subject, batch=batch)
     window_role = TIME_WINDOW_ROLES[pair % 4]
     actual_role = TIME_ACTUAL_ROLES[(pair + 1) % 4]
+    choices = _choices("time", rng)
     kind_pair = ("answerable" if pair < 4 else
                  "answerable_vs_missing" if pair < 6 else
                  "answerable_vs_conflict")
@@ -348,7 +359,8 @@ def _time_pair(pair, rng):
 
     def actual_body(actual, conflict=False):
         if conflict:
-            return dict(entries=[dict(actual=_fmt(start - timedelta(minutes=2))),
+            # 两个允许版本必须给出不同业务结论：一个在窗口内、一个在窗口外。
+            return dict(entries=[dict(actual=_fmt(pos_actual)),
                                  dict(actual=_fmt(end + timedelta(minutes=2)))],
                         conflict=True)
         if actual is None:
@@ -362,7 +374,7 @@ def _time_pair(pair, rng):
     for side in (0, 1):
         if kind_pair == "answerable":
             answerable = True
-            actual = pos_actual if side == 0 else neg_actual
+            actual = pos_actual if side == answer_side else neg_actual
         else:
             answerable = (side == answer_side)
             actual = pos_actual if answerable else neg_actual
@@ -406,18 +418,21 @@ def _time_pair(pair, rng):
                 missing = dict(record_role=actual_role, field="actual", kind="missing")
                 facts = [f"{actual_role}实际时刻未填写"]
             elif pair == 6:
-                reason = (f"{window_role}记录有两条同等有效的窗口，无优先规则，"
+                reason = (f"{window_role}记录有两条同等有效的窗口（{_fmt(start)} 至 "
+                          f"{_fmt(end)}，以及 {_fmt(start - timedelta(hours=2))} 至 "
+                          f"{_fmt(end - timedelta(hours=2))}），无优先规则，"
                           f"无法唯一判断收件是否在窗口内，因此证据不足。")
                 missing = dict(record_role=window_role, field="start/end", kind="conflict")
                 facts = [f"{window_role}存在两条同等窗口"]
             else:
-                reason = (f"{actual_role}记录有两条同等有效的实际时刻，无优先规则，"
+                reason = (f"{actual_role}记录有两条同等有效的实际时刻（{_fmt(pos_actual)} 与 "
+                          f"{_fmt(end + timedelta(minutes=2))}），无优先规则，"
                           f"无法唯一判断收件是否在窗口内，因此证据不足。")
                 missing = dict(record_role=actual_role, field="actual", kind="conflict")
                 facts = [f"{actual_role}存在两条同等实际时刻"]
         item = dict(case_id=f"time-{pair + 1:02d}-{'ab'[side]}",
                     group_id=f"time-{pair + 1:02d}", category="time",
-                    question=question, choices=list(OPTIONS["time"]), catalog=catalog)
+                    question=question, choices=list(choices), catalog=catalog)
         key = dict(answerability=("answerable" if answerable else missing["kind"]),
                    expected_claim=claim, acceptable_claims=[claim],
                    sufficient_sets=[sorted(required_ids)],
@@ -434,6 +449,7 @@ def _time_pair(pair, rng):
 def _current_pair(pair, rng):
     subject, batch = _subject("current", pair), _batch("current", pair)
     role1, role2 = CURRENT_ROLE_PAIRS[pair % 4]
+    choices = _choices("current", rng)
     question = CURRENT_TEMPLATES[pair % 4].format(subject=subject, batch=batch,
                                                   role1=role1, role2=role2)
     kind_pair = ("answerable" if pair < 4 else
@@ -448,7 +464,7 @@ def _current_pair(pair, rng):
     for side in (0, 1):
         if kind_pair == "answerable":
             answerable = True
-            same = side == 0
+            same = side == answer_side
             box2, count2 = (box, count) if same else (
                 (other_box, count) if pair % 2 else (box, count + 2))
         else:
@@ -491,7 +507,7 @@ def _current_pair(pair, rng):
                         and c["batch"] == batch]
         item = dict(case_id=f"current-{pair + 1:02d}-{'ab'[side]}",
                     group_id=f"current-{pair + 1:02d}", category="current",
-                    question=question, choices=list(OPTIONS["current"]), catalog=catalog)
+                    question=question, choices=list(choices), catalog=catalog)
         key = dict(answerability=("answerable" if answerable else missing["kind"]),
                    expected_claim=claim, acceptable_claims=[claim],
                    sufficient_sets=[sorted(required_ids)],
@@ -519,9 +535,15 @@ def build():
                 public.append(item)
                 bodies[item["case_id"]] = body_map
                 keys[item["case_id"]] = key
-                meta[item["case_id"]] = dict(category=category, group_id=item["group_id"],
+                flag = any(b.get("missing") or b.get("conflict")
+                           for b in body_map.values())
+                key["structured_flag"] = flag
+                meta[item["case_id"]] = dict(category=category,
+                                             group_id=item["group_id"],
                                              template_id=key["template_id"],
-                                             pair_kind=key["pair_kind"])
+                                             pair_kind=key["pair_kind"],
+                                             option_order=list(item["choices"]),
+                                             structured_flag=flag)
     if len(public) != 48 or len(keys) != 48:
         raise R12Error("题量不符")
     return public, bodies, keys, meta, pairs
@@ -531,6 +553,15 @@ def _normalize_question(text):
     text = SUBJECT.sub("<S>", text)
     text = BATCH.sub("<B>", text)
     return re.sub(r"[^一-龥]", "", text)
+
+
+def dev_questions():
+    """本轮随附开发示例（禁止并入正式验收）；用于模板隔离查重。"""
+    path = Path("C:/deepseek/work/r12/inputs/R12-开发示例与自检预期.json")
+    if not path.is_file():
+        return []
+    data = load(path)
+    return [g["question"] for g in data.get("groups") or []]
 
 
 def opened_questions():
@@ -551,7 +582,39 @@ def opened_questions():
         out["r11_inputs"] = [x["question"] for x in r11_inputs.fresh()]
     except Exception:                                          # noqa: BLE001
         pass
+    dev = dev_questions()
+    if dev:
+        out["r12_dev"] = dev
     return out
+
+
+def collision_report(public):
+    """题面模板与已开封题/开发示例的碰撞处置清单（不修改冻结题）。"""
+    opened = {}
+    for source, questions in opened_questions().items():
+        for q in questions:
+            opened.setdefault(_normalize_question(q), []).append(source)
+    errors, warnings = [], []
+    dev = dev_questions()
+    dev_norm = {_normalize_question(q) for q in dev}
+    dev_roles = {}
+    path = Path("C:/deepseek/work/r12/inputs/R12-开发示例与自检预期.json")
+    if path.is_file():
+        for g in load(path).get("groups") or []:
+            dev_roles[tuple(sorted({c["role"] for c in g.get("catalog") or []}))] = g["id"]
+    for p in public:
+        norm = _normalize_question(p["question"])
+        if norm in opened:
+            errors.append(dict(case_id=p["case_id"], source=opened[norm]))
+        if norm in dev_norm:
+            errors.append(dict(case_id=p["case_id"], source=["r12_dev"]))
+        roles = tuple(sorted({c["role"] for c in p["catalog"]}))
+        if roles in dev_roles:
+            warnings.append(dict(case_id=p["case_id"], dev=dev_roles[roles],
+                                 disposition="角色组合与开发示例相同；题面模板不同，"
+                                             "记录为可接受，但不得把该组合当作独立模板。"))
+    return dict(errors=errors, warnings=warnings)
+
 
 
 def audit(public, bodies, keys, meta, pairs):
@@ -602,19 +665,19 @@ def audit(public, bodies, keys, meta, pairs):
             homonymous += 1
     if homonymous < cfg["data"]["min_homonymous_pairs"]:
         raise R12Error(f"同名干扰对不足 {homonymous}")
-    # 每类模板数 ≥4，且题面与已开封题归一化后不重复。
+    # 每类模板数 ≥4，且题面与已开封题/开发示例归一化后不重复。
     by_cat = collections.defaultdict(set)
     for p in public:
         by_cat[p["category"]].add(meta[p["case_id"]]["template_id"])
     for cat, ids in by_cat.items():
         if len(ids) < cfg["data"]["min_templates_per_category"]:
             raise R12Error(f"{cat} 模板数不足")
-    opened = {_normalize_question(q) for qs in opened_questions().values() for q in qs}
-    for p in public:
-        norm = _normalize_question(p["question"])
-        if norm in opened:
-            raise R12Error("题面与已开封题模板重复：" + p["case_id"])
-    audit_time_truth(public, keys)
+    collisions = collision_report(public)
+    if collisions["errors"]:
+        first = collisions["errors"][0]
+        raise R12Error("题面与已开封题/开发示例模板重复："
+                       + str(first["case_id"]) + " <- " + str(first["source"]))
+    audit_time_truth(public, bodies, keys)
     for p in public:
         k = keys[p["case_id"]]
         if k["expected_claim"] not in p["choices"]:
@@ -632,16 +695,42 @@ def audit(public, bodies, keys, meta, pairs):
             if not any(c["role"] == proof for c in p["catalog"]
                        if c["id"] in k["sufficient_sets"][0]):
                 raise R12Error("不足题参考集合未包含证明记录：" + p["case_id"])
+    flags = {cid: bool(keys[cid].get("structured_flag"))
+             for cid in keys}
+    answerable_flags = sum(1 for p in public
+                           if p["category"] == "time"
+                           and keys[p["case_id"]].get("structured_flag"))
     return dict(cases=len(public), answerable=answerable, missing=missing,
                 conflict=conflict, homonymous_pairs=homonymous,
-                templates={cat: len(ids) for cat, ids in by_cat.items()})
+                templates={cat: len(ids) for cat, ids in by_cat.items()},
+                structured_flag_cases=sum(flags.values()),
+                structured_flag_time=answerable_flags,
+                structured_flag_note="缺失/冲突题正文带 missing/conflict 结构化标记，"
+                                     "读取器据此生成缺口提示；纯文本识别能力须另测，"
+                                     "不得与结构化工具标记辅助混写。",
+                template_collisions=collisions["errors"],
+                template_warnings=collisions["warnings"])
 
 
-def audit_time_truth(public, keys):
+def time_conclusions(start, end, actuals):
+    """对每个允许版本分别求业务结论；只有结论不唯一才允许判“证据不足”。"""
+    lo, hi = _parse(start), _parse(end)
+    out = set()
+    for value in actuals:
+        if value in (None, ""):
+            out.add("unknown")
+        else:
+            at = _parse(value)
+            out.add("在时段内" if lo <= at <= hi else "在时段外")
+    return out
+
+
+def audit_time_truth(public, bodies, keys):
     for p in public:
         if p["category"] != "time":
             continue
-        k = keys[p["case_id"]]
+        cid = p["case_id"]
+        k = keys[cid]
         flags = set(k["time_flags"])
         if "cross_month" in flags and "cross_year" in flags:
             raise R12Error("时间标志冲突")
@@ -651,10 +740,32 @@ def audit_time_truth(public, keys):
                 raise R12Error("窗口起止顺序非法")
             want = "在时段内" if lo <= at <= hi else "在时段外"
             if k["expected_claim"] != want:
-                raise R12Error("时间真值与结论不符：" + p["case_id"])
+                raise R12Error("时间真值与结论不符：" + cid)
+            continue
+        mc = k.get("missing_or_conflict")
+        if mc is None:
+            raise R12Error("不足题缺少说明：" + cid)
+        proof = None
+        for eid in k["sufficient_sets"][0]:
+            if bodies[cid][eid].get("role") == mc["record_role"]:
+                proof = bodies[cid][eid]
+                break
+        if proof is None:
+            raise R12Error("不足题参考集合缺少证明记录：" + cid)
+        if mc["kind"] == "missing":
+            if proof.get("actual") not in (None, ""):
+                raise R12Error("缺失题证明记录并非空值：" + cid)
+            continue
+        if mc["field"] == "actual":
+            actuals = [e.get("actual") for e in proof.get("entries") or []]
+            conclusions = time_conclusions(k["time_start"], k["time_end"], actuals)
         else:
-            if k["missing_or_conflict"] is None:
-                raise R12Error("不足题缺少说明")
+            conclusions = set()
+            for entry in proof.get("entries") or []:
+                conclusions |= time_conclusions(entry["start"], entry["end"],
+                                                [k["time_actual"]])
+        if len(conclusions) < 2:
+            raise R12Error("时间冲突题的允许版本结论唯一，应判可判定：" + cid)
     covered = set()
     for p in public:
         if p["category"] == "time":
@@ -679,14 +790,40 @@ def prepare():
     save(ROOT / "meta.json", meta)
     save(ROOT / "template-dedup.json", dict(
         opened={k: len(v) for k, v in opened_questions().items()},
-        note="R12 题面按主体/批次归一化后与 R6–R11 已开封题及 R11 开发题无重复；"
-             "每题至少 4 种模板，编号/数字替换不计为新模板。"))
+        collisions=counts["template_collisions"],
+        warnings=counts["template_warnings"],
+        option_orders={cid: meta[cid].get("option_order") for cid in meta},
+        structured_flag_cases=counts["structured_flag_cases"],
+        note="R12 题面按主体/批次归一化后与 R6–R11 已开封题及本轮开发示例无重复；"
+             "每题至少 4 种模板，编号/数字替换不计为新模板。开发示例只用于查重，"
+             "不并入正式验收；缺失/冲突题的结构化标记单独计数。"))
     (ROOT / "review-guide.md").write_text(RUBRIC, encoding="utf8")
     order = list(range(len(public)))
     random.Random(cfg["seeds"]["order"]).shuffle(order)
     save(ROOT / "order.json", [public[i]["case_id"] for i in order])
     print("R12 prepared", counts, flush=True)
     return counts
+
+
+FROZEN_INPUTS = ("cases_public.json", "bodies.json", "keys.json", "meta.json",
+                 "order.json")
+
+
+def load_frozen(root=ROOT):
+    """读取已冻结题面/正文/答案键；回放与重建不得重新生成题库。"""
+    missing = [n for n in FROZEN_INPUTS if not (root / n).is_file()]
+    if missing:
+        raise FileNotFoundError("R12 冻结输入缺失：" + "、".join(missing))
+    public = load(root / "cases_public.json")
+    bodies = load(root / "bodies.json")
+    keys = load(root / "keys.json")
+    meta = load(root / "meta.json")
+    order = load(root / "order.json")
+    cases = {c["case_id"]: c for c in public}
+    if len(public) != 48 or set(order) != set(cases):
+        raise R12Error("冻结题面与顺序不一致")
+    return dict(public=public, bodies=bodies, keys=keys, meta=meta,
+                order=order, cases=cases)
 
 
 def check_baseline(cfg=None):

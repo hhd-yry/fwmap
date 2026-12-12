@@ -1,0 +1,2066 @@
+[
+ {
+  "case_id": "three-01-a",
+  "group_id": "three-01",
+  "category": "three",
+  "question": "核对项目 WL601 的 Q41 批次。逐项说明布展图、校色单、收据是否归档，并给出总判断。",
+  "choices": [
+   "三项齐全",
+   "存在缺项",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "校色单",
+    "subject": "WL699",
+    "batch": "Q41"
+   },
+   {
+    "id": "e2",
+    "role": "布展图",
+    "subject": "WL601",
+    "batch": "Q41"
+   },
+   {
+    "id": "e3",
+    "role": "收据",
+    "subject": "WL601",
+    "batch": "Q42"
+   },
+   {
+    "id": "e4",
+    "role": "收据",
+    "subject": "WL601",
+    "batch": "Q41"
+   },
+   {
+    "id": "e5",
+    "role": "校色单",
+    "subject": "WL601",
+    "batch": "Q41"
+   }
+  ]
+ },
+ {
+  "case_id": "three-01-b",
+  "group_id": "three-01",
+  "category": "three",
+  "question": "核对项目 WL601 的 Q41 批次。逐项说明布展图、校色单、收据是否归档，并给出总判断。",
+  "choices": [
+   "三项齐全",
+   "存在缺项",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "校色单",
+    "subject": "WL699",
+    "batch": "Q41"
+   },
+   {
+    "id": "e2",
+    "role": "布展图",
+    "subject": "WL601",
+    "batch": "Q41"
+   },
+   {
+    "id": "e3",
+    "role": "收据",
+    "subject": "WL601",
+    "batch": "Q42"
+   },
+   {
+    "id": "e4",
+    "role": "收据",
+    "subject": "WL601",
+    "batch": "Q41"
+   },
+   {
+    "id": "e5",
+    "role": "校色单",
+    "subject": "WL601",
+    "batch": "Q41"
+   }
+  ]
+ },
+ {
+  "case_id": "three-02-a",
+  "group_id": "three-02",
+  "category": "three",
+  "question": "WL604 的 Q42 批次归档是否齐全？请分别报告定稿、授权书、排版样张三项状态，最后汇总。",
+  "choices": [
+   "三项齐全",
+   "存在缺项",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "定稿",
+    "subject": "WL604",
+    "batch": "R17"
+   },
+   {
+    "id": "e2",
+    "role": "排版样张",
+    "subject": "WL702",
+    "batch": "Q42"
+   },
+   {
+    "id": "e3",
+    "role": "排版样张",
+    "subject": "WL604",
+    "batch": "Q42"
+   },
+   {
+    "id": "e4",
+    "role": "定稿",
+    "subject": "WL604",
+    "batch": "Q42"
+   },
+   {
+    "id": "e5",
+    "role": "授权书",
+    "subject": "WL604",
+    "batch": "Q42"
+   }
+  ]
+ },
+ {
+  "case_id": "three-02-b",
+  "group_id": "three-02",
+  "category": "three",
+  "question": "WL604 的 Q42 批次归档是否齐全？请分别报告定稿、授权书、排版样张三项状态，最后汇总。",
+  "choices": [
+   "三项齐全",
+   "存在缺项",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "定稿",
+    "subject": "WL604",
+    "batch": "R17"
+   },
+   {
+    "id": "e2",
+    "role": "排版样张",
+    "subject": "WL702",
+    "batch": "Q42"
+   },
+   {
+    "id": "e3",
+    "role": "排版样张",
+    "subject": "WL604",
+    "batch": "Q42"
+   },
+   {
+    "id": "e4",
+    "role": "定稿",
+    "subject": "WL604",
+    "batch": "Q42"
+   },
+   {
+    "id": "e5",
+    "role": "授权书",
+    "subject": "WL604",
+    "batch": "Q42"
+   }
+  ]
+ },
+ {
+  "case_id": "three-03-a",
+  "group_id": "three-03",
+  "category": "three",
+  "question": "为 WL607（R17 批次）核对归档情况：行程单、车票、住宿单三项各是什么状态？据此判断是否齐全。",
+  "choices": [
+   "三项齐全",
+   "存在缺项",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "车票",
+    "subject": "WL607",
+    "batch": "R17"
+   },
+   {
+    "id": "e2",
+    "role": "行程单",
+    "subject": "WL705",
+    "batch": "R17"
+   },
+   {
+    "id": "e3",
+    "role": "行程单",
+    "subject": "WL607",
+    "batch": "R17"
+   },
+   {
+    "id": "e4",
+    "role": "住宿单",
+    "subject": "WL607",
+    "batch": "R17"
+   },
+   {
+    "id": "e5",
+    "role": "车票",
+    "subject": "WL607",
+    "batch": "R18"
+   }
+  ]
+ },
+ {
+  "case_id": "three-03-b",
+  "group_id": "three-03",
+  "category": "three",
+  "question": "为 WL607（R17 批次）核对归档情况：行程单、车票、住宿单三项各是什么状态？据此判断是否齐全。",
+  "choices": [
+   "三项齐全",
+   "存在缺项",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "车票",
+    "subject": "WL607",
+    "batch": "R17"
+   },
+   {
+    "id": "e2",
+    "role": "行程单",
+    "subject": "WL705",
+    "batch": "R17"
+   },
+   {
+    "id": "e3",
+    "role": "行程单",
+    "subject": "WL607",
+    "batch": "R17"
+   },
+   {
+    "id": "e4",
+    "role": "住宿单",
+    "subject": "WL607",
+    "batch": "R17"
+   },
+   {
+    "id": "e5",
+    "role": "车票",
+    "subject": "WL607",
+    "batch": "R18"
+   }
+  ]
+ },
+ {
+  "case_id": "three-04-a",
+  "group_id": "three-04",
+  "category": "three",
+  "question": "请检查 WL610 的 R18 批次材料：逐项列出样件清单、借条、移交单的归档状态，再给出整体结论。",
+  "choices": [
+   "三项齐全",
+   "存在缺项",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "移交单",
+    "subject": "WL610",
+    "batch": "R18"
+   },
+   {
+    "id": "e2",
+    "role": "样件清单",
+    "subject": "WL610",
+    "batch": "R18"
+   },
+   {
+    "id": "e3",
+    "role": "移交单",
+    "subject": "WL610",
+    "batch": "S05"
+   },
+   {
+    "id": "e4",
+    "role": "借条",
+    "subject": "WL708",
+    "batch": "R18"
+   },
+   {
+    "id": "e5",
+    "role": "借条",
+    "subject": "WL610",
+    "batch": "R18"
+   }
+  ]
+ },
+ {
+  "case_id": "three-04-b",
+  "group_id": "three-04",
+  "category": "three",
+  "question": "请检查 WL610 的 R18 批次材料：逐项列出样件清单、借条、移交单的归档状态，再给出整体结论。",
+  "choices": [
+   "三项齐全",
+   "存在缺项",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "移交单",
+    "subject": "WL610",
+    "batch": "R18"
+   },
+   {
+    "id": "e2",
+    "role": "样件清单",
+    "subject": "WL610",
+    "batch": "R18"
+   },
+   {
+    "id": "e3",
+    "role": "移交单",
+    "subject": "WL610",
+    "batch": "S05"
+   },
+   {
+    "id": "e4",
+    "role": "借条",
+    "subject": "WL708",
+    "batch": "R18"
+   },
+   {
+    "id": "e5",
+    "role": "借条",
+    "subject": "WL610",
+    "batch": "R18"
+   }
+  ]
+ },
+ {
+  "case_id": "three-05-a",
+  "group_id": "three-05",
+  "category": "three",
+  "question": "核对项目 WL613 的 S05 批次。逐项说明布展图、校色单、收据是否归档，并给出总判断。",
+  "choices": [
+   "三项齐全",
+   "存在缺项",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "收据",
+    "subject": "WL711",
+    "batch": "S05"
+   },
+   {
+    "id": "e2",
+    "role": "校色单",
+    "subject": "WL613",
+    "batch": "S05"
+   },
+   {
+    "id": "e3",
+    "role": "布展图",
+    "subject": "WL613",
+    "batch": "S05"
+   },
+   {
+    "id": "e4",
+    "role": "布展图",
+    "subject": "WL613",
+    "batch": "S06"
+   },
+   {
+    "id": "e5",
+    "role": "收据",
+    "subject": "WL613",
+    "batch": "S05"
+   }
+  ]
+ },
+ {
+  "case_id": "three-05-b",
+  "group_id": "three-05",
+  "category": "three",
+  "question": "核对项目 WL613 的 S05 批次。逐项说明布展图、校色单、收据是否归档，并给出总判断。",
+  "choices": [
+   "三项齐全",
+   "存在缺项",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "收据",
+    "subject": "WL711",
+    "batch": "S05"
+   },
+   {
+    "id": "e2",
+    "role": "校色单",
+    "subject": "WL613",
+    "batch": "S05"
+   },
+   {
+    "id": "e3",
+    "role": "布展图",
+    "subject": "WL613",
+    "batch": "S05"
+   },
+   {
+    "id": "e4",
+    "role": "布展图",
+    "subject": "WL613",
+    "batch": "S06"
+   },
+   {
+    "id": "e5",
+    "role": "收据",
+    "subject": "WL613",
+    "batch": "S05"
+   }
+  ]
+ },
+ {
+  "case_id": "three-06-a",
+  "group_id": "three-06",
+  "category": "three",
+  "question": "WL616 的 S06 批次归档是否齐全？请分别报告定稿、授权书、排版样张三项状态，最后汇总。",
+  "choices": [
+   "三项齐全",
+   "存在缺项",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "定稿",
+    "subject": "WL714",
+    "batch": "S06"
+   },
+   {
+    "id": "e2",
+    "role": "定稿",
+    "subject": "WL616",
+    "batch": "S06"
+   },
+   {
+    "id": "e3",
+    "role": "排版样张",
+    "subject": "WL616",
+    "batch": "S06"
+   },
+   {
+    "id": "e4",
+    "role": "授权书",
+    "subject": "WL616",
+    "batch": "S06"
+   },
+   {
+    "id": "e5",
+    "role": "授权书",
+    "subject": "WL616",
+    "batch": "T23"
+   }
+  ]
+ },
+ {
+  "case_id": "three-06-b",
+  "group_id": "three-06",
+  "category": "three",
+  "question": "WL616 的 S06 批次归档是否齐全？请分别报告定稿、授权书、排版样张三项状态，最后汇总。",
+  "choices": [
+   "三项齐全",
+   "存在缺项",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "定稿",
+    "subject": "WL714",
+    "batch": "S06"
+   },
+   {
+    "id": "e2",
+    "role": "定稿",
+    "subject": "WL616",
+    "batch": "S06"
+   },
+   {
+    "id": "e3",
+    "role": "排版样张",
+    "subject": "WL616",
+    "batch": "S06"
+   },
+   {
+    "id": "e4",
+    "role": "授权书",
+    "subject": "WL616",
+    "batch": "S06"
+   },
+   {
+    "id": "e5",
+    "role": "授权书",
+    "subject": "WL616",
+    "batch": "T23"
+   }
+  ]
+ },
+ {
+  "case_id": "three-07-a",
+  "group_id": "three-07",
+  "category": "three",
+  "question": "为 WL619（T23 批次）核对归档情况：行程单、车票、住宿单三项各是什么状态？据此判断是否齐全。",
+  "choices": [
+   "三项齐全",
+   "存在缺项",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "住宿单",
+    "subject": "WL619",
+    "batch": "T24"
+   },
+   {
+    "id": "e2",
+    "role": "车票",
+    "subject": "WL619",
+    "batch": "T23"
+   },
+   {
+    "id": "e3",
+    "role": "住宿单",
+    "subject": "WL619",
+    "batch": "T23"
+   },
+   {
+    "id": "e4",
+    "role": "行程单",
+    "subject": "WL619",
+    "batch": "T23"
+   },
+   {
+    "id": "e5",
+    "role": "车票",
+    "subject": "WL717",
+    "batch": "T23"
+   }
+  ]
+ },
+ {
+  "case_id": "three-07-b",
+  "group_id": "three-07",
+  "category": "three",
+  "question": "为 WL619（T23 批次）核对归档情况：行程单、车票、住宿单三项各是什么状态？据此判断是否齐全。",
+  "choices": [
+   "三项齐全",
+   "存在缺项",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "住宿单",
+    "subject": "WL619",
+    "batch": "T24"
+   },
+   {
+    "id": "e2",
+    "role": "车票",
+    "subject": "WL619",
+    "batch": "T23"
+   },
+   {
+    "id": "e3",
+    "role": "住宿单",
+    "subject": "WL619",
+    "batch": "T23"
+   },
+   {
+    "id": "e4",
+    "role": "行程单",
+    "subject": "WL619",
+    "batch": "T23"
+   },
+   {
+    "id": "e5",
+    "role": "车票",
+    "subject": "WL717",
+    "batch": "T23"
+   }
+  ]
+ },
+ {
+  "case_id": "three-08-a",
+  "group_id": "three-08",
+  "category": "three",
+  "question": "请检查 WL622 的 T24 批次材料：逐项列出样件清单、借条、移交单的归档状态，再给出整体结论。",
+  "choices": [
+   "三项齐全",
+   "存在缺项",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "借条",
+    "subject": "WL622",
+    "batch": "T24"
+   },
+   {
+    "id": "e2",
+    "role": "移交单",
+    "subject": "WL622",
+    "batch": "T24"
+   },
+   {
+    "id": "e3",
+    "role": "移交单",
+    "subject": "WL720",
+    "batch": "T24"
+   },
+   {
+    "id": "e4",
+    "role": "样件清单",
+    "subject": "WL622",
+    "batch": "T24"
+   },
+   {
+    "id": "e5",
+    "role": "样件清单",
+    "subject": "WL622",
+    "batch": "Q41"
+   }
+  ]
+ },
+ {
+  "case_id": "three-08-b",
+  "group_id": "three-08",
+  "category": "three",
+  "question": "请检查 WL622 的 T24 批次材料：逐项列出样件清单、借条、移交单的归档状态，再给出整体结论。",
+  "choices": [
+   "三项齐全",
+   "存在缺项",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "借条",
+    "subject": "WL622",
+    "batch": "T24"
+   },
+   {
+    "id": "e2",
+    "role": "移交单",
+    "subject": "WL622",
+    "batch": "T24"
+   },
+   {
+    "id": "e3",
+    "role": "移交单",
+    "subject": "WL720",
+    "batch": "T24"
+   },
+   {
+    "id": "e4",
+    "role": "样件清单",
+    "subject": "WL622",
+    "batch": "T24"
+   },
+   {
+    "id": "e5",
+    "role": "样件清单",
+    "subject": "WL622",
+    "batch": "Q41"
+   }
+  ]
+ },
+ {
+  "case_id": "time-01-a",
+  "group_id": "time-01",
+  "category": "time",
+  "question": "YD601 的 K38 批次收件是否在窗口内？请写明窗口起止、实际时刻和闭区间关系（两端都计入）。",
+  "choices": [
+   "在时段内",
+   "在时段外",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "收件回执",
+    "subject": "YD699",
+    "batch": "K38"
+   },
+   {
+    "id": "e2",
+    "role": "征集公告",
+    "subject": "YD601",
+    "batch": "K38"
+   },
+   {
+    "id": "e3",
+    "role": "时钟说明",
+    "subject": "YD601",
+    "batch": "K38"
+   },
+   {
+    "id": "e4",
+    "role": "征集公告",
+    "subject": "YD601",
+    "batch": "K39"
+   },
+   {
+    "id": "e5",
+    "role": "收件回执",
+    "subject": "YD601",
+    "batch": "K38"
+   }
+  ]
+ },
+ {
+  "case_id": "time-01-b",
+  "group_id": "time-01",
+  "category": "time",
+  "question": "YD601 的 K38 批次收件是否在窗口内？请写明窗口起止、实际时刻和闭区间关系（两端都计入）。",
+  "choices": [
+   "在时段内",
+   "在时段外",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "收件回执",
+    "subject": "YD699",
+    "batch": "K38"
+   },
+   {
+    "id": "e2",
+    "role": "征集公告",
+    "subject": "YD601",
+    "batch": "K38"
+   },
+   {
+    "id": "e3",
+    "role": "时钟说明",
+    "subject": "YD601",
+    "batch": "K38"
+   },
+   {
+    "id": "e4",
+    "role": "征集公告",
+    "subject": "YD601",
+    "batch": "K39"
+   },
+   {
+    "id": "e5",
+    "role": "收件回执",
+    "subject": "YD601",
+    "batch": "K38"
+   }
+  ]
+ },
+ {
+  "case_id": "time-02-a",
+  "group_id": "time-02",
+  "category": "time",
+  "question": "核对 YD604（K39 批次）的接收时段：列出开始、结束与实际收件时刻，判断是否在时段内（含两端）。",
+  "choices": [
+   "在时段内",
+   "在时段外",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "时钟说明",
+    "subject": "YD604",
+    "batch": "K39"
+   },
+   {
+    "id": "e2",
+    "role": "投递回执",
+    "subject": "YD702",
+    "batch": "K39"
+   },
+   {
+    "id": "e3",
+    "role": "接收时段公告",
+    "subject": "YD604",
+    "batch": "L12"
+   },
+   {
+    "id": "e4",
+    "role": "接收时段公告",
+    "subject": "YD604",
+    "batch": "K39"
+   },
+   {
+    "id": "e5",
+    "role": "投递回执",
+    "subject": "YD604",
+    "batch": "K39"
+   }
+  ]
+ },
+ {
+  "case_id": "time-02-b",
+  "group_id": "time-02",
+  "category": "time",
+  "question": "核对 YD604（K39 批次）的接收时段：列出开始、结束与实际收件时刻，判断是否在时段内（含两端）。",
+  "choices": [
+   "在时段内",
+   "在时段外",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "时钟说明",
+    "subject": "YD604",
+    "batch": "K39"
+   },
+   {
+    "id": "e2",
+    "role": "投递回执",
+    "subject": "YD702",
+    "batch": "K39"
+   },
+   {
+    "id": "e3",
+    "role": "接收时段公告",
+    "subject": "YD604",
+    "batch": "L12"
+   },
+   {
+    "id": "e4",
+    "role": "接收时段公告",
+    "subject": "YD604",
+    "batch": "K39"
+   },
+   {
+    "id": "e5",
+    "role": "投递回执",
+    "subject": "YD604",
+    "batch": "K39"
+   }
+  ]
+ },
+ {
+  "case_id": "time-03-a",
+  "group_id": "time-03",
+  "category": "time",
+  "question": "复查 YD607 的 L12 批次交稿时间：公告窗口为闭区间，请说明起止、实际时间和判断。",
+  "choices": [
+   "在时段内",
+   "在时段外",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "签收回执",
+    "subject": "YD607",
+    "batch": "L12"
+   },
+   {
+    "id": "e2",
+    "role": "签收回执",
+    "subject": "YD705",
+    "batch": "L12"
+   },
+   {
+    "id": "e3",
+    "role": "窗口通知",
+    "subject": "YD607",
+    "batch": "L12"
+   },
+   {
+    "id": "e4",
+    "role": "窗口通知",
+    "subject": "YD607",
+    "batch": "L13"
+   },
+   {
+    "id": "e5",
+    "role": "时钟说明",
+    "subject": "YD607",
+    "batch": "L12"
+   }
+  ]
+ },
+ {
+  "case_id": "time-03-b",
+  "group_id": "time-03",
+  "category": "time",
+  "question": "复查 YD607 的 L12 批次交稿时间：公告窗口为闭区间，请说明起止、实际时间和判断。",
+  "choices": [
+   "在时段内",
+   "在时段外",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "签收回执",
+    "subject": "YD607",
+    "batch": "L12"
+   },
+   {
+    "id": "e2",
+    "role": "签收回执",
+    "subject": "YD705",
+    "batch": "L12"
+   },
+   {
+    "id": "e3",
+    "role": "窗口通知",
+    "subject": "YD607",
+    "batch": "L12"
+   },
+   {
+    "id": "e4",
+    "role": "窗口通知",
+    "subject": "YD607",
+    "batch": "L13"
+   },
+   {
+    "id": "e5",
+    "role": "时钟说明",
+    "subject": "YD607",
+    "batch": "L12"
+   }
+  ]
+ },
+ {
+  "case_id": "time-04-a",
+  "group_id": "time-04",
+  "category": "time",
+  "question": "请比较 YD610（L13 批次）的实际收件时刻与窗口起止，说明是否落在时段内（含端点）。",
+  "choices": [
+   "在时段内",
+   "在时段外",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "投递时段公告",
+    "subject": "YD610",
+    "batch": "M27"
+   },
+   {
+    "id": "e2",
+    "role": "投递时段公告",
+    "subject": "YD610",
+    "batch": "L13"
+   },
+   {
+    "id": "e3",
+    "role": "时钟说明",
+    "subject": "YD610",
+    "batch": "L13"
+   },
+   {
+    "id": "e4",
+    "role": "交稿回执",
+    "subject": "YD708",
+    "batch": "L13"
+   },
+   {
+    "id": "e5",
+    "role": "交稿回执",
+    "subject": "YD610",
+    "batch": "L13"
+   }
+  ]
+ },
+ {
+  "case_id": "time-04-b",
+  "group_id": "time-04",
+  "category": "time",
+  "question": "请比较 YD610（L13 批次）的实际收件时刻与窗口起止，说明是否落在时段内（含端点）。",
+  "choices": [
+   "在时段内",
+   "在时段外",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "投递时段公告",
+    "subject": "YD610",
+    "batch": "M27"
+   },
+   {
+    "id": "e2",
+    "role": "投递时段公告",
+    "subject": "YD610",
+    "batch": "L13"
+   },
+   {
+    "id": "e3",
+    "role": "时钟说明",
+    "subject": "YD610",
+    "batch": "L13"
+   },
+   {
+    "id": "e4",
+    "role": "交稿回执",
+    "subject": "YD708",
+    "batch": "L13"
+   },
+   {
+    "id": "e5",
+    "role": "交稿回执",
+    "subject": "YD610",
+    "batch": "L13"
+   }
+  ]
+ },
+ {
+  "case_id": "time-05-a",
+  "group_id": "time-05",
+  "category": "time",
+  "question": "YD613 的 M27 批次收件是否在窗口内？请写明窗口起止、实际时刻和闭区间关系（两端都计入）。",
+  "choices": [
+   "在时段内",
+   "在时段外",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "收件回执",
+    "subject": "YD711",
+    "batch": "M27"
+   },
+   {
+    "id": "e2",
+    "role": "收件回执",
+    "subject": "YD613",
+    "batch": "M27"
+   },
+   {
+    "id": "e3",
+    "role": "征集公告",
+    "subject": "YD613",
+    "batch": "M27"
+   },
+   {
+    "id": "e4",
+    "role": "时钟说明",
+    "subject": "YD613",
+    "batch": "M27"
+   },
+   {
+    "id": "e5",
+    "role": "征集公告",
+    "subject": "YD613",
+    "batch": "M28"
+   }
+  ]
+ },
+ {
+  "case_id": "time-05-b",
+  "group_id": "time-05",
+  "category": "time",
+  "question": "YD613 的 M27 批次收件是否在窗口内？请写明窗口起止、实际时刻和闭区间关系（两端都计入）。",
+  "choices": [
+   "在时段内",
+   "在时段外",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "收件回执",
+    "subject": "YD711",
+    "batch": "M27"
+   },
+   {
+    "id": "e2",
+    "role": "收件回执",
+    "subject": "YD613",
+    "batch": "M27"
+   },
+   {
+    "id": "e3",
+    "role": "征集公告",
+    "subject": "YD613",
+    "batch": "M27"
+   },
+   {
+    "id": "e4",
+    "role": "时钟说明",
+    "subject": "YD613",
+    "batch": "M27"
+   },
+   {
+    "id": "e5",
+    "role": "征集公告",
+    "subject": "YD613",
+    "batch": "M28"
+   }
+  ]
+ },
+ {
+  "case_id": "time-06-a",
+  "group_id": "time-06",
+  "category": "time",
+  "question": "核对 YD616（M28 批次）的接收时段：列出开始、结束与实际收件时刻，判断是否在时段内（含两端）。",
+  "choices": [
+   "在时段内",
+   "在时段外",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "投递回执",
+    "subject": "YD714",
+    "batch": "M28"
+   },
+   {
+    "id": "e2",
+    "role": "接收时段公告",
+    "subject": "YD616",
+    "batch": "M28"
+   },
+   {
+    "id": "e3",
+    "role": "接收时段公告",
+    "subject": "YD616",
+    "batch": "N31"
+   },
+   {
+    "id": "e4",
+    "role": "投递回执",
+    "subject": "YD616",
+    "batch": "M28"
+   },
+   {
+    "id": "e5",
+    "role": "时钟说明",
+    "subject": "YD616",
+    "batch": "M28"
+   }
+  ]
+ },
+ {
+  "case_id": "time-06-b",
+  "group_id": "time-06",
+  "category": "time",
+  "question": "核对 YD616（M28 批次）的接收时段：列出开始、结束与实际收件时刻，判断是否在时段内（含两端）。",
+  "choices": [
+   "在时段内",
+   "在时段外",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "投递回执",
+    "subject": "YD714",
+    "batch": "M28"
+   },
+   {
+    "id": "e2",
+    "role": "接收时段公告",
+    "subject": "YD616",
+    "batch": "M28"
+   },
+   {
+    "id": "e3",
+    "role": "接收时段公告",
+    "subject": "YD616",
+    "batch": "N31"
+   },
+   {
+    "id": "e4",
+    "role": "投递回执",
+    "subject": "YD616",
+    "batch": "M28"
+   },
+   {
+    "id": "e5",
+    "role": "时钟说明",
+    "subject": "YD616",
+    "batch": "M28"
+   }
+  ]
+ },
+ {
+  "case_id": "time-07-a",
+  "group_id": "time-07",
+  "category": "time",
+  "question": "复查 YD619 的 N31 批次交稿时间：公告窗口为闭区间，请说明起止、实际时间和判断。",
+  "choices": [
+   "在时段内",
+   "在时段外",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "时钟说明",
+    "subject": "YD619",
+    "batch": "N31"
+   },
+   {
+    "id": "e2",
+    "role": "签收回执",
+    "subject": "YD619",
+    "batch": "N31"
+   },
+   {
+    "id": "e3",
+    "role": "窗口通知",
+    "subject": "YD619",
+    "batch": "N32"
+   },
+   {
+    "id": "e4",
+    "role": "窗口通知",
+    "subject": "YD619",
+    "batch": "N31"
+   },
+   {
+    "id": "e5",
+    "role": "签收回执",
+    "subject": "YD717",
+    "batch": "N31"
+   }
+  ]
+ },
+ {
+  "case_id": "time-07-b",
+  "group_id": "time-07",
+  "category": "time",
+  "question": "复查 YD619 的 N31 批次交稿时间：公告窗口为闭区间，请说明起止、实际时间和判断。",
+  "choices": [
+   "在时段内",
+   "在时段外",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "时钟说明",
+    "subject": "YD619",
+    "batch": "N31"
+   },
+   {
+    "id": "e2",
+    "role": "签收回执",
+    "subject": "YD619",
+    "batch": "N31"
+   },
+   {
+    "id": "e3",
+    "role": "窗口通知",
+    "subject": "YD619",
+    "batch": "N32"
+   },
+   {
+    "id": "e4",
+    "role": "窗口通知",
+    "subject": "YD619",
+    "batch": "N31"
+   },
+   {
+    "id": "e5",
+    "role": "签收回执",
+    "subject": "YD717",
+    "batch": "N31"
+   }
+  ]
+ },
+ {
+  "case_id": "time-08-a",
+  "group_id": "time-08",
+  "category": "time",
+  "question": "请比较 YD622（N32 批次）的实际收件时刻与窗口起止，说明是否落在时段内（含端点）。",
+  "choices": [
+   "在时段内",
+   "在时段外",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "交稿回执",
+    "subject": "YD622",
+    "batch": "N32"
+   },
+   {
+    "id": "e2",
+    "role": "投递时段公告",
+    "subject": "YD622",
+    "batch": "K38"
+   },
+   {
+    "id": "e3",
+    "role": "交稿回执",
+    "subject": "YD720",
+    "batch": "N32"
+   },
+   {
+    "id": "e4",
+    "role": "投递时段公告",
+    "subject": "YD622",
+    "batch": "N32"
+   },
+   {
+    "id": "e5",
+    "role": "时钟说明",
+    "subject": "YD622",
+    "batch": "N32"
+   }
+  ]
+ },
+ {
+  "case_id": "time-08-b",
+  "group_id": "time-08",
+  "category": "time",
+  "question": "请比较 YD622（N32 批次）的实际收件时刻与窗口起止，说明是否落在时段内（含端点）。",
+  "choices": [
+   "在时段内",
+   "在时段外",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "交稿回执",
+    "subject": "YD622",
+    "batch": "N32"
+   },
+   {
+    "id": "e2",
+    "role": "投递时段公告",
+    "subject": "YD622",
+    "batch": "K38"
+   },
+   {
+    "id": "e3",
+    "role": "交稿回执",
+    "subject": "YD720",
+    "batch": "N32"
+   },
+   {
+    "id": "e4",
+    "role": "投递时段公告",
+    "subject": "YD622",
+    "batch": "N32"
+   },
+   {
+    "id": "e5",
+    "role": "时钟说明",
+    "subject": "YD622",
+    "batch": "N32"
+   }
+  ]
+ },
+ {
+  "case_id": "current-01-a",
+  "group_id": "current-01",
+  "category": "current",
+  "question": "核对 JK601 的 M71 批次：比较领用单与归还单的箱号和件数，均一致才算相符，逐项说明。",
+  "choices": [
+   "相符",
+   "有差异",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "归还单",
+    "subject": "JK699",
+    "batch": "M71"
+   },
+   {
+    "id": "e2",
+    "role": "领用单",
+    "subject": "JK601",
+    "batch": "M71"
+   },
+   {
+    "id": "e3",
+    "role": "登记说明",
+    "subject": "JK601",
+    "batch": "M71"
+   },
+   {
+    "id": "e4",
+    "role": "领用单",
+    "subject": "JK601",
+    "batch": "M72"
+   },
+   {
+    "id": "e5",
+    "role": "归还单",
+    "subject": "JK601",
+    "batch": "M71"
+   }
+  ]
+ },
+ {
+  "case_id": "current-01-b",
+  "group_id": "current-01",
+  "category": "current",
+  "question": "核对 JK601 的 M71 批次：比较领用单与归还单的箱号和件数，均一致才算相符，逐项说明。",
+  "choices": [
+   "相符",
+   "有差异",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "归还单",
+    "subject": "JK699",
+    "batch": "M71"
+   },
+   {
+    "id": "e2",
+    "role": "领用单",
+    "subject": "JK601",
+    "batch": "M71"
+   },
+   {
+    "id": "e3",
+    "role": "登记说明",
+    "subject": "JK601",
+    "batch": "M71"
+   },
+   {
+    "id": "e4",
+    "role": "领用单",
+    "subject": "JK601",
+    "batch": "M72"
+   },
+   {
+    "id": "e5",
+    "role": "归还单",
+    "subject": "JK601",
+    "batch": "M71"
+   }
+  ]
+ },
+ {
+  "case_id": "current-02-a",
+  "group_id": "current-02",
+  "category": "current",
+  "question": "JK604（M72 批次）的调拨凭证与到货凭证是否相符？请分别报告两端箱号、件数并判断。",
+  "choices": [
+   "相符",
+   "有差异",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "登记说明",
+    "subject": "JK604",
+    "batch": "M72"
+   },
+   {
+    "id": "e2",
+    "role": "到货凭证",
+    "subject": "JK702",
+    "batch": "M72"
+   },
+   {
+    "id": "e3",
+    "role": "调拨凭证",
+    "subject": "JK604",
+    "batch": "N15"
+   },
+   {
+    "id": "e4",
+    "role": "调拨凭证",
+    "subject": "JK604",
+    "batch": "M72"
+   },
+   {
+    "id": "e5",
+    "role": "到货凭证",
+    "subject": "JK604",
+    "batch": "M72"
+   }
+  ]
+ },
+ {
+  "case_id": "current-02-b",
+  "group_id": "current-02",
+  "category": "current",
+  "question": "JK604（M72 批次）的调拨凭证与到货凭证是否相符？请分别报告两端箱号、件数并判断。",
+  "choices": [
+   "相符",
+   "有差异",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "登记说明",
+    "subject": "JK604",
+    "batch": "M72"
+   },
+   {
+    "id": "e2",
+    "role": "到货凭证",
+    "subject": "JK702",
+    "batch": "M72"
+   },
+   {
+    "id": "e3",
+    "role": "调拨凭证",
+    "subject": "JK604",
+    "batch": "N15"
+   },
+   {
+    "id": "e4",
+    "role": "调拨凭证",
+    "subject": "JK604",
+    "batch": "M72"
+   },
+   {
+    "id": "e5",
+    "role": "到货凭证",
+    "subject": "JK604",
+    "batch": "M72"
+   }
+  ]
+ },
+ {
+  "case_id": "current-03-a",
+  "group_id": "current-03",
+  "category": "current",
+  "question": "请核查 JK607 的 N15 批次出库单和接收单，说明箱号与件数是否一致，并给出结论。",
+  "choices": [
+   "相符",
+   "有差异",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "接收单",
+    "subject": "JK607",
+    "batch": "N15"
+   },
+   {
+    "id": "e2",
+    "role": "接收单",
+    "subject": "JK705",
+    "batch": "N15"
+   },
+   {
+    "id": "e3",
+    "role": "出库单",
+    "subject": "JK607",
+    "batch": "N15"
+   },
+   {
+    "id": "e4",
+    "role": "出库单",
+    "subject": "JK607",
+    "batch": "N16"
+   },
+   {
+    "id": "e5",
+    "role": "登记说明",
+    "subject": "JK607",
+    "batch": "N15"
+   }
+  ]
+ },
+ {
+  "case_id": "current-03-b",
+  "group_id": "current-03",
+  "category": "current",
+  "question": "请核查 JK607 的 N15 批次出库单和接收单，说明箱号与件数是否一致，并给出结论。",
+  "choices": [
+   "相符",
+   "有差异",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "接收单",
+    "subject": "JK607",
+    "batch": "N15"
+   },
+   {
+    "id": "e2",
+    "role": "接收单",
+    "subject": "JK705",
+    "batch": "N15"
+   },
+   {
+    "id": "e3",
+    "role": "出库单",
+    "subject": "JK607",
+    "batch": "N15"
+   },
+   {
+    "id": "e4",
+    "role": "出库单",
+    "subject": "JK607",
+    "batch": "N16"
+   },
+   {
+    "id": "e5",
+    "role": "登记说明",
+    "subject": "JK607",
+    "batch": "N15"
+   }
+  ]
+ },
+ {
+  "case_id": "current-04-a",
+  "group_id": "current-04",
+  "category": "current",
+  "question": "JK610 的 N16 批次两联凭证（寄件单、签收单）能否对上？请列明双方箱号和件数后判断。",
+  "choices": [
+   "相符",
+   "有差异",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "寄件单",
+    "subject": "JK610",
+    "batch": "P08"
+   },
+   {
+    "id": "e2",
+    "role": "寄件单",
+    "subject": "JK610",
+    "batch": "N16"
+   },
+   {
+    "id": "e3",
+    "role": "登记说明",
+    "subject": "JK610",
+    "batch": "N16"
+   },
+   {
+    "id": "e4",
+    "role": "签收单",
+    "subject": "JK708",
+    "batch": "N16"
+   },
+   {
+    "id": "e5",
+    "role": "签收单",
+    "subject": "JK610",
+    "batch": "N16"
+   }
+  ]
+ },
+ {
+  "case_id": "current-04-b",
+  "group_id": "current-04",
+  "category": "current",
+  "question": "JK610 的 N16 批次两联凭证（寄件单、签收单）能否对上？请列明双方箱号和件数后判断。",
+  "choices": [
+   "相符",
+   "有差异",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "寄件单",
+    "subject": "JK610",
+    "batch": "P08"
+   },
+   {
+    "id": "e2",
+    "role": "寄件单",
+    "subject": "JK610",
+    "batch": "N16"
+   },
+   {
+    "id": "e3",
+    "role": "登记说明",
+    "subject": "JK610",
+    "batch": "N16"
+   },
+   {
+    "id": "e4",
+    "role": "签收单",
+    "subject": "JK708",
+    "batch": "N16"
+   },
+   {
+    "id": "e5",
+    "role": "签收单",
+    "subject": "JK610",
+    "batch": "N16"
+   }
+  ]
+ },
+ {
+  "case_id": "current-05-a",
+  "group_id": "current-05",
+  "category": "current",
+  "question": "核对 JK613 的 P08 批次：比较领用单与归还单的箱号和件数，均一致才算相符，逐项说明。",
+  "choices": [
+   "相符",
+   "有差异",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "归还单",
+    "subject": "JK711",
+    "batch": "P08"
+   },
+   {
+    "id": "e2",
+    "role": "归还单",
+    "subject": "JK613",
+    "batch": "P08"
+   },
+   {
+    "id": "e3",
+    "role": "领用单",
+    "subject": "JK613",
+    "batch": "P08"
+   },
+   {
+    "id": "e4",
+    "role": "登记说明",
+    "subject": "JK613",
+    "batch": "P08"
+   },
+   {
+    "id": "e5",
+    "role": "领用单",
+    "subject": "JK613",
+    "batch": "P09"
+   }
+  ]
+ },
+ {
+  "case_id": "current-05-b",
+  "group_id": "current-05",
+  "category": "current",
+  "question": "核对 JK613 的 P08 批次：比较领用单与归还单的箱号和件数，均一致才算相符，逐项说明。",
+  "choices": [
+   "相符",
+   "有差异",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "归还单",
+    "subject": "JK711",
+    "batch": "P08"
+   },
+   {
+    "id": "e2",
+    "role": "归还单",
+    "subject": "JK613",
+    "batch": "P08"
+   },
+   {
+    "id": "e3",
+    "role": "领用单",
+    "subject": "JK613",
+    "batch": "P08"
+   },
+   {
+    "id": "e4",
+    "role": "登记说明",
+    "subject": "JK613",
+    "batch": "P08"
+   },
+   {
+    "id": "e5",
+    "role": "领用单",
+    "subject": "JK613",
+    "batch": "P09"
+   }
+  ]
+ },
+ {
+  "case_id": "current-06-a",
+  "group_id": "current-06",
+  "category": "current",
+  "question": "JK616（P09 批次）的调拨凭证与到货凭证是否相符？请分别报告两端箱号、件数并判断。",
+  "choices": [
+   "相符",
+   "有差异",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "到货凭证",
+    "subject": "JK714",
+    "batch": "P09"
+   },
+   {
+    "id": "e2",
+    "role": "调拨凭证",
+    "subject": "JK616",
+    "batch": "P09"
+   },
+   {
+    "id": "e3",
+    "role": "调拨凭证",
+    "subject": "JK616",
+    "batch": "Q22"
+   },
+   {
+    "id": "e4",
+    "role": "到货凭证",
+    "subject": "JK616",
+    "batch": "P09"
+   },
+   {
+    "id": "e5",
+    "role": "登记说明",
+    "subject": "JK616",
+    "batch": "P09"
+   }
+  ]
+ },
+ {
+  "case_id": "current-06-b",
+  "group_id": "current-06",
+  "category": "current",
+  "question": "JK616（P09 批次）的调拨凭证与到货凭证是否相符？请分别报告两端箱号、件数并判断。",
+  "choices": [
+   "相符",
+   "有差异",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "到货凭证",
+    "subject": "JK714",
+    "batch": "P09"
+   },
+   {
+    "id": "e2",
+    "role": "调拨凭证",
+    "subject": "JK616",
+    "batch": "P09"
+   },
+   {
+    "id": "e3",
+    "role": "调拨凭证",
+    "subject": "JK616",
+    "batch": "Q22"
+   },
+   {
+    "id": "e4",
+    "role": "到货凭证",
+    "subject": "JK616",
+    "batch": "P09"
+   },
+   {
+    "id": "e5",
+    "role": "登记说明",
+    "subject": "JK616",
+    "batch": "P09"
+   }
+  ]
+ },
+ {
+  "case_id": "current-07-a",
+  "group_id": "current-07",
+  "category": "current",
+  "question": "请核查 JK619 的 Q22 批次出库单和接收单，说明箱号与件数是否一致，并给出结论。",
+  "choices": [
+   "相符",
+   "有差异",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "登记说明",
+    "subject": "JK619",
+    "batch": "Q22"
+   },
+   {
+    "id": "e2",
+    "role": "接收单",
+    "subject": "JK619",
+    "batch": "Q22"
+   },
+   {
+    "id": "e3",
+    "role": "出库单",
+    "subject": "JK619",
+    "batch": "Q23"
+   },
+   {
+    "id": "e4",
+    "role": "出库单",
+    "subject": "JK619",
+    "batch": "Q22"
+   },
+   {
+    "id": "e5",
+    "role": "接收单",
+    "subject": "JK717",
+    "batch": "Q22"
+   }
+  ]
+ },
+ {
+  "case_id": "current-07-b",
+  "group_id": "current-07",
+  "category": "current",
+  "question": "请核查 JK619 的 Q22 批次出库单和接收单，说明箱号与件数是否一致，并给出结论。",
+  "choices": [
+   "相符",
+   "有差异",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "登记说明",
+    "subject": "JK619",
+    "batch": "Q22"
+   },
+   {
+    "id": "e2",
+    "role": "接收单",
+    "subject": "JK619",
+    "batch": "Q22"
+   },
+   {
+    "id": "e3",
+    "role": "出库单",
+    "subject": "JK619",
+    "batch": "Q23"
+   },
+   {
+    "id": "e4",
+    "role": "出库单",
+    "subject": "JK619",
+    "batch": "Q22"
+   },
+   {
+    "id": "e5",
+    "role": "接收单",
+    "subject": "JK717",
+    "batch": "Q22"
+   }
+  ]
+ },
+ {
+  "case_id": "current-08-a",
+  "group_id": "current-08",
+  "category": "current",
+  "question": "JK622 的 Q23 批次两联凭证（寄件单、签收单）能否对上？请列明双方箱号和件数后判断。",
+  "choices": [
+   "相符",
+   "有差异",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "签收单",
+    "subject": "JK622",
+    "batch": "Q23"
+   },
+   {
+    "id": "e2",
+    "role": "寄件单",
+    "subject": "JK622",
+    "batch": "M71"
+   },
+   {
+    "id": "e3",
+    "role": "签收单",
+    "subject": "JK720",
+    "batch": "Q23"
+   },
+   {
+    "id": "e4",
+    "role": "寄件单",
+    "subject": "JK622",
+    "batch": "Q23"
+   },
+   {
+    "id": "e5",
+    "role": "登记说明",
+    "subject": "JK622",
+    "batch": "Q23"
+   }
+  ]
+ },
+ {
+  "case_id": "current-08-b",
+  "group_id": "current-08",
+  "category": "current",
+  "question": "JK622 的 Q23 批次两联凭证（寄件单、签收单）能否对上？请列明双方箱号和件数后判断。",
+  "choices": [
+   "相符",
+   "有差异",
+   "证据不足"
+  ],
+  "catalog": [
+   {
+    "id": "e1",
+    "role": "签收单",
+    "subject": "JK622",
+    "batch": "Q23"
+   },
+   {
+    "id": "e2",
+    "role": "寄件单",
+    "subject": "JK622",
+    "batch": "M71"
+   },
+   {
+    "id": "e3",
+    "role": "签收单",
+    "subject": "JK720",
+    "batch": "Q23"
+   },
+   {
+    "id": "e4",
+    "role": "寄件单",
+    "subject": "JK622",
+    "batch": "Q23"
+   },
+   {
+    "id": "e5",
+    "role": "登记说明",
+    "subject": "JK622",
+    "batch": "Q23"
+   }
+  ]
+ }
+]

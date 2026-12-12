@@ -1,0 +1,134 @@
+{
+ "experiment": "R12",
+ "round": "R12",
+ "model_sha": "4c7f47a366d57d64f57ea652b5181eb315f5765d8f657add5e8911e63dd0ece6",
+ "config_sha": "13dbf709236088e004a0820824ae97d783922344e30242d3f80499f14b3f8f23",
+ "r11_manifest_sha256": "4342c88e577444e4da368326403405d1ae9428e96d87f4d83e282c805e285197",
+ "r11_decisions_sha256": "ab9fa38f21dc66539bb3588a2e4d74eaf585b50da6ce6d30dc343f07acb19749",
+ "condition": {
+  "name": "R9",
+  "kind": "qwen",
+  "base": "C:\\deepseek\\tools\\models\\Qwen2.5-Coder-7B-Instruct",
+  "adapter": "C:\\deepseek\\fwmap-qwen-r9\\candidate",
+  "use_adapter": true
+ },
+ "protocol": {
+  "r5_dir": "C:\\deepseek\\qwen7b-round5-20261209",
+  "source": "C:\\deepseek\\qwen7b-round5-20261209\\scripts\\round5_prompts.py",
+  "source_sha256": "2db225ebcab08c462df9f1ede4482411e8b35943ba5fbc88e860537dc5e0d276",
+  "fingerprint": {
+   "system_sha256": "20823a6a5c14510a8ba347fad7e357dc2e781a4c3c75f41f82773de60f5d6d0c",
+   "extra_sha256": "f711f5340a5e38bd23832483cd43b0b015c9d13f5db8a42a4ae23b3582d8d56a",
+   "direct_user_tmpl_sha256": "71b3c687d5637ad8e2420d1eaad40f644d5fdabf5b8ef0e4de7493fc4c05e8cc",
+   "select_user_tmpl_sha256": "33b601cce48dcd4fe8641b6b9f4ba96136ab6dc9b56422b3484375db288cf319",
+   "budget_user_sha256": "b64c8b35c59b1ff38721d913b4b0c99306a02f1b69934d1e41678f444a0b2fa1",
+   "read_budget": 3,
+   "max_new_tokens": 160,
+   "full_select_example_sha256": "522aa33ed5cea9d9d4dbdd881c1945c2455e82e06a0d7d0df0f21be8a5e0391e"
+  },
+  "frozen_match": true,
+  "drift": [],
+  "system_sha256": "20823a6a5c14510a8ba347fad7e357dc2e781a4c3c75f41f82773de60f5d6d0c",
+  "system_source": "C:\\deepseek\\qwen7b-round2-20261208\\inputs\\round1\\prompt_improved.txt",
+  "system_source_sha256": "20823a6a5c14510a8ba347fad7e357dc2e781a4c3c75f41f82773de60f5d6d0c",
+  "extra_sha256": "f711f5340a5e38bd23832483cd43b0b015c9d13f5db8a42a4ae23b3582d8d56a",
+  "direct_user_tmpl_sha256": "71b3c687d5637ad8e2420d1eaad40f644d5fdabf5b8ef0e4de7493fc4c05e8cc",
+  "select_user_tmpl_sha256": "33b601cce48dcd4fe8641b6b9f4ba96136ab6dc9b56422b3484375db288cf319",
+  "budget_user_sha256": "b64c8b35c59b1ff38721d913b4b0c99306a02f1b69934d1e41678f444a0b2fa1",
+  "final_format_retry_sha256": "82df692e21f6a9cb60ba8dc0b2cd76985610f9279f0efe27a63628fef6e670cc",
+  "read_budget": 3,
+  "max_steps": 10,
+  "max_new_tokens": 160,
+  "decoding": "greedy",
+  "review_user_sha256": "cdc6b1255c8488fde7479257a1554107d6ccafb7933a26136be13944e4193f24"
+ },
+ "prompt_templates": {
+  "A": "82d9d38500a3a8d6e94f62b4fcb67515bfb084d0ead39ad8e01d8601b89bafbb",
+  "B": "cff0e5dbe6e8270932effb7cbceff734f2bfe34dfe6f9ad074139c8f4640fad9",
+  "revision": "c99cd9cea4dffebd14e61d27048d7ee81668ab0d66ca1c6586c5a09520feeffb",
+  "system": "20823a6a5c14510a8ba347fad7e357dc2e781a4c3c75f41f82773de60f5d6d0c"
+ },
+ "models": {
+  "qwen": {
+   "weights_sha256": {
+    "model-00001-of-00004.safetensors": "0b6f069918b07c064cbba8ae4f00f529aa9bbf84b7cdfcb7fc2694a40f6aa8ef",
+    "model-00002-of-00004.safetensors": "c3d46733e7aa054ea7b063fbccd0a5a08446e7bd1814bef26936c5aa1331da62",
+    "model-00003-of-00004.safetensors": "9fe45dacee087385b3d2d6dd27a7413a8a56d95f145772facc148fa86fc73446",
+    "model-00004-of-00004.safetensors": "5aa6e5cbe642377fd441fb4e60e83cca96b2bcd9820e245b9ea06d94653f17f2"
+   }
+  }
+ },
+ "inputs": {
+  "cases_public.json": "94fb6a1567f9e13aee1f1a34ef1968fa1dab37ea8be3338001451e4d14450bf0",
+  "bodies.json": "89d08f5b11a31c1189698e71af58e5d8c633b5eb69f110564740173fd1221d8e",
+  "keys.json": "2f593f7c785dad77e70c31515b1cece129b928adaf5b6cea8fad33810590a8c7",
+  "meta.json": "4d3c46a8de88fcc5bd82f694e969a55acf8f84cac48f4d80f24d020d2240aefb",
+  "order.json": "e33c7f17280cf93b7885cfc1be9e807d886a116e92690eb0517ab7013f1c6fdf",
+  "review-guide.md": "c8d0bdfb8efe5acf765aac3936f6dc1180421fc9ae290c6b8897d45ba22c6e15",
+  "r12_config.json": "16265981338617b41d1a55013d2a397a193247242a1c30355d7922bdb66e412b",
+  "template-dedup.json": "d3e1d9a98ee8097a46749b4263b011a424fbdabf022d1c4a14ebbcce77def6f0"
+ },
+ "scripts": {
+  "r12_data.py": "6f56158e0671f380d04befe26e1f40961812b4c682538b48b3db5166ced57b8c",
+  "r12_reader.py": "3a716ba53b12f0a6b0a368e48d9d1fcfe61195981c8922eb17bc1bcef2b5ebd2",
+  "r12_review.py": "16ef886ad956517e7e45940fcd4bd9181dcac0b4530923d57ad06155963e158d",
+  "r12.py": "36dc740278f2a4041369adb3db3063c938419dfc8fc998d6929fe20d0dc246ab",
+  "r12_score.py": "ed1e4f829514812083bf41e8c296e1412ee63486ec3a97b0781d01bc5337d1bd",
+  "r12_report.py": "2524977077cf81b8dfa64f212131fe4e09aa04e300f8136959dd02a7fb021596",
+  "r12_template.html": "c93c76d19553127867a1e4760d7a5db94159211682a3ce56a569d0bbbe5499e4",
+  "r12.ps1": "cdacae1a7efd9c7b6e375ba43ccbdd144fa1bc7bd78d57c3085329a24174d835",
+  "r7_eval.py": "76c18931bf3cbaec9e74f0f5ecbe7deedb9d39582ee2ca51e17427f34ca1f938",
+  "run.py": "516c65fbbbfc08b45b249ddf7887faa4ea7cb08e3bdb500c703ebb0dcbd0a554",
+  "cases.py": "49935ca66271aaa649dc58ca3642dfcc4cb8b69bea7130ddbcafa1d9e075e193",
+  "prompts.py": "54c7de4b4a9705da6febb39587028923773146f2a3c3d533959a10ec1894cc02",
+  "score.py": "1639b8427113d60b0e51dac8323c021b59813aa534634437b8a0f3280e15f8a3",
+  "backends/qwen.py": "c9b9ac158c7adfca5f9ccab65204a1fcc5208cf54059069d0590e01b52829416",
+  "experiments/archive-review/r12/verify.py": "0f27660d200271348e11a7b576971c04176c3e491f0e4e293533150fdadac3ed"
+ },
+ "git": {
+  "head": "18dda5ee5254c359f85662f9f65819c3b1885e6f",
+  "dirty_sha256": "81a5fc0bd8bcc5b8f406f2e05da9e6aebafa33201a20555096736daafa6641c6",
+  "dirty_lines": 11
+ },
+ "seeds": {
+  "generation": 121201,
+  "order": 121202,
+  "blind": 121203,
+  "model": 71212
+ },
+ "counts": {
+  "cases": 48,
+  "answerable": 36,
+  "missing": 6,
+  "conflict": 6,
+  "pairs": 24
+ },
+ "experiment_params": {
+  "conditions": {
+   "A": "R9_plain",
+   "B": "R9_visible_checklist",
+   "C": "reuse_B_plus_check_and_at_most_one_revision"
+  },
+  "initial_sessions": 96,
+  "final_rows": 144,
+  "max_revision_requests": 48,
+  "order_policy": "4 题一批，批间交替 AB、BA",
+  "model_seed": 71212,
+  "allow_model_fallback": false,
+  "weights_update": false,
+  "product_default_change": false
+ },
+ "max_reads": 3,
+ "batch_size": 4,
+ "max_new_tokens": 160,
+ "max_revision_requests": 48,
+ "note": "A/B 共用公共题面、目录、选项与读取预算；B 额外获得清单与缺口提示；C 复用 B 的首答与可见集合，至多一次修订。",
+ "original_manifest_sha256": "906c5a5de1383969f541683cacbec868349e50ad3b59df0d6d2a6f32f6cdb7f6",
+ "replay": {
+  "reason": "C 触发规则修复（明确缺失/冲突时允许一次补全说明）",
+  "scope": "仅 C 阶段；A/B 96 次初始会话与首答未变",
+  "results_original": "results-original.json",
+  "results_replay": "results.json",
+  "note": "按任务书 6.2，原版结果保留，修复回放标为开发诊断；不改写原 manifest。"
+ }
+}

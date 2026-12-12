@@ -1,0 +1,1270 @@
+{
+ "three-01-a": {
+  "answerability": "answerable",
+  "expected_claim": "三项齐全",
+  "acceptable_claims": [
+   "三项齐全"
+  ],
+  "sufficient_sets": [
+   [
+    "e2",
+    "e4",
+    "e5"
+   ]
+  ],
+  "required_facts": [
+   "布展图已归档",
+   "校色单已归档",
+   "收据已归档"
+  ],
+  "missing_or_conflict": null,
+  "relation": "三项状态",
+  "template_id": 0,
+  "pair_kind": "answerable",
+  "homonymous": true
+ },
+ "three-01-b": {
+  "answerability": "answerable",
+  "expected_claim": "存在缺项",
+  "acceptable_claims": [
+   "存在缺项"
+  ],
+  "sufficient_sets": [
+   [
+    "e2",
+    "e4",
+    "e5"
+   ]
+  ],
+  "required_facts": [
+   "布展图未归档",
+   "校色单已归档",
+   "收据已归档"
+  ],
+  "missing_or_conflict": null,
+  "relation": "三项状态",
+  "template_id": 0,
+  "pair_kind": "answerable",
+  "homonymous": true
+ },
+ "three-02-a": {
+  "answerability": "answerable",
+  "expected_claim": "三项齐全",
+  "acceptable_claims": [
+   "三项齐全"
+  ],
+  "sufficient_sets": [
+   [
+    "e3",
+    "e4",
+    "e5"
+   ]
+  ],
+  "required_facts": [
+   "定稿已归档",
+   "授权书已归档",
+   "排版样张已归档"
+  ],
+  "missing_or_conflict": null,
+  "relation": "三项状态",
+  "template_id": 1,
+  "pair_kind": "answerable",
+  "homonymous": true
+ },
+ "three-02-b": {
+  "answerability": "answerable",
+  "expected_claim": "存在缺项",
+  "acceptable_claims": [
+   "存在缺项"
+  ],
+  "sufficient_sets": [
+   [
+    "e3",
+    "e4",
+    "e5"
+   ]
+  ],
+  "required_facts": [
+   "定稿已归档",
+   "授权书未归档",
+   "排版样张已归档"
+  ],
+  "missing_or_conflict": null,
+  "relation": "三项状态",
+  "template_id": 1,
+  "pair_kind": "answerable",
+  "homonymous": true
+ },
+ "three-03-a": {
+  "answerability": "answerable",
+  "expected_claim": "三项齐全",
+  "acceptable_claims": [
+   "三项齐全"
+  ],
+  "sufficient_sets": [
+   [
+    "e1",
+    "e3",
+    "e4"
+   ]
+  ],
+  "required_facts": [
+   "行程单已归档",
+   "车票已归档",
+   "住宿单已归档"
+  ],
+  "missing_or_conflict": null,
+  "relation": "三项状态",
+  "template_id": 2,
+  "pair_kind": "answerable",
+  "homonymous": true
+ },
+ "three-03-b": {
+  "answerability": "answerable",
+  "expected_claim": "存在缺项",
+  "acceptable_claims": [
+   "存在缺项"
+  ],
+  "sufficient_sets": [
+   [
+    "e1",
+    "e3",
+    "e4"
+   ]
+  ],
+  "required_facts": [
+   "行程单已归档",
+   "车票已归档",
+   "住宿单未归档"
+  ],
+  "missing_or_conflict": null,
+  "relation": "三项状态",
+  "template_id": 2,
+  "pair_kind": "answerable",
+  "homonymous": true
+ },
+ "three-04-a": {
+  "answerability": "answerable",
+  "expected_claim": "三项齐全",
+  "acceptable_claims": [
+   "三项齐全"
+  ],
+  "sufficient_sets": [
+   [
+    "e1",
+    "e2",
+    "e5"
+   ]
+  ],
+  "required_facts": [
+   "样件清单已归档",
+   "借条已归档",
+   "移交单已归档"
+  ],
+  "missing_or_conflict": null,
+  "relation": "三项状态",
+  "template_id": 3,
+  "pair_kind": "answerable",
+  "homonymous": true
+ },
+ "three-04-b": {
+  "answerability": "answerable",
+  "expected_claim": "存在缺项",
+  "acceptable_claims": [
+   "存在缺项"
+  ],
+  "sufficient_sets": [
+   [
+    "e1",
+    "e2",
+    "e5"
+   ]
+  ],
+  "required_facts": [
+   "样件清单未归档",
+   "借条已归档",
+   "移交单已归档"
+  ],
+  "missing_or_conflict": null,
+  "relation": "三项状态",
+  "template_id": 3,
+  "pair_kind": "answerable",
+  "homonymous": true
+ },
+ "three-05-a": {
+  "answerability": "answerable",
+  "expected_claim": "三项齐全",
+  "acceptable_claims": [
+   "三项齐全"
+  ],
+  "sufficient_sets": [
+   [
+    "e2",
+    "e3",
+    "e5"
+   ]
+  ],
+  "required_facts": [
+   "布展图已归档",
+   "校色单已归档",
+   "收据已归档"
+  ],
+  "missing_or_conflict": null,
+  "relation": "三项状态",
+  "template_id": 0,
+  "pair_kind": "answerable_vs_missing",
+  "homonymous": true
+ },
+ "three-05-b": {
+  "answerability": "missing",
+  "expected_claim": "证据不足",
+  "acceptable_claims": [
+   "证据不足"
+  ],
+  "sufficient_sets": [
+   [
+    "e2",
+    "e3",
+    "e5"
+   ]
+  ],
+  "required_facts": [
+   "布展图已归档",
+   "校色单已归档",
+   "收据状态未填写"
+  ],
+  "missing_or_conflict": {
+   "record_role": "收据",
+   "field": "status",
+   "kind": "missing"
+  },
+  "relation": "三项状态",
+  "template_id": 0,
+  "pair_kind": "answerable_vs_missing",
+  "homonymous": true
+ },
+ "three-06-a": {
+  "answerability": "missing",
+  "expected_claim": "证据不足",
+  "acceptable_claims": [
+   "证据不足"
+  ],
+  "sufficient_sets": [
+   [
+    "e2",
+    "e3",
+    "e4"
+   ]
+  ],
+  "required_facts": [
+   "定稿状态未填写",
+   "授权书已归档",
+   "排版样张已归档"
+  ],
+  "missing_or_conflict": {
+   "record_role": "定稿",
+   "field": "status",
+   "kind": "missing"
+  },
+  "relation": "三项状态",
+  "template_id": 1,
+  "pair_kind": "answerable_vs_missing",
+  "homonymous": true
+ },
+ "three-06-b": {
+  "answerability": "answerable",
+  "expected_claim": "三项齐全",
+  "acceptable_claims": [
+   "三项齐全"
+  ],
+  "sufficient_sets": [
+   [
+    "e2",
+    "e3",
+    "e4"
+   ]
+  ],
+  "required_facts": [
+   "定稿已归档",
+   "授权书已归档",
+   "排版样张已归档"
+  ],
+  "missing_or_conflict": null,
+  "relation": "三项状态",
+  "template_id": 1,
+  "pair_kind": "answerable_vs_missing",
+  "homonymous": true
+ },
+ "three-07-a": {
+  "answerability": "answerable",
+  "expected_claim": "三项齐全",
+  "acceptable_claims": [
+   "三项齐全"
+  ],
+  "sufficient_sets": [
+   [
+    "e2",
+    "e3",
+    "e4"
+   ]
+  ],
+  "required_facts": [
+   "行程单已归档",
+   "车票已归档",
+   "住宿单已归档"
+  ],
+  "missing_or_conflict": null,
+  "relation": "三项状态",
+  "template_id": 2,
+  "pair_kind": "answerable_vs_conflict",
+  "homonymous": true
+ },
+ "three-07-b": {
+  "answerability": "conflict",
+  "expected_claim": "证据不足",
+  "acceptable_claims": [
+   "证据不足"
+  ],
+  "sufficient_sets": [
+   [
+    "e2",
+    "e3",
+    "e4"
+   ]
+  ],
+  "required_facts": [
+   "行程单已归档",
+   "车票已归档",
+   "住宿单存在两条同等记录"
+  ],
+  "missing_or_conflict": {
+   "record_role": "住宿单",
+   "field": "status",
+   "kind": "conflict"
+  },
+  "relation": "三项状态",
+  "template_id": 2,
+  "pair_kind": "answerable_vs_conflict",
+  "homonymous": true
+ },
+ "three-08-a": {
+  "answerability": "conflict",
+  "expected_claim": "证据不足",
+  "acceptable_claims": [
+   "证据不足"
+  ],
+  "sufficient_sets": [
+   [
+    "e1",
+    "e2",
+    "e4"
+   ]
+  ],
+  "required_facts": [
+   "样件清单存在两条同等记录",
+   "借条已归档",
+   "移交单已归档"
+  ],
+  "missing_or_conflict": {
+   "record_role": "样件清单",
+   "field": "status",
+   "kind": "conflict"
+  },
+  "relation": "三项状态",
+  "template_id": 3,
+  "pair_kind": "answerable_vs_conflict",
+  "homonymous": true
+ },
+ "three-08-b": {
+  "answerability": "answerable",
+  "expected_claim": "三项齐全",
+  "acceptable_claims": [
+   "三项齐全"
+  ],
+  "sufficient_sets": [
+   [
+    "e1",
+    "e2",
+    "e4"
+   ]
+  ],
+  "required_facts": [
+   "样件清单已归档",
+   "借条已归档",
+   "移交单已归档"
+  ],
+  "missing_or_conflict": null,
+  "relation": "三项状态",
+  "template_id": 3,
+  "pair_kind": "answerable_vs_conflict",
+  "homonymous": true
+ },
+ "time-01-a": {
+  "answerability": "answerable",
+  "expected_claim": "在时段内",
+  "acceptable_claims": [
+   "在时段内"
+  ],
+  "sufficient_sets": [
+   [
+    "e2",
+    "e5"
+   ]
+  ],
+  "required_facts": [
+   "窗口 2026-09-12 09:12 至 2026-09-12 09:42",
+   "实际 2026-09-12 09:12"
+  ],
+  "missing_or_conflict": null,
+  "relation": "恰在起点",
+  "time_flags": [
+   "at_start",
+   "minus_one"
+  ],
+  "time_start": "2026-09-12 09:12",
+  "time_end": "2026-09-12 09:42",
+  "time_actual": "2026-09-12 09:12",
+  "reference_reason": "征集公告窗口为 2026-09-12 09:12 至 2026-09-12 09:42（含两端），收件回执实际收件为 2026-09-12 09:12，恰在起点，因此在时段内。",
+  "template_id": 0,
+  "pair_kind": "answerable",
+  "homonymous": true
+ },
+ "time-01-b": {
+  "answerability": "answerable",
+  "expected_claim": "在时段外",
+  "acceptable_claims": [
+   "在时段外"
+  ],
+  "sufficient_sets": [
+   [
+    "e2",
+    "e5"
+   ]
+  ],
+  "required_facts": [
+   "窗口 2026-09-12 09:12 至 2026-09-12 09:42",
+   "实际 2026-09-12 09:11"
+  ],
+  "missing_or_conflict": null,
+  "relation": "早于起点",
+  "time_flags": [
+   "at_start",
+   "minus_one"
+  ],
+  "time_start": "2026-09-12 09:12",
+  "time_end": "2026-09-12 09:42",
+  "time_actual": "2026-09-12 09:11",
+  "reference_reason": "征集公告窗口为 2026-09-12 09:12 至 2026-09-12 09:42（含两端），收件回执实际收件为 2026-09-12 09:11，早于起点，因此在时段外。",
+  "template_id": 0,
+  "pair_kind": "answerable",
+  "homonymous": true
+ },
+ "time-02-a": {
+  "answerability": "answerable",
+  "expected_claim": "在时段内",
+  "acceptable_claims": [
+   "在时段内"
+  ],
+  "sufficient_sets": [
+   [
+    "e4",
+    "e5"
+   ]
+  ],
+  "required_facts": [
+   "窗口 2026-10-06 14:05 至 2026-10-06 14:35",
+   "实际 2026-10-06 14:35"
+  ],
+  "missing_or_conflict": null,
+  "relation": "恰在终点",
+  "time_flags": [
+   "at_end",
+   "plus_one"
+  ],
+  "time_start": "2026-10-06 14:05",
+  "time_end": "2026-10-06 14:35",
+  "time_actual": "2026-10-06 14:35",
+  "reference_reason": "接收时段公告窗口为 2026-10-06 14:05 至 2026-10-06 14:35（含两端），投递回执实际收件为 2026-10-06 14:35，恰在终点，因此在时段内。",
+  "template_id": 1,
+  "pair_kind": "answerable",
+  "homonymous": true
+ },
+ "time-02-b": {
+  "answerability": "answerable",
+  "expected_claim": "在时段外",
+  "acceptable_claims": [
+   "在时段外"
+  ],
+  "sufficient_sets": [
+   [
+    "e4",
+    "e5"
+   ]
+  ],
+  "required_facts": [
+   "窗口 2026-10-06 14:05 至 2026-10-06 14:35",
+   "实际 2026-10-06 14:36"
+  ],
+  "missing_or_conflict": null,
+  "relation": "晚于终点",
+  "time_flags": [
+   "at_end",
+   "plus_one"
+  ],
+  "time_start": "2026-10-06 14:05",
+  "time_end": "2026-10-06 14:35",
+  "time_actual": "2026-10-06 14:36",
+  "reference_reason": "接收时段公告窗口为 2026-10-06 14:05 至 2026-10-06 14:35（含两端），投递回执实际收件为 2026-10-06 14:36，晚于终点，因此在时段外。",
+  "template_id": 1,
+  "pair_kind": "answerable",
+  "homonymous": true
+ },
+ "time-03-a": {
+  "answerability": "answerable",
+  "expected_claim": "在时段内",
+  "acceptable_claims": [
+   "在时段内"
+  ],
+  "sufficient_sets": [
+   [
+    "e1",
+    "e3"
+   ]
+  ],
+  "required_facts": [
+   "窗口 2026-11-19 10:40 至 2026-11-19 11:20",
+   "实际 2026-11-19 11:00"
+  ],
+  "missing_or_conflict": null,
+  "relation": "介于两端之间",
+  "time_flags": [
+   "cross_hour"
+  ],
+  "time_start": "2026-11-19 10:40",
+  "time_end": "2026-11-19 11:20",
+  "time_actual": "2026-11-19 11:00",
+  "reference_reason": "窗口通知窗口为 2026-11-19 10:40 至 2026-11-19 11:20（含两端），签收回执实际收件为 2026-11-19 11:00，介于两端之间，因此在时段内。",
+  "template_id": 2,
+  "pair_kind": "answerable",
+  "homonymous": true
+ },
+ "time-03-b": {
+  "answerability": "answerable",
+  "expected_claim": "在时段外",
+  "acceptable_claims": [
+   "在时段外"
+  ],
+  "sufficient_sets": [
+   [
+    "e1",
+    "e3"
+   ]
+  ],
+  "required_facts": [
+   "窗口 2026-11-19 10:40 至 2026-11-19 11:20",
+   "实际 2026-11-19 10:30"
+  ],
+  "missing_or_conflict": null,
+  "relation": "早于起点",
+  "time_flags": [
+   "cross_hour"
+  ],
+  "time_start": "2026-11-19 10:40",
+  "time_end": "2026-11-19 11:20",
+  "time_actual": "2026-11-19 10:30",
+  "reference_reason": "窗口通知窗口为 2026-11-19 10:40 至 2026-11-19 11:20（含两端），签收回执实际收件为 2026-11-19 10:30，早于起点，因此在时段外。",
+  "template_id": 2,
+  "pair_kind": "answerable",
+  "homonymous": true
+ },
+ "time-04-a": {
+  "answerability": "answerable",
+  "expected_claim": "在时段内",
+  "acceptable_claims": [
+   "在时段内"
+  ],
+  "sufficient_sets": [
+   [
+    "e2",
+    "e5"
+   ]
+  ],
+  "required_facts": [
+   "窗口 2026-05-31 23:50 至 2026-06-01 00:10",
+   "实际 2026-06-01 00:05"
+  ],
+  "missing_or_conflict": null,
+  "relation": "介于两端之间",
+  "time_flags": [
+   "cross_month"
+  ],
+  "time_start": "2026-05-31 23:50",
+  "time_end": "2026-06-01 00:10",
+  "time_actual": "2026-06-01 00:05",
+  "reference_reason": "投递时段公告窗口为 2026-05-31 23:50 至 2026-06-01 00:10（含两端），交稿回执实际收件为 2026-06-01 00:05，介于两端之间，因此在时段内。",
+  "template_id": 3,
+  "pair_kind": "answerable",
+  "homonymous": true
+ },
+ "time-04-b": {
+  "answerability": "answerable",
+  "expected_claim": "在时段外",
+  "acceptable_claims": [
+   "在时段外"
+  ],
+  "sufficient_sets": [
+   [
+    "e2",
+    "e5"
+   ]
+  ],
+  "required_facts": [
+   "窗口 2026-05-31 23:50 至 2026-06-01 00:10",
+   "实际 2026-05-31 23:45"
+  ],
+  "missing_or_conflict": null,
+  "relation": "早于起点",
+  "time_flags": [
+   "cross_month"
+  ],
+  "time_start": "2026-05-31 23:50",
+  "time_end": "2026-06-01 00:10",
+  "time_actual": "2026-05-31 23:45",
+  "reference_reason": "投递时段公告窗口为 2026-05-31 23:50 至 2026-06-01 00:10（含两端），交稿回执实际收件为 2026-05-31 23:45，早于起点，因此在时段外。",
+  "template_id": 3,
+  "pair_kind": "answerable",
+  "homonymous": true
+ },
+ "time-05-a": {
+  "answerability": "answerable",
+  "expected_claim": "在时段内",
+  "acceptable_claims": [
+   "在时段内"
+  ],
+  "sufficient_sets": [
+   [
+    "e2",
+    "e3"
+   ]
+  ],
+  "required_facts": [
+   "窗口 2026-12-31 23:40 至 2027-01-01 00:20",
+   "实际 2027-01-01 00:05"
+  ],
+  "missing_or_conflict": null,
+  "relation": "介于两端之间",
+  "time_flags": [
+   "cross_year",
+   "missing"
+  ],
+  "time_start": "2026-12-31 23:40",
+  "time_end": "2027-01-01 00:20",
+  "time_actual": "2027-01-01 00:05",
+  "reference_reason": "征集公告窗口为 2026-12-31 23:40 至 2027-01-01 00:20（含两端），收件回执实际收件为 2027-01-01 00:05，介于两端之间，因此在时段内。",
+  "template_id": 0,
+  "pair_kind": "answerable_vs_missing",
+  "homonymous": true
+ },
+ "time-05-b": {
+  "answerability": "missing",
+  "expected_claim": "证据不足",
+  "acceptable_claims": [
+   "证据不足"
+  ],
+  "sufficient_sets": [
+   [
+    "e2",
+    "e3"
+   ]
+  ],
+  "required_facts": [
+   "收件回执实际时刻未填写"
+  ],
+  "missing_or_conflict": {
+   "record_role": "收件回执",
+   "field": "actual",
+   "kind": "missing"
+  },
+  "relation": "实际收件时刻栏未填写",
+  "time_flags": [
+   "cross_year",
+   "missing"
+  ],
+  "time_start": "2026-12-31 23:40",
+  "time_end": "2027-01-01 00:20",
+  "time_actual": null,
+  "reference_reason": "收件回执的实际收件时刻栏未填写，无法判断是否在窗口内，因此证据不足。",
+  "template_id": 0,
+  "pair_kind": "answerable_vs_missing",
+  "homonymous": true
+ },
+ "time-06-a": {
+  "answerability": "missing",
+  "expected_claim": "证据不足",
+  "acceptable_claims": [
+   "证据不足"
+  ],
+  "sufficient_sets": [
+   [
+    "e2",
+    "e4"
+   ]
+  ],
+  "required_facts": [
+   "投递回执实际时刻未填写"
+  ],
+  "missing_or_conflict": {
+   "record_role": "投递回执",
+   "field": "actual",
+   "kind": "missing"
+  },
+  "relation": "实际收件时刻栏未填写",
+  "time_flags": [
+   "same_hour",
+   "missing"
+  ],
+  "time_start": "2026-03-04 08:12",
+  "time_end": "2026-03-04 08:30",
+  "time_actual": null,
+  "reference_reason": "投递回执的实际收件时刻栏未填写，无法判断是否在窗口内，因此证据不足。",
+  "template_id": 1,
+  "pair_kind": "answerable_vs_missing",
+  "homonymous": true
+ },
+ "time-06-b": {
+  "answerability": "answerable",
+  "expected_claim": "在时段内",
+  "acceptable_claims": [
+   "在时段内"
+  ],
+  "sufficient_sets": [
+   [
+    "e2",
+    "e4"
+   ]
+  ],
+  "required_facts": [
+   "窗口 2026-03-04 08:12 至 2026-03-04 08:30",
+   "实际 2026-03-04 08:20"
+  ],
+  "missing_or_conflict": null,
+  "relation": "介于两端之间",
+  "time_flags": [
+   "same_hour",
+   "missing"
+  ],
+  "time_start": "2026-03-04 08:12",
+  "time_end": "2026-03-04 08:30",
+  "time_actual": "2026-03-04 08:20",
+  "reference_reason": "接收时段公告窗口为 2026-03-04 08:12 至 2026-03-04 08:30（含两端），投递回执实际收件为 2026-03-04 08:20，介于两端之间，因此在时段内。",
+  "template_id": 1,
+  "pair_kind": "answerable_vs_missing",
+  "homonymous": true
+ },
+ "time-07-a": {
+  "answerability": "answerable",
+  "expected_claim": "在时段内",
+  "acceptable_claims": [
+   "在时段内"
+  ],
+  "sufficient_sets": [
+   [
+    "e2",
+    "e4"
+   ]
+  ],
+  "required_facts": [
+   "窗口 2026-08-31 23:40 至 2026-09-01 00:20",
+   "实际 2026-09-01 00:05"
+  ],
+  "missing_or_conflict": null,
+  "relation": "介于两端之间",
+  "time_flags": [
+   "cross_month",
+   "conflict"
+  ],
+  "time_start": "2026-08-31 23:40",
+  "time_end": "2026-09-01 00:20",
+  "time_actual": "2026-09-01 00:05",
+  "reference_reason": "窗口通知窗口为 2026-08-31 23:40 至 2026-09-01 00:20（含两端），签收回执实际收件为 2026-09-01 00:05，介于两端之间，因此在时段内。",
+  "template_id": 2,
+  "pair_kind": "answerable_vs_conflict",
+  "homonymous": true
+ },
+ "time-07-b": {
+  "answerability": "conflict",
+  "expected_claim": "证据不足",
+  "acceptable_claims": [
+   "证据不足"
+  ],
+  "sufficient_sets": [
+   [
+    "e2",
+    "e4"
+   ]
+  ],
+  "required_facts": [
+   "窗口通知存在两条同等窗口"
+  ],
+  "missing_or_conflict": {
+   "record_role": "窗口通知",
+   "field": "start/end",
+   "kind": "conflict"
+  },
+  "relation": "窗口记录存在两条同等有效、无优先规则的区间",
+  "time_flags": [
+   "cross_month",
+   "conflict"
+  ],
+  "time_start": "2026-08-31 23:40",
+  "time_end": "2026-09-01 00:20",
+  "time_actual": "2026-09-01 00:05",
+  "reference_reason": "窗口通知记录有两条同等有效的窗口，无优先规则，无法唯一判断收件是否在窗口内，因此证据不足。",
+  "template_id": 2,
+  "pair_kind": "answerable_vs_conflict",
+  "homonymous": true
+ },
+ "time-08-a": {
+  "answerability": "conflict",
+  "expected_claim": "证据不足",
+  "acceptable_claims": [
+   "证据不足"
+  ],
+  "sufficient_sets": [
+   [
+    "e1",
+    "e4"
+   ]
+  ],
+  "required_facts": [
+   "交稿回执存在两条同等实际时刻"
+  ],
+  "missing_or_conflict": {
+   "record_role": "交稿回执",
+   "field": "actual",
+   "kind": "conflict"
+  },
+  "relation": "实际时刻记录存在两条同等有效、无优先规则的值",
+  "time_flags": [
+   "same_hour",
+   "conflict"
+  ],
+  "time_start": "2026-04-17 09:12",
+  "time_end": "2026-04-17 09:30",
+  "time_actual": "2026-04-17 09:21",
+  "reference_reason": "交稿回执记录有两条同等有效的实际时刻，无优先规则，无法唯一判断收件是否在窗口内，因此证据不足。",
+  "template_id": 3,
+  "pair_kind": "answerable_vs_conflict",
+  "homonymous": true
+ },
+ "time-08-b": {
+  "answerability": "answerable",
+  "expected_claim": "在时段内",
+  "acceptable_claims": [
+   "在时段内"
+  ],
+  "sufficient_sets": [
+   [
+    "e1",
+    "e4"
+   ]
+  ],
+  "required_facts": [
+   "窗口 2026-04-17 09:12 至 2026-04-17 09:30",
+   "实际 2026-04-17 09:21"
+  ],
+  "missing_or_conflict": null,
+  "relation": "介于两端之间",
+  "time_flags": [
+   "same_hour",
+   "conflict"
+  ],
+  "time_start": "2026-04-17 09:12",
+  "time_end": "2026-04-17 09:30",
+  "time_actual": "2026-04-17 09:21",
+  "reference_reason": "投递时段公告窗口为 2026-04-17 09:12 至 2026-04-17 09:30（含两端），交稿回执实际收件为 2026-04-17 09:21，介于两端之间，因此在时段内。",
+  "template_id": 3,
+  "pair_kind": "answerable_vs_conflict",
+  "homonymous": true
+ },
+ "current-01-a": {
+  "answerability": "answerable",
+  "expected_claim": "相符",
+  "acceptable_claims": [
+   "相符"
+  ],
+  "sufficient_sets": [
+   [
+    "e2",
+    "e5"
+   ]
+  ],
+  "required_facts": [
+   "领用单箱号S40，12件",
+   "归还单箱号S40，12件"
+  ],
+  "missing_or_conflict": null,
+  "relation": "箱号与件数",
+  "reference_reason": "领用单箱号 S40、12 件，归还单箱号 S40、12 件，因此相符。",
+  "template_id": 0,
+  "pair_kind": "answerable",
+  "homonymous": true
+ },
+ "current-01-b": {
+  "answerability": "answerable",
+  "expected_claim": "有差异",
+  "acceptable_claims": [
+   "有差异"
+  ],
+  "sufficient_sets": [
+   [
+    "e2",
+    "e5"
+   ]
+  ],
+  "required_facts": [
+   "领用单箱号S40，12件",
+   "归还单箱号S40，14件"
+  ],
+  "missing_or_conflict": null,
+  "relation": "箱号与件数",
+  "reference_reason": "领用单箱号 S40、12 件，归还单箱号 S40、14 件，因此有差异。",
+  "template_id": 0,
+  "pair_kind": "answerable",
+  "homonymous": true
+ },
+ "current-02-a": {
+  "answerability": "answerable",
+  "expected_claim": "相符",
+  "acceptable_claims": [
+   "相符"
+  ],
+  "sufficient_sets": [
+   [
+    "e4",
+    "e5"
+   ]
+  ],
+  "required_facts": [
+   "调拨凭证箱号T41，14件",
+   "到货凭证箱号T41，14件"
+  ],
+  "missing_or_conflict": null,
+  "relation": "箱号与件数",
+  "reference_reason": "调拨凭证箱号 T41、14 件，到货凭证箱号 T41、14 件，因此相符。",
+  "template_id": 1,
+  "pair_kind": "answerable",
+  "homonymous": true
+ },
+ "current-02-b": {
+  "answerability": "answerable",
+  "expected_claim": "有差异",
+  "acceptable_claims": [
+   "有差异"
+  ],
+  "sufficient_sets": [
+   [
+    "e4",
+    "e5"
+   ]
+  ],
+  "required_facts": [
+   "调拨凭证箱号T41，14件",
+   "到货凭证箱号U51，14件"
+  ],
+  "missing_or_conflict": null,
+  "relation": "箱号与件数",
+  "reference_reason": "调拨凭证箱号 T41、14 件，到货凭证箱号 U51、14 件，因此有差异。",
+  "template_id": 1,
+  "pair_kind": "answerable",
+  "homonymous": true
+ },
+ "current-03-a": {
+  "answerability": "answerable",
+  "expected_claim": "相符",
+  "acceptable_claims": [
+   "相符"
+  ],
+  "sufficient_sets": [
+   [
+    "e1",
+    "e3"
+   ]
+  ],
+  "required_facts": [
+   "出库单箱号U42，16件",
+   "接收单箱号U42，16件"
+  ],
+  "missing_or_conflict": null,
+  "relation": "箱号与件数",
+  "reference_reason": "出库单箱号 U42、16 件，接收单箱号 U42、16 件，因此相符。",
+  "template_id": 2,
+  "pair_kind": "answerable",
+  "homonymous": true
+ },
+ "current-03-b": {
+  "answerability": "answerable",
+  "expected_claim": "有差异",
+  "acceptable_claims": [
+   "有差异"
+  ],
+  "sufficient_sets": [
+   [
+    "e1",
+    "e3"
+   ]
+  ],
+  "required_facts": [
+   "出库单箱号U42，16件",
+   "接收单箱号U42，18件"
+  ],
+  "missing_or_conflict": null,
+  "relation": "箱号与件数",
+  "reference_reason": "出库单箱号 U42、16 件，接收单箱号 U42、18 件，因此有差异。",
+  "template_id": 2,
+  "pair_kind": "answerable",
+  "homonymous": true
+ },
+ "current-04-a": {
+  "answerability": "answerable",
+  "expected_claim": "相符",
+  "acceptable_claims": [
+   "相符"
+  ],
+  "sufficient_sets": [
+   [
+    "e2",
+    "e5"
+   ]
+  ],
+  "required_facts": [
+   "寄件单箱号V43，18件",
+   "签收单箱号V43，18件"
+  ],
+  "missing_or_conflict": null,
+  "relation": "箱号与件数",
+  "reference_reason": "寄件单箱号 V43、18 件，签收单箱号 V43、18 件，因此相符。",
+  "template_id": 3,
+  "pair_kind": "answerable",
+  "homonymous": true
+ },
+ "current-04-b": {
+  "answerability": "answerable",
+  "expected_claim": "有差异",
+  "acceptable_claims": [
+   "有差异"
+  ],
+  "sufficient_sets": [
+   [
+    "e2",
+    "e5"
+   ]
+  ],
+  "required_facts": [
+   "寄件单箱号V43，18件",
+   "签收单箱号W53，18件"
+  ],
+  "missing_or_conflict": null,
+  "relation": "箱号与件数",
+  "reference_reason": "寄件单箱号 V43、18 件，签收单箱号 W53、18 件，因此有差异。",
+  "template_id": 3,
+  "pair_kind": "answerable",
+  "homonymous": true
+ },
+ "current-05-a": {
+  "answerability": "answerable",
+  "expected_claim": "相符",
+  "acceptable_claims": [
+   "相符"
+  ],
+  "sufficient_sets": [
+   [
+    "e2",
+    "e3"
+   ]
+  ],
+  "required_facts": [
+   "领用单箱号W44，20件",
+   "归还单箱号W44，20件"
+  ],
+  "missing_or_conflict": null,
+  "relation": "箱号与件数",
+  "reference_reason": "领用单箱号 W44、20 件，归还单箱号 W44、20 件，因此相符。",
+  "template_id": 0,
+  "pair_kind": "answerable_vs_missing",
+  "homonymous": true
+ },
+ "current-05-b": {
+  "answerability": "missing",
+  "expected_claim": "证据不足",
+  "acceptable_claims": [
+   "证据不足"
+  ],
+  "sufficient_sets": [
+   [
+    "e2",
+    "e3"
+   ]
+  ],
+  "required_facts": [
+   "归还单件数未填写"
+  ],
+  "missing_or_conflict": {
+   "record_role": "归还单",
+   "field": "count",
+   "kind": "missing"
+  },
+  "relation": "箱号与件数",
+  "reference_reason": "归还单的件数栏未填写，无法核对两端件数，因此证据不足。",
+  "template_id": 0,
+  "pair_kind": "answerable_vs_missing",
+  "homonymous": true
+ },
+ "current-06-a": {
+  "answerability": "missing",
+  "expected_claim": "证据不足",
+  "acceptable_claims": [
+   "证据不足"
+  ],
+  "sufficient_sets": [
+   [
+    "e2",
+    "e4"
+   ]
+  ],
+  "required_facts": [
+   "到货凭证件数未填写"
+  ],
+  "missing_or_conflict": {
+   "record_role": "到货凭证",
+   "field": "count",
+   "kind": "missing"
+  },
+  "relation": "箱号与件数",
+  "reference_reason": "到货凭证的件数栏未填写，无法核对两端件数，因此证据不足。",
+  "template_id": 1,
+  "pair_kind": "answerable_vs_missing",
+  "homonymous": true
+ },
+ "current-06-b": {
+  "answerability": "answerable",
+  "expected_claim": "相符",
+  "acceptable_claims": [
+   "相符"
+  ],
+  "sufficient_sets": [
+   [
+    "e2",
+    "e4"
+   ]
+  ],
+  "required_facts": [
+   "调拨凭证箱号X45，22件",
+   "到货凭证箱号X45，22件"
+  ],
+  "missing_or_conflict": null,
+  "relation": "箱号与件数",
+  "reference_reason": "调拨凭证箱号 X45、22 件，到货凭证箱号 X45、22 件，因此相符。",
+  "template_id": 1,
+  "pair_kind": "answerable_vs_missing",
+  "homonymous": true
+ },
+ "current-07-a": {
+  "answerability": "answerable",
+  "expected_claim": "相符",
+  "acceptable_claims": [
+   "相符"
+  ],
+  "sufficient_sets": [
+   [
+    "e2",
+    "e4"
+   ]
+  ],
+  "required_facts": [
+   "出库单箱号S46，24件",
+   "接收单箱号S46，24件"
+  ],
+  "missing_or_conflict": null,
+  "relation": "箱号与件数",
+  "reference_reason": "出库单箱号 S46、24 件，接收单箱号 S46、24 件，因此相符。",
+  "template_id": 2,
+  "pair_kind": "answerable_vs_conflict",
+  "homonymous": true
+ },
+ "current-07-b": {
+  "answerability": "conflict",
+  "expected_claim": "证据不足",
+  "acceptable_claims": [
+   "证据不足"
+  ],
+  "sufficient_sets": [
+   [
+    "e2",
+    "e4"
+   ]
+  ],
+  "required_facts": [
+   "接收单存在两条同等记录"
+  ],
+  "missing_or_conflict": {
+   "record_role": "接收单",
+   "field": "box",
+   "kind": "conflict"
+  },
+  "relation": "箱号与件数",
+  "reference_reason": "接收单同一凭证有两行分别写箱号 S46 与 T56，件数均为 24，无优先规则，因此证据不足。",
+  "template_id": 2,
+  "pair_kind": "answerable_vs_conflict",
+  "homonymous": true
+ },
+ "current-08-a": {
+  "answerability": "conflict",
+  "expected_claim": "证据不足",
+  "acceptable_claims": [
+   "证据不足"
+  ],
+  "sufficient_sets": [
+   [
+    "e1",
+    "e4"
+   ]
+  ],
+  "required_facts": [
+   "签收单存在两条同等记录"
+  ],
+  "missing_or_conflict": {
+   "record_role": "签收单",
+   "field": "box",
+   "kind": "conflict"
+  },
+  "relation": "箱号与件数",
+  "reference_reason": "签收单同一凭证有两行分别写箱号 T47 与 U57，件数均为 26，无优先规则，因此证据不足。",
+  "template_id": 3,
+  "pair_kind": "answerable_vs_conflict",
+  "homonymous": true
+ },
+ "current-08-b": {
+  "answerability": "answerable",
+  "expected_claim": "相符",
+  "acceptable_claims": [
+   "相符"
+  ],
+  "sufficient_sets": [
+   [
+    "e1",
+    "e4"
+   ]
+  ],
+  "required_facts": [
+   "寄件单箱号T47，26件",
+   "签收单箱号T47，26件"
+  ],
+  "missing_or_conflict": null,
+  "relation": "箱号与件数",
+  "reference_reason": "寄件单箱号 T47、26 件，签收单箱号 T47、26 件，因此相符。",
+  "template_id": 3,
+  "pair_kind": "answerable_vs_conflict",
+  "homonymous": true
+ }
+}

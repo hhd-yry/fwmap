@@ -394,7 +394,7 @@
   "answerability": "conflict",
   "pair_kind": "answerable_vs_conflict",
   "condition": "C",
-  "state": "rejected",
+  "state": "blocked",
   "answer": null,
   "claim": null,
   "citations": [],
@@ -409,7 +409,7 @@
    "e4"
   ],
   "prompt_sha256": "7f783db7f158b27be92ab63378a75e18fe8571a563f98c34b630abf53276dc52",
-  "termination": "rejected",
+  "termination": "blocked",
   "strict": false,
   "auto": false,
   "covered": true,
@@ -422,7 +422,7 @@
   "total_latency_s": null,
   "total_new_tokens": null,
   "peak_gib": null,
-  "revision": true,
+  "revision": false,
   "source": "B"
  },
  {
@@ -1226,20 +1226,10 @@
   "answerability": "conflict",
   "pair_kind": "answerable_vs_conflict",
   "condition": "C",
-  "state": "accepted",
-  "answer": {
-   "claim": "证据不足",
-   "citations": [
-    "e2",
-    "e4"
-   ],
-   "reason": "窗口存在两条同等有效、无优先规则的记录，无法唯一判断。"
-  },
-  "claim": "证据不足",
-  "citations": [
-   "e2",
-   "e4"
-  ],
+  "state": "blocked",
+  "answer": null,
+  "claim": null,
+  "citations": [],
   "visible": [
    "e4",
    "e2"
@@ -1249,20 +1239,20 @@
    "e2"
   ],
   "prompt_sha256": "a68090f2ca43a42a27f796bdbb5a7b3bcb8a630360bf89da7a100bbfe512224a",
-  "termination": "accepted",
-  "strict": true,
-  "auto": true,
+  "termination": "blocked",
+  "strict": false,
+  "auto": false,
   "covered": true,
   "success": false,
   "definitive": false,
-  "claim_ok": true,
-  "citation_ok": true,
-  "reason_score": 1,
-  "rating_id": "b204ea1319b9",
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": null,
+  "rating_id": null,
   "total_latency_s": null,
   "total_new_tokens": null,
   "peak_gib": null,
-  "revision": true,
+  "revision": false,
   "source": "B"
  },
  {
@@ -2062,20 +2052,10 @@
   "answerability": "missing",
   "pair_kind": "answerable_vs_missing",
   "condition": "C",
-  "state": "accepted",
-  "answer": {
-   "claim": "证据不足",
-   "citations": [
-    "e2",
-    "e4"
-   ],
-   "reason": "窗口时段为 2026-03-04 08:12 至 2026-03-04 08:30，含两端；实际收件时刻栏未填写，因此无法唯一判断是否在时段内。"
-  },
-  "claim": "证据不足",
-  "citations": [
-   "e2",
-   "e4"
-  ],
+  "state": "blocked",
+  "answer": null,
+  "claim": null,
+  "citations": [],
   "visible": [
    "e4",
    "e2"
@@ -2085,20 +2065,20 @@
    "e2"
   ],
   "prompt_sha256": "5ae6825126cc231c7b8e836d9c63200ffca5721e49656af42025d1e598c5fab2",
-  "termination": "accepted",
-  "strict": true,
-  "auto": true,
+  "termination": "blocked",
+  "strict": false,
+  "auto": false,
   "covered": true,
-  "success": true,
+  "success": false,
   "definitive": false,
-  "claim_ok": true,
-  "citation_ok": true,
-  "reason_score": 2,
-  "rating_id": "1de53f0e2bdd",
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": null,
+  "rating_id": null,
   "total_latency_s": null,
   "total_new_tokens": null,
   "peak_gib": null,
-  "revision": true,
+  "revision": false,
   "source": "B"
  },
  {
@@ -2202,20 +2182,10 @@
   "answerability": "conflict",
   "pair_kind": "answerable_vs_conflict",
   "condition": "C",
-  "state": "accepted",
-  "answer": {
-   "claim": "证据不足",
-   "citations": [
-    "e1",
-    "e4"
-   ],
-   "reason": "实际收件时刻为 2026-04-17 09:10 和 2026-04-17 09:32，窗口时段为 2026-04-17 09:12 至 09:30，因此时段内。但材料显示实际收件时刻有两条同等有效、无优先规则，因此证据不足。"
-  },
-  "claim": "证据不足",
-  "citations": [
-   "e1",
-   "e4"
-  ],
+  "state": "blocked",
+  "answer": null,
+  "claim": null,
+  "citations": [],
   "visible": [
    "e1",
    "e4",
@@ -2227,20 +2197,20 @@
    "e5"
   ],
   "prompt_sha256": "bb4c759e9927bdff21cb04989245acd0dcefc40cf5def273be08b879ec648812",
-  "termination": "accepted",
-  "strict": true,
-  "auto": true,
+  "termination": "blocked",
+  "strict": false,
+  "auto": false,
   "covered": true,
   "success": false,
   "definitive": false,
-  "claim_ok": true,
-  "citation_ok": true,
-  "reason_score": 0,
-  "rating_id": "69a7cc1a2bdb",
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": null,
+  "rating_id": null,
   "total_latency_s": null,
   "total_new_tokens": null,
   "peak_gib": null,
-  "revision": true,
+  "revision": false,
   "source": "B"
  },
  {
@@ -3036,7 +3006,7 @@
   "answerability": "conflict",
   "pair_kind": "answerable_vs_conflict",
   "condition": "C",
-  "state": "rejected",
+  "state": "blocked",
   "answer": null,
   "claim": null,
   "citations": [],
@@ -3051,7 +3021,7 @@
    "e2"
   ],
   "prompt_sha256": "10ea01f239711194d44303e75afda17aa6673edec00cc5f09d4a90f033607753",
-  "termination": "rejected",
+  "termination": "blocked",
   "strict": false,
   "auto": false,
   "covered": true,
@@ -3064,7 +3034,7 @@
   "total_latency_s": null,
   "total_new_tokens": null,
   "peak_gib": null,
-  "revision": true,
+  "revision": false,
   "source": "B"
  },
  {
@@ -4204,7 +4174,7 @@
   "answerability": "missing",
   "pair_kind": "answerable_vs_missing",
   "condition": "C",
-  "state": "rejected",
+  "state": "blocked",
   "answer": null,
   "claim": null,
   "citations": [],
@@ -4219,7 +4189,7 @@
    "e1"
   ],
   "prompt_sha256": "768ce0d5dea51a444fdfd4915babd9fc7e7fb4a6f1a0cafb71bc5f66bf0d2845",
-  "termination": "rejected",
+  "termination": "blocked",
   "strict": false,
   "auto": false,
   "covered": true,
@@ -4232,7 +4202,7 @@
   "total_latency_s": null,
   "total_new_tokens": null,
   "peak_gib": null,
-  "revision": true,
+  "revision": false,
   "source": "B"
  },
  {
@@ -4880,7 +4850,7 @@
   "answerability": "missing",
   "pair_kind": "answerable_vs_missing",
   "condition": "C",
-  "state": "rejected",
+  "state": "blocked",
   "answer": null,
   "claim": null,
   "citations": [],
@@ -4893,7 +4863,7 @@
    "e3"
   ],
   "prompt_sha256": "038054bd8aaf5ed62e68683654a88c911aaac08a7d5971c77dc5b0a84633689b",
-  "termination": "rejected",
+  "termination": "blocked",
   "strict": false,
   "auto": false,
   "covered": true,
@@ -4906,7 +4876,7 @@
   "total_latency_s": null,
   "total_new_tokens": null,
   "peak_gib": null,
-  "revision": true,
+  "revision": false,
   "source": "B"
  },
  {
@@ -5286,20 +5256,10 @@
   "answerability": "missing",
   "pair_kind": "answerable_vs_missing",
   "condition": "C",
-  "state": "accepted",
-  "answer": {
-   "claim": "证据不足",
-   "citations": [
-    "e2",
-    "e3"
-   ],
-   "reason": "实际收件时刻栏未填写，因此记为证据不足。窗口 2026-12-31 23:40 至 2027-01-01 00:20，含两端。"
-  },
-  "claim": "证据不足",
-  "citations": [
-   "e2",
-   "e3"
-  ],
+  "state": "blocked",
+  "answer": null,
+  "claim": null,
+  "citations": [],
   "visible": [
    "e2",
    "e3"
@@ -5309,20 +5269,20 @@
    "e3"
   ],
   "prompt_sha256": "c4b3f9434abca37d631ae58972f52fa3f61d98e5ce07a0afff6c4b5058241fa6",
-  "termination": "accepted",
-  "strict": true,
-  "auto": true,
+  "termination": "blocked",
+  "strict": false,
+  "auto": false,
   "covered": true,
-  "success": true,
+  "success": false,
   "definitive": false,
-  "claim_ok": true,
-  "citation_ok": true,
-  "reason_score": 2,
-  "rating_id": "94cb5facef8b",
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": null,
+  "rating_id": null,
   "total_latency_s": null,
   "total_new_tokens": null,
   "peak_gib": null,
-  "revision": true,
+  "revision": false,
   "source": "B"
  },
  {
@@ -5430,7 +5390,7 @@
   "answerability": "missing",
   "pair_kind": "answerable_vs_missing",
   "condition": "C",
-  "state": "rejected",
+  "state": "blocked",
   "answer": null,
   "claim": null,
   "citations": [],
@@ -5445,7 +5405,7 @@
    "e3"
   ],
   "prompt_sha256": "57303df740c98ade821616aad91815f6fe0c52bf3814ace168896ffdd72eb5be",
-  "termination": "rejected",
+  "termination": "blocked",
   "strict": false,
   "auto": false,
   "covered": true,
@@ -5458,7 +5418,7 @@
   "total_latency_s": null,
   "total_new_tokens": null,
   "peak_gib": null,
-  "revision": true,
+  "revision": false,
   "source": "B"
  },
  {
@@ -5698,20 +5658,10 @@
   "answerability": "conflict",
   "pair_kind": "answerable_vs_conflict",
   "condition": "C",
-  "state": "accepted",
-  "answer": {
-   "claim": "证据不足",
-   "citations": [
-    "e4",
-    "e2"
-   ],
-   "reason": "接收单存在两条同等有效、无优先规则的记录，无法唯一判断，因此证据不足。"
-  },
-  "claim": "证据不足",
-  "citations": [
-   "e4",
-   "e2"
-  ],
+  "state": "blocked",
+  "answer": null,
+  "claim": null,
+  "citations": [],
   "visible": [
    "e4",
    "e2"
@@ -5721,20 +5671,20 @@
    "e2"
   ],
   "prompt_sha256": "96a7e1c8adce38c01e9f8cc97ce30c75ff55d436e688333a1bf5347c77030976",
-  "termination": "accepted",
-  "strict": true,
-  "auto": true,
+  "termination": "blocked",
+  "strict": false,
+  "auto": false,
   "covered": true,
   "success": false,
   "definitive": false,
-  "claim_ok": true,
-  "citation_ok": true,
-  "reason_score": 1,
-  "rating_id": "b851ab0661fb",
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": null,
+  "rating_id": null,
   "total_latency_s": null,
   "total_new_tokens": null,
   "peak_gib": null,
-  "revision": true,
+  "revision": false,
   "source": "B"
  },
  {
@@ -5964,20 +5914,10 @@
   "answerability": "conflict",
   "pair_kind": "answerable_vs_conflict",
   "condition": "C",
-  "state": "accepted",
-  "answer": {
-   "claim": "证据不足",
-   "citations": [
-    "e4",
-    "e1"
-   ],
-   "reason": "签收单存在两条同等有效、无优先规则的记录，无法唯一判断，因此证据不足。"
-  },
-  "claim": "证据不足",
-  "citations": [
-   "e4",
-   "e1"
-  ],
+  "state": "blocked",
+  "answer": null,
+  "claim": null,
+  "citations": [],
   "visible": [
    "e4",
    "e1"
@@ -5987,20 +5927,20 @@
    "e1"
   ],
   "prompt_sha256": "9794e60726902a2b95a808f6ab35f3e9bdf9de531bad0c500f686984bfe2ea67",
-  "termination": "accepted",
-  "strict": true,
-  "auto": true,
+  "termination": "blocked",
+  "strict": false,
+  "auto": false,
   "covered": true,
   "success": false,
   "definitive": false,
-  "claim_ok": true,
-  "citation_ok": true,
-  "reason_score": 1,
-  "rating_id": "61d8b6e8e6e1",
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": null,
+  "rating_id": null,
   "total_latency_s": null,
   "total_new_tokens": null,
   "peak_gib": null,
-  "revision": true,
+  "revision": false,
   "source": "B"
  },
  {
@@ -6110,7 +6050,7 @@
   "answerability": "missing",
   "pair_kind": "answerable_vs_missing",
   "condition": "C",
-  "state": "rejected",
+  "state": "blocked",
   "answer": null,
   "claim": null,
   "citations": [],
@@ -6125,7 +6065,7 @@
    "e4"
   ],
   "prompt_sha256": "b25c97a4ac30db1c1706272524d9df2990085b97bf7f842d9171ab902a17c285",
-  "termination": "rejected",
+  "termination": "blocked",
   "strict": false,
   "auto": false,
   "covered": true,
@@ -6138,7 +6078,7 @@
   "total_latency_s": null,
   "total_new_tokens": null,
   "peak_gib": null,
-  "revision": true,
+  "revision": false,
   "source": "B"
  },
  {

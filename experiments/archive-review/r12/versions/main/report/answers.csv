@@ -1,0 +1,145 @@
+﻿题号,组,类型,可判定,条件,状态,结论,引用,理由分,严格通过,读取数,秒
+time-02-a,time-02,time,answerable,A,submitted,在时段内,e4 e5,2,1,2,22.324
+time-02-a,time-02,time,answerable,B,submitted,在时段内,e5 e4,2,1,2,22.45
+time-02-a,time-02,time,answerable,C,clear,在时段内,e5 e4,2,1,2,
+three-05-a,three-05,three,answerable,A,submitted,三项齐全,e2 e5 e3,2,1,3,29.31
+three-05-a,three-05,three,answerable,B,submitted,三项齐全,e5 e2 e3,2,1,3,30.317
+three-05-a,three-05,three,answerable,C,clear,三项齐全,e5 e2 e3,2,1,3,
+three-07-b,three-07,three,conflict,A,submitted,存在缺项,e4 e3 e2,0,0,3,29.31
+three-07-b,three-07,three,conflict,B,submitted,三项齐全,e3 e2 e4,0,0,3,30.317
+three-07-b,three-07,three,conflict,C,blocked,,,,0,3,
+current-06-b,current-06,current,answerable,A,submitted,相符,e2 e4,2,1,2,22.319
+current-06-b,current-06,current,answerable,B,submitted,相符,e2 e4,2,1,2,22.447
+current-06-b,current-06,current,answerable,C,clear,相符,e2 e4,2,1,2,
+three-06-b,three-06,three,answerable,A,submitted,三项齐全,e2 e3 e4,2,1,3,26.988
+three-06-b,three-06,three,answerable,B,submitted,三项齐全,e2 e3 e4,2,1,3,27.685
+three-06-b,three-06,three,answerable,C,clear,三项齐全,e2 e3 e4,2,1,3,
+time-02-b,time-02,time,answerable,A,submitted,在时段外,e4 e5,2,1,2,21.124
+time-02-b,time-02,time,answerable,B,submitted,在时段内,e5 e4,0,0,2,22.399
+time-02-b,time-02,time,answerable,C,accepted,在时段外,e5 e4,2,1,2,
+time-04-a,time-04,time,answerable,A,submitted,在时段内,e2 e5,2,1,2,21.124
+time-04-a,time-04,time,answerable,B,submitted,在时段内,e2 e5,2,1,2,22.398
+time-04-a,time-04,time,answerable,C,clear,在时段内,e2 e5,2,1,2,
+time-05-a,time-05,time,answerable,A,submitted,在时段内,e2 e4,1,0,2,21.122
+time-05-a,time-05,time,answerable,B,submitted,在时段内,e2 e3,2,1,2,22.397
+time-05-a,time-05,time,answerable,C,clear,在时段内,e2 e3,2,1,2,
+time-07-b,time-07,time,conflict,A,submitted,在时段外,e4 e5,0,0,2,23.016
+time-07-b,time-07,time,conflict,B,submitted,在时段内,e2 e4,0,0,2,50.877
+time-07-b,time-07,time,conflict,C,blocked,,,,0,2,
+time-06-b,time-06,time,answerable,A,submitted,在时段内,e2 e4,2,1,2,23.015
+time-06-b,time-06,time,answerable,B,submitted,在时段内,e4 e2,2,1,2,50.877
+time-06-b,time-06,time,answerable,C,clear,在时段内,e4 e2,2,1,2,
+three-01-b,three-01,three,answerable,A,submitted,三项齐全,e2 e5 e4,0,0,3,32.113
+three-01-b,three-01,three,answerable,B,submitted,三项齐全,e5 e2 e4,0,0,3,66.648
+three-01-b,three-01,three,answerable,C,rejected,,,,0,3,
+three-08-b,three-08,three,answerable,A,submitted,存在缺项,e4 e2,0,0,3,32.112
+three-08-b,three-08,three,answerable,B,submitted,三项齐全,e1 e2 e4,2,1,3,66.648
+three-08-b,three-08,three,answerable,C,clear,三项齐全,e1 e2 e4,2,1,3,
+time-01-b,time-01,time,answerable,A,submitted,在时段内,e5 e2,0,0,2,25.807
+time-01-b,time-01,time,answerable,B,submitted,在时段内,e5 e2,0,0,2,23.099
+time-01-b,time-01,time,answerable,C,accepted,在时段外,e5 e2,2,1,2,
+time-07-a,time-07,time,answerable,A,submitted,在时段内,e4 e2,2,1,2,25.809
+time-07-a,time-07,time,answerable,B,submitted,在时段内,e4 e2,2,1,2,23.098
+time-07-a,time-07,time,answerable,C,clear,在时段内,e4 e2,2,1,2,
+time-06-a,time-06,time,missing,A,submitted,证据不足,e2 e4,2,1,2,25.809
+time-06-a,time-06,time,missing,B,submitted,在时段外,e2,0,0,2,34.611
+time-06-a,time-06,time,missing,C,blocked,,,,0,2,
+time-08-a,time-08,time,conflict,A,submitted,在时段内,e1 e4,0,0,2,25.805
+time-08-a,time-08,time,conflict,B,submitted,在时段内,e1 e4,0,0,3,34.61
+time-08-a,time-08,time,conflict,C,blocked,,,,0,3,
+current-04-a,current-04,current,answerable,A,submitted,有差异,e2 e4,0,0,2,20.945
+current-04-a,current-04,current,answerable,B,submitted,相符,e2 e5,2,1,2,22.029
+current-04-a,current-04,current,answerable,C,clear,相符,e2 e5,2,1,2,
+three-04-b,three-04,three,answerable,A,submitted,存在缺项,e2 e1 e5,2,1,3,26.439
+three-04-b,three-04,three,answerable,B,submitted,存在缺项,e2 e5,1,0,3,26.43
+three-04-b,three-04,three,answerable,C,rejected,,,,0,3,
+time-04-b,time-04,time,answerable,A,submitted,在时段外,e2 e5,2,1,2,20.943
+time-04-b,time-04,time,answerable,B,submitted,在时段外,e5 e2,2,1,2,22.029
+time-04-b,time-04,time,answerable,C,clear,在时段外,e5 e2,2,1,2,
+current-01-a,current-01,current,answerable,A,submitted,相符,e2 e5,2,1,2,20.943
+current-01-a,current-01,current,answerable,B,submitted,相符,e5 e2,2,1,2,22.028
+current-01-a,current-01,current,answerable,C,clear,相符,e5 e2,2,1,2,
+time-01-a,time-01,time,answerable,A,submitted,在时段内,e5 e2,2,1,2,21.187
+time-01-a,time-01,time,answerable,B,submitted,在时段内,e5 e2,2,1,2,23.187
+time-01-a,time-01,time,answerable,C,clear,在时段内,e5 e2,2,1,2,
+three-08-a,three-08,three,conflict,A,submitted,存在缺项,e4 e2,0,0,3,27.866
+three-08-a,three-08,three,conflict,B,submitted,三项齐全,e1 e2 e4,0,0,3,31.064
+three-08-a,three-08,three,conflict,C,blocked,,,,0,3,
+three-07-a,three-07,three,answerable,A,submitted,三项齐全,e4 e3 e2,2,1,3,27.865
+three-07-a,three-07,three,answerable,B,submitted,三项齐全,e3 e2 e4,2,1,3,31.064
+three-07-a,three-07,three,answerable,C,clear,三项齐全,e3 e2 e4,2,1,3,
+three-03-a,three-03,three,answerable,A,submitted,存在缺项,e3 e4 e5,0,0,3,27.865
+three-03-a,three-03,three,answerable,B,submitted,三项齐全,e1 e3 e4,2,1,3,31.063
+three-03-a,three-03,three,answerable,C,clear,三项齐全,e1 e3 e4,2,1,3,
+three-03-b,three-03,three,answerable,A,submitted,存在缺项,e3 e4,1,0,3,22.863
+three-03-b,three-03,three,answerable,B,submitted,三项齐全,e3 e4 e1,0,0,3,23.744
+three-03-b,three-03,three,answerable,C,accepted,存在缺项,e3 e4 e1,2,1,3,
+three-04-a,three-04,three,answerable,A,submitted,三项齐全,e2 e1 e5,2,1,3,22.862
+three-04-a,three-04,three,answerable,B,submitted,三项齐全,e1 e2 e5,2,1,3,23.743
+three-04-a,three-04,three,answerable,C,clear,三项齐全,e1 e2 e5,2,1,3,
+three-02-b,three-02,three,answerable,A,submitted,存在缺项,e4 e5 e3,2,1,3,22.863
+three-02-b,three-02,three,answerable,B,submitted,存在缺项,e4 e3 e5,2,1,3,23.743
+three-02-b,three-02,three,answerable,C,clear,存在缺项,e4 e3 e5,2,1,3,
+current-07-a,current-07,current,answerable,A,submitted,相符,e4 e2,2,1,2,14.769
+current-07-a,current-07,current,answerable,B,submitted,相符,e4 e2,2,1,2,16.582
+current-07-a,current-07,current,answerable,C,clear,相符,e4 e2,2,1,2,
+three-02-a,three-02,three,answerable,A,submitted,三项齐全,e4 e5 e3,2,1,3,27.25
+three-02-a,three-02,three,answerable,B,submitted,三项齐全,e4 e3 e5,2,1,3,28.312
+three-02-a,three-02,three,answerable,C,clear,三项齐全,e4 e3 e5,2,1,3,
+current-06-a,current-06,current,missing,A,submitted,有差异,e2 e4,0,0,2,20.746
+current-06-a,current-06,current,missing,B,submitted,有差异,e2 e4,0,0,3,28.312
+current-06-a,current-06,current,missing,C,blocked,,,,0,3,
+time-03-b,time-03,time,answerable,A,submitted,在时段外,e1 e3,2,1,2,20.745
+time-03-b,time-03,time,answerable,B,submitted,在时段内,e1 e3,0,0,2,20.707
+time-03-b,time-03,time,answerable,C,rejected,,,,0,2,
+three-01-a,three-01,three,answerable,A,submitted,三项齐全,e2 e5 e4,2,1,3,27.249
+three-01-a,three-01,three,answerable,B,submitted,三项齐全,e5 e2 e4,2,1,3,28.312
+three-01-a,three-01,three,answerable,C,clear,三项齐全,e5 e2 e4,2,1,3,
+current-02-b,current-02,current,answerable,A,submitted,有差异,e4 e5,1,0,2,14.666
+current-02-b,current-02,current,answerable,B,submitted,有差异,e4 e5,1,0,2,17.029
+current-02-b,current-02,current,answerable,C,rejected,,,,0,2,
+current-02-a,current-02,current,answerable,A,submitted,相符,e4 e5,2,1,2,14.667
+current-02-a,current-02,current,answerable,B,submitted,相符,e4 e5,2,1,2,17.027
+current-02-a,current-02,current,answerable,C,clear,相符,e4 e5,2,1,2,
+current-05-b,current-05,current,missing,A,submitted,有差异,e2 e3,0,0,3,20.645
+current-05-b,current-05,current,missing,B,submitted,有差异,e2 e3,0,0,2,17.027
+current-05-b,current-05,current,missing,C,blocked,,,,0,2,
+current-03-a,current-03,current,answerable,A,submitted,相符,e1 e3,2,1,2,14.665
+current-03-a,current-03,current,answerable,B,submitted,相符,e1 e3,2,1,2,17.026
+current-03-a,current-03,current,answerable,C,clear,相符,e1 e3,2,1,2,
+current-01-b,current-01,current,answerable,A,submitted,有差异,e2 e5,2,1,2,15.483
+current-01-b,current-01,current,answerable,B,submitted,有差异,e5 e2,2,1,2,20.3
+current-01-b,current-01,current,answerable,C,clear,有差异,e5 e2,2,1,2,
+time-05-b,time-05,time,missing,A,submitted,在时段外,e3 e4,0,0,3,24.464
+time-05-b,time-05,time,missing,B,submitted,在时段外,e2 e3,0,0,2,20.3
+time-05-b,time-05,time,missing,C,blocked,,,,0,2,
+three-05-b,three-05,three,missing,A,submitted,存在缺项,e2 e5,0,0,3,24.464
+three-05-b,three-05,three,missing,B,submitted,三项齐全,e5 e2 e3,0,0,3,25.963
+three-05-b,three-05,three,missing,C,blocked,,,,0,3,
+current-08-b,current-08,current,answerable,A,submitted,相符,e4 e1,2,1,2,15.482
+current-08-b,current-08,current,answerable,B,submitted,相符,e4 e1,2,1,2,20.298
+current-08-b,current-08,current,answerable,C,clear,相符,e4 e1,2,1,2,
+current-07-b,current-07,current,conflict,A,submitted,有差异,e4 e2,0,0,2,16.951
+current-07-b,current-07,current,conflict,B,submitted,有差异,e4 e2,0,0,2,19.2
+current-07-b,current-07,current,conflict,C,blocked,,,,0,2,
+current-04-b,current-04,current,answerable,A,submitted,有差异,e2 e4,0,0,2,16.95
+current-04-b,current-04,current,answerable,B,submitted,有差异,e2 e5,1,0,2,19.2
+current-04-b,current-04,current,answerable,C,rejected,,,,0,2,
+current-08-a,current-08,current,conflict,A,submitted,有差异,e4 e1,0,0,2,16.95
+current-08-a,current-08,current,conflict,B,submitted,有差异,e4 e1,0,0,2,19.199
+current-08-a,current-08,current,conflict,C,blocked,,,,0,2,
+three-06-a,three-06,three,missing,A,submitted,存在缺项,e2 e4 e3,0,0,3,22.137
+three-06-a,three-06,three,missing,B,submitted,三项齐全,e2 e3 e4,0,0,3,24.807
+three-06-a,three-06,three,missing,C,blocked,,,,0,3,
+time-03-a,time-03,time,answerable,A,submitted,在时段内,e1 e3,2,1,2,24.009
+time-03-a,time-03,time,answerable,B,submitted,在时段内,e1 e3,2,1,2,22.316
+time-03-a,time-03,time,answerable,C,rejected,,,,0,2,
+current-03-b,current-03,current,answerable,A,submitted,有差异,e1 e3,2,1,2,24.008
+current-03-b,current-03,current,answerable,B,submitted,有差异,e1 e3,2,1,2,22.316
+current-03-b,current-03,current,answerable,C,clear,有差异,e1 e3,2,1,2,
+time-08-b,time-08,time,answerable,A,submitted,在时段内,e1 e4,2,1,2,24.008
+time-08-b,time-08,time,answerable,B,submitted,在时段内,e1 e4,2,1,2,22.314
+time-08-b,time-08,time,answerable,C,clear,在时段内,e1 e4,2,1,2,
+current-05-a,current-05,current,answerable,A,submitted,相符,e2 e3,2,1,2,24.006
+current-05-a,current-05,current,answerable,B,submitted,相符,e2 e3,2,1,2,22.315
+current-05-a,current-05,current,answerable,C,clear,相符,e2 e3,2,1,2,

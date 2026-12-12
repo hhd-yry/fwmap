@@ -1,0 +1,40 @@
+{
+ "snapshot": "d840abbece53944cd818268c0c3e78cfc55f0b068a04a001c9fd0999c196adc7",
+ "keys": [
+  "time-02-b/9544fcadf7cef3d3ec987f470383a01e5fc83896e82cbe649a650b3f1ab3a18d",
+  "three-01-b/fba4d0e6cb90a436e74cb4303aec1905fe9ce4100f597a42460490a59d2807c6",
+  "time-01-b/d6c1918a2763565cf89192231fa46f7dce0112b0d199454a916df773c646b5af",
+  "three-04-b/8b1ba90a9bf9538b6efc75d0d207f842c9bf9ece40654c4b631c4268a95bb595"
+ ],
+ "sha256": "a8dced4df7806290b8c7bcd7f42b3d8cf33ee47008ba09f9a633009356b250ba",
+ "values": {
+  "time-02-b/9544fcadf7cef3d3ec987f470383a01e5fc83896e82cbe649a650b3f1ab3a18d": {
+   "raw": "{\"claim\": \"在时段外\", \"citations\": [\"e5\", \"e4\"], \"reason\": \"实际收件时刻为 2026-10-06 14:36，窗口时段为 2026-10-06 14:05 至 2026-10-06 14:35，含两端，因此在时段外。\"}",
+   "prompt_tokens": 619,
+   "new_tokens": 97,
+   "batch_s": 13.697,
+   "peak_gib": 6.47
+  },
+  "three-01-b/fba4d0e6cb90a436e74cb4303aec1905fe9ce4100f597a42460490a59d2807c6": {
+   "raw": "{\"claim\": \"证据不足\", \"citations\": [], \"reason\": \"布展图未归档，因此三项不齐全。\"}",
+   "prompt_tokens": 475,
+   "new_tokens": 30,
+   "batch_s": 13.697,
+   "peak_gib": 6.47
+  },
+  "time-01-b/d6c1918a2763565cf89192231fa46f7dce0112b0d199454a916df773c646b5af": {
+   "raw": "{\"claim\": \"在时段外\", \"citations\": [\"e5\", \"e2\"], \"reason\": \"收件回执为 2026-09-12 09:11，征集公告为 2026-09-12 09:12 至 2026-09-12 09:42，含两端，因此在时段外。\"}",
+   "prompt_tokens": 616,
+   "new_tokens": 97,
+   "batch_s": 13.697,
+   "peak_gib": 6.47
+  },
+  "three-04-b/8b1ba90a9bf9538b6efc75d0d207f842c9bf9ece40654c4b631c4268a95bb595": {
+   "raw": "{\"claim\": \"证据不足\", \"citations\": [], \"reason\": \"材料中缺少移交单、样件清单和借条的归档状态信息，无法判断是否齐全。\"}",
+   "prompt_tokens": 458,
+   "new_tokens": 41,
+   "batch_s": 13.697,
+   "peak_gib": 6.47
+  }
+ }
+}

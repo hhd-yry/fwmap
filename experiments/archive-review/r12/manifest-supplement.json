@@ -1,0 +1,215 @@
+{
+ "schema": 1,
+ "round": "R12",
+ "purpose": "补记冻结清单未覆盖的分词器/chat template/运行时版本，并明确摘要字段名。不修改已冻结的 manifest.json / manifest-replay.json。",
+ "digest_algorithms": {
+  "sorted_json": "sha256(json.dumps(obj, ensure_ascii=False, sort_keys=True).encode('utf-8'))",
+  "raw_bytes": "sha256(file bytes)",
+  "manifest_fingerprint_used_by_runner": "sorted_json"
+ },
+ "manifests": {
+  "main": {
+   "file": "manifest.json",
+   "raw_bytes_sha256": "906c5a5de1383969f541683cacbec868349e50ad3b59df0d6d2a6f32f6cdb7f6",
+   "sorted_json_sha256": "d840abbece53944cd818268c0c3e78cfc55f0b068a04a001c9fd0999c196adc7",
+   "runner_snapshot_tag": "d840abbece53944cd818268c0c3e78cfc55f0b068a04a001c9fd0999c196adc7",
+   "scripts_sha256_algorithm": "raw_bytes"
+  },
+  "replay": {
+   "file": "manifest-replay.json",
+   "raw_bytes_sha256": "f6ef123a1e185539c3c06721aad9d4f5502af048eafd537e8b9256b75383d131",
+   "sorted_json_sha256": "da4069d8e61d666658be2f2c8e815e483f828c88bd6f4e9445085cb89415746c",
+   "scripts_sha256_algorithm": "raw_bytes"
+  }
+ },
+ "tokenizer": {
+  "files": {
+   "config.json": {
+    "bytes": 663,
+    "sha256": "c0242402ad6a13b331ea320feea8c7e3776ffb7a4eff0757b9cd667e116d9a28",
+    "mtime": "2026-11-02 22:45:31"
+   },
+   "generation_config.json": {
+    "bytes": 242,
+    "sha256": "1a628a5775bc69cde01c6749a531150ca4d3189652c618a174f7077923acf3b1",
+    "mtime": "2026-11-02 22:45:31"
+   },
+   "merges.txt": {
+    "bytes": 1671839,
+    "sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+    "mtime": "2026-11-02 22:45:33"
+   },
+   "model.safetensors.index.json": {
+    "bytes": 27752,
+    "sha256": "998a078123ffc97763690de7f2a677eb89168af5eaf8a5e12e6bc24d18e25bdb",
+    "mtime": "2026-11-07 18:48:47"
+   },
+   "tokenizer.json": {
+    "bytes": 7031645,
+    "sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "mtime": "2026-11-07 18:34:28"
+   },
+   "tokenizer_config.json": {
+    "bytes": 7305,
+    "sha256": "959e7f1d9a1b7641a6d6ce05ca97b75c7894fcb66cbe5a040406458fb1128ee4",
+    "mtime": "2026-11-07 18:34:29"
+   },
+   "vocab.json": {
+    "bytes": 2776833,
+    "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+    "mtime": "2026-11-07 18:34:30"
+   }
+  },
+  "absent": [
+   {
+    "path": "special_tokens_map.json",
+    "state": "ABSENT"
+   },
+   {
+    "path": "chat_template.jinja",
+    "state": "ABSENT"
+   },
+   {
+    "path": "chat_template.json",
+    "state": "ABSENT"
+   }
+  ],
+  "chat_template": {
+   "source": "tokenizer_config.json#chat_template",
+   "bytes": 2507,
+   "sha256": "cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f",
+   "render_smoke_sha256": "d3a04d276e38e4be325d2d3e64bf9ae0b4388da85e53f6108fa0c912fc90c15e",
+   "token_ids": [
+    151644,
+    8948,
+    198,
+    37931,
+    151645,
+    198,
+    151644,
+    872,
+    198,
+    6448,
+    1207,
+    151645,
+    198,
+    151644,
+    77091,
+    198
+   ]
+  },
+  "probe": {
+   "class": "Qwen2Tokenizer",
+   "is_fast": true,
+   "tokenizers_version": "0.22.2",
+   "model_max_length": 32768,
+   "vocab_size": 151643,
+   "added_tokens_count": 22,
+   "special_tokens": {
+    "eos_token": "<|im_end|>",
+    "eos_token_id": 151645,
+    "pad_token": "<|endoftext|>",
+    "pad_token_id": 151643,
+    "bos_token": null,
+    "bos_token_id": null,
+    "unk_token": null
+   }
+  }
+ },
+ "runtime": {
+  "versions": {
+   "python": "3.13.0",
+   "torch": "2.6.0+cu124",
+   "transformers": "5.10.2",
+   "peft": "0.14.0",
+   "bitsandbytes": "0.50.2",
+   "accelerate": "1.15.0",
+   "safetensors": "0.7.0",
+   "tokenizers": "0.22.2",
+   "huggingface_hub": "1.18.0",
+   "numpy": "2.4.4"
+  },
+  "origins": {
+   "torch": "C:\\Users\\23760\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\torch",
+   "transformers": "C:\\Users\\23760\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\transformers",
+   "peft": "C:\\deepseek\\libs-train\\peft",
+   "bitsandbytes": "C:\\deepseek\\libs-train\\bitsandbytes",
+   "accelerate": "C:\\deepseek\\libs-train\\accelerate",
+   "safetensors": "C:\\Users\\23760\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\safetensors",
+   "tokenizers": "C:\\Users\\23760\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\tokenizers",
+   "huggingface_hub": "C:\\Users\\23760\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\huggingface_hub",
+   "numpy": "C:\\Users\\23760\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\numpy"
+  },
+  "pythonpath": "C:\\deepseek\\fwmap-tool;C:\\deepseek\\libs-train;C:\\deepseek\\libs-bnb",
+  "probe_at": "2026-12-12T22:51:20+0800",
+  "run_time_versions_from_initial_json": {
+   "torch": "2.6.0+cu124",
+   "transformers": "5.10.2",
+   "peft": "0.14.0"
+  },
+  "cuda_device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "cuda_total_gb": 8.0,
+  "precision": "4bit-nf4+fp16",
+  "run_identity_static_sha256": [
+   "45465eb0cae528f23e14b3554334d130637d8f5fc91288d55a8f3c7fbc6c14fb"
+  ],
+  "snapshot_tag": [
+   "d840abbece53944cd818268c0c3e78cfc55f0b068a04a001c9fd0999c196adc7"
+  ]
+ },
+ "original_code_recovery": {
+  "main": {
+   "r12.py": "4c1a2df0fe5e252c6a7ca0298f59c6349ef056e31f7060a9b8dbc7a9693ba3f4",
+   "r12_review.py": "e1b09b902a3afb4cdf1623e948d6d0e123b816965437427c6c8a9fb2d86d06dd",
+   "r12.ps1": "11437b77d4bc72d37f8e013ae084f28b3cacddae9292251ab49beb0b745e3357",
+   "r12_reader.py": "3a716ba53b12f0a6b0a368e48d9d1fcfe61195981c8922eb17bc1bcef2b5ebd2",
+   "note": "四个文件均按会话补丁链逐字节复原并与 manifest.json 逐一核对；r12_reader.py 的提交 blob 与冻结磁盘内容不同（两处 import/签名），不能直接用 git blob。"
+  },
+  "replay": {
+   "r12.py": "36dc740278f2a4041369adb3db3063c938419dfc8fc998d6929fe20d0dc246ab",
+   "r12_review.py": "16ef886ad956517e7e45940fcd4bd9181dcac0b4530923d57ad06155963e158d",
+   "r12.ps1": "cdacae1a7efd9c7b6e375ba43ccbdd144fa1bc7bd78d57c3085329a24174d835",
+   "note": "由原版加冻结后补丁复原，与 manifest-replay.json 核对。"
+  }
+ },
+ "traceability": {
+  "can_prove_for_run_time": [
+   "基座权重：加载前由 backends/qwen.py 逐分片比对 manifest.models.qwen.weights_sha256，且首条 initial 记录 weights_sha256_verified=true；日志随后打印 R9 loaded，说明 4 个分片全部通过。",
+   "R9 adapter：r12.py:196-198 先核对 identity['adapter_weight_sha256']==r12_config.r9_adapter_sha256 才打印 R9 loaded；adapter_config.json 摘要同 r12_config 一致。",
+   "推理依赖版本：initial/*.json 的 96 条记录中 model.versions 恒为 {torch:2.6.0+cu124, transformers:5.10.2, peft:0.14.0}（静态身份哈希只有 1 种）。",
+   "设备/精度：model.cuda.device=NVIDIA GeForce RTX 4060 Laptop GPU、total_gb=8.0、precision=4bit-nf4+fp16、load_seconds=16.66。",
+   "批次与冻结清单绑定：24 个 initial 批次文件的 snapshot 标签 d840abbe… == manifest.json 规范化 JSON 指纹。"
+  ],
+  "cannot_prove_for_run_time": [
+   "不能证明当时 tokenizer.json/tokenizer_config.json/vocab.json/merges.txt 的字节状态：manifest 从未记录这些摘要，运行时 base_identity 只覆盖 config.json + 权重 + index，不含 tokenizer 文件。",
+   "不能证明当时 chat_template 字符串未变：没有任何运行时 chat_template 摘要 / 渲染结果 / token id 落盘。",
+   "不能证明当时 tokenizer 类/后端/tokenizers 版本：日志无 tokenizer 行，results.json 丢弃 model identity。",
+   "不能证明当时 PYTHONPATH / python 解释器：日志无该行；r12.ps1 里有设置但该文件在 run 后又被修改（manifest 记录 11437b…，当前已变）。"
+  ],
+  "indirect_support_only": [
+   "tokenizer 相关文件 mtime 为 2026-11-02/11-07，早于 R12 运行（2026-12-12 21:11），若期间未被回写 mtime 则内容未动；mtime 不是密码学证明。",
+   "backends/qwen.py 当前 sha256 c9b9ac15… 与 manifest.scripts 记录一致（文件 mtime 2026-12-12 12:15:43 早于冻结 21:10），说明 tokenizer 加载代码与运行时一致：AutoTokenizer.from_pretrained(base, use_fast=True) → tok.apply_chat_template(...)。",
+   "当前环境重新载入 tokenizer 后：tokenizer.chat_template 与 tokenizer_config.json 完全一致、tokenizer.json 内嵌 vocab/merges 与 vocab.json/merges.txt 完全一致、added_tokens 22 个双侧一致——若这些文件在 run 后未被替换，则当时模板行为与现在相同。"
+  ],
+  "missing_for_full_reproducibility": [
+   "运行时 tokenizer 文件摘要（至少 tokenizer.json + tokenizer_config.json + chat_template 字符串）写进 manifest。",
+   "运行时环境快照：python -V、pip freeze/pip list --format=json、sys.path 与各包 __file__、CUDA 设备名（现在只在 initial/*.json 里，未纳入清单）。",
+   "固定样例 messages 的 apply_chat_template 渲染文本 sha256 / token ids（写入 manifest 或 results）。",
+   "run 时把 backend identity 完整写入 results.json（现在 _summary 丢掉 model/vram）。",
+   "manifest.inputs 增加 initial/*.json、revisions/*.json、results-original.json 等运行产物摘要，或将其纳入独立 manifest。"
+  ],
+  "minimum_actions": [
+   "在 freeze 时把 models.qwen.base_identity 与 models.qwen.tokenizer（含 chat_template_sha256/render_smoke）写入 manifest.json。",
+   "在 run/revise 启动时把 python -V、pip freeze、sys.path 来源、cuda 设备写成一个 runtime 块，并入 results.json 与 manifest。",
+   "把 initial/*.json 中已存在的 model identity 提升为顶层 manifest 字段，并在 inputs 里登记这些文件摘要。",
+   "（可选）在结果行里保留 prompt_tokens；当前单次生成路径没有落盘 prompt_tokens，缺少可用于反推 tokenizer 的计数证据。"
+  ],
+  "conclusion": "现有文件能证明“过去运行时用了哪个基座权重分片、哪个 adapter、torch/transformers/peft 版本、哪块 GPU”，但不能证明“过去运行时 tokenizer 与 chat template 的字节状态”。原因是清单与运行时身份都只覆盖权重/config.json，tokenizer 四件套与 chat_template 字符串从未被哈希或渲染记录；日志也不含任何版本或 tokenizer 行。要补齐必须回填 manifest 字段或补运行时快照；仅凭当前磁盘状态重算哈希不能等价于当时状态。"
+ },
+ "batch_index": {
+  "file": "versions/batch-index.json",
+  "sha256": "8a75b4eb35f57120c9919b966058c43a97777358aac47db2ec1afaecebf67b48",
+  "note": "A/B 初始批次与修订批次摘要；只读重建据此核对父批次未变。"
+ },
+ "generated_at": "2026-12-12T23:05:00+0800"
+}

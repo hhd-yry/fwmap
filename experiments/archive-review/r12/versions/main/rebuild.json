@@ -1,0 +1,18 @@
+{
+ "version": "main",
+ "ok": true,
+ "rows": 48,
+ "mismatches": [],
+ "mismatch_count": 0,
+ "revision_prompts": 9,
+ "revision_prompt_mismatches": [],
+ "archived_results_sha256": "3951dae441cf41650800eb2f5f2b8b2463e16927881d446a1696ec5473edc5b5",
+ "code_manifest": "manifest.json",
+ "code_digests": {
+  "r12.py": "4c1a2df0fe5e252c6a7ca0298f59c6349ef056e31f7060a9b8dbc7a9693ba3f4",
+  "r12_review.py": "e1b09b902a3afb4cdf1623e948d6d0e123b816965437427c6c8a9fb2d86d06dd",
+  "r12.ps1": "11437b77d4bc72d37f8e013ae084f28b3cacddae9292251ab49beb0b745e3357",
+  "r12_reader.py": "3a716ba53b12f0a6b0a368e48d9d1fcfe61195981c8922eb17bc1bcef2b5ebd2"
+ },
+ "note": "只读重建：不调用模型，使用归档代码版本、冻结输入和已存批次。"
+}

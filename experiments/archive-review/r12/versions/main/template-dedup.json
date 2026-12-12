@@ -1,0 +1,11 @@
+{
+ "opened": {
+  "C:\\deepseek\\fwmap-qwen-r10\\cases.json": 48,
+  "C:\\deepseek\\fwmap-qwen-r7\\cases.json": 24,
+  "C:\\deepseek\\fwmap-qwen-r8\\cases.json": 24,
+  "C:\\deepseek\\fwmap-qwen-r9\\cases.json": 24,
+  "C:\\deepseek\\work\\r6\\accept\\new24-cases.jsonl": 24,
+  "r11_inputs": 24
+ },
+ "note": "R12 题面按主体/批次归一化后与 R6–R11 已开封题及 R11 开发题无重复；每题至少 4 种模板，编号/数字替换不计为新模板。"
+}

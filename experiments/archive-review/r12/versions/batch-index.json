@@ -1,0 +1,249 @@
+{
+ "initial": {
+  "A/00.json": {
+   "keys": [
+    "time-02-a",
+    "three-05-a",
+    "three-07-b",
+    "current-06-b"
+   ],
+   "sha256": "d0fc54931a26f62ee5a98088c96470ae164078cc354945af48b6229e42d23157"
+  },
+  "A/01.json": {
+   "keys": [
+    "three-06-b",
+    "time-02-b",
+    "time-04-a",
+    "time-05-a"
+   ],
+   "sha256": "d36beec79017c7a51dbc57f4edfb5b004ee7f46895fddf934542f7fc97488843"
+  },
+  "A/02.json": {
+   "keys": [
+    "time-07-b",
+    "time-06-b",
+    "three-01-b",
+    "three-08-b"
+   ],
+   "sha256": "d66489b85f66732a3d64585c386256f571a0fde067d5c1ecdb50e50113112d3e"
+  },
+  "A/03.json": {
+   "keys": [
+    "time-01-b",
+    "time-07-a",
+    "time-06-a",
+    "time-08-a"
+   ],
+   "sha256": "15b8d88d3780ef55dede7e5c410486ddff977b692d577e4e278a990fd679675c"
+  },
+  "A/04.json": {
+   "keys": [
+    "current-04-a",
+    "three-04-b",
+    "time-04-b",
+    "current-01-a"
+   ],
+   "sha256": "0e4368318469e5ee53134928f9edbdae204e6379aff3c62c32db6a7d0fd57525"
+  },
+  "A/05.json": {
+   "keys": [
+    "time-01-a",
+    "three-08-a",
+    "three-07-a",
+    "three-03-a"
+   ],
+   "sha256": "48be0e3fba278536784f62a63e6c43814725feeae0aaf841454844e214d9a917"
+  },
+  "A/06.json": {
+   "keys": [
+    "three-03-b",
+    "three-04-a",
+    "three-02-b",
+    "current-07-a"
+   ],
+   "sha256": "25b7b01e7613c53a42f94177d91af45b9e2ddbda1947c1b051c814744627d5a5"
+  },
+  "A/07.json": {
+   "keys": [
+    "three-02-a",
+    "current-06-a",
+    "time-03-b",
+    "three-01-a"
+   ],
+   "sha256": "60c9b2ae3498610ed9b4c7affac608170207a55dab000970df3f765ffaacd67a"
+  },
+  "A/08.json": {
+   "keys": [
+    "current-02-b",
+    "current-02-a",
+    "current-05-b",
+    "current-03-a"
+   ],
+   "sha256": "465cf6e785c330c12317b5369726c626953c026101acc583f7dfe5c4f6807840"
+  },
+  "A/09.json": {
+   "keys": [
+    "current-01-b",
+    "time-05-b",
+    "three-05-b",
+    "current-08-b"
+   ],
+   "sha256": "2fa84cb40aaab8af660b7ae8cacca5d2a2382ae767646298952cae9c84f958b5"
+  },
+  "A/10.json": {
+   "keys": [
+    "current-07-b",
+    "current-04-b",
+    "current-08-a",
+    "three-06-a"
+   ],
+   "sha256": "c55fbdfcbd6b2a5c7b9889f23c608bf479dc1ebe4bb8c24133bbda064fcc1805"
+  },
+  "A/11.json": {
+   "keys": [
+    "time-03-a",
+    "current-03-b",
+    "time-08-b",
+    "current-05-a"
+   ],
+   "sha256": "d7051455747cce5ed63dd3898ec534d5228b51b7a135ba2f3184ed7d645ebfd9"
+  },
+  "B/00.json": {
+   "keys": [
+    "time-02-a",
+    "three-05-a",
+    "three-07-b",
+    "current-06-b"
+   ],
+   "sha256": "5d18c884dbf1a79b18206df95c46849ea6b92f4e957b80ea4485d83c0973c39a"
+  },
+  "B/01.json": {
+   "keys": [
+    "three-06-b",
+    "time-02-b",
+    "time-04-a",
+    "time-05-a"
+   ],
+   "sha256": "8e19eff3f6aa958bdfc6727cd709d0eb1e40b3697c4a9cf1587d3b2b3f95c387"
+  },
+  "B/02.json": {
+   "keys": [
+    "time-07-b",
+    "time-06-b",
+    "three-01-b",
+    "three-08-b"
+   ],
+   "sha256": "c8517c77f1285c5e4cd607159f951062e87d43cd8126390da3a36b642fcbebfd"
+  },
+  "B/03.json": {
+   "keys": [
+    "time-01-b",
+    "time-07-a",
+    "time-06-a",
+    "time-08-a"
+   ],
+   "sha256": "60d18a883586591b1a91a1330fff9d63009ea21ea3ae0bd774ef8600425adb2b"
+  },
+  "B/04.json": {
+   "keys": [
+    "current-04-a",
+    "three-04-b",
+    "time-04-b",
+    "current-01-a"
+   ],
+   "sha256": "daf954ed826a3a80e446833ddd54ec9b07102f53503696b4e981d85ff0ab3dc5"
+  },
+  "B/05.json": {
+   "keys": [
+    "time-01-a",
+    "three-08-a",
+    "three-07-a",
+    "three-03-a"
+   ],
+   "sha256": "7dfc4169f740d0222b571d1e64b53acea1699a92e602591a0941fba8ffe6839a"
+  },
+  "B/06.json": {
+   "keys": [
+    "three-03-b",
+    "three-04-a",
+    "three-02-b",
+    "current-07-a"
+   ],
+   "sha256": "547138c63e673d7b5459305410a8bbc14f3cc851897283a090d12d51885f1754"
+  },
+  "B/07.json": {
+   "keys": [
+    "three-02-a",
+    "current-06-a",
+    "time-03-b",
+    "three-01-a"
+   ],
+   "sha256": "212f167b74022e018e868e09d7720f464e2611dd5de22a12e5b27ec0129a3f37"
+  },
+  "B/08.json": {
+   "keys": [
+    "current-02-b",
+    "current-02-a",
+    "current-05-b",
+    "current-03-a"
+   ],
+   "sha256": "6490a53135b74eb9becb233c5bded18f6f886a2b60730e25cdb34890aff8603f"
+  },
+  "B/09.json": {
+   "keys": [
+    "current-01-b",
+    "time-05-b",
+    "three-05-b",
+    "current-08-b"
+   ],
+   "sha256": "2f005e4f7443c1b8ace8552f7a24fca1f0ce102ab30db931108942d3681d8041"
+  },
+  "B/10.json": {
+   "keys": [
+    "current-07-b",
+    "current-04-b",
+    "current-08-a",
+    "three-06-a"
+   ],
+   "sha256": "aec43b375523442a1f47e17e2e3ab030034c9899ac7c0476daad2a013140b1a6"
+  },
+  "B/11.json": {
+   "keys": [
+    "time-03-a",
+    "current-03-b",
+    "time-08-b",
+    "current-05-a"
+   ],
+   "sha256": "25ce9644300084000cb44cc69ad4e4646afcf9a5ad50f6a57544648ca407d1f9"
+  }
+ },
+ "revisions": {
+  "00.json": {
+   "keys": [
+    "time-02-b/9544fcadf7cef3d3ec987f470383a01e5fc83896e82cbe649a650b3f1ab3a18d",
+    "three-01-b/fba4d0e6cb90a436e74cb4303aec1905fe9ce4100f597a42460490a59d2807c6",
+    "time-01-b/d6c1918a2763565cf89192231fa46f7dce0112b0d199454a916df773c646b5af",
+    "three-04-b/8b1ba90a9bf9538b6efc75d0d207f842c9bf9ece40654c4b631c4268a95bb595"
+   ],
+   "sha256": "671b5488478707ee6fb4e91f4b9c14535ec679ed60bd070b99567c64d474d6f1",
+   "batch_s": 13.697
+  },
+  "04.json": {
+   "keys": [
+    "three-03-b/bee464339b84143305954aced2fcc77ac4a067578c0d7c99a5fee41280db1ba7",
+    "time-03-b/f4c9eab73170846b3501545e00ed890236dd965f13601c0dd6c6c90840e642cb",
+    "current-02-b/f32c40ee5ed3865c13dd26bc09ed2093be0f5d21d606e735e626f3d3a3a633ee",
+    "current-04-b/fa439636e45e7f3e8914e2c7535231c2cce838083cd8aabeaf5dbc977b4bba5d"
+   ],
+   "sha256": "034288322553fcc2d61487ae163afcb5685acff64ec4e21678bd3b38d058a816",
+   "batch_s": 12.172
+  },
+  "08.json": {
+   "keys": [
+    "time-03-a/13eb2a0809d8223995d38139b00f20bb65559906b8fc10a31e7278ee786808db"
+   ],
+   "sha256": "cedbc5f2fac4b9209794a0f8e18b7787cc8a937057015aeb1595ec8b0c8c4aeb",
+   "batch_s": 8.11
+  }
+ }
+}

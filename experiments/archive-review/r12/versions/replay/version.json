@@ -1,0 +1,56 @@
+{
+ "version": "replay",
+ "scoring": "fixed-2026-12-12",
+ "results_source": "results.json",
+ "results_sha256": "f48052e88274052dfd42f85df9fb712d4eedc39d6a75eecd1e06990fd86b8230",
+ "manifest": "manifest-replay.json",
+ "manifest_sha256": "f6ef123a1e185539c3c06721aad9d4f5502af048eafd537e8b9256b75383d131",
+ "code_dir": "code/lab/loop_study",
+ "code_digests": {
+  "__init__.py": "d27daafce1b44e4f88e819b8fe3014303e374d2949ee5d9f64e5d5d912fb42db",
+  "prompts.py": "54c7de4b4a9705da6febb39587028923773146f2a3c3d533959a10ec1894cc02",
+  "cases.py": "49935ca66271aaa649dc58ca3642dfcc4cb8b69bea7130ddbcafa1d9e075e193",
+  "score.py": "1639b8427113d60b0e51dac8323c021b59813aa534634437b8a0f3280e15f8a3",
+  "r7_data.py": "5e777c2b22a79f85f872f7e95360fbf2f85ab6497734df4b12f8ed9db3d17700",
+  "r12_data.py": "6f56158e0671f380d04befe26e1f40961812b4c682538b48b3db5166ced57b8c",
+  "r12_reader.py": "3a716ba53b12f0a6b0a368e48d9d1fcfe61195981c8922eb17bc1bcef2b5ebd2",
+  "r12_review.py": "16ef886ad956517e7e45940fcd4bd9181dcac0b4530923d57ad06155963e158d",
+  "r12.py": "36dc740278f2a4041369adb3db3063c938419dfc8fc998d6929fe20d0dc246ab",
+  "r12_score.py": "ed1e4f829514812083bf41e8c296e1412ee63486ec3a97b0781d01bc5337d1bd",
+  "r12_report.py": "2524977077cf81b8dfa64f212131fe4e09aa04e300f8136959dd02a7fb021596",
+  "r12_template.html": "c93c76d19553127867a1e4760d7a5db94159211682a3ce56a569d0bbbe5499e4",
+  "r12.ps1": "cdacae1a7efd9c7b6e375ba43ccbdd144fa1bc7bd78d57c3085329a24174d835",
+  "r12_config.json": "b271f426826ed21bc3263969ce975ba776392331b5291ecf2c2c07814f7c1ec4",
+  "backends/__init__.py": "e2fcaef554f419bea130d1988dbfabcbef3ff2ba0345033e8127fd42f5ae4420",
+  "backends/qwen.py": "c9b9ac158c7adfca5f9ccab65204a1fcc5208cf54059069d0590e01b52829416"
+ },
+ "eligible": false,
+ "checks": {
+  "coverage": true,
+  "strict_C_A": true,
+  "strict_C_B": true,
+  "insufficient": false,
+  "no_wrong_confirmation": true,
+  "deferred": false,
+  "groups": true,
+  "no_harmful": true
+ },
+ "gate": {
+  "coverage_B_minus_A": 6,
+  "strict_C_minus_A": 3,
+  "strict_C_minus_B": 2,
+  "insufficient_supported_C": 2,
+  "wrong_confirmation_C": 0,
+  "deferred_C": 6,
+  "groups_C_minus_A": 1,
+  "harmful": 0
+ },
+ "c_states": {
+  "clear": 27,
+  "rejected": 12,
+  "accepted": 9
+ },
+ "revision_seconds": 71.342,
+ "rows": 48,
+ "note": "评分用修复后评分代码重算；记录本身为归档原样。"
+}

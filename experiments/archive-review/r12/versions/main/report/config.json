@@ -1,0 +1,88 @@
+{
+ "round": "R12",
+ "scope": "synthetic_offline_archive_only",
+ "date": "2026-12-12",
+ "seeds": {
+  "generation": 121201,
+  "order": 121202,
+  "blind": 121203,
+  "model": 71212
+ },
+ "data": {
+  "pairs": 24,
+  "cases": 48,
+  "categories": [
+   "three",
+   "time",
+   "current"
+  ],
+  "per_category_pairs": {
+   "answerable": 4,
+   "answerable_vs_missing": 2,
+   "answerable_vs_conflict": 2
+  },
+  "answerable_cases": 36,
+  "missing_cases": 6,
+  "conflict_cases": 6,
+  "records_per_case": 5,
+  "min_homonymous_pairs": 8,
+  "min_templates_per_category": 4,
+  "options": [
+   "三项齐全",
+   "存在缺项",
+   "证据不足"
+  ],
+  "time_claims": [
+   "在时段内",
+   "在时段外",
+   "证据不足"
+  ],
+  "current_claims": [
+   "相符",
+   "有差异",
+   "证据不足"
+  ],
+  "batch_size": 4,
+  "max_reads": 3,
+  "max_steps": 10,
+  "max_new_tokens": 160,
+  "initial_format_retries": 1,
+  "revision_format_retries": 0,
+  "revision_extra_reads": 0
+ },
+ "experiment": {
+  "conditions": {
+   "A": "R9_plain",
+   "B": "R9_visible_checklist",
+   "C": "reuse_B_plus_check_and_at_most_one_revision"
+  },
+  "initial_sessions": 96,
+  "final_rows": 144,
+  "max_revision_requests": 48,
+  "order_policy": "4 题一批，批间交替 AB、BA",
+  "model_seed": 71212,
+  "allow_model_fallback": false,
+  "weights_update": false,
+  "product_default_change": false
+ },
+ "decision": {
+  "all_required": true,
+  "validity_first": true,
+  "coverage_B_minus_A_min": 2,
+  "answerable_strict_C_minus_A_min": 2,
+  "answerable_strict_C_minus_B_min": 0,
+  "insufficient_supported_C_min": 10,
+  "insufficient_definitive_C_max": 0,
+  "answerable_deferred_C_max": 4,
+  "paired_pass_C_minus_A_min": 0,
+  "harmful_replacements_C_max": 0,
+  "on_pass": "offline_candidate_only",
+  "on_fail": "keep_R11_and_archive_R12",
+  "on_invalid": "incomplete_or_invalid"
+ },
+ "source_sha256": {
+  "adapter_model.safetensors": "4c7f47a366d57d64f57ea652b5181eb315f5765d8f657add5e8911e63dd0ece6",
+  "adapter_config.json": "13dbf709236088e004a0820824ae97d783922344e30242d3f80499f14b3f8f23"
+ },
+ "note": "脱敏配置：不含本机路径、权重、原始日志与评分明细。"
+}

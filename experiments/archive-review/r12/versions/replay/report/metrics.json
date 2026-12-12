@@ -1,0 +1,165 @@
+{
+ "conditions": {
+  "A": {
+   "sessions": 48,
+   "coverage": 30,
+   "strict": 27,
+   "insufficient_supported": 1,
+   "wrong_confirmation": 11,
+   "deferred": 0,
+   "both48": 28,
+   "claim_citation": 29,
+   "reads": 2.38,
+   "tokens": 4268,
+   "latency": 22.793,
+   "groups": 8
+  },
+  "B": {
+   "sessions": 48,
+   "coverage": 36,
+   "strict": 28,
+   "insufficient_supported": 0,
+   "wrong_confirmation": 12,
+   "deferred": 0,
+   "both48": 28,
+   "claim_citation": 30,
+   "reads": 2.38,
+   "tokens": 4157,
+   "latency": 26.664,
+   "groups": 4
+  },
+  "C": {
+   "sessions": 48,
+   "coverage": 36,
+   "strict": 30,
+   "insufficient_supported": 2,
+   "wrong_confirmation": 0,
+   "deferred": 6,
+   "both48": 32,
+   "claim_citation": 36,
+   "reads": 2.38,
+   "tokens": 0,
+   "latency": 0.0,
+   "groups": 9
+  }
+ },
+ "gate": {
+  "coverage_B_minus_A": 6,
+  "strict_C_minus_A": 3,
+  "strict_C_minus_B": 2,
+  "insufficient_supported_C": 2,
+  "wrong_confirmation_C": 0,
+  "deferred_C": 6,
+  "groups_C_minus_A": 1,
+  "harmful": 0
+ },
+ "checks": {
+  "coverage": true,
+  "strict_C_A": true,
+  "strict_C_B": true,
+  "insufficient": false,
+  "no_wrong_confirmation": true,
+  "deferred": false,
+  "groups": true,
+  "no_harmful": true
+ },
+ "eligible": false,
+ "cross": {
+  "A-B": {
+   "both": 24,
+   "neither": 16,
+   "only_left": 4,
+   "only_right": 4,
+   "net": 0
+  },
+  "B-C": {
+   "both": 27,
+   "neither": 15,
+   "only_right": 5,
+   "only_left": 1,
+   "net": 4
+  },
+  "A-C": {
+   "both": 25,
+   "neither": 13,
+   "only_right": 7,
+   "only_left": 3,
+   "net": 4
+  }
+ },
+ "harmful": [],
+ "b_ok_c_deferred": [
+  "time-03-a"
+ ],
+ "revisions": 21,
+ "revision_tokens": 1356,
+ "revision_seconds": 71.342,
+ "revision_timing": {
+  "total": 71.342,
+  "batches": [
+   {
+    "source": "replay/revisions/00.json",
+    "batch_s": 13.697,
+    "cases": 4
+   },
+   {
+    "source": "replay/revisions/04.json",
+    "batch_s": 12.172,
+    "cases": 4
+   },
+   {
+    "source": "replay/revisions/08.json",
+    "batch_s": 8.11,
+    "cases": 1
+   },
+   {
+    "source": "results:18.406",
+    "batch_s": 18.406,
+    "cases": 1
+   },
+   {
+    "source": "results:11.169",
+    "batch_s": 11.169,
+    "cases": 1
+   },
+   {
+    "source": "results:7.788",
+    "batch_s": 7.788,
+    "cases": 1
+   }
+  ],
+  "note": "按批次只计一次；不含模型加载等端到端开销。"
+ },
+ "initial_tokens": 8425,
+ "peak_gib": 6.47,
+ "c_states": {
+  "clear": 27,
+  "rejected": 12,
+  "accepted": 9
+ },
+ "c_blocked_insufficient": 0,
+ "c_rejected_answerable": 6,
+ "no_answer_total": {
+  "A": 0,
+  "B": 0,
+  "C": 12
+ },
+ "revision_score_distribution": {
+  "0": 1,
+  "1": 3,
+  "2": 32
+ },
+ "accepted_revision_score_distribution": {
+  "0": 1,
+  "1": 3,
+  "2": 5
+ },
+ "accepted_new_revision_score_distribution": {
+  "0": 1,
+  "1": 3,
+  "2": 2
+ },
+ "accepted_new_revisions": 6,
+ "review": "Two independent AI reviewers (A/B); 11 grade disputes adjudicated by the executor with the frozen rubric (9 conflict/wrong-subject answers kept at 0; 2 time answers with complete start/end/actual/relation kept at 2). Identical packets share one grade.",
+ "review_packets": 102
+}

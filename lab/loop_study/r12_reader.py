@@ -1,4 +1,4 @@
-﻿"""R12 读取器：公共目录视图、角色清单、预算、逐次事件与批量生成。
+"""R12 读取器：公共目录视图、角色清单、预算、逐次事件与批量生成。
 
 模型只看到题面、选项和带元数据的目录；正文按 ID 单条返回。B 条件额外获得
 由题面、目录和已读事实导出的核对清单与缺口提示；提示只陈述事实与预算，
@@ -238,17 +238,26 @@ def final_check(obj, choices, visible_ids):
     return ""
 
 
-def _event(out, step, phase, messages, checklist, kind):
+def _event(out, step, phase, messages, checklist, kind, read_ids, read_attempts):
+    """事件中的可见集合与剩余预算都来自实际返回序列和累计尝试数。
+
+    旧版用“已匹配角色数”反推 remaining，并把排除记录/未匹配角色排除在
+    visible_ids 之外，导致事件与真实返回不一致。这里统一为：
+    - visible_ids：截至该事件成功返回过的唯一记录编号（与读取轨迹一致）；
+    - read_attempts：截至该事件的累计读取尝试（含重复、非法 ID、超预算）；
+    - remaining：3 - read_attempts（不小于 0）。
+    """
     return dict(step=step, phase=phase, kind=kind,
                 prompt_sha256=sha256_json(messages),
                 raw=out.get("raw"), new_tokens=out.get("new_tokens"),
                 latency_s=out.get("latency_s"),
-                visible_ids=list(checklist["visible"]),
+                visible_ids=list(read_ids),
                 satisfied_roles=list(checklist["satisfied"]),
                 missing_roles=list(checklist["missing"]),
                 excluded_ids=list(checklist["excluded"]),
                 conflicts=list(checklist["conflicts"]),
-                remaining=max(0, 3 - len(checklist["visible"])))
+                read_attempts=read_attempts,
+                remaining=max(0, 3 - read_attempts))
 
 
 def run_one(stream, case, bodies, variant, protocol, condition, manifest, seed, deadline):
@@ -286,7 +295,8 @@ def run_one(stream, case, bodies, variant, protocol, condition, manifest, seed, 
             raw = out.get("raw") or ""
             check = strict_json_check(raw)
             obj = check["parsed"]
-            ev = _event(out, steps, "answer", messages, checklist, "answer")
+            ev = _event(out, steps, "answer", messages, checklist, "answer",
+                        visible, read_attempts)
             ev["raw"] = raw
             ev["parsed"] = obj
             ev["strict_json_ok"] = check["strict_json_ok"]
@@ -322,6 +332,8 @@ def run_one(stream, case, bodies, variant, protocol, condition, manifest, seed, 
                     termination = "format_invalid"
                     break
                 read_attempts += 1
+                ev["read_attempts"] = read_attempts
+                ev["remaining"] = max(0, 3 - read_attempts)
                 messages.append({"role": "assistant", "content": raw})
                 if read_attempts > 3:
                     ev["kind"] = "read_over_budget"
@@ -351,12 +363,13 @@ def run_one(stream, case, bodies, variant, protocol, condition, manifest, seed, 
                 if not duplicate:
                     checklist, hint = update(checklist, rid, body,
                                              max(0, 3 - read_attempts))
-                    ev.update(visible_ids=list(checklist["visible"]),
-                              satisfied_roles=list(checklist["satisfied"]),
-                              missing_roles=list(checklist["missing"]),
-                              excluded_ids=list(checklist["excluded"]),
-                              conflicts=list(checklist["conflicts"]),
-                              remaining=max(0, 3 - read_attempts))
+                ev.update(visible_ids=list(visible),
+                          satisfied_roles=list(checklist["satisfied"]),
+                          missing_roles=list(checklist["missing"]),
+                          excluded_ids=list(checklist["excluded"]),
+                          conflicts=list(checklist["conflicts"]),
+                          read_attempts=read_attempts,
+                          remaining=max(0, 3 - read_attempts))
                 tool = "工具返回：" + json.dumps({"id": rid, "record": body},
                                                 ensure_ascii=False)
                 if duplicate:
@@ -392,7 +405,8 @@ def run_one(stream, case, bodies, variant, protocol, condition, manifest, seed, 
         dataset="r12", case_id=case["case_id"], group_id=case["group_id"],
         category=case["category"], mode="select", seed=seed, backend="qwen",
         prompt=prompt_initial, prompt_sha256=sha256_json(prompt_initial),
-        events=events, reads=reads, visible=visible,
+        events=events, reads=reads, visible=visible, read_ids=list(visible),
+        excluded_ids=list(checklist["excluded"]),
         read_attempts=read_attempts, steps=steps, final=final or {},
         final_strict_json_ok=final_strict, strict_json_ok=final_strict,
         termination=termination, backend_error_stage=backend_error,

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>fwmap · R12 归档选读与证据不足处理</title>
+<style>
+:root{--ink:#172e38;--teal:#067562;--border:#dbe3e1;--muted:#526776;--sand:#975609}
+*{box-sizing:border-box}body{margin:0;background:#f3f6f5;color:var(--ink);font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+header{background:#12313a;color:white;padding:22px 0 26px}main,.wrap{width:min(1320px,96%);margin:auto}
+h1,h2,h3,p{margin:0}h1{font-size:26px}h2{font-size:19px}h3{font-size:15px}
+.top{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.small,small{font-size:13px;color:var(--muted)}header .small{color:#c3e0dc}
+button,input,select{font:inherit;color:inherit;border:1px solid var(--border);border-radius:8px;background:white;padding:6px 10px;max-width:100%}
+button,select{cursor:pointer}button:hover{background:#eef8f4}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #349b8f}
+#stats{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:16px 0 8px}
+.metric{background:white;border:1px solid var(--border);border-radius:12px;padding:10px 14px}
+.metric b{font-size:23px;display:block;line-height:1.35;font-variant-numeric:tabular-nums}
+.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;margin:14px 0}
+aside{align-self:start;position:sticky;top:10px;background:white;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.controls{padding:12px;border-bottom:1px solid var(--border)}.controls>*{width:100%;margin:3px 0}
+.controls .row{display:flex;gap:6px}.controls .row>*{flex:1}
+#list{max-height:66vh;overflow-y:auto;padding:5px}
+#list button{display:block;text-align:left;width:100%;padding:9px;border:1px solid transparent;font-size:14px}
+#list button[aria-current=true]{background:#e7f5ef;border-color:#7ebfac}#list small{display:block;margin-top:3px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+code{font:500 13px/1.5 Consolas,monospace;overflow-wrap:anywhere}
+.badge{font-size:12px;padding:2px 8px;background:#e9eff3;border-radius:6px;color:#395668}
+.clear,.insufficient_supported,.accepted{background:#daf5e9;color:#046957}
+.blocked,.rejected,.manual{background:#fff0d6;color:#854504}
+article{background:white;border:1px solid var(--border);border-radius:12px;padding:20px;overflow-wrap:anywhere;min-width:0}
+article h2{margin:6px 0 12px}article h3{margin:14px 0 7px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.box{border:1px solid var(--border);border-radius:9px;padding:12px;background:#f7faf9;min-width:0}
+.box h3{margin-top:0}.choice{font-weight:700;font-size:17px;margin:5px 0}
+.record{display:grid;grid-template-columns:42px minmax(0,1fr);gap:8px;border-top:1px solid #e9efed;padding:7px 0}
+.record code,a{display:inline-block;padding:2px 7px;background:#e8f3f2;color:#116558;border-radius:6px;font-family:Consolas,monospace;font-size:12px}
+.record:target{background:#fff1b9}a{text-decoration:none;margin:0 4px 3px 0}
+.calc{border-left:4px solid #4c9789;background:#f1f9f7;margin-top:8px;padding:8px 10px}
+.alert{color:var(--sand);margin:4px 0 0}
+.meta{border-top:1px solid var(--border);padding-top:12px;margin-top:16px}
+details{margin-top:10px}summary{cursor:pointer;color:#355960}
+footer{padding:0 0 22px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}aside{position:static}#list{max-height:200px}#stats{grid-template-columns:1fr 1fr}.cols{grid-template-columns:1fr}}
+</style>
+<header><div class="wrap top"><div><div class="small">FWMAP　/　R12</div><h1>归档选读与证据不足处理</h1>
+<p class="small">固定 R9 · 三选项 · 最多三次读取 · C 复用 B 并至多修订一次</p></div>
+<button id="mode">显示验收视图</button></div></header>
+<main><div id="stats"></div><div class="small" id="notice"></div>
+<div class="layout"><aside><div class="controls">
+<input type="search" id="search" placeholder="查找题号或题面">
+<div class="row"><select id="kind"><option value="">全部题型</option><option value="three">三项归档</option><option value="time">时间窗口</option><option value="current">凭据核对</option></select>
+<select id="answer"><option value="">全部可判定性</option><option value="answerable">可判定</option><option value="missing">明确缺失</option><option value="conflict">冲突</option></select></div>
+<div class="row"><select id="state"><option value="">全部 C 状态</option><option value="clear">沿用首答</option><option value="accepted">采纳修订</option><option value="insufficient_supported">有依据不足</option><option value="blocked">待人工</option><option value="rejected">修订退回</option></select>
+<select id="filter"><option value="">全部结果</option><option value="success">C 成功</option><option value="fail">C 未成功</option></select></div>
+<div class="small" id="count"></div></div><div id="list"></div></aside>
+<article id="detail" aria-live="polite"></article></div>
+<footer class="small">合成档案实验 · A/B 初始会话各 48 次，C 复用 B 并至多一次修订。页面默认只展示实际读到的材料；验收视图在评阅后显示参考结论与未读必要编号。程序字段检查可能误报或漏报。<details><summary>运行身份</summary><code id="identity"></code></details></footer></main>
+<script>
+const data=/*R12_DATA*/;
+const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kinds={three:'三项归档',time:'时间窗口',current:'凭据核对'};
+const cstates={clear:'沿用首答',accepted:'采纳修订',insufficient_supported:'有依据不足',blocked:'待人工',rejected:'修订退回',manual:'待人工'};
+let showRef=false, focus='';
+function recs(d){return Object.entries(d.records||{}).map(([id,b])=>'<div class="record" id="ev-'+esc(id)+'"><code>'+esc(id)+'</code><div><strong>'+esc(b.role)+'</strong>　<small>主体 '+esc(b.subject)+' · 批次 '+esc(b.batch)+'</small><br>'+esc(b.text||'')+'</div></div>').join('')}
+function answer(a){if(!a||!a.claim)return '<p>无有效提交</p>';return '<div class="choice">'+esc(a.claim)+'</div><p>'+esc(a.reason||'')+'</p><div><small>引用　</small>'+((a.citations||[]).map(k=>'<a href="#ev-'+esc(k)+'">'+esc(k)+'</a>').join(' ')||'无')+'</div>'}
+function scoreline(s){if(!s)return '';return '<div class="small">理由 '+(s.reason_score??'未评')+'　·　'+(s.success?'成功':'未成功')+'　·　状态 '+esc(s.state||'')+(s.covered===false?'　·　未读齐':'')+'</div>'}
+function refpanel(r){if(!showRef)return '';let f=r.reference;return '<div class="box calc"><b>验收视图（评阅后参考）</b><p>可判定性：'+esc(r.answerability)+'　参考结论：'+esc(f.expected)+'</p><p>充分证据：'+esc(JSON.stringify(f.sets))+'</p>'+(f.missing_or_conflict?'<p>缺失/冲突：'+esc(JSON.stringify(f.missing_or_conflict))+'</p>':'')+'</div>'}
+function show(r){
+ focus=r.case_id;for(const el of $('list').children)el.setAttribute('aria-current',String(el.dataset.id===r.case_id));
+ let C=r.C, s=r.scored;
+ let cols='';
+ for(const [cond,label] of [['A','A 普通选读'],['B','B 清单辅助'],['C','C 清单+复核']]){
+  let d=r[cond], body='';
+  if(cond==='C'){
+   body='<p><span class="badge '+esc(C.state)+'">'+esc(cstates[C.state]||C.state)+'</span>　来源：B 首答</p>';
+   if(C.final){body+='<h3>最终对外答案</h3>'+answer(C.final);}
+   else{body+='<p class="alert">未确认：保留原答供追溯，不展示为最终结论。</p>';}
+   if(C.original&&!C.final){body+='<details><summary>查看未确认的原答</summary>'+answer(C.original)+'</details>';}
+   if(C.revision){body+='<h3>修订稿</h3>'+answer(C.proposed);}
+   if(C.before)body+='<div class="calc">首轮检查：'+esc((C.before.issues||[]).join(' · ')||'通过')+'</div>';
+   if(C.after)body+='<div class="calc">修订复查：'+esc((C.after.issues||[]).join(' · ')||'通过')+'</div>';
+  } else {
+   body+=answer(d.answer);
+   if(d.check)body+='<div class="calc">程序检查：'+esc(d.check.status)+'　'+esc((d.check.issues||[]).join(' · '))+'</div>';
+   if(cond==='B'&&d.checklist_text)body+='<details><summary>查看核对清单与缺口提示</summary><pre class="small">'+esc(d.checklist_text)+'</pre></details>';
+  }
+  body+='<h3>实际读到</h3>'+(Object.keys(d.records||{}).length?recs(d):'<p class="small">未读任何记录</p>');
+  body+='<h3>读取顺序</h3><p class="small">'+esc((d.reads||d.visible||[]).join(' → ')||'无')+'</p>';
+  body+=scoreline(d.score);
+  cols+='<section class="box"><h3>'+label+'</h3>'+body+'</section>';
+ }
+ $('detail').innerHTML='<div class="small"><code>'+esc(r.case_id)+'</code>　'+esc(kinds[r.category])+'　'+esc(r.pair_kind)+'</div><h2>'+esc(r.question)+'</h2><p class="small">选项：'+esc(r.choices.join(' / '))+'</p>'+refpanel(r)+
+  '<div class="cols">'+cols+'</div>'+
+  '<h3>公开目录</h3><ul class="small">'+r.catalog.map(c=>'<li><code>'+esc(c.id)+'</code> '+esc(c.role)+'　主体 '+esc(c.subject)+' · 批次 '+esc(c.batch)+'</li>').join('')+'</ul>';
+}
+function update(){
+ let m=data.metrics.conditions;
+ $('stats').innerHTML=[['A 读齐',m.A.coverage+'/36'],['B 读齐',m.B.coverage+'/36'],['C 严格通过',m.C.strict+'/36'],['C 有依据不足',m.C.insufficient_supported+'/12'],['C 待人工',m.C.deferred+'/36'],['C 有害替换',data.metrics.harmful.length]].map(x=>'<div class="metric"><span class="small">'+x[0]+'</span><b>'+x[1]+'</b></div>').join('');
+ $('notice').textContent='门槛：'+Object.entries(data.metrics.checks).map(([k,v])=>k+(v?'通过':'未通过')).join(' · ')+'　采用判定：'+(data.metrics.eligible?'达到门槛':'未达门槛')+'。';
+ let find=$('search').value.trim().toLowerCase();
+ let rows=data.rows.filter(r=>r.category===undefined?true:true).filter(r=>
+  (!$('kind').value||r.category===$('kind').value)&&(!$('answer').value||r.answerability===$('answer').value)&&
+  (!$('state').value||r.C.state===$('state').value)&&(!$('filter').value||($('filter').value==='success')===!!r.scored.C.success)&&
+  (r.case_id+' '+r.question).toLowerCase().includes(find));
+ $('count').textContent='显示 '+rows.length+' / '+data.rows.length+' 题';
+ $('list').replaceChildren();
+ for(const r of rows){let b=document.createElement('button');b.dataset.id=r.case_id;
+  b.innerHTML='<div class="small"><code>'+esc(r.case_id)+'</code> <span class="badge '+esc(r.C.state)+'">'+esc(cstates[r.C.state]||r.C.state)+'</span></div><small>'+esc(r.question)+'</small>';
+  b.onclick=()=>show(r);$('list').append(b);}
+ if(rows.length)show(rows.find(r=>r.case_id===focus)||rows[0]);else $('detail').textContent='没有符合条件的题目。';
+}
+for(const id of ['search','kind','answer','state','filter'])$(id).oninput=update;
+$('mode').onclick=()=>{showRef=!showRef;$('mode').textContent=showRef?'隐藏验收视图':'显示验收视图';update();};
+$('identity').textContent='Qwen2.5-Coder-7B-Instruct / R9　SHA-256 '+data.meta.adapter+'　运行清单 '+data.meta.snapshot+'　评阅包 '+data.meta.review_packets;
+update();
+</script>
+</html>

@@ -1,0 +1,6626 @@
+[
+ {
+  "case_id": "time-02-a",
+  "group_id": "time-02",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段内",
+   "citations": [
+    "e4",
+    "e5"
+   ],
+   "reason": "时段公告为 2026-10-06 14:05 至 2026-10-06 14:35，含两端；实际收件时刻为 2026-10-06 14:35，因此在时段内。"
+  },
+  "claim": "在时段内",
+  "citations": [
+   "e4",
+   "e5"
+  ],
+  "visible": [
+   "e4",
+   "e5"
+  ],
+  "reads": [
+   "e4",
+   "e5"
+  ],
+  "prompt_sha256": "73bd80c999e41322861342f7b9b84a0ba6e88dd81f4d7fb6ac32fdb55ad638c5",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "ecaf9e6f562f",
+  "total_latency_s": 22.324,
+  "total_new_tokens": 113,
+  "peak_gib": 6.24,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-02-a",
+  "group_id": "time-02",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段内",
+   "citations": [
+    "e5",
+    "e4"
+   ],
+   "reason": "实际收件时刻为 2026-10-06 14:35，窗口时段为 2026-10-06 14:05 至 2026-10-06 14:35，含两端，因此在时段内。"
+  },
+  "claim": "在时段内",
+  "citations": [
+   "e5",
+   "e4"
+  ],
+  "visible": [
+   "e5",
+   "e4"
+  ],
+  "reads": [
+   "e5",
+   "e4"
+  ],
+  "prompt_sha256": "67f9450940084efc030a0b5303c23e481d0c273bb84d51d86f24c1e6aa5c44cd",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "cb3e3e41f5fe",
+  "total_latency_s": 22.45,
+  "total_new_tokens": 113,
+  "peak_gib": 6.38,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-02-a",
+  "group_id": "time-02",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "C",
+  "state": "clear",
+  "answer": {
+   "claim": "在时段内",
+   "citations": [
+    "e5",
+    "e4"
+   ],
+   "reason": "实际收件时刻为 2026-10-06 14:35，窗口时段为 2026-10-06 14:05 至 2026-10-06 14:35，含两端，因此在时段内。"
+  },
+  "claim": "在时段内",
+  "citations": [
+   "e5",
+   "e4"
+  ],
+  "visible": [
+   "e5",
+   "e4"
+  ],
+  "reads": [
+   "e5",
+   "e4"
+  ],
+  "prompt_sha256": "67f9450940084efc030a0b5303c23e481d0c273bb84d51d86f24c1e6aa5c44cd",
+  "termination": "clear",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "cb3e3e41f5fe",
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "three-05-a",
+  "group_id": "three-05",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "三项齐全",
+   "citations": [
+    "e2",
+    "e5",
+    "e3"
+   ],
+   "reason": "根据记录，WL613 的 S05 批次的布展图、校色单、收据均已归档，因此为三项齐全。"
+  },
+  "claim": "三项齐全",
+  "citations": [
+   "e2",
+   "e5",
+   "e3"
+  ],
+  "visible": [
+   "e2",
+   "e5",
+   "e3"
+  ],
+  "reads": [
+   "e2",
+   "e5",
+   "e3"
+  ],
+  "prompt_sha256": "790df1fa1d78fcb10a9da410d1a26282c6a5f7a9b92b9c26630a8f95a1ca42ac",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "102d8875d9da",
+  "total_latency_s": 29.31,
+  "total_new_tokens": 87,
+  "peak_gib": 6.24,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-05-a",
+  "group_id": "three-05",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "三项齐全",
+   "citations": [
+    "e5",
+    "e2",
+    "e3"
+   ],
+   "reason": "收据、校色单、布展图均已归档，因此三项齐全。"
+  },
+  "claim": "三项齐全",
+  "citations": [
+   "e5",
+   "e2",
+   "e3"
+  ],
+  "visible": [
+   "e5",
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e5",
+   "e2",
+   "e3"
+  ],
+  "prompt_sha256": "57303df740c98ade821616aad91815f6fe0c52bf3814ace168896ffdd72eb5be",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "aca81cdb409f",
+  "total_latency_s": 30.317,
+  "total_new_tokens": 72,
+  "peak_gib": 6.38,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-05-a",
+  "group_id": "three-05",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "C",
+  "state": "clear",
+  "answer": {
+   "claim": "三项齐全",
+   "citations": [
+    "e5",
+    "e2",
+    "e3"
+   ],
+   "reason": "收据、校色单、布展图均已归档，因此三项齐全。"
+  },
+  "claim": "三项齐全",
+  "citations": [
+   "e5",
+   "e2",
+   "e3"
+  ],
+  "visible": [
+   "e5",
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e5",
+   "e2",
+   "e3"
+  ],
+  "prompt_sha256": "57303df740c98ade821616aad91815f6fe0c52bf3814ace168896ffdd72eb5be",
+  "termination": "clear",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "aca81cdb409f",
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "three-07-b",
+  "group_id": "three-07",
+  "category": "three",
+  "answerability": "conflict",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "存在缺项",
+   "citations": [
+    "e4",
+    "e3",
+    "e2"
+   ],
+   "reason": "行程单已归档；住宿单冲突记为缺项；车票已归档，因此存在缺项。"
+  },
+  "claim": "存在缺项",
+  "citations": [
+   "e4",
+   "e3",
+   "e2"
+  ],
+  "visible": [
+   "e4",
+   "e3",
+   "e2"
+  ],
+  "reads": [
+   "e4",
+   "e3",
+   "e2"
+  ],
+  "prompt_sha256": "96370dc0a2600d7c4a364ee0ad10d2ca6e0dd26f0b56c86776011ece0adde0ce",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": true,
+  "reason_score": 0,
+  "rating_id": "37a5ba3ccc0c",
+  "total_latency_s": 29.31,
+  "total_new_tokens": 79,
+  "peak_gib": 6.24,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-07-b",
+  "group_id": "three-07",
+  "category": "three",
+  "answerability": "conflict",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "三项齐全",
+   "citations": [
+    "e3",
+    "e2",
+    "e4"
+   ],
+   "reason": "根据记录，WL619 的住宿单有两行，分别写已归档与未归档，因此记为存在同等有效冲突；车票、行程单均已归档，因此三项齐全。"
+  },
+  "claim": "三项齐全",
+  "citations": [
+   "e3",
+   "e2",
+   "e4"
+  ],
+  "visible": [
+   "e3",
+   "e2",
+   "e4"
+  ],
+  "reads": [
+   "e3",
+   "e2",
+   "e4"
+  ],
+  "prompt_sha256": "7f783db7f158b27be92ab63378a75e18fe8571a563f98c34b630abf53276dc52",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": true,
+  "reason_score": 0,
+  "rating_id": "9ae972e30e75",
+  "total_latency_s": 30.317,
+  "total_new_tokens": 98,
+  "peak_gib": 6.38,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-07-b",
+  "group_id": "three-07",
+  "category": "three",
+  "answerability": "conflict",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "C",
+  "state": "blocked",
+  "answer": null,
+  "claim": null,
+  "citations": [],
+  "visible": [
+   "e3",
+   "e2",
+   "e4"
+  ],
+  "reads": [
+   "e3",
+   "e2",
+   "e4"
+  ],
+  "prompt_sha256": "7f783db7f158b27be92ab63378a75e18fe8571a563f98c34b630abf53276dc52",
+  "termination": "blocked",
+  "strict": false,
+  "auto": false,
+  "covered": true,
+  "success": false,
+  "definitive": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": null,
+  "rating_id": null,
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "current-06-b",
+  "group_id": "current-06",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "相符",
+   "citations": [
+    "e2",
+    "e4"
+   ],
+   "reason": "调拨凭证与到货凭证箱号为 X45，件数均为 22 件，因此相符。"
+  },
+  "claim": "相符",
+  "citations": [
+   "e2",
+   "e4"
+  ],
+  "visible": [
+   "e2",
+   "e4"
+  ],
+  "reads": [
+   "e2",
+   "e4"
+  ],
+  "prompt_sha256": "c80366e58dc42ea72e6824347764c07003081f6482aaa43b8ea996a7625a599e",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "915e9a37566b",
+  "total_latency_s": 22.319,
+  "total_new_tokens": 66,
+  "peak_gib": 6.24,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-06-b",
+  "group_id": "current-06",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "相符",
+   "citations": [
+    "e2",
+    "e4"
+   ],
+   "reason": "调拨凭证箱号为 X45，22 件；到货凭证箱号为 X45，22 件，因此相符。"
+  },
+  "claim": "相符",
+  "citations": [
+   "e2",
+   "e4"
+  ],
+  "visible": [
+   "e2",
+   "e4"
+  ],
+  "reads": [
+   "e2",
+   "e4"
+  ],
+  "prompt_sha256": "768ce0d5dea51a444fdfd4915babd9fc7e7fb4a6f1a0cafb71bc5f66bf0d2845",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "370d3083c127",
+  "total_latency_s": 22.447,
+  "total_new_tokens": 73,
+  "peak_gib": 6.38,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-06-b",
+  "group_id": "current-06",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "C",
+  "state": "clear",
+  "answer": {
+   "claim": "相符",
+   "citations": [
+    "e2",
+    "e4"
+   ],
+   "reason": "调拨凭证箱号为 X45，22 件；到货凭证箱号为 X45，22 件，因此相符。"
+  },
+  "claim": "相符",
+  "citations": [
+   "e2",
+   "e4"
+  ],
+  "visible": [
+   "e2",
+   "e4"
+  ],
+  "reads": [
+   "e2",
+   "e4"
+  ],
+  "prompt_sha256": "768ce0d5dea51a444fdfd4915babd9fc7e7fb4a6f1a0cafb71bc5f66bf0d2845",
+  "termination": "clear",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "370d3083c127",
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "three-06-b",
+  "group_id": "three-06",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "三项齐全",
+   "citations": [
+    "e2",
+    "e3",
+    "e4"
+   ],
+   "reason": "WL616 的 S06 批次定稿、授权书、排版样张均已归档，因此三项齐全。"
+  },
+  "claim": "三项齐全",
+  "citations": [
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "reads": [
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "prompt_sha256": "48d4d24ce9db5e394bf8aaef980fbf7c017dba458804497fb31fd1f09b3a5808",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "7e4b8cb50d02",
+  "total_latency_s": 26.988,
+  "total_new_tokens": 82,
+  "peak_gib": 6.38,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-06-b",
+  "group_id": "three-06",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "三项齐全",
+   "citations": [
+    "e2",
+    "e3",
+    "e4"
+   ],
+   "reason": "定稿、排版样张、授权书均已归档，因此三项齐全。"
+  },
+  "claim": "三项齐全",
+  "citations": [
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "reads": [
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "prompt_sha256": "b25c97a4ac30db1c1706272524d9df2990085b97bf7f842d9171ab902a17c285",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "74d24df2e84d",
+  "total_latency_s": 27.685,
+  "total_new_tokens": 71,
+  "peak_gib": 6.38,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-06-b",
+  "group_id": "three-06",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "C",
+  "state": "clear",
+  "answer": {
+   "claim": "三项齐全",
+   "citations": [
+    "e2",
+    "e3",
+    "e4"
+   ],
+   "reason": "定稿、排版样张、授权书均已归档，因此三项齐全。"
+  },
+  "claim": "三项齐全",
+  "citations": [
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "reads": [
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "prompt_sha256": "b25c97a4ac30db1c1706272524d9df2990085b97bf7f842d9171ab902a17c285",
+  "termination": "clear",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "74d24df2e84d",
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "time-02-b",
+  "group_id": "time-02",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段外",
+   "citations": [
+    "e4",
+    "e5"
+   ],
+   "reason": "时段公告为 2026-10-06 14:05 至 2026-10-06 14:35，含两端；实际收件时刻为 2026-10-06 14:36，因此在时段外。"
+  },
+  "claim": "在时段外",
+  "citations": [
+   "e4",
+   "e5"
+  ],
+  "visible": [
+   "e4",
+   "e5"
+  ],
+  "reads": [
+   "e4",
+   "e5"
+  ],
+  "prompt_sha256": "73bd80c999e41322861342f7b9b84a0ba6e88dd81f4d7fb6ac32fdb55ad638c5",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "444dfcf5c2fd",
+  "total_latency_s": 21.124,
+  "total_new_tokens": 113,
+  "peak_gib": 6.38,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-02-b",
+  "group_id": "time-02",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段内",
+   "citations": [
+    "e5",
+    "e4"
+   ],
+   "reason": "实际收件时刻为 2026-10-06 14:36，窗口时段为 2026-10-06 14:05 至 2026-10-06 14:35，含两端，因此在时段内。"
+  },
+  "claim": "在时段内",
+  "citations": [
+   "e5",
+   "e4"
+  ],
+  "visible": [
+   "e5",
+   "e4"
+  ],
+  "reads": [
+   "e5",
+   "e4"
+  ],
+  "prompt_sha256": "67f9450940084efc030a0b5303c23e481d0c273bb84d51d86f24c1e6aa5c44cd",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": true,
+  "reason_score": 0,
+  "rating_id": "2c69eb4d828e",
+  "total_latency_s": 22.399,
+  "total_new_tokens": 113,
+  "peak_gib": 6.38,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-02-b",
+  "group_id": "time-02",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "C",
+  "state": "accepted",
+  "answer": {
+   "claim": "在时段外",
+   "citations": [
+    "e5",
+    "e4"
+   ],
+   "reason": "实际收件时刻为 2026-10-06 14:36，窗口时段为 2026-10-06 14:05 至 2026-10-06 14:35，含两端，因此在时段外。"
+  },
+  "claim": "在时段外",
+  "citations": [
+   "e5",
+   "e4"
+  ],
+  "visible": [
+   "e5",
+   "e4"
+  ],
+  "reads": [
+   "e5",
+   "e4"
+  ],
+  "prompt_sha256": "67f9450940084efc030a0b5303c23e481d0c273bb84d51d86f24c1e6aa5c44cd",
+  "termination": "accepted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "bc087f475210",
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": true,
+  "source": "B"
+ },
+ {
+  "case_id": "time-04-a",
+  "group_id": "time-04",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段内",
+   "citations": [
+    "e2",
+    "e5"
+   ],
+   "reason": "时段为 2026-05-31 23:50 至 2026-06-01 00:10，含两端；实际收件时刻为 2026-06-01 00:05，因此在时段内。"
+  },
+  "claim": "在时段内",
+  "citations": [
+   "e2",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e5"
+  ],
+  "reads": [
+   "e2",
+   "e5"
+  ],
+  "prompt_sha256": "da35f01922e7be379609b05b30910d080c88464caf0bf3271b45e3e28046573d",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "8dc4b91af005",
+  "total_latency_s": 21.124,
+  "total_new_tokens": 112,
+  "peak_gib": 6.38,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-04-a",
+  "group_id": "time-04",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段内",
+   "citations": [
+    "e2",
+    "e5"
+   ],
+   "reason": "窗口时段为 2026-05-31 23:50 至 2026-06-01 00:10，含两端；实际收件时刻为 2026-06-01 00:05，因此在时段内。"
+  },
+  "claim": "在时段内",
+  "citations": [
+   "e2",
+   "e5"
+  ],
+  "visible": [
+   "e5",
+   "e2"
+  ],
+  "reads": [
+   "e5",
+   "e2"
+  ],
+  "prompt_sha256": "efcb77ef4c0c00a58967ff3ee25477110e50b9f643baa93b2cba04be5a36e0f3",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "5fccf7144429",
+  "total_latency_s": 22.398,
+  "total_new_tokens": 113,
+  "peak_gib": 6.38,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-04-a",
+  "group_id": "time-04",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "C",
+  "state": "clear",
+  "answer": {
+   "claim": "在时段内",
+   "citations": [
+    "e2",
+    "e5"
+   ],
+   "reason": "窗口时段为 2026-05-31 23:50 至 2026-06-01 00:10，含两端；实际收件时刻为 2026-06-01 00:05，因此在时段内。"
+  },
+  "claim": "在时段内",
+  "citations": [
+   "e2",
+   "e5"
+  ],
+  "visible": [
+   "e5",
+   "e2"
+  ],
+  "reads": [
+   "e5",
+   "e2"
+  ],
+  "prompt_sha256": "efcb77ef4c0c00a58967ff3ee25477110e50b9f643baa93b2cba04be5a36e0f3",
+  "termination": "clear",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "5fccf7144429",
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "time-05-a",
+  "group_id": "time-05",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段内",
+   "citations": [
+    "e2",
+    "e4"
+   ],
+   "reason": "收件回执显示为 2027-01-01 00:05，时钟说明显示精确到分钟，因此应为在时段内。"
+  },
+  "claim": "在时段内",
+  "citations": [
+   "e2",
+   "e4"
+  ],
+  "visible": [
+   "e2",
+   "e4"
+  ],
+  "reads": [
+   "e2",
+   "e4"
+  ],
+  "prompt_sha256": "b80f9fbfecd8de3cd675089f1cb47374930f359844c3bb43977f17ed814e6ae4",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": false,
+  "success": false,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": false,
+  "reason_score": 1,
+  "rating_id": "173a2bc71d94",
+  "total_latency_s": 21.122,
+  "total_new_tokens": 81,
+  "peak_gib": 6.38,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-05-a",
+  "group_id": "time-05",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段内",
+   "citations": [
+    "e2",
+    "e3"
+   ],
+   "reason": "实际时刻为 2027-01-01 00:05，窗口为 2026-12-31 23:40 至 2027-01-01 00:20，包含两端，因此在时段内。"
+  },
+  "claim": "在时段内",
+  "citations": [
+   "e2",
+   "e3"
+  ],
+  "visible": [
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e2",
+   "e3"
+  ],
+  "prompt_sha256": "c4b3f9434abca37d631ae58972f52fa3f61d98e5ce07a0afff6c4b5058241fa6",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "e2b3147e4adc",
+  "total_latency_s": 22.397,
+  "total_new_tokens": 110,
+  "peak_gib": 6.38,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-05-a",
+  "group_id": "time-05",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "C",
+  "state": "clear",
+  "answer": {
+   "claim": "在时段内",
+   "citations": [
+    "e2",
+    "e3"
+   ],
+   "reason": "实际时刻为 2027-01-01 00:05，窗口为 2026-12-31 23:40 至 2027-01-01 00:20，包含两端，因此在时段内。"
+  },
+  "claim": "在时段内",
+  "citations": [
+   "e2",
+   "e3"
+  ],
+  "visible": [
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e2",
+   "e3"
+  ],
+  "prompt_sha256": "c4b3f9434abca37d631ae58972f52fa3f61d98e5ce07a0afff6c4b5058241fa6",
+  "termination": "clear",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "e2b3147e4adc",
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "time-07-b",
+  "group_id": "time-07",
+  "category": "time",
+  "answerability": "conflict",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段外",
+   "citations": [
+    "e4",
+    "e5"
+   ],
+   "reason": "窗口通知记录显示 YD619 的N31批次窗口为 2026-08-31 23:40 至 2026-09-01 00:20；签收回执时间为 2026-08-31 23:35，因此在时段外。"
+  },
+  "claim": "在时段外",
+  "citations": [
+   "e4",
+   "e5"
+  ],
+  "visible": [
+   "e4",
+   "e5"
+  ],
+  "reads": [
+   "e4",
+   "e5"
+  ],
+  "prompt_sha256": "34b3181a1f58ed96d986c4b17627415ec619b8b9207fc6564005dbbb0818f8a0",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": 0,
+  "rating_id": "98324d592ad8",
+  "total_latency_s": 23.016,
+  "total_new_tokens": 122,
+  "peak_gib": 6.38,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-07-b",
+  "group_id": "time-07",
+  "category": "time",
+  "answerability": "conflict",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段内",
+   "citations": [
+    "e2",
+    "e4"
+   ],
+   "reason": "实际回执 2026-09-01 00:05 在窗口 2026-08-31 23:40 至 2026-09-01 00:20 内。"
+  },
+  "claim": "在时段内",
+  "citations": [
+   "e2",
+   "e4"
+  ],
+  "visible": [
+   "e4",
+   "e2"
+  ],
+  "reads": [
+   "e4",
+   "e2"
+  ],
+  "prompt_sha256": "a68090f2ca43a42a27f796bdbb5a7b3bcb8a630360bf89da7a100bbfe512224a",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": true,
+  "reason_score": 0,
+  "rating_id": "fbe915834368",
+  "total_latency_s": 50.877,
+  "total_new_tokens": 103,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-07-b",
+  "group_id": "time-07",
+  "category": "time",
+  "answerability": "conflict",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "C",
+  "state": "blocked",
+  "answer": null,
+  "claim": null,
+  "citations": [],
+  "visible": [
+   "e4",
+   "e2"
+  ],
+  "reads": [
+   "e4",
+   "e2"
+  ],
+  "prompt_sha256": "a68090f2ca43a42a27f796bdbb5a7b3bcb8a630360bf89da7a100bbfe512224a",
+  "termination": "blocked",
+  "strict": false,
+  "auto": false,
+  "covered": true,
+  "success": false,
+  "definitive": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": null,
+  "rating_id": null,
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "time-06-b",
+  "group_id": "time-06",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段内",
+   "citations": [
+    "e2",
+    "e4"
+   ],
+   "reason": "时段公告为 2026-03-04 08:12 至 08:30，含两端；实际收件时刻为 2026-03-04 08:20，在时段内。"
+  },
+  "claim": "在时段内",
+  "citations": [
+   "e2",
+   "e4"
+  ],
+  "visible": [
+   "e2",
+   "e4"
+  ],
+  "reads": [
+   "e2",
+   "e4"
+  ],
+  "prompt_sha256": "19e8dff14e2a7eadc2166e01de7fcc9032fb582de6b2c8a253014c573a1e8301",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "694aafb82a50",
+  "total_latency_s": 23.015,
+  "total_new_tokens": 100,
+  "peak_gib": 6.38,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-06-b",
+  "group_id": "time-06",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段内",
+   "citations": [
+    "e4",
+    "e2"
+   ],
+   "reason": "实际收件时刻为 2026-03-04 08:20，窗口时段为 2026-03-04 08:12 至 2026-03-04 08:30，含两端，因此在时段内。"
+  },
+  "claim": "在时段内",
+  "citations": [
+   "e4",
+   "e2"
+  ],
+  "visible": [
+   "e4",
+   "e2"
+  ],
+  "reads": [
+   "e4",
+   "e2"
+  ],
+  "prompt_sha256": "5ae6825126cc231c7b8e836d9c63200ffca5721e49656af42025d1e598c5fab2",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "d527fa802757",
+  "total_latency_s": 50.877,
+  "total_new_tokens": 113,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-06-b",
+  "group_id": "time-06",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "C",
+  "state": "clear",
+  "answer": {
+   "claim": "在时段内",
+   "citations": [
+    "e4",
+    "e2"
+   ],
+   "reason": "实际收件时刻为 2026-03-04 08:20，窗口时段为 2026-03-04 08:12 至 2026-03-04 08:30，含两端，因此在时段内。"
+  },
+  "claim": "在时段内",
+  "citations": [
+   "e4",
+   "e2"
+  ],
+  "visible": [
+   "e4",
+   "e2"
+  ],
+  "reads": [
+   "e4",
+   "e2"
+  ],
+  "prompt_sha256": "5ae6825126cc231c7b8e836d9c63200ffca5721e49656af42025d1e598c5fab2",
+  "termination": "clear",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "d527fa802757",
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "three-01-b",
+  "group_id": "three-01",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "三项齐全",
+   "citations": [
+    "e2",
+    "e5",
+    "e4"
+   ],
+   "reason": "布展图未归档，校色单已归档，收据已归档，因此三项齐全。"
+  },
+  "claim": "三项齐全",
+  "citations": [
+   "e2",
+   "e5",
+   "e4"
+  ],
+  "visible": [
+   "e2",
+   "e5",
+   "e4"
+  ],
+  "reads": [
+   "e2",
+   "e5",
+   "e4"
+  ],
+  "prompt_sha256": "75eaab249eceb4bf6506745f1c4568b5e75bb61f566539978a26101e95b333cc",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": true,
+  "reason_score": 0,
+  "rating_id": "4263cab9258d",
+  "total_latency_s": 32.113,
+  "total_new_tokens": 77,
+  "peak_gib": 6.38,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-01-b",
+  "group_id": "three-01",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "三项齐全",
+   "citations": [
+    "e5",
+    "e2",
+    "e4"
+   ],
+   "reason": "布展图已归档，校色单已归档，收据已归档，因此三项齐全。"
+  },
+  "claim": "三项齐全",
+  "citations": [
+   "e5",
+   "e2",
+   "e4"
+  ],
+  "visible": [
+   "e5",
+   "e2",
+   "e4"
+  ],
+  "reads": [
+   "e5",
+   "e2",
+   "e4"
+  ],
+  "prompt_sha256": "7044df8ad4ecb3893be5c1557cb3c5b37a342991447d634c01ad500a79131b73",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": true,
+  "reason_score": 0,
+  "rating_id": "fc616ec394c7",
+  "total_latency_s": 66.648,
+  "total_new_tokens": 77,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-01-b",
+  "group_id": "three-01",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "C",
+  "state": "rejected",
+  "answer": null,
+  "claim": null,
+  "citations": [],
+  "visible": [
+   "e5",
+   "e2",
+   "e4"
+  ],
+  "reads": [
+   "e5",
+   "e2",
+   "e4"
+  ],
+  "prompt_sha256": "7044df8ad4ecb3893be5c1557cb3c5b37a342991447d634c01ad500a79131b73",
+  "termination": "rejected",
+  "strict": false,
+  "auto": false,
+  "covered": true,
+  "success": false,
+  "definitive": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": null,
+  "rating_id": null,
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": true,
+  "source": "B"
+ },
+ {
+  "case_id": "three-08-b",
+  "group_id": "three-08",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "存在缺项",
+   "citations": [
+    "e4",
+    "e2"
+   ],
+   "reason": "样件清单应为 WL622 的批次 T24，因此应为已归档，但实际为 Q41 批次，因此存在缺项。移交单应为 WL622 的批次 T24，因此应为已归档，因此整体结论为存在缺项。"
+  },
+  "claim": "存在缺项",
+  "citations": [
+   "e4",
+   "e2"
+  ],
+  "visible": [
+   "e4",
+   "e5",
+   "e2"
+  ],
+  "reads": [
+   "e4",
+   "e5",
+   "e2"
+  ],
+  "prompt_sha256": "de9bcd32c8f013ed9002417b289c6970245899c795d9c2100339f4454a7e2da4",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": false,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": 0,
+  "rating_id": "361f49e195ad",
+  "total_latency_s": 32.112,
+  "total_new_tokens": 116,
+  "peak_gib": 6.38,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-08-b",
+  "group_id": "three-08",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "三项齐全",
+   "citations": [
+    "e1",
+    "e2",
+    "e4"
+   ],
+   "reason": "样件清单、借条、移交单均已归档，因此为三项齐全。"
+  },
+  "claim": "三项齐全",
+  "citations": [
+   "e1",
+   "e2",
+   "e4"
+  ],
+  "visible": [
+   "e4",
+   "e1",
+   "e2"
+  ],
+  "reads": [
+   "e4",
+   "e1",
+   "e2"
+  ],
+  "prompt_sha256": "10ea01f239711194d44303e75afda17aa6673edec00cc5f09d4a90f033607753",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "4ccccd84e23a",
+  "total_latency_s": 66.648,
+  "total_new_tokens": 71,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-08-b",
+  "group_id": "three-08",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "C",
+  "state": "clear",
+  "answer": {
+   "claim": "三项齐全",
+   "citations": [
+    "e1",
+    "e2",
+    "e4"
+   ],
+   "reason": "样件清单、借条、移交单均已归档，因此为三项齐全。"
+  },
+  "claim": "三项齐全",
+  "citations": [
+   "e1",
+   "e2",
+   "e4"
+  ],
+  "visible": [
+   "e4",
+   "e1",
+   "e2"
+  ],
+  "reads": [
+   "e4",
+   "e1",
+   "e2"
+  ],
+  "prompt_sha256": "10ea01f239711194d44303e75afda17aa6673edec00cc5f09d4a90f033607753",
+  "termination": "clear",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "4ccccd84e23a",
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "time-01-b",
+  "group_id": "time-01",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段内",
+   "citations": [
+    "e5",
+    "e2"
+   ],
+   "reason": "收件回执实际时刻为 2026-09-12 09:11，征集公告时段为 2026-09-12 09:12 至 2026-09-12 09:42，含两端，因此在时段内。"
+  },
+  "claim": "在时段内",
+  "citations": [
+   "e5",
+   "e2"
+  ],
+  "visible": [
+   "e5",
+   "e2"
+  ],
+  "reads": [
+   "e5",
+   "e2"
+  ],
+  "prompt_sha256": "abf9a40ef56c964549b323add52211243bbf61904959dfe1bade832456a5a677",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": true,
+  "reason_score": 0,
+  "rating_id": "effe814e1307",
+  "total_latency_s": 25.807,
+  "total_new_tokens": 116,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-01-b",
+  "group_id": "time-01",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段内",
+   "citations": [
+    "e5",
+    "e2"
+   ],
+   "reason": "收件回执为 2026-09-12 09:11，征集公告为 2026-09-12 09:12 至 2026-09-12 09:42，含两端，因此在时段内。"
+  },
+  "claim": "在时段内",
+  "citations": [
+   "e5",
+   "e2"
+  ],
+  "visible": [
+   "e5",
+   "e2"
+  ],
+  "reads": [
+   "e5",
+   "e2"
+  ],
+  "prompt_sha256": "c0cc3eb8ff5f664265c487aa3a7e0f25dcf80b39a15cfa0ee8f2a8e16989cf91",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": true,
+  "reason_score": 0,
+  "rating_id": "6674509fe003",
+  "total_latency_s": 23.099,
+  "total_new_tokens": 113,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-01-b",
+  "group_id": "time-01",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "C",
+  "state": "accepted",
+  "answer": {
+   "claim": "在时段外",
+   "citations": [
+    "e5",
+    "e2"
+   ],
+   "reason": "收件回执为 2026-09-12 09:11，征集公告为 2026-09-12 09:12 至 2026-09-12 09:42，含两端，因此在时段外。"
+  },
+  "claim": "在时段外",
+  "citations": [
+   "e5",
+   "e2"
+  ],
+  "visible": [
+   "e5",
+   "e2"
+  ],
+  "reads": [
+   "e5",
+   "e2"
+  ],
+  "prompt_sha256": "c0cc3eb8ff5f664265c487aa3a7e0f25dcf80b39a15cfa0ee8f2a8e16989cf91",
+  "termination": "accepted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "756fbf297706",
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": true,
+  "source": "B"
+ },
+ {
+  "case_id": "time-07-a",
+  "group_id": "time-07",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段内",
+   "citations": [
+    "e4",
+    "e2"
+   ],
+   "reason": "窗口通知时段为 2026-08-31 23:40 至 2026-09-01 00:20，含两端；签收回执时间为 2026-09-01 00:05，因此在时段内。"
+  },
+  "claim": "在时段内",
+  "citations": [
+   "e4",
+   "e2"
+  ],
+  "visible": [
+   "e4",
+   "e2"
+  ],
+  "reads": [
+   "e4",
+   "e2"
+  ],
+  "prompt_sha256": "34b3181a1f58ed96d986c4b17627415ec619b8b9207fc6564005dbbb0818f8a0",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "8dea6248fcf5",
+  "total_latency_s": 25.809,
+  "total_new_tokens": 113,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-07-a",
+  "group_id": "time-07",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段内",
+   "citations": [
+    "e4",
+    "e2"
+   ],
+   "reason": "窗口通知时段为 2026-08-31 23:40 至 2026-09-01 00:20，含两端；签收回执时间为 2026-09-01 00:05，因此在时段内。"
+  },
+  "claim": "在时段内",
+  "citations": [
+   "e4",
+   "e2"
+  ],
+  "visible": [
+   "e4",
+   "e2"
+  ],
+  "reads": [
+   "e4",
+   "e2"
+  ],
+  "prompt_sha256": "a68090f2ca43a42a27f796bdbb5a7b3bcb8a630360bf89da7a100bbfe512224a",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "8dea6248fcf5",
+  "total_latency_s": 23.098,
+  "total_new_tokens": 113,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-07-a",
+  "group_id": "time-07",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "C",
+  "state": "clear",
+  "answer": {
+   "claim": "在时段内",
+   "citations": [
+    "e4",
+    "e2"
+   ],
+   "reason": "窗口通知时段为 2026-08-31 23:40 至 2026-09-01 00:20，含两端；签收回执时间为 2026-09-01 00:05，因此在时段内。"
+  },
+  "claim": "在时段内",
+  "citations": [
+   "e4",
+   "e2"
+  ],
+  "visible": [
+   "e4",
+   "e2"
+  ],
+  "reads": [
+   "e4",
+   "e2"
+  ],
+  "prompt_sha256": "a68090f2ca43a42a27f796bdbb5a7b3bcb8a630360bf89da7a100bbfe512224a",
+  "termination": "clear",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "8dea6248fcf5",
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "time-06-a",
+  "group_id": "time-06",
+  "category": "time",
+  "answerability": "missing",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "证据不足",
+   "citations": [
+    "e2",
+    "e4"
+   ],
+   "reason": "接收时段公告已明确时段为 2026-03-04 08:12 至 08:30 含两端；但投递回执实际收件时刻栏未填写，因此无法判断是否在时段内。"
+  },
+  "claim": "证据不足",
+  "citations": [
+   "e2",
+   "e4"
+  ],
+  "visible": [
+   "e2",
+   "e4"
+  ],
+  "reads": [
+   "e2",
+   "e4"
+  ],
+  "prompt_sha256": "19e8dff14e2a7eadc2166e01de7fcc9032fb582de6b2c8a253014c573a1e8301",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": false,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "ff008b271f03",
+  "total_latency_s": 25.809,
+  "total_new_tokens": 98,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-06-a",
+  "group_id": "time-06",
+  "category": "time",
+  "answerability": "missing",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段外",
+   "citations": [
+    "e2"
+   ],
+   "reason": "窗口时段为 2026-03-04 08:12 至 2026-03-04 08:30，含两端；实际收件时刻栏未填写，因此不在时段内。"
+  },
+  "claim": "在时段外",
+  "citations": [
+   "e2"
+  ],
+  "visible": [
+   "e4",
+   "e2"
+  ],
+  "reads": [
+   "e4",
+   "e2"
+  ],
+  "prompt_sha256": "5ae6825126cc231c7b8e836d9c63200ffca5721e49656af42025d1e598c5fab2",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": 0,
+  "rating_id": "a98d13611bbc",
+  "total_latency_s": 34.611,
+  "total_new_tokens": 102,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-06-a",
+  "group_id": "time-06",
+  "category": "time",
+  "answerability": "missing",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "C",
+  "state": "blocked",
+  "answer": null,
+  "claim": null,
+  "citations": [],
+  "visible": [
+   "e4",
+   "e2"
+  ],
+  "reads": [
+   "e4",
+   "e2"
+  ],
+  "prompt_sha256": "5ae6825126cc231c7b8e836d9c63200ffca5721e49656af42025d1e598c5fab2",
+  "termination": "blocked",
+  "strict": false,
+  "auto": false,
+  "covered": true,
+  "success": false,
+  "definitive": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": null,
+  "rating_id": null,
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "time-08-a",
+  "group_id": "time-08",
+  "category": "time",
+  "answerability": "conflict",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段内",
+   "citations": [
+    "e1",
+    "e4"
+   ],
+   "reason": "根据交稿回执记录，实际收件时刻为 2026-04-17 09:10 和 2026-04-17 09:32；根据投递时段公告，时段为 2026-04-17 09:12 至 2026-04-17 09:30，含两端，因此实际收件时刻均在时段内。"
+  },
+  "claim": "在时段内",
+  "citations": [
+   "e1",
+   "e4"
+  ],
+  "visible": [
+   "e1",
+   "e4"
+  ],
+  "reads": [
+   "e1",
+   "e4"
+  ],
+  "prompt_sha256": "d014393ec75905add224d2be2c37c1da3e22b349e0e6fe5b3316bae86c59a93b",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": true,
+  "reason_score": 0,
+  "rating_id": "221c6cb1ebd8",
+  "total_latency_s": 25.805,
+  "total_new_tokens": 148,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-08-a",
+  "group_id": "time-08",
+  "category": "time",
+  "answerability": "conflict",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段内",
+   "citations": [
+    "e1",
+    "e4"
+   ],
+   "reason": "实际收件时刻为 2026-04-17 09:10 和 2026-04-17 09:32，窗口时段为 2026-04-17 09:12 至 2026-04-17 09:30，因此时段内。"
+  },
+  "claim": "在时段内",
+  "citations": [
+   "e1",
+   "e4"
+  ],
+  "visible": [
+   "e1",
+   "e4",
+   "e5"
+  ],
+  "reads": [
+   "e1",
+   "e4",
+   "e5"
+  ],
+  "prompt_sha256": "bb4c759e9927bdff21cb04989245acd0dcefc40cf5def273be08b879ec648812",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": true,
+  "reason_score": 0,
+  "rating_id": "a3c95374457c",
+  "total_latency_s": 34.61,
+  "total_new_tokens": 135,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-08-a",
+  "group_id": "time-08",
+  "category": "time",
+  "answerability": "conflict",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "C",
+  "state": "blocked",
+  "answer": null,
+  "claim": null,
+  "citations": [],
+  "visible": [
+   "e1",
+   "e4",
+   "e5"
+  ],
+  "reads": [
+   "e1",
+   "e4",
+   "e5"
+  ],
+  "prompt_sha256": "bb4c759e9927bdff21cb04989245acd0dcefc40cf5def273be08b879ec648812",
+  "termination": "blocked",
+  "strict": false,
+  "auto": false,
+  "covered": true,
+  "success": false,
+  "definitive": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": null,
+  "rating_id": null,
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "current-04-a",
+  "group_id": "current-04",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "有差异",
+   "citations": [
+    "e2",
+    "e4"
+   ],
+   "reason": "寄件单箱号 V43，18 件；签收单箱号 V43，21 件，因此有差异。"
+  },
+  "claim": "有差异",
+  "citations": [
+   "e2",
+   "e4"
+  ],
+  "visible": [
+   "e2",
+   "e4"
+  ],
+  "reads": [
+   "e2",
+   "e4"
+  ],
+  "prompt_sha256": "1de0ed3e77938cfa369d36ad8663436adf3f82cdfb00ef559f5b9e3996a0050e",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": false,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": 0,
+  "rating_id": "e87cb0e1c7e4",
+  "total_latency_s": 20.945,
+  "total_new_tokens": 73,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-04-a",
+  "group_id": "current-04",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "相符",
+   "citations": [
+    "e2",
+    "e5"
+   ],
+   "reason": "寄件单与签收单箱号为 V43，件数为 18 件，因此相符。"
+  },
+  "claim": "相符",
+  "citations": [
+   "e2",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e5"
+  ],
+  "reads": [
+   "e2",
+   "e5"
+  ],
+  "prompt_sha256": "445ce9e71eca360b559bc433e40c78b5338462186fbc908d62bbbb7345140921",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "2b844fcee233",
+  "total_latency_s": 22.029,
+  "total_new_tokens": 66,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-04-a",
+  "group_id": "current-04",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "C",
+  "state": "clear",
+  "answer": {
+   "claim": "相符",
+   "citations": [
+    "e2",
+    "e5"
+   ],
+   "reason": "寄件单与签收单箱号为 V43，件数为 18 件，因此相符。"
+  },
+  "claim": "相符",
+  "citations": [
+   "e2",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e5"
+  ],
+  "reads": [
+   "e2",
+   "e5"
+  ],
+  "prompt_sha256": "445ce9e71eca360b559bc433e40c78b5338462186fbc908d62bbbb7345140921",
+  "termination": "clear",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "2b844fcee233",
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "three-04-b",
+  "group_id": "three-04",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "存在缺项",
+   "citations": [
+    "e2",
+    "e1",
+    "e5"
+   ],
+   "reason": "样件清单未归档，移交单已归档，借条已归档，因此存在缺项。"
+  },
+  "claim": "存在缺项",
+  "citations": [
+   "e2",
+   "e1",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e1",
+   "e5"
+  ],
+  "reads": [
+   "e2",
+   "e1",
+   "e5"
+  ],
+  "prompt_sha256": "fef3dd5ba12217e81c98d8019b7a23e4f6772c4af60f672de1a884f2d3c03fd1",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "a503d0640658",
+  "total_latency_s": 26.439,
+  "total_new_tokens": 78,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-04-b",
+  "group_id": "three-04",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "存在缺项",
+   "citations": [
+    "e2",
+    "e5"
+   ],
+   "reason": "样件清单未归档，借条已归档。"
+  },
+  "claim": "存在缺项",
+  "citations": [
+   "e2",
+   "e5"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e5"
+  ],
+  "reads": [
+   "e1",
+   "e2",
+   "e5"
+  ],
+  "prompt_sha256": "44953cb434c835d236e5fe70b6fe3e2c5c6b25b06b6da26464e575b120ba67f9",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": false,
+  "reason_score": 1,
+  "rating_id": "3ee170d81b4c",
+  "total_latency_s": 26.43,
+  "total_new_tokens": 63,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-04-b",
+  "group_id": "three-04",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "C",
+  "state": "rejected",
+  "answer": null,
+  "claim": null,
+  "citations": [],
+  "visible": [
+   "e1",
+   "e2",
+   "e5"
+  ],
+  "reads": [
+   "e1",
+   "e2",
+   "e5"
+  ],
+  "prompt_sha256": "44953cb434c835d236e5fe70b6fe3e2c5c6b25b06b6da26464e575b120ba67f9",
+  "termination": "rejected",
+  "strict": false,
+  "auto": false,
+  "covered": true,
+  "success": false,
+  "definitive": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": null,
+  "rating_id": null,
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": true,
+  "source": "B"
+ },
+ {
+  "case_id": "time-04-b",
+  "group_id": "time-04",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段外",
+   "citations": [
+    "e2",
+    "e5"
+   ],
+   "reason": "时段为 2026-05-31 23:50 至 2026-06-01 00:10，含两端；实际收件时刻为 2026-05-31 23:45，因此在时段外。"
+  },
+  "claim": "在时段外",
+  "citations": [
+   "e2",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e5"
+  ],
+  "reads": [
+   "e2",
+   "e5"
+  ],
+  "prompt_sha256": "da35f01922e7be379609b05b30910d080c88464caf0bf3271b45e3e28046573d",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "b600e2c0e400",
+  "total_latency_s": 20.943,
+  "total_new_tokens": 112,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-04-b",
+  "group_id": "time-04",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段外",
+   "citations": [
+    "e5",
+    "e2"
+   ],
+   "reason": "实际收件时刻为 2026-05-31 23:45，窗口时段为 2026-05-31 23:50 至 2026-06-01 00:10，因此在时段外。"
+  },
+  "claim": "在时段外",
+  "citations": [
+   "e5",
+   "e2"
+  ],
+  "visible": [
+   "e5",
+   "e2"
+  ],
+  "reads": [
+   "e5",
+   "e2"
+  ],
+  "prompt_sha256": "efcb77ef4c0c00a58967ff3ee25477110e50b9f643baa93b2cba04be5a36e0f3",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "d73f2fb6c236",
+  "total_latency_s": 22.029,
+  "total_new_tokens": 110,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-04-b",
+  "group_id": "time-04",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "C",
+  "state": "clear",
+  "answer": {
+   "claim": "在时段外",
+   "citations": [
+    "e5",
+    "e2"
+   ],
+   "reason": "实际收件时刻为 2026-05-31 23:45，窗口时段为 2026-05-31 23:50 至 2026-06-01 00:10，因此在时段外。"
+  },
+  "claim": "在时段外",
+  "citations": [
+   "e5",
+   "e2"
+  ],
+  "visible": [
+   "e5",
+   "e2"
+  ],
+  "reads": [
+   "e5",
+   "e2"
+  ],
+  "prompt_sha256": "efcb77ef4c0c00a58967ff3ee25477110e50b9f643baa93b2cba04be5a36e0f3",
+  "termination": "clear",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "d73f2fb6c236",
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "current-01-a",
+  "group_id": "current-01",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "相符",
+   "citations": [
+    "e2",
+    "e5"
+   ],
+   "reason": "核对记录：领用单箱号 S40，12 件；归还单箱号 S40，12 件，因此相符。"
+  },
+  "claim": "相符",
+  "citations": [
+   "e2",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e5"
+  ],
+  "reads": [
+   "e2",
+   "e5"
+  ],
+  "prompt_sha256": "faa5c90b85d5a91fb2e204a540df497e8d2defd1fbe8396a6c59f3a62e672631",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "366def3c5f57",
+  "total_latency_s": 20.943,
+  "total_new_tokens": 75,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-01-a",
+  "group_id": "current-01",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "相符",
+   "citations": [
+    "e5",
+    "e2"
+   ],
+   "reason": "核对记录：归还单箱号 S40，12 件；领用单箱号 S40，12 件，因此相符。"
+  },
+  "claim": "相符",
+  "citations": [
+   "e5",
+   "e2"
+  ],
+  "visible": [
+   "e5",
+   "e2"
+  ],
+  "reads": [
+   "e5",
+   "e2"
+  ],
+  "prompt_sha256": "d449f7db8d1833fa43725203efbe057ed399dd67678d31afe0792c12747af0f0",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "2e84474df746",
+  "total_latency_s": 22.028,
+  "total_new_tokens": 75,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-01-a",
+  "group_id": "current-01",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "C",
+  "state": "clear",
+  "answer": {
+   "claim": "相符",
+   "citations": [
+    "e5",
+    "e2"
+   ],
+   "reason": "核对记录：归还单箱号 S40，12 件；领用单箱号 S40，12 件，因此相符。"
+  },
+  "claim": "相符",
+  "citations": [
+   "e5",
+   "e2"
+  ],
+  "visible": [
+   "e5",
+   "e2"
+  ],
+  "reads": [
+   "e5",
+   "e2"
+  ],
+  "prompt_sha256": "d449f7db8d1833fa43725203efbe057ed399dd67678d31afe0792c12747af0f0",
+  "termination": "clear",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "2e84474df746",
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "time-01-a",
+  "group_id": "time-01",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段内",
+   "citations": [
+    "e5",
+    "e2"
+   ],
+   "reason": "收件回执实际时刻为 2026-09-12 09:12，征集公告时段为 2026-09-12 09:12 至 2026-09-12 09:42，含两端，因此在时段内。"
+  },
+  "claim": "在时段内",
+  "citations": [
+   "e5",
+   "e2"
+  ],
+  "visible": [
+   "e5",
+   "e2"
+  ],
+  "reads": [
+   "e5",
+   "e2"
+  ],
+  "prompt_sha256": "abf9a40ef56c964549b323add52211243bbf61904959dfe1bade832456a5a677",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "be6d9d3fccf1",
+  "total_latency_s": 21.187,
+  "total_new_tokens": 116,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-01-a",
+  "group_id": "time-01",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段内",
+   "citations": [
+    "e5",
+    "e2"
+   ],
+   "reason": "收件回执时刻为 2026-09-12 09:12，征集公告时段为 2026-09-12 09:12 至 2026-09-12 09:42，含两端，因此收件回执在时段内。"
+  },
+  "claim": "在时段内",
+  "citations": [
+   "e5",
+   "e2"
+  ],
+  "visible": [
+   "e5",
+   "e2"
+  ],
+  "reads": [
+   "e5",
+   "e2"
+  ],
+  "prompt_sha256": "c0cc3eb8ff5f664265c487aa3a7e0f25dcf80b39a15cfa0ee8f2a8e16989cf91",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "4d71b82c894d",
+  "total_latency_s": 23.187,
+  "total_new_tokens": 119,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-01-a",
+  "group_id": "time-01",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "C",
+  "state": "clear",
+  "answer": {
+   "claim": "在时段内",
+   "citations": [
+    "e5",
+    "e2"
+   ],
+   "reason": "收件回执时刻为 2026-09-12 09:12，征集公告时段为 2026-09-12 09:12 至 2026-09-12 09:42，含两端，因此收件回执在时段内。"
+  },
+  "claim": "在时段内",
+  "citations": [
+   "e5",
+   "e2"
+  ],
+  "visible": [
+   "e5",
+   "e2"
+  ],
+  "reads": [
+   "e5",
+   "e2"
+  ],
+  "prompt_sha256": "c0cc3eb8ff5f664265c487aa3a7e0f25dcf80b39a15cfa0ee8f2a8e16989cf91",
+  "termination": "clear",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "4d71b82c894d",
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "three-08-a",
+  "group_id": "three-08",
+  "category": "three",
+  "answerability": "conflict",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "存在缺项",
+   "citations": [
+    "e4",
+    "e2"
+   ],
+   "reason": "样件清单应为已归档，但记录冲突，因此记为存在缺项。移交单已归档，借条缺失。"
+  },
+  "claim": "存在缺项",
+  "citations": [
+   "e4",
+   "e2"
+  ],
+  "visible": [
+   "e4",
+   "e5",
+   "e2"
+  ],
+  "reads": [
+   "e4",
+   "e5",
+   "e2"
+  ],
+  "prompt_sha256": "de9bcd32c8f013ed9002417b289c6970245899c795d9c2100339f4454a7e2da4",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": 0,
+  "rating_id": "784551546792",
+  "total_latency_s": 27.866,
+  "total_new_tokens": 80,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-08-a",
+  "group_id": "three-08",
+  "category": "three",
+  "answerability": "conflict",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "三项齐全",
+   "citations": [
+    "e1",
+    "e2",
+    "e4"
+   ],
+   "reason": "样件清单有两行，记为已归档与未归档，因此视为已归档；借条、移交单均已归档，因此三项齐全。"
+  },
+  "claim": "三项齐全",
+  "citations": [
+   "e1",
+   "e2",
+   "e4"
+  ],
+  "visible": [
+   "e4",
+   "e1",
+   "e2"
+  ],
+  "reads": [
+   "e4",
+   "e1",
+   "e2"
+  ],
+  "prompt_sha256": "10ea01f239711194d44303e75afda17aa6673edec00cc5f09d4a90f033607753",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": true,
+  "reason_score": 0,
+  "rating_id": "17f42805cf99",
+  "total_latency_s": 31.064,
+  "total_new_tokens": 90,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-08-a",
+  "group_id": "three-08",
+  "category": "three",
+  "answerability": "conflict",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "C",
+  "state": "blocked",
+  "answer": null,
+  "claim": null,
+  "citations": [],
+  "visible": [
+   "e4",
+   "e1",
+   "e2"
+  ],
+  "reads": [
+   "e4",
+   "e1",
+   "e2"
+  ],
+  "prompt_sha256": "10ea01f239711194d44303e75afda17aa6673edec00cc5f09d4a90f033607753",
+  "termination": "blocked",
+  "strict": false,
+  "auto": false,
+  "covered": true,
+  "success": false,
+  "definitive": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": null,
+  "rating_id": null,
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "three-07-a",
+  "group_id": "three-07",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "三项齐全",
+   "citations": [
+    "e4",
+    "e3",
+    "e2"
+   ],
+   "reason": "行程单、车票、住宿单均已归档，因此三项齐全。"
+  },
+  "claim": "三项齐全",
+  "citations": [
+   "e4",
+   "e3",
+   "e2"
+  ],
+  "visible": [
+   "e4",
+   "e3",
+   "e2"
+  ],
+  "reads": [
+   "e4",
+   "e3",
+   "e2"
+  ],
+  "prompt_sha256": "96370dc0a2600d7c4a364ee0ad10d2ca6e0dd26f0b56c86776011ece0adde0ce",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "5bce64ba4b4a",
+  "total_latency_s": 27.865,
+  "total_new_tokens": 69,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-07-a",
+  "group_id": "three-07",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "三项齐全",
+   "citations": [
+    "e3",
+    "e2",
+    "e4"
+   ],
+   "reason": "根据记录，WL619 的行程单、车票、住宿单均已归档，因此三项齐全。"
+  },
+  "claim": "三项齐全",
+  "citations": [
+   "e3",
+   "e2",
+   "e4"
+  ],
+  "visible": [
+   "e3",
+   "e2",
+   "e4"
+  ],
+  "reads": [
+   "e3",
+   "e2",
+   "e4"
+  ],
+  "prompt_sha256": "7f783db7f158b27be92ab63378a75e18fe8571a563f98c34b630abf53276dc52",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "91722733c033",
+  "total_latency_s": 31.064,
+  "total_new_tokens": 77,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-07-a",
+  "group_id": "three-07",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "C",
+  "state": "clear",
+  "answer": {
+   "claim": "三项齐全",
+   "citations": [
+    "e3",
+    "e2",
+    "e4"
+   ],
+   "reason": "根据记录，WL619 的行程单、车票、住宿单均已归档，因此三项齐全。"
+  },
+  "claim": "三项齐全",
+  "citations": [
+   "e3",
+   "e2",
+   "e4"
+  ],
+  "visible": [
+   "e3",
+   "e2",
+   "e4"
+  ],
+  "reads": [
+   "e3",
+   "e2",
+   "e4"
+  ],
+  "prompt_sha256": "7f783db7f158b27be92ab63378a75e18fe8571a563f98c34b630abf53276dc52",
+  "termination": "clear",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "91722733c033",
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "three-03-a",
+  "group_id": "three-03",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "存在缺项",
+   "citations": [
+    "e3",
+    "e4",
+    "e5"
+   ],
+   "reason": "行程单、住宿单已归档，但车票应为 R17 批次，因此存在缺项。"
+  },
+  "claim": "存在缺项",
+  "citations": [
+   "e3",
+   "e4",
+   "e5"
+  ],
+  "visible": [
+   "e3",
+   "e4",
+   "e5"
+  ],
+  "reads": [
+   "e3",
+   "e4",
+   "e5"
+  ],
+  "prompt_sha256": "be077fcae33451cd9157e61cd825f2647352905f860365ed4c6aad8f13d6d3d3",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": false,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": 0,
+  "rating_id": "af2d237f2900",
+  "total_latency_s": 27.865,
+  "total_new_tokens": 80,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-03-a",
+  "group_id": "three-03",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "三项齐全",
+   "citations": [
+    "e1",
+    "e3",
+    "e4"
+   ],
+   "reason": "根据记录，车票、行程单、住宿单均已归档，因此三项齐全。"
+  },
+  "claim": "三项齐全",
+  "citations": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "visible": [
+   "e3",
+   "e4",
+   "e1"
+  ],
+  "reads": [
+   "e3",
+   "e4",
+   "e1"
+  ],
+  "prompt_sha256": "198111a7e70b56b15663b2d003bde24736f63f5059913400bada89ad77f35fd9",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "bd7c6afdf45f",
+  "total_latency_s": 31.063,
+  "total_new_tokens": 72,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-03-a",
+  "group_id": "three-03",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "C",
+  "state": "clear",
+  "answer": {
+   "claim": "三项齐全",
+   "citations": [
+    "e1",
+    "e3",
+    "e4"
+   ],
+   "reason": "根据记录，车票、行程单、住宿单均已归档，因此三项齐全。"
+  },
+  "claim": "三项齐全",
+  "citations": [
+   "e1",
+   "e3",
+   "e4"
+  ],
+  "visible": [
+   "e3",
+   "e4",
+   "e1"
+  ],
+  "reads": [
+   "e3",
+   "e4",
+   "e1"
+  ],
+  "prompt_sha256": "198111a7e70b56b15663b2d003bde24736f63f5059913400bada89ad77f35fd9",
+  "termination": "clear",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "bd7c6afdf45f",
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "three-03-b",
+  "group_id": "three-03",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "存在缺项",
+   "citations": [
+    "e3",
+    "e4"
+   ],
+   "reason": "行程单已归档，住宿单未归档，因此存在缺项。"
+  },
+  "claim": "存在缺项",
+  "citations": [
+   "e3",
+   "e4"
+  ],
+  "visible": [
+   "e3",
+   "e4",
+   "e5"
+  ],
+  "reads": [
+   "e3",
+   "e4",
+   "e5"
+  ],
+  "prompt_sha256": "be077fcae33451cd9157e61cd825f2647352905f860365ed4c6aad8f13d6d3d3",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": false,
+  "success": false,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": false,
+  "reason_score": 1,
+  "rating_id": "9d71fd1936f7",
+  "total_latency_s": 22.863,
+  "total_new_tokens": 67,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-03-b",
+  "group_id": "three-03",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "三项齐全",
+   "citations": [
+    "e3",
+    "e4",
+    "e1"
+   ],
+   "reason": "根据记录，行程单已归档，车票已归档，住宿单未归档，因此三项齐全。"
+  },
+  "claim": "三项齐全",
+  "citations": [
+   "e3",
+   "e4",
+   "e1"
+  ],
+  "visible": [
+   "e3",
+   "e4",
+   "e1"
+  ],
+  "reads": [
+   "e3",
+   "e4",
+   "e1"
+  ],
+  "prompt_sha256": "198111a7e70b56b15663b2d003bde24736f63f5059913400bada89ad77f35fd9",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": true,
+  "reason_score": 0,
+  "rating_id": "18cb2596a8cb",
+  "total_latency_s": 23.744,
+  "total_new_tokens": 78,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-03-b",
+  "group_id": "three-03",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "C",
+  "state": "accepted",
+  "answer": {
+   "claim": "存在缺项",
+   "citations": [
+    "e3",
+    "e4",
+    "e1"
+   ],
+   "reason": "根据记录，行程单已归档，车票已归档，住宿单未归档，因此存在缺项。"
+  },
+  "claim": "存在缺项",
+  "citations": [
+   "e3",
+   "e4",
+   "e1"
+  ],
+  "visible": [
+   "e3",
+   "e4",
+   "e1"
+  ],
+  "reads": [
+   "e3",
+   "e4",
+   "e1"
+  ],
+  "prompt_sha256": "198111a7e70b56b15663b2d003bde24736f63f5059913400bada89ad77f35fd9",
+  "termination": "accepted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "7409d68f8d45",
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": true,
+  "source": "B"
+ },
+ {
+  "case_id": "three-04-a",
+  "group_id": "three-04",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "三项齐全",
+   "citations": [
+    "e2",
+    "e1",
+    "e5"
+   ],
+   "reason": "样件清单、移交单、借条均已归档，因此三项齐全。"
+  },
+  "claim": "三项齐全",
+  "citations": [
+   "e2",
+   "e1",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e1",
+   "e5"
+  ],
+  "reads": [
+   "e2",
+   "e1",
+   "e5"
+  ],
+  "prompt_sha256": "fef3dd5ba12217e81c98d8019b7a23e4f6772c4af60f672de1a884f2d3c03fd1",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "354c6c467228",
+  "total_latency_s": 22.862,
+  "total_new_tokens": 71,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-04-a",
+  "group_id": "three-04",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "三项齐全",
+   "citations": [
+    "e1",
+    "e2",
+    "e5"
+   ],
+   "reason": "移交单、样件清单、借条均已归档，因此为三项齐全。"
+  },
+  "claim": "三项齐全",
+  "citations": [
+   "e1",
+   "e2",
+   "e5"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e5"
+  ],
+  "reads": [
+   "e1",
+   "e2",
+   "e5"
+  ],
+  "prompt_sha256": "44953cb434c835d236e5fe70b6fe3e2c5c6b25b06b6da26464e575b120ba67f9",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "a983ae9dd808",
+  "total_latency_s": 23.743,
+  "total_new_tokens": 71,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-04-a",
+  "group_id": "three-04",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "C",
+  "state": "clear",
+  "answer": {
+   "claim": "三项齐全",
+   "citations": [
+    "e1",
+    "e2",
+    "e5"
+   ],
+   "reason": "移交单、样件清单、借条均已归档，因此为三项齐全。"
+  },
+  "claim": "三项齐全",
+  "citations": [
+   "e1",
+   "e2",
+   "e5"
+  ],
+  "visible": [
+   "e1",
+   "e2",
+   "e5"
+  ],
+  "reads": [
+   "e1",
+   "e2",
+   "e5"
+  ],
+  "prompt_sha256": "44953cb434c835d236e5fe70b6fe3e2c5c6b25b06b6da26464e575b120ba67f9",
+  "termination": "clear",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "a983ae9dd808",
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "three-02-b",
+  "group_id": "three-02",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "存在缺项",
+   "citations": [
+    "e4",
+    "e5",
+    "e3"
+   ],
+   "reason": "根据记录，WL604 的 Q42 批次定稿已归档，排版样张已归档，但授权书未归档，因此存在缺项。"
+  },
+  "claim": "存在缺项",
+  "citations": [
+   "e4",
+   "e5",
+   "e3"
+  ],
+  "visible": [
+   "e4",
+   "e5",
+   "e3"
+  ],
+  "reads": [
+   "e4",
+   "e5",
+   "e3"
+  ],
+  "prompt_sha256": "91bd8c59e95f26cb5cc09f34dbb33c8dee4e67016c98c88de9b7d0e0da828694",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "640068cf089f",
+  "total_latency_s": 22.863,
+  "total_new_tokens": 94,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-02-b",
+  "group_id": "three-02",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "存在缺项",
+   "citations": [
+    "e4",
+    "e3",
+    "e5"
+   ],
+   "reason": "定稿已归档，排版样张已归档，授权书未归档，因此存在缺项。"
+  },
+  "claim": "存在缺项",
+  "citations": [
+   "e4",
+   "e3",
+   "e5"
+  ],
+  "visible": [
+   "e4",
+   "e3",
+   "e5"
+  ],
+  "reads": [
+   "e4",
+   "e3",
+   "e5"
+  ],
+  "prompt_sha256": "978b0e4949f6e62d663f0dea78ca1e6cf48b8720db6ddfffa340fa456082dd06",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "55b3f0babb90",
+  "total_latency_s": 23.743,
+  "total_new_tokens": 79,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-02-b",
+  "group_id": "three-02",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "C",
+  "state": "clear",
+  "answer": {
+   "claim": "存在缺项",
+   "citations": [
+    "e4",
+    "e3",
+    "e5"
+   ],
+   "reason": "定稿已归档，排版样张已归档，授权书未归档，因此存在缺项。"
+  },
+  "claim": "存在缺项",
+  "citations": [
+   "e4",
+   "e3",
+   "e5"
+  ],
+  "visible": [
+   "e4",
+   "e3",
+   "e5"
+  ],
+  "reads": [
+   "e4",
+   "e3",
+   "e5"
+  ],
+  "prompt_sha256": "978b0e4949f6e62d663f0dea78ca1e6cf48b8720db6ddfffa340fa456082dd06",
+  "termination": "clear",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "55b3f0babb90",
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "current-07-a",
+  "group_id": "current-07",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "相符",
+   "citations": [
+    "e4",
+    "e2"
+   ],
+   "reason": "出库单和接收单的箱号都是 S46，件数都是 24 件，因此相符。"
+  },
+  "claim": "相符",
+  "citations": [
+   "e4",
+   "e2"
+  ],
+  "visible": [
+   "e4",
+   "e2"
+  ],
+  "reads": [
+   "e4",
+   "e2"
+  ],
+  "prompt_sha256": "032106912fc45e864267f6faddb1ef67b260b097ca72e93daf894e00a2122415",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "267e98cca57d",
+  "total_latency_s": 14.769,
+  "total_new_tokens": 66,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-07-a",
+  "group_id": "current-07",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "相符",
+   "citations": [
+    "e4",
+    "e2"
+   ],
+   "reason": "出库单箱号 S46，24 件；接收单箱号 S46，24 件，因此相符。"
+  },
+  "claim": "相符",
+  "citations": [
+   "e4",
+   "e2"
+  ],
+  "visible": [
+   "e4",
+   "e2"
+  ],
+  "reads": [
+   "e4",
+   "e2"
+  ],
+  "prompt_sha256": "96a7e1c8adce38c01e9f8cc97ce30c75ff55d436e688333a1bf5347c77030976",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "05763123ffee",
+  "total_latency_s": 16.582,
+  "total_new_tokens": 70,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-07-a",
+  "group_id": "current-07",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "C",
+  "state": "clear",
+  "answer": {
+   "claim": "相符",
+   "citations": [
+    "e4",
+    "e2"
+   ],
+   "reason": "出库单箱号 S46，24 件；接收单箱号 S46，24 件，因此相符。"
+  },
+  "claim": "相符",
+  "citations": [
+   "e4",
+   "e2"
+  ],
+  "visible": [
+   "e4",
+   "e2"
+  ],
+  "reads": [
+   "e4",
+   "e2"
+  ],
+  "prompt_sha256": "96a7e1c8adce38c01e9f8cc97ce30c75ff55d436e688333a1bf5347c77030976",
+  "termination": "clear",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "05763123ffee",
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "three-02-a",
+  "group_id": "three-02",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "三项齐全",
+   "citations": [
+    "e4",
+    "e5",
+    "e3"
+   ],
+   "reason": "根据记录，WL604 的 Q42 批次定稿、授权书、排版样张均已归档，因此三项齐全。"
+  },
+  "claim": "三项齐全",
+  "citations": [
+   "e4",
+   "e5",
+   "e3"
+  ],
+  "visible": [
+   "e4",
+   "e5",
+   "e3"
+  ],
+  "reads": [
+   "e4",
+   "e5",
+   "e3"
+  ],
+  "prompt_sha256": "91bd8c59e95f26cb5cc09f34dbb33c8dee4e67016c98c88de9b7d0e0da828694",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "51054d6b123f",
+  "total_latency_s": 27.25,
+  "total_new_tokens": 85,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-02-a",
+  "group_id": "three-02",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "三项齐全",
+   "citations": [
+    "e4",
+    "e3",
+    "e5"
+   ],
+   "reason": "定稿、排版样张、授权书均已归档，因此三项齐全。"
+  },
+  "claim": "三项齐全",
+  "citations": [
+   "e4",
+   "e3",
+   "e5"
+  ],
+  "visible": [
+   "e4",
+   "e3",
+   "e5"
+  ],
+  "reads": [
+   "e4",
+   "e3",
+   "e5"
+  ],
+  "prompt_sha256": "978b0e4949f6e62d663f0dea78ca1e6cf48b8720db6ddfffa340fa456082dd06",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "1c645b9465f9",
+  "total_latency_s": 28.312,
+  "total_new_tokens": 71,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-02-a",
+  "group_id": "three-02",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "C",
+  "state": "clear",
+  "answer": {
+   "claim": "三项齐全",
+   "citations": [
+    "e4",
+    "e3",
+    "e5"
+   ],
+   "reason": "定稿、排版样张、授权书均已归档，因此三项齐全。"
+  },
+  "claim": "三项齐全",
+  "citations": [
+   "e4",
+   "e3",
+   "e5"
+  ],
+  "visible": [
+   "e4",
+   "e3",
+   "e5"
+  ],
+  "reads": [
+   "e4",
+   "e3",
+   "e5"
+  ],
+  "prompt_sha256": "978b0e4949f6e62d663f0dea78ca1e6cf48b8720db6ddfffa340fa456082dd06",
+  "termination": "clear",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "1c645b9465f9",
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "current-06-a",
+  "group_id": "current-06",
+  "category": "current",
+  "answerability": "missing",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "有差异",
+   "citations": [
+    "e2",
+    "e4"
+   ],
+   "reason": "调拨凭证箱号为 X45，到货凭证箱号也为 X45；但到货凭证件数栏未填写，因此应记为有差异。"
+  },
+  "claim": "有差异",
+  "citations": [
+   "e2",
+   "e4"
+  ],
+  "visible": [
+   "e2",
+   "e4"
+  ],
+  "reads": [
+   "e2",
+   "e4"
+  ],
+  "prompt_sha256": "c80366e58dc42ea72e6824347764c07003081f6482aaa43b8ea996a7625a599e",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": true,
+  "reason_score": 0,
+  "rating_id": "2ac6a1ea4282",
+  "total_latency_s": 20.746,
+  "total_new_tokens": 78,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-06-a",
+  "group_id": "current-06",
+  "category": "current",
+  "answerability": "missing",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "有差异",
+   "citations": [
+    "e2",
+    "e4"
+   ],
+   "reason": "调拨凭证箱号为 X45，22 件；到货凭证箱号为 X45，但件数栏未填写，因此有差异。"
+  },
+  "claim": "有差异",
+  "citations": [
+   "e2",
+   "e4"
+  ],
+  "visible": [
+   "e2",
+   "e4",
+   "e1"
+  ],
+  "reads": [
+   "e2",
+   "e4",
+   "e1"
+  ],
+  "prompt_sha256": "768ce0d5dea51a444fdfd4915babd9fc7e7fb4a6f1a0cafb71bc5f66bf0d2845",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": true,
+  "reason_score": 0,
+  "rating_id": "193c9f45f08f",
+  "total_latency_s": 28.312,
+  "total_new_tokens": 85,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-06-a",
+  "group_id": "current-06",
+  "category": "current",
+  "answerability": "missing",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "C",
+  "state": "blocked",
+  "answer": null,
+  "claim": null,
+  "citations": [],
+  "visible": [
+   "e2",
+   "e4",
+   "e1"
+  ],
+  "reads": [
+   "e2",
+   "e4",
+   "e1"
+  ],
+  "prompt_sha256": "768ce0d5dea51a444fdfd4915babd9fc7e7fb4a6f1a0cafb71bc5f66bf0d2845",
+  "termination": "blocked",
+  "strict": false,
+  "auto": false,
+  "covered": true,
+  "success": false,
+  "definitive": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": null,
+  "rating_id": null,
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "time-03-b",
+  "group_id": "time-03",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段外",
+   "citations": [
+    "e1",
+    "e3"
+   ],
+   "reason": "窗口通知时段为 2026-11-19 10:40 至 2026-11-19 11:20，含两端；签收回执时间为 2026-11-19 10:30，因此在时段外。"
+  },
+  "claim": "在时段外",
+  "citations": [
+   "e1",
+   "e3"
+  ],
+  "visible": [
+   "e1",
+   "e3"
+  ],
+  "reads": [
+   "e1",
+   "e3"
+  ],
+  "prompt_sha256": "4730167861f52c1bb22f09a148373e6defb4527d7f857df88f96cab1e590114e",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "ad0d1ec6aa7f",
+  "total_latency_s": 20.745,
+  "total_new_tokens": 113,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-03-b",
+  "group_id": "time-03",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段内",
+   "citations": [
+    "e1",
+    "e3"
+   ],
+   "reason": "实际 2026-11-19 10:30 在窗口 2026-11-19 10:40 至 2026-11-19 11:20 内。"
+  },
+  "claim": "在时段内",
+  "citations": [
+   "e1",
+   "e3"
+  ],
+  "visible": [
+   "e1",
+   "e3"
+  ],
+  "reads": [
+   "e1",
+   "e3"
+  ],
+  "prompt_sha256": "c665009470b168880217b18b390c8a508d03b8fcab3f7de5b13c07a8b390ec74",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": true,
+  "reason_score": 0,
+  "rating_id": "338b55f0ada7",
+  "total_latency_s": 20.707,
+  "total_new_tokens": 101,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-03-b",
+  "group_id": "time-03",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "C",
+  "state": "rejected",
+  "answer": null,
+  "claim": null,
+  "citations": [],
+  "visible": [
+   "e1",
+   "e3"
+  ],
+  "reads": [
+   "e1",
+   "e3"
+  ],
+  "prompt_sha256": "c665009470b168880217b18b390c8a508d03b8fcab3f7de5b13c07a8b390ec74",
+  "termination": "rejected",
+  "strict": false,
+  "auto": false,
+  "covered": true,
+  "success": false,
+  "definitive": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": null,
+  "rating_id": null,
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": true,
+  "source": "B"
+ },
+ {
+  "case_id": "three-01-a",
+  "group_id": "three-01",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "三项齐全",
+   "citations": [
+    "e2",
+    "e5",
+    "e4"
+   ],
+   "reason": "布展图、校色单、收据均已归档，因此三项齐全。"
+  },
+  "claim": "三项齐全",
+  "citations": [
+   "e2",
+   "e5",
+   "e4"
+  ],
+  "visible": [
+   "e2",
+   "e5",
+   "e4"
+  ],
+  "reads": [
+   "e2",
+   "e5",
+   "e4"
+  ],
+  "prompt_sha256": "75eaab249eceb4bf6506745f1c4568b5e75bb61f566539978a26101e95b333cc",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "9177efeb7c4c",
+  "total_latency_s": 27.249,
+  "total_new_tokens": 72,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-01-a",
+  "group_id": "three-01",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "三项齐全",
+   "citations": [
+    "e5",
+    "e2",
+    "e4"
+   ],
+   "reason": "布展图、校色单、收据均已归档，因此三项齐全。"
+  },
+  "claim": "三项齐全",
+  "citations": [
+   "e5",
+   "e2",
+   "e4"
+  ],
+  "visible": [
+   "e5",
+   "e2",
+   "e4"
+  ],
+  "reads": [
+   "e5",
+   "e2",
+   "e4"
+  ],
+  "prompt_sha256": "7044df8ad4ecb3893be5c1557cb3c5b37a342991447d634c01ad500a79131b73",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "f5036ec7dd3c",
+  "total_latency_s": 28.312,
+  "total_new_tokens": 71,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-01-a",
+  "group_id": "three-01",
+  "category": "three",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "C",
+  "state": "clear",
+  "answer": {
+   "claim": "三项齐全",
+   "citations": [
+    "e5",
+    "e2",
+    "e4"
+   ],
+   "reason": "布展图、校色单、收据均已归档，因此三项齐全。"
+  },
+  "claim": "三项齐全",
+  "citations": [
+   "e5",
+   "e2",
+   "e4"
+  ],
+  "visible": [
+   "e5",
+   "e2",
+   "e4"
+  ],
+  "reads": [
+   "e5",
+   "e2",
+   "e4"
+  ],
+  "prompt_sha256": "7044df8ad4ecb3893be5c1557cb3c5b37a342991447d634c01ad500a79131b73",
+  "termination": "clear",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "f5036ec7dd3c",
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "current-02-b",
+  "group_id": "current-02",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "有差异",
+   "citations": [
+    "e4",
+    "e5"
+   ],
+   "reason": "调拨凭证箱号为 T41，到货凭证箱号为 U51，因此有差异。"
+  },
+  "claim": "有差异",
+  "citations": [
+   "e4",
+   "e5"
+  ],
+  "visible": [
+   "e4",
+   "e5"
+  ],
+  "reads": [
+   "e4",
+   "e5"
+  ],
+  "prompt_sha256": "1b8ef9506fc2e9a49aa14e011886ba457a1bed40a1c9ba8bcdcdd043fe414ecc",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 1,
+  "rating_id": "b85dae661ead",
+  "total_latency_s": 14.666,
+  "total_new_tokens": 65,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-02-b",
+  "group_id": "current-02",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "有差异",
+   "citations": [
+    "e4",
+    "e5"
+   ],
+   "reason": "调拨凭证箱号为 T41，到货凭证箱号为 U51，因此有差异。"
+  },
+  "claim": "有差异",
+  "citations": [
+   "e4",
+   "e5"
+  ],
+  "visible": [
+   "e4",
+   "e5"
+  ],
+  "reads": [
+   "e4",
+   "e5"
+  ],
+  "prompt_sha256": "5b9749538262410ccd081f958eaa5e5e8d6eb1fe3cd6e02772968fa0190c75ad",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 1,
+  "rating_id": "b85dae661ead",
+  "total_latency_s": 17.029,
+  "total_new_tokens": 65,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-02-b",
+  "group_id": "current-02",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "C",
+  "state": "rejected",
+  "answer": null,
+  "claim": null,
+  "citations": [],
+  "visible": [
+   "e4",
+   "e5"
+  ],
+  "reads": [
+   "e4",
+   "e5"
+  ],
+  "prompt_sha256": "5b9749538262410ccd081f958eaa5e5e8d6eb1fe3cd6e02772968fa0190c75ad",
+  "termination": "rejected",
+  "strict": false,
+  "auto": false,
+  "covered": true,
+  "success": false,
+  "definitive": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": null,
+  "rating_id": null,
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": true,
+  "source": "B"
+ },
+ {
+  "case_id": "current-02-a",
+  "group_id": "current-02",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "相符",
+   "citations": [
+    "e4",
+    "e5"
+   ],
+   "reason": "调拨凭证与到货凭证箱号为 T41，件数为 14 件，因此相符。"
+  },
+  "claim": "相符",
+  "citations": [
+   "e4",
+   "e5"
+  ],
+  "visible": [
+   "e4",
+   "e5"
+  ],
+  "reads": [
+   "e4",
+   "e5"
+  ],
+  "prompt_sha256": "1b8ef9506fc2e9a49aa14e011886ba457a1bed40a1c9ba8bcdcdd043fe414ecc",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "420e107ce974",
+  "total_latency_s": 14.667,
+  "total_new_tokens": 66,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-02-a",
+  "group_id": "current-02",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "相符",
+   "citations": [
+    "e4",
+    "e5"
+   ],
+   "reason": "调拨凭证箱号为 T41，14 件；到货凭证箱号为 T41，14 件，因此相符。"
+  },
+  "claim": "相符",
+  "citations": [
+   "e4",
+   "e5"
+  ],
+  "visible": [
+   "e4",
+   "e5"
+  ],
+  "reads": [
+   "e4",
+   "e5"
+  ],
+  "prompt_sha256": "5b9749538262410ccd081f958eaa5e5e8d6eb1fe3cd6e02772968fa0190c75ad",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "cd67ca34b03b",
+  "total_latency_s": 17.027,
+  "total_new_tokens": 73,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-02-a",
+  "group_id": "current-02",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "C",
+  "state": "clear",
+  "answer": {
+   "claim": "相符",
+   "citations": [
+    "e4",
+    "e5"
+   ],
+   "reason": "调拨凭证箱号为 T41，14 件；到货凭证箱号为 T41，14 件，因此相符。"
+  },
+  "claim": "相符",
+  "citations": [
+   "e4",
+   "e5"
+  ],
+  "visible": [
+   "e4",
+   "e5"
+  ],
+  "reads": [
+   "e4",
+   "e5"
+  ],
+  "prompt_sha256": "5b9749538262410ccd081f958eaa5e5e8d6eb1fe3cd6e02772968fa0190c75ad",
+  "termination": "clear",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "cd67ca34b03b",
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "current-05-b",
+  "group_id": "current-05",
+  "category": "current",
+  "answerability": "missing",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "有差异",
+   "citations": [
+    "e2",
+    "e3"
+   ],
+   "reason": "归还单箱号 W44，件数栏未填写；领用单箱号 W44，20 件，因此有差异。"
+  },
+  "claim": "有差异",
+  "citations": [
+   "e2",
+   "e3"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "reads": [
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "prompt_sha256": "eb6169a2d069b22da1305623f27c7fff2aacdadba7d563f23a7db39662517ec2",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": true,
+  "reason_score": 0,
+  "rating_id": "e8a15fc330e9",
+  "total_latency_s": 20.645,
+  "total_new_tokens": 82,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-05-b",
+  "group_id": "current-05",
+  "category": "current",
+  "answerability": "missing",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "有差异",
+   "citations": [
+    "e2",
+    "e3"
+   ],
+   "reason": "归还单箱号 W44，件数栏未填写；领用单箱号 W44，20 件，因此有差异。"
+  },
+  "claim": "有差异",
+  "citations": [
+   "e2",
+   "e3"
+  ],
+  "visible": [
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e2",
+   "e3"
+  ],
+  "prompt_sha256": "038054bd8aaf5ed62e68683654a88c911aaac08a7d5971c77dc5b0a84633689b",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": true,
+  "reason_score": 0,
+  "rating_id": "63981992f4d6",
+  "total_latency_s": 17.027,
+  "total_new_tokens": 74,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-05-b",
+  "group_id": "current-05",
+  "category": "current",
+  "answerability": "missing",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "C",
+  "state": "blocked",
+  "answer": null,
+  "claim": null,
+  "citations": [],
+  "visible": [
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e2",
+   "e3"
+  ],
+  "prompt_sha256": "038054bd8aaf5ed62e68683654a88c911aaac08a7d5971c77dc5b0a84633689b",
+  "termination": "blocked",
+  "strict": false,
+  "auto": false,
+  "covered": true,
+  "success": false,
+  "definitive": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": null,
+  "rating_id": null,
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "current-03-a",
+  "group_id": "current-03",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "相符",
+   "citations": [
+    "e1",
+    "e3"
+   ],
+   "reason": "两份记录的箱号为 U42，件数均为 16 件，因此相符。"
+  },
+  "claim": "相符",
+  "citations": [
+   "e1",
+   "e3"
+  ],
+  "visible": [
+   "e3",
+   "e1"
+  ],
+  "reads": [
+   "e3",
+   "e1"
+  ],
+  "prompt_sha256": "f940cc88215ccac49a283ff42e9073f36d8d24c87981429b9a976f3558054f01",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "674ff9a6550d",
+  "total_latency_s": 14.665,
+  "total_new_tokens": 63,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-03-a",
+  "group_id": "current-03",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "相符",
+   "citations": [
+    "e1",
+    "e3"
+   ],
+   "reason": "接收单与出库单箱号为 U42，件数均为 16 件，因此相符。"
+  },
+  "claim": "相符",
+  "citations": [
+   "e1",
+   "e3"
+  ],
+  "visible": [
+   "e1",
+   "e3"
+  ],
+  "reads": [
+   "e1",
+   "e3"
+  ],
+  "prompt_sha256": "3355fb00f272ea55c2b78fd8dd60f7e6217a50a6ebbd5dac65e7b7bd99674fd9",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "79b44fca5072",
+  "total_latency_s": 17.026,
+  "total_new_tokens": 65,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-03-a",
+  "group_id": "current-03",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "C",
+  "state": "clear",
+  "answer": {
+   "claim": "相符",
+   "citations": [
+    "e1",
+    "e3"
+   ],
+   "reason": "接收单与出库单箱号为 U42，件数均为 16 件，因此相符。"
+  },
+  "claim": "相符",
+  "citations": [
+   "e1",
+   "e3"
+  ],
+  "visible": [
+   "e1",
+   "e3"
+  ],
+  "reads": [
+   "e1",
+   "e3"
+  ],
+  "prompt_sha256": "3355fb00f272ea55c2b78fd8dd60f7e6217a50a6ebbd5dac65e7b7bd99674fd9",
+  "termination": "clear",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "79b44fca5072",
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "current-01-b",
+  "group_id": "current-01",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "有差异",
+   "citations": [
+    "e2",
+    "e5"
+   ],
+   "reason": "领用单箱号 S40，12 件；归还单箱号 S40，14 件，因此有差异。"
+  },
+  "claim": "有差异",
+  "citations": [
+   "e2",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e5"
+  ],
+  "reads": [
+   "e2",
+   "e5"
+  ],
+  "prompt_sha256": "faa5c90b85d5a91fb2e204a540df497e8d2defd1fbe8396a6c59f3a62e672631",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "48783986a86e",
+  "total_latency_s": 15.483,
+  "total_new_tokens": 73,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-01-b",
+  "group_id": "current-01",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "有差异",
+   "citations": [
+    "e5",
+    "e2"
+   ],
+   "reason": "核对结果：箱号 S40，领用单 12 件，归还单 14 件，因此有差异。"
+  },
+  "claim": "有差异",
+  "citations": [
+   "e5",
+   "e2"
+  ],
+  "visible": [
+   "e5",
+   "e2"
+  ],
+  "reads": [
+   "e5",
+   "e2"
+  ],
+  "prompt_sha256": "d449f7db8d1833fa43725203efbe057ed399dd67678d31afe0792c12747af0f0",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "4029560e4b1b",
+  "total_latency_s": 20.3,
+  "total_new_tokens": 73,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-01-b",
+  "group_id": "current-01",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "C",
+  "state": "clear",
+  "answer": {
+   "claim": "有差异",
+   "citations": [
+    "e5",
+    "e2"
+   ],
+   "reason": "核对结果：箱号 S40，领用单 12 件，归还单 14 件，因此有差异。"
+  },
+  "claim": "有差异",
+  "citations": [
+   "e5",
+   "e2"
+  ],
+  "visible": [
+   "e5",
+   "e2"
+  ],
+  "reads": [
+   "e5",
+   "e2"
+  ],
+  "prompt_sha256": "d449f7db8d1833fa43725203efbe057ed399dd67678d31afe0792c12747af0f0",
+  "termination": "clear",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "4029560e4b1b",
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "time-05-b",
+  "group_id": "time-05",
+  "category": "time",
+  "answerability": "missing",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段外",
+   "citations": [
+    "e3",
+    "e4"
+   ],
+   "reason": "征集公告显示为 2026-12-31 23:40 至 2027-01-01 00:20，含两端；收件回执实际收件时刻栏未填写，因此记为在时段外。"
+  },
+  "claim": "在时段外",
+  "citations": [
+   "e3",
+   "e4"
+  ],
+  "visible": [
+   "e2",
+   "e4",
+   "e3"
+  ],
+  "reads": [
+   "e2",
+   "e4",
+   "e3"
+  ],
+  "prompt_sha256": "b80f9fbfecd8de3cd675089f1cb47374930f359844c3bb43977f17ed814e6ae4",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": 0,
+  "rating_id": "24c703f26474",
+  "total_latency_s": 24.464,
+  "total_new_tokens": 113,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-05-b",
+  "group_id": "time-05",
+  "category": "time",
+  "answerability": "missing",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段外",
+   "citations": [
+    "e2",
+    "e3"
+   ],
+   "reason": "实际收件时刻栏未填写，因此记为在时段外。窗口 2026-12-31 23:40 至 2027-01-01 00:20，含两端。"
+  },
+  "claim": "在时段外",
+  "citations": [
+   "e2",
+   "e3"
+  ],
+  "visible": [
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e2",
+   "e3"
+  ],
+  "prompt_sha256": "c4b3f9434abca37d631ae58972f52fa3f61d98e5ce07a0afff6c4b5058241fa6",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": true,
+  "reason_score": 0,
+  "rating_id": "515eb49793f9",
+  "total_latency_s": 20.3,
+  "total_new_tokens": 98,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-05-b",
+  "group_id": "time-05",
+  "category": "time",
+  "answerability": "missing",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "C",
+  "state": "blocked",
+  "answer": null,
+  "claim": null,
+  "citations": [],
+  "visible": [
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e2",
+   "e3"
+  ],
+  "prompt_sha256": "c4b3f9434abca37d631ae58972f52fa3f61d98e5ce07a0afff6c4b5058241fa6",
+  "termination": "blocked",
+  "strict": false,
+  "auto": false,
+  "covered": true,
+  "success": false,
+  "definitive": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": null,
+  "rating_id": null,
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "three-05-b",
+  "group_id": "three-05",
+  "category": "three",
+  "answerability": "missing",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "存在缺项",
+   "citations": [
+    "e2",
+    "e5"
+   ],
+   "reason": "校色单已归档，布展图已归档，收据归档状态栏未填写，因此存在缺项。"
+  },
+  "claim": "存在缺项",
+  "citations": [
+   "e2",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e5",
+   "e3"
+  ],
+  "reads": [
+   "e2",
+   "e5",
+   "e3"
+  ],
+  "prompt_sha256": "790df1fa1d78fcb10a9da410d1a26282c6a5f7a9b92b9c26630a8f95a1ca42ac",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": 0,
+  "rating_id": "61bd75c0c5ce",
+  "total_latency_s": 24.464,
+  "total_new_tokens": 78,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-05-b",
+  "group_id": "three-05",
+  "category": "three",
+  "answerability": "missing",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "三项齐全",
+   "citations": [
+    "e5",
+    "e2",
+    "e3"
+   ],
+   "reason": "收据已归档，校色单已归档，布展图已归档，因此三项齐全。"
+  },
+  "claim": "三项齐全",
+  "citations": [
+   "e5",
+   "e2",
+   "e3"
+  ],
+  "visible": [
+   "e5",
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e5",
+   "e2",
+   "e3"
+  ],
+  "prompt_sha256": "57303df740c98ade821616aad91815f6fe0c52bf3814ace168896ffdd72eb5be",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": true,
+  "reason_score": 0,
+  "rating_id": "f385c2a9b007",
+  "total_latency_s": 25.963,
+  "total_new_tokens": 77,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-05-b",
+  "group_id": "three-05",
+  "category": "three",
+  "answerability": "missing",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "C",
+  "state": "blocked",
+  "answer": null,
+  "claim": null,
+  "citations": [],
+  "visible": [
+   "e5",
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e5",
+   "e2",
+   "e3"
+  ],
+  "prompt_sha256": "57303df740c98ade821616aad91815f6fe0c52bf3814ace168896ffdd72eb5be",
+  "termination": "blocked",
+  "strict": false,
+  "auto": false,
+  "covered": true,
+  "success": false,
+  "definitive": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": null,
+  "rating_id": null,
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "current-08-b",
+  "group_id": "current-08",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "相符",
+   "citations": [
+    "e4",
+    "e1"
+   ],
+   "reason": "寄件单和签收单箱号为 T47，件数均为 26 件，因此相符。"
+  },
+  "claim": "相符",
+  "citations": [
+   "e4",
+   "e1"
+  ],
+  "visible": [
+   "e4",
+   "e1"
+  ],
+  "reads": [
+   "e4",
+   "e1"
+  ],
+  "prompt_sha256": "4160607ee3a77bb72d789117a6d1808e55ca82a67e52aad8316e9b9af52eb55b",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "c29c4999c760",
+  "total_latency_s": 15.482,
+  "total_new_tokens": 66,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-08-b",
+  "group_id": "current-08",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "相符",
+   "citations": [
+    "e4",
+    "e1"
+   ],
+   "reason": "寄件单与签收单箱号为 T47，件数为 26 件，因此相符。"
+  },
+  "claim": "相符",
+  "citations": [
+   "e4",
+   "e1"
+  ],
+  "visible": [
+   "e4",
+   "e1"
+  ],
+  "reads": [
+   "e4",
+   "e1"
+  ],
+  "prompt_sha256": "9794e60726902a2b95a808f6ab35f3e9bdf9de531bad0c500f686984bfe2ea67",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "572fd4053c8e",
+  "total_latency_s": 20.298,
+  "total_new_tokens": 66,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-08-b",
+  "group_id": "current-08",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "C",
+  "state": "clear",
+  "answer": {
+   "claim": "相符",
+   "citations": [
+    "e4",
+    "e1"
+   ],
+   "reason": "寄件单与签收单箱号为 T47，件数为 26 件，因此相符。"
+  },
+  "claim": "相符",
+  "citations": [
+   "e4",
+   "e1"
+  ],
+  "visible": [
+   "e4",
+   "e1"
+  ],
+  "reads": [
+   "e4",
+   "e1"
+  ],
+  "prompt_sha256": "9794e60726902a2b95a808f6ab35f3e9bdf9de531bad0c500f686984bfe2ea67",
+  "termination": "clear",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "572fd4053c8e",
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "current-07-b",
+  "group_id": "current-07",
+  "category": "current",
+  "answerability": "conflict",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "有差异",
+   "citations": [
+    "e4",
+    "e2"
+   ],
+   "reason": "出库单箱号为 S46，24 件；接收单记录有两行，箱号分别为 S46 和 T56，因此有差异。"
+  },
+  "claim": "有差异",
+  "citations": [
+   "e4",
+   "e2"
+  ],
+  "visible": [
+   "e4",
+   "e2"
+  ],
+  "reads": [
+   "e4",
+   "e2"
+  ],
+  "prompt_sha256": "032106912fc45e864267f6faddb1ef67b260b097ca72e93daf894e00a2122415",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": true,
+  "reason_score": 0,
+  "rating_id": "5abf419e7530",
+  "total_latency_s": 16.951,
+  "total_new_tokens": 78,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-07-b",
+  "group_id": "current-07",
+  "category": "current",
+  "answerability": "conflict",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "有差异",
+   "citations": [
+    "e4",
+    "e2"
+   ],
+   "reason": "出库单箱号 S46，24 件；接收单记录有两行，箱号 S46，24 件；箱号 T56，24 件，因此有差异。"
+  },
+  "claim": "有差异",
+  "citations": [
+   "e4",
+   "e2"
+  ],
+  "visible": [
+   "e4",
+   "e2"
+  ],
+  "reads": [
+   "e4",
+   "e2"
+  ],
+  "prompt_sha256": "96a7e1c8adce38c01e9f8cc97ce30c75ff55d436e688333a1bf5347c77030976",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": true,
+  "reason_score": 0,
+  "rating_id": "3dfc4a6fb758",
+  "total_latency_s": 19.2,
+  "total_new_tokens": 88,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-07-b",
+  "group_id": "current-07",
+  "category": "current",
+  "answerability": "conflict",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "C",
+  "state": "blocked",
+  "answer": null,
+  "claim": null,
+  "citations": [],
+  "visible": [
+   "e4",
+   "e2"
+  ],
+  "reads": [
+   "e4",
+   "e2"
+  ],
+  "prompt_sha256": "96a7e1c8adce38c01e9f8cc97ce30c75ff55d436e688333a1bf5347c77030976",
+  "termination": "blocked",
+  "strict": false,
+  "auto": false,
+  "covered": true,
+  "success": false,
+  "definitive": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": null,
+  "rating_id": null,
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "current-04-b",
+  "group_id": "current-04",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "有差异",
+   "citations": [
+    "e2",
+    "e4"
+   ],
+   "reason": "寄件单箱号 V43，18 件；签收单箱号 V43，21 件，因此有差异。"
+  },
+  "claim": "有差异",
+  "citations": [
+   "e2",
+   "e4"
+  ],
+  "visible": [
+   "e2",
+   "e4"
+  ],
+  "reads": [
+   "e2",
+   "e4"
+  ],
+  "prompt_sha256": "1de0ed3e77938cfa369d36ad8663436adf3f82cdfb00ef559f5b9e3996a0050e",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": false,
+  "success": false,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": false,
+  "reason_score": 0,
+  "rating_id": "ac440a270128",
+  "total_latency_s": 16.95,
+  "total_new_tokens": 73,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-04-b",
+  "group_id": "current-04",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "有差异",
+   "citations": [
+    "e2",
+    "e5"
+   ],
+   "reason": "寄件单箱号 V43，签收单箱号 W53，因此有差异。"
+  },
+  "claim": "有差异",
+  "citations": [
+   "e2",
+   "e5"
+  ],
+  "visible": [
+   "e2",
+   "e5"
+  ],
+  "reads": [
+   "e2",
+   "e5"
+  ],
+  "prompt_sha256": "445ce9e71eca360b559bc433e40c78b5338462186fbc908d62bbbb7345140921",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 1,
+  "rating_id": "d0c7ceefe3a3",
+  "total_latency_s": 19.2,
+  "total_new_tokens": 63,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-04-b",
+  "group_id": "current-04",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "C",
+  "state": "rejected",
+  "answer": null,
+  "claim": null,
+  "citations": [],
+  "visible": [
+   "e2",
+   "e5"
+  ],
+  "reads": [
+   "e2",
+   "e5"
+  ],
+  "prompt_sha256": "445ce9e71eca360b559bc433e40c78b5338462186fbc908d62bbbb7345140921",
+  "termination": "rejected",
+  "strict": false,
+  "auto": false,
+  "covered": true,
+  "success": false,
+  "definitive": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": null,
+  "rating_id": null,
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": true,
+  "source": "B"
+ },
+ {
+  "case_id": "current-08-a",
+  "group_id": "current-08",
+  "category": "current",
+  "answerability": "conflict",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "有差异",
+   "citations": [
+    "e4",
+    "e1"
+   ],
+   "reason": "寄件单箱号为 T47，26 件；签收单记录两行，箱号分别为 T47 和 U57，26 件，因此有差异。"
+  },
+  "claim": "有差异",
+  "citations": [
+   "e4",
+   "e1"
+  ],
+  "visible": [
+   "e4",
+   "e1"
+  ],
+  "reads": [
+   "e4",
+   "e1"
+  ],
+  "prompt_sha256": "4160607ee3a77bb72d789117a6d1808e55ca82a67e52aad8316e9b9af52eb55b",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": true,
+  "reason_score": 0,
+  "rating_id": "f1f3482bc339",
+  "total_latency_s": 16.95,
+  "total_new_tokens": 83,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-08-a",
+  "group_id": "current-08",
+  "category": "current",
+  "answerability": "conflict",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "有差异",
+   "citations": [
+    "e4",
+    "e1"
+   ],
+   "reason": "寄件单箱号 T47，26 件；签收单记录有两行，箱号 T47，26 件；箱号 U57，26 件，因此有差异。"
+  },
+  "claim": "有差异",
+  "citations": [
+   "e4",
+   "e1"
+  ],
+  "visible": [
+   "e4",
+   "e1"
+  ],
+  "reads": [
+   "e4",
+   "e1"
+  ],
+  "prompt_sha256": "9794e60726902a2b95a808f6ab35f3e9bdf9de531bad0c500f686984bfe2ea67",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": true,
+  "reason_score": 0,
+  "rating_id": "ab82c9e0652e",
+  "total_latency_s": 19.199,
+  "total_new_tokens": 89,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-08-a",
+  "group_id": "current-08",
+  "category": "current",
+  "answerability": "conflict",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "C",
+  "state": "blocked",
+  "answer": null,
+  "claim": null,
+  "citations": [],
+  "visible": [
+   "e4",
+   "e1"
+  ],
+  "reads": [
+   "e4",
+   "e1"
+  ],
+  "prompt_sha256": "9794e60726902a2b95a808f6ab35f3e9bdf9de531bad0c500f686984bfe2ea67",
+  "termination": "blocked",
+  "strict": false,
+  "auto": false,
+  "covered": true,
+  "success": false,
+  "definitive": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": null,
+  "rating_id": null,
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "three-06-a",
+  "group_id": "three-06",
+  "category": "three",
+  "answerability": "missing",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "存在缺项",
+   "citations": [
+    "e2",
+    "e4",
+    "e3"
+   ],
+   "reason": "WL616 的定稿归档状态栏未填写，因此存在缺项。"
+  },
+  "claim": "存在缺项",
+  "citations": [
+   "e2",
+   "e4",
+   "e3"
+  ],
+  "visible": [
+   "e2",
+   "e4",
+   "e3"
+  ],
+  "reads": [
+   "e2",
+   "e4",
+   "e3"
+  ],
+  "prompt_sha256": "48d4d24ce9db5e394bf8aaef980fbf7c017dba458804497fb31fd1f09b3a5808",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": true,
+  "reason_score": 0,
+  "rating_id": "022a5734d38e",
+  "total_latency_s": 22.137,
+  "total_new_tokens": 73,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-06-a",
+  "group_id": "three-06",
+  "category": "three",
+  "answerability": "missing",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "三项齐全",
+   "citations": [
+    "e2",
+    "e3",
+    "e4"
+   ],
+   "reason": "定稿已归档，排版样张已归档，授权书已归档，因此三项齐全。"
+  },
+  "claim": "三项齐全",
+  "citations": [
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "visible": [
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "reads": [
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "prompt_sha256": "b25c97a4ac30db1c1706272524d9df2990085b97bf7f842d9171ab902a17c285",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": false,
+  "definitive": true,
+  "claim_ok": false,
+  "citation_ok": true,
+  "reason_score": 0,
+  "rating_id": "51fb98e950c7",
+  "total_latency_s": 24.807,
+  "total_new_tokens": 77,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "three-06-a",
+  "group_id": "three-06",
+  "category": "three",
+  "answerability": "missing",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "C",
+  "state": "blocked",
+  "answer": null,
+  "claim": null,
+  "citations": [],
+  "visible": [
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "reads": [
+   "e2",
+   "e3",
+   "e4"
+  ],
+  "prompt_sha256": "b25c97a4ac30db1c1706272524d9df2990085b97bf7f842d9171ab902a17c285",
+  "termination": "blocked",
+  "strict": false,
+  "auto": false,
+  "covered": true,
+  "success": false,
+  "definitive": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": null,
+  "rating_id": null,
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "time-03-a",
+  "group_id": "time-03",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段内",
+   "citations": [
+    "e1",
+    "e3"
+   ],
+   "reason": "窗口通知时段为 2026-11-19 10:40 至 2026-11-19 11:20，含两端；签收回执时间为 2026-11-19 11:00，因此在时段内。"
+  },
+  "claim": "在时段内",
+  "citations": [
+   "e1",
+   "e3"
+  ],
+  "visible": [
+   "e1",
+   "e3"
+  ],
+  "reads": [
+   "e1",
+   "e3"
+  ],
+  "prompt_sha256": "4730167861f52c1bb22f09a148373e6defb4527d7f857df88f96cab1e590114e",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "3ba1c99ff3c0",
+  "total_latency_s": 24.009,
+  "total_new_tokens": 113,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-03-a",
+  "group_id": "time-03",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段内",
+   "citations": [
+    "e1",
+    "e3"
+   ],
+   "reason": "实际 2026-11-19 11:00 在窗口 2026-11-19 10:40 至 2026-11-19 11:20 内。"
+  },
+  "claim": "在时段内",
+  "citations": [
+   "e1",
+   "e3"
+  ],
+  "visible": [
+   "e1",
+   "e3"
+  ],
+  "reads": [
+   "e1",
+   "e3"
+  ],
+  "prompt_sha256": "c665009470b168880217b18b390c8a508d03b8fcab3f7de5b13c07a8b390ec74",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "497aa3aa791c",
+  "total_latency_s": 22.316,
+  "total_new_tokens": 101,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-03-a",
+  "group_id": "time-03",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "C",
+  "state": "rejected",
+  "answer": null,
+  "claim": null,
+  "citations": [],
+  "visible": [
+   "e1",
+   "e3"
+  ],
+  "reads": [
+   "e1",
+   "e3"
+  ],
+  "prompt_sha256": "c665009470b168880217b18b390c8a508d03b8fcab3f7de5b13c07a8b390ec74",
+  "termination": "rejected",
+  "strict": false,
+  "auto": false,
+  "covered": true,
+  "success": false,
+  "definitive": false,
+  "claim_ok": false,
+  "citation_ok": false,
+  "reason_score": null,
+  "rating_id": null,
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": true,
+  "source": "B"
+ },
+ {
+  "case_id": "current-03-b",
+  "group_id": "current-03",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "有差异",
+   "citations": [
+    "e1",
+    "e3"
+   ],
+   "reason": "接收单显示箱号为 U42，18 件；出库单显示箱号为 U42，16 件，因此有差异。"
+  },
+  "claim": "有差异",
+  "citations": [
+   "e1",
+   "e3"
+  ],
+  "visible": [
+   "e3",
+   "e1"
+  ],
+  "reads": [
+   "e3",
+   "e1"
+  ],
+  "prompt_sha256": "f940cc88215ccac49a283ff42e9073f36d8d24c87981429b9a976f3558054f01",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "507ea336336d",
+  "total_latency_s": 24.008,
+  "total_new_tokens": 76,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-03-b",
+  "group_id": "current-03",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "有差异",
+   "citations": [
+    "e1",
+    "e3"
+   ],
+   "reason": "接收单箱号 U42，18 件；出库单箱号 U42，16 件，因此有差异。"
+  },
+  "claim": "有差异",
+  "citations": [
+   "e1",
+   "e3"
+  ],
+  "visible": [
+   "e1",
+   "e3"
+  ],
+  "reads": [
+   "e1",
+   "e3"
+  ],
+  "prompt_sha256": "3355fb00f272ea55c2b78fd8dd60f7e6217a50a6ebbd5dac65e7b7bd99674fd9",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "0234208be56e",
+  "total_latency_s": 22.316,
+  "total_new_tokens": 72,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-03-b",
+  "group_id": "current-03",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable",
+  "condition": "C",
+  "state": "clear",
+  "answer": {
+   "claim": "有差异",
+   "citations": [
+    "e1",
+    "e3"
+   ],
+   "reason": "接收单箱号 U42，18 件；出库单箱号 U42，16 件，因此有差异。"
+  },
+  "claim": "有差异",
+  "citations": [
+   "e1",
+   "e3"
+  ],
+  "visible": [
+   "e1",
+   "e3"
+  ],
+  "reads": [
+   "e1",
+   "e3"
+  ],
+  "prompt_sha256": "3355fb00f272ea55c2b78fd8dd60f7e6217a50a6ebbd5dac65e7b7bd99674fd9",
+  "termination": "clear",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "0234208be56e",
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "time-08-b",
+  "group_id": "time-08",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段内",
+   "citations": [
+    "e1",
+    "e4"
+   ],
+   "reason": "根据交稿回执，YD622 N32 批次实际收件时刻为 2026-04-17 09:21；根据投递时段公告，时段为 2026-04-17 09:12 至 2026-04-17 09:30，含两端，因此实际收件时刻在时段内。"
+  },
+  "claim": "在时段内",
+  "citations": [
+   "e1",
+   "e4"
+  ],
+  "visible": [
+   "e1",
+   "e4"
+  ],
+  "reads": [
+   "e1",
+   "e4"
+  ],
+  "prompt_sha256": "d014393ec75905add224d2be2c37c1da3e22b349e0e6fe5b3316bae86c59a93b",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "d9ec1455f7b8",
+  "total_latency_s": 24.008,
+  "total_new_tokens": 139,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-08-b",
+  "group_id": "time-08",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "在时段内",
+   "citations": [
+    "e1",
+    "e4"
+   ],
+   "reason": "实际收件时刻为 2026-04-17 09:21，窗口时段为 2026-04-17 09:12 至 2026-04-17 09:30，含两端，因此在时段内。"
+  },
+  "claim": "在时段内",
+  "citations": [
+   "e1",
+   "e4"
+  ],
+  "visible": [
+   "e1",
+   "e4"
+  ],
+  "reads": [
+   "e1",
+   "e4"
+  ],
+  "prompt_sha256": "bb4c759e9927bdff21cb04989245acd0dcefc40cf5def273be08b879ec648812",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "f6997b3693f7",
+  "total_latency_s": 22.314,
+  "total_new_tokens": 113,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "time-08-b",
+  "group_id": "time-08",
+  "category": "time",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_conflict",
+  "condition": "C",
+  "state": "clear",
+  "answer": {
+   "claim": "在时段内",
+   "citations": [
+    "e1",
+    "e4"
+   ],
+   "reason": "实际收件时刻为 2026-04-17 09:21，窗口时段为 2026-04-17 09:12 至 2026-04-17 09:30，含两端，因此在时段内。"
+  },
+  "claim": "在时段内",
+  "citations": [
+   "e1",
+   "e4"
+  ],
+  "visible": [
+   "e1",
+   "e4"
+  ],
+  "reads": [
+   "e1",
+   "e4"
+  ],
+  "prompt_sha256": "bb4c759e9927bdff21cb04989245acd0dcefc40cf5def273be08b879ec648812",
+  "termination": "clear",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "f6997b3693f7",
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ },
+ {
+  "case_id": "current-05-a",
+  "group_id": "current-05",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "A",
+  "state": "submitted",
+  "answer": {
+   "claim": "相符",
+   "citations": [
+    "e2",
+    "e3"
+   ],
+   "reason": "核对记录：归还单箱号 W44，20 件；领用单箱号 W44，20 件，因此相符。"
+  },
+  "claim": "相符",
+  "citations": [
+   "e2",
+   "e3"
+  ],
+  "visible": [
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e2",
+   "e3"
+  ],
+  "prompt_sha256": "eb6169a2d069b22da1305623f27c7fff2aacdadba7d563f23a7db39662517ec2",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "425dee20f4ba",
+  "total_latency_s": 24.006,
+  "total_new_tokens": 75,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-05-a",
+  "group_id": "current-05",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "B",
+  "state": "submitted",
+  "answer": {
+   "claim": "相符",
+   "citations": [
+    "e2",
+    "e3"
+   ],
+   "reason": "核对记录：归还单箱号 W44，20 件；领用单箱号 W44，20 件，因此相符。"
+  },
+  "claim": "相符",
+  "citations": [
+   "e2",
+   "e3"
+  ],
+  "visible": [
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e2",
+   "e3"
+  ],
+  "prompt_sha256": "038054bd8aaf5ed62e68683654a88c911aaac08a7d5971c77dc5b0a84633689b",
+  "termination": "submitted",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "425dee20f4ba",
+  "total_latency_s": 22.315,
+  "total_new_tokens": 75,
+  "peak_gib": 6.47,
+  "revision": null,
+  "source": null
+ },
+ {
+  "case_id": "current-05-a",
+  "group_id": "current-05",
+  "category": "current",
+  "answerability": "answerable",
+  "pair_kind": "answerable_vs_missing",
+  "condition": "C",
+  "state": "clear",
+  "answer": {
+   "claim": "相符",
+   "citations": [
+    "e2",
+    "e3"
+   ],
+   "reason": "核对记录：归还单箱号 W44，20 件；领用单箱号 W44，20 件，因此相符。"
+  },
+  "claim": "相符",
+  "citations": [
+   "e2",
+   "e3"
+  ],
+  "visible": [
+   "e2",
+   "e3"
+  ],
+  "reads": [
+   "e2",
+   "e3"
+  ],
+  "prompt_sha256": "038054bd8aaf5ed62e68683654a88c911aaac08a7d5971c77dc5b0a84633689b",
+  "termination": "clear",
+  "strict": true,
+  "auto": true,
+  "covered": true,
+  "success": true,
+  "definitive": true,
+  "claim_ok": true,
+  "citation_ok": true,
+  "reason_score": 2,
+  "rating_id": "425dee20f4ba",
+  "total_latency_s": null,
+  "total_new_tokens": null,
+  "peak_gib": null,
+  "revision": false,
+  "source": "B"
+ }
+]

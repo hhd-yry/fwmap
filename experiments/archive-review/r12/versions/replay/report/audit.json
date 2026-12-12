@@ -1,0 +1,39 @@
+{
+ "links": 300,
+ "anchors": 355,
+ "files": {
+  "rows.json": "9b0ccf6d8c48f56129c97d4fbd074c9172740a66fc6b09112aa62af6965ddb17",
+  "answers.csv": "5eab22b464405c7443df6d3473585abb1d873be2e86d753bfa93d56c546b638e",
+  "metrics.json": "834eab44b04ff7fd852206a25df93cb6fdcd0939b9b646cb11b303138e382932",
+  "references.json": "666739085a2ebff5c16c81a1d322ff700ed1e270ea509615561ea8835dc55c2b",
+  "compare.html": "8996c4ea5a317f5b5e8a3fc6d88c355fadff2d02ddd43bc8b562f52d7fbcbadc",
+  "config.json": "fa7b9e07bd5e160c69e4d7316a4627946fdf0862bcf6231f4faad488bfa267cf",
+  "ratings.json": "88d7acdd78adb05496817ee13d79b4016a3a18fb6af0a1e63a128735f6f74c81"
+ },
+ "rows": 48,
+ "initial_sessions": 96,
+ "revisions": 21,
+ "blind_sha": "eab11282c30adb2185b5fe56fc5bddeca3608897b90f2656fb5a2c0ad0f179fb",
+ "ratings": 102,
+ "checks": {
+  "coverage": true,
+  "strict_C_A": true,
+  "strict_C_B": true,
+  "insufficient": false,
+  "no_wrong_confirmation": true,
+  "deferred": false,
+  "groups": true,
+  "no_harmful": true
+ },
+ "eligible": false,
+ "gate": {
+  "coverage_B_minus_A": 6,
+  "strict_C_minus_A": 3,
+  "strict_C_minus_B": 2,
+  "insufficient_supported_C": 2,
+  "wrong_confirmation_C": 0,
+  "deferred_C": 6,
+  "groups_C_minus_A": 1,
+  "harmful": 0
+ }
+}

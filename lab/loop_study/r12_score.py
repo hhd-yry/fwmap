@@ -82,6 +82,46 @@ def _ratings(root):
     return ratings
 
 
+def _auto_summary(row, cond, bodies, cases):
+    """从结果行还原匿名包所需的摘要；C 只取对外展示的最终答案。"""
+    cid = row["case_id"]
+    if cond == "C":
+        if row["C"]["state"] not in ("clear", "accepted", "insufficient_supported"):
+            return None
+        visible = row["C"].get("visible") or []
+        return dict(visible=visible,
+                    _bodies={eid: bodies[cid][eid] for eid in visible})
+    summary = dict(row[cond])
+    summary["_bodies"] = {eid: bodies[cid][eid]
+                          for eid in summary.get("visible") or []}
+    return summary
+
+
+def build_index(root, results):
+    """为任意一版结果重建匿名包索引；用于主版/回放版独立复算。"""
+    blind = load(root / "evaluation/blind.json")
+    keys = load(root / "keys.json")
+    bodies = load(root / "bodies.json")
+    cases = {c["case_id"]: c for c in load(root / "cases_public.json")}
+    index = {}
+    for row in results["rows"]:
+        cid = row["case_id"]
+        for cond in CONDITIONS:
+            summary = _auto_summary(row, cond, bodies, cases)
+            if summary is None:
+                continue
+            answer = (row["C"].get("final") if cond == "C"
+                      else summary.get("answer"))
+            if not isinstance(answer, dict) or not answer.get("reason"):
+                continue
+            packet = _packet(cases[cid], summary, answer, keys[cid])
+            aid = _id(packet)
+            if aid not in blind:
+                raise ValueError("匿名包缺少对应条目：" + cid + "/" + cond)
+            index[f"{cid}/{cond}"] = aid
+    return index
+
+
 def score_answer(answer, strict, key, reason_score):
     """与参考键核对结论、引用和理由分；返回字段与是否严格通过。"""
     if not isinstance(answer, dict):
@@ -124,12 +164,52 @@ def gate_from(conditions, harmful, decision):
     return gate, checks
 
 
-def compute(root=ROOT):
+def revision_timing(root, results, parent=None):
+    """按批次 ID/批次文件汇总修订耗时，避免把整批耗时按题重复相加。
+
+    历史批次没有 batch_id 时，用批次文件中唯一的 batch_s 作为该批耗时；
+    只在结果行里出现的新增修订按 batch_s 值分组，每个值只计一次。
+    """
+    batches, covered = [], set()
+    for base in ([parent] if parent and Path(parent) != Path(root) else []) + [root]:
+        for path in sorted((Path(base) / "revisions").glob("*.json")):
+            value = load(path)
+            times = sorted({float(v.get("batch_s"))
+                            for v in (value.get("values") or {}).values()
+                            if v.get("batch_s") is not None})
+            keys = list(value.get("keys") or [])
+            covered.update(k.split("/")[-1] for k in keys)
+            if len(times) == 1:
+                batches.append(dict(source=f"{Path(base).name}/revisions/{path.name}",
+                                    batch_s=times[0], cases=len(keys)))
+    seen = set()
+    for row in results["rows"]:
+        rev = row["C"].get("revision")
+        if not rev or not rev.get("prompt_sha256"):
+            continue
+        if rev["prompt_sha256"] in covered:
+            continue
+        token = rev.get("batch_id") or rev.get("batch_s")
+        if token is None or token in seen:
+            continue
+        seen.add(token)
+        batches.append(dict(source="results:" + str(token),
+                            batch_s=float(rev.get("batch_s") or 0), cases=1))
+    total = round(sum(b["batch_s"] for b in batches), 3)
+    return dict(total=total, batches=batches,
+                note="按批次只计一次；不含模型加载等端到端开销。")
+
+
+def compute(root=ROOT, results_name="results.json", index_name=None,
+            parent=None):
     cfg = load_config()
-    results = load(root / "results.json")
+    results = load(root / results_name)
     keys = load(root / "keys.json")
     ratings = _ratings(root)
-    index = load(root / "evaluation/index.json")
+    if index_name and (root / index_name).is_file():
+        index = load(root / index_name)
+    else:
+        index = build_index(root, results)
     rows = results["rows"]
     if len(rows) != 48 or len({r["case_id"] for r in rows}) != 48:
         raise ValueError("结果题数或题号不符")
@@ -158,6 +238,8 @@ def compute(root=ROOT):
                 s.update(state=state, auto=auto, rating_id=aid,
                          reason_score=reason_score,
                          revision=bool(row["C"].get("revision")),
+                         revision_prompt=((row["C"].get("revision") or {})
+                                          .get("prompt_sha256")),
                          termination=state, source="B")
             else:
                 summary = row[cond]
@@ -251,8 +333,7 @@ def compute(root=ROOT):
     revisions = [r for r in results["rows"] if r["C"].get("revision")]
     revision_tokens = sum(int((r["C"]["revision"] or {}).get("new_tokens") or 0)
                           for r in revisions)
-    batch_seconds = sum(float((r["C"]["revision"] or {}).get("batch_s") or 0)
-                        for r in revisions)
+    timing = revision_timing(root, results, parent)
     peak = max(float(x) for r in results["rows"]
                for x in ((r["A"].get("peak_gib") or 0), (r["B"].get("peak_gib") or 0)))
     initial_tokens = sum(int(r[c].get("total_new_tokens") or 0)
@@ -280,12 +361,43 @@ def compute(root=ROOT):
         deferred=gate["deferred_C"] <= decision["answerable_deferred_C_max"],
         groups=gate["groups_C_minus_A"] >= decision["paired_pass_C_minus_A_min"],
         no_harmful=gate["harmful"] <= decision["harmful_replacements_C_max"])
+    c_rows = [r["C"] for r in scored]
+    accepted = [r for r in c_rows if r.get("state") == "accepted"]
+    score_dist = Counter(r.get("reason_score") for r in c_rows if r.get("auto"))
+    accepted_dist = Counter(r.get("reason_score") for r in accepted)
+    parent_keys = set()
+    for path in sorted((root / "revisions").glob("*.json")):
+        value = load(path)
+        parent_keys.update(str(k).split("/")[-1]
+                           for k in (value.get("keys") or []))
+    accepted_new = [r for r in accepted
+                    if r.get("revision_prompt") not in parent_keys]
+    new_dist = Counter(r.get("reason_score") for r in accepted_new)
+
+    def _dist(counter):
+        return {str(k): v for k, v in sorted(
+            counter.items(), key=lambda x: (x[0] is None, x[0] or 0))}
+
     metrics.update(
         gate=gate, checks=checks, eligible=all(checks.values()),
         cross=cross, harmful=harmful, b_ok_c_deferred=b_ok_c_deferred,
         revisions=len(revisions), revision_tokens=revision_tokens,
-        revision_seconds=round(batch_seconds, 3),
+        revision_seconds=timing["total"], revision_timing=timing,
         initial_tokens=initial_tokens, peak_gib=peak,
+        c_states=dict(Counter(r["state"] for r in c_rows)),
+        c_blocked_insufficient=sum(
+            1 for r in scored if r["answerability"] != "answerable"
+            and r["C"].get("state") == "blocked"),
+        c_rejected_answerable=sum(
+            1 for r in scored if r["answerability"] == "answerable"
+            and r["C"].get("state") == "rejected"),
+        no_answer_total={cond: sum(1 for r in cond_rows(cond)
+                                   if not r.get("auto"))
+                         for cond in CONDITIONS},
+        revision_score_distribution=_dist(score_dist),
+        accepted_revision_score_distribution=_dist(accepted_dist),
+        accepted_new_revision_score_distribution=_dist(new_dist),
+        accepted_new_revisions=len(accepted_new),
         review=load(root / "evaluation/ratings.json").get("reviewer"),
         review_packets=len(ratings["grades"]))
     return scored, metrics, ratings

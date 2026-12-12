@@ -1,5 +1,11 @@
 """R12 独立复算：只依赖标准库，从逐题记录、参考键与已登记理由分重算。
 
+支持两种目录：
+1. 单版本包：包含 report/rows.json、report/metrics.json 等（新格式）或旧版
+   根目录平铺文件；
+2. 双版本目录：包含 versions/main、versions/replay 与 versions/index.json，
+   会分别复算两版，并交叉核对 A/B 初始记录完全一致、C 记录各自独立。
+
 不导入 lab.loop_study 的生产评分函数，也不直接采用汇总值作为复算值。
 """
 from collections import Counter, defaultdict
@@ -18,6 +24,14 @@ def require(ok, where):
 
 def read(path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+def resolve(folder, name):
+    for base in (folder, folder / "report"):
+        path = base / name
+        if path.is_file():
+            return path
+    raise FileNotFoundError(str(folder / name))
 
 
 class Links(HTMLParser):
@@ -124,18 +138,35 @@ def recompute(rows, refs, thresholds):
     return out, cross, gate, checks, harmful
 
 
-def verify(folder):
-    rows = read(folder / "rows.json")
-    metrics = read(folder / "metrics.json")
-    refs = read(folder / "references.json")
-    ratings = read(folder / "ratings.json")
-    audit = read(folder / "audit.json")
-    config = read(folder / "config.json")
+def verify_code(folder, manifest):
+    code = folder / "code" / "lab" / "loop_study"
+    present = read(folder / "code" / "CODE-SHA256.json")
+    for rel, want in present.items():
+        if rel not in manifest["scripts"]:
+            continue
+        path = code / rel
+        require(path.is_file(), "code missing " + rel)
+        require(sha256(path.read_bytes()).hexdigest() == want,
+                "code digest " + rel)
+        require(want == manifest["scripts"][rel], "code vs manifest " + rel)
+
+
+def verify_package(folder):
+    rows = read(resolve(folder, "rows.json"))
+    metrics = read(resolve(folder, "metrics.json"))
+    refs = read(resolve(folder, "references.json"))
+    ratings = read(resolve(folder, "ratings.json"))
+    audit = read(resolve(folder, "audit.json"))
+    config = read(resolve(folder, "config.json"))
     for name, want in audit["files"].items():
-        require(sha256((folder / name).read_bytes()).hexdigest() == want,
+        path = folder / "report" / name
+        if not path.is_file():
+            path = folder / name
+        require(sha256(path.read_bytes()).hexdigest() == want,
                 "digest " + name)
+    page = (folder / "report" / "compare.html")
     parser = Links()
-    parser.feed((folder / "compare.html").read_text(encoding="utf8"))
+    parser.feed(page.read_text(encoding="utf8"))
     parser.close()
     require(len(parser.ids) == len(set(parser.ids)), "duplicate anchor")
     require(all(x and x.startswith("#") and x[1:] in set(parser.ids)
@@ -201,7 +232,8 @@ def verify(folder):
     require(checks == metrics["checks"], "gate checks")
     require(all(checks.values()) == metrics["eligible"], "eligible")
     require(harmful == metrics["harmful"], "harmful replacements")
-    with (folder / "answers.csv").open(encoding="utf-8-sig", newline="") as f:
+    with (folder / "report" / "answers.csv").open(encoding="utf-8-sig",
+                                                  newline="") as f:
         table = list(csv.DictReader(f))
     require(len(table) == 144, "answers.csv rows")
     indexed = {(r["case_id"], r["condition"]): r for r in rows}
@@ -212,15 +244,65 @@ def verify(folder):
         require((row["引用"] or "").split() == list(answer.get("citations") or []),
                 "csv citations")
         require(int(row["严格通过"]) == int(bool(item.get("success"))), "csv success")
-    print("R12 verified", len(rows), "rows / 96 initial sessions /",
-          len(parser.links), "links / eligible =", all(checks.values()))
-    print("reason scores are AI-anonymous-review fields; claim/citations/visible/"
-          "state are run records; structure, joint, group and gate values are "
-          "recomputed here.")
+    # 版本元数据 / 冻结代码 / 只读重建
+    if (folder / "version.json").is_file():
+        meta = read(folder / "version.json")
+        require(meta["results_sha256"] ==
+                sha256((folder / "results.json").read_bytes()).hexdigest(),
+                "results digest")
+        require(meta["manifest_sha256"] ==
+                sha256((folder / "manifest.json").read_bytes()).hexdigest(),
+                "manifest digest")
+        require(meta["eligible"] == metrics["eligible"], "version eligible")
+        require(meta["gate"] == metrics["gate"], "version gate")
+        verify_code(folder, read(folder / "manifest.json"))
+    if (folder / "rebuild.json").is_file():
+        rebuild = read(folder / "rebuild.json")
+        require(rebuild["ok"] and rebuild["mismatch_count"] == 0,
+                "rebuild rows")
+        require(rebuild["rows"] == 48, "rebuild row count")
+        require(not rebuild["revision_prompt_mismatches"],
+                "rebuild revision prompts")
+    print("R12 package verified", folder.name, len(rows), "rows / 96 initial "
+          "sessions /", len(parser.links), "links / eligible =",
+          all(checks.values()))
+    return by_case
+
+
+def verify_all(base):
+    versions = base / "versions"
+    index = read(versions / "index.json")
+    require(set(index["versions"]) == {"main", "replay"}, "version index")
+    cases = {}
+    for version in ("main", "replay"):
+        cases[version] = verify_package(versions / version)
+        require(read(versions / version / "version.json")["version"] == version,
+                "version tag")
+    # 交叉核对：A/B 记录必须完全相同，C 记录各自独立。
+    for cid, conds in cases["main"].items():
+        for cond in ("A", "B"):
+            left, right = conds[cond], cases["replay"][cid][cond]
+            for field in ("answer", "visible", "reads", "prompt_sha256",
+                          "termination"):
+                require(left.get(field) == right.get(field),
+                        (cid, cond, field, "A/B must match"))
+    batch = versions / "batch-index.json"
+    if batch.is_file():
+        require((versions / "batch-index.sha256").read_text().strip() ==
+                sha256(batch.read_bytes()).hexdigest(), "batch index digest")
+    print("R12 verified: main and replay packages, A/B identical, C independent")
+
+
+def verify(folder):
+    folder = Path(folder)
+    if (folder / "versions" / "index.json").is_file():
+        verify_all(folder)
+        return
+    verify_package(folder)
 
 
 if __name__ == "__main__":
-    folder = Path(__file__).resolve().parent
+    target = Path(__file__).resolve().parent
     if len(sys.argv) > 1:
-        folder = Path(sys.argv[1])
-    verify(folder)
+        target = Path(sys.argv[1])
+    verify(target)

@@ -1,0 +1,16 @@
+{
+ "snapshot": "d840abbece53944cd818268c0c3e78cfc55f0b068a04a001c9fd0999c196adc7",
+ "keys": [
+  "time-03-a/13eb2a0809d8223995d38139b00f20bb65559906b8fc10a31e7278ee786808db"
+ ],
+ "sha256": "c60a40cd29b0d0c406455c36574ae6a690f34510094aa773a0f9816ab5f100e4",
+ "values": {
+  "time-03-a/13eb2a0809d8223995d38139b00f20bb65559906b8fc10a31e7278ee786808db": {
+   "raw": "{\"claim\": \"在时段内\", \"citations\": [\"e1\", \"e3\"], \"reason\": \"实际 2026-11-19 11:00 在窗口 2026-11-19 10:40 至 2026-11-19 11:20 内。\"}",
+   "prompt_tokens": 599,
+   "new_tokens": 85,
+   "batch_s": 8.11,
+   "peak_gib": 6.47
+  }
+ }
+}

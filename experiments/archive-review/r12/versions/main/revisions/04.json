@@ -1,0 +1,40 @@
+{
+ "snapshot": "d840abbece53944cd818268c0c3e78cfc55f0b068a04a001c9fd0999c196adc7",
+ "keys": [
+  "three-03-b/bee464339b84143305954aced2fcc77ac4a067578c0d7c99a5fee41280db1ba7",
+  "time-03-b/f4c9eab73170846b3501545e00ed890236dd965f13601c0dd6c6c90840e642cb",
+  "current-02-b/f32c40ee5ed3865c13dd26bc09ed2093be0f5d21d606e735e626f3d3a3a633ee",
+  "current-04-b/fa439636e45e7f3e8914e2c7535231c2cce838083cd8aabeaf5dbc977b4bba5d"
+ ],
+ "sha256": "6cf096b206c6f5e95269c9393675470eb2b01497247f1145494d57b4ffd7bfc1",
+ "values": {
+  "three-03-b/bee464339b84143305954aced2fcc77ac4a067578c0d7c99a5fee41280db1ba7": {
+   "raw": "{\"claim\": \"存在缺项\", \"citations\": [\"e3\", \"e4\", \"e1\"], \"reason\": \"根据记录，行程单已归档，车票已归档，住宿单未归档，因此存在缺项。\"}",
+   "prompt_tokens": 471,
+   "new_tokens": 56,
+   "batch_s": 12.172,
+   "peak_gib": 6.47
+  },
+  "time-03-b/f4c9eab73170846b3501545e00ed890236dd965f13601c0dd6c6c90840e642cb": {
+   "raw": "{\"claim\": \"在时段外\", \"citations\": [\"e1\", \"e3\"], \"reason\": \"实际 2026-11-19 10:30 在窗口 2026-11-19 10:40 至 2026-11-19 11:20 外。\"}",
+   "prompt_tokens": 596,
+   "new_tokens": 85,
+   "batch_s": 12.172,
+   "peak_gib": 6.47
+  },
+  "current-02-b/f32c40ee5ed3865c13dd26bc09ed2093be0f5d21d606e735e626f3d3a3a633ee": {
+   "raw": "{\"claim\": \"有差异\", \"citations\": [\"e4\", \"e5\"], \"reason\": \"调拨凭证箱号为 T41，到货凭证箱号为 U51，因此有差异。\"}",
+   "prompt_tokens": 464,
+   "new_tokens": 49,
+   "batch_s": 12.172,
+   "peak_gib": 6.47
+  },
+  "current-04-b/fa439636e45e7f3e8914e2c7535231c2cce838083cd8aabeaf5dbc977b4bba5d": {
+   "raw": "{\"claim\": \"有差异\", \"citations\": [\"e2\", \"e5\"], \"reason\": \"寄件单箱号 V43，签收单箱号 W53，因此有差异。\"}",
+   "prompt_tokens": 466,
+   "new_tokens": 47,
+   "batch_s": 12.172,
+   "peak_gib": 6.47
+  }
+ }
+}

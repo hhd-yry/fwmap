@@ -1,0 +1,872 @@
+{
+ "schema": 1,
+ "generated_at": "2026-12-12T22:51:20+0800",
+ "generator": "subagent tokenizer-evidence（只读取证）",
+ "scope": "R12 冻结清单补齐 tokenizer/chat template/推理依赖版本证据；未修改任何现有文件",
+ "base_model_dir": "C:\\deepseek\\tools\\models\\Qwen2.5-Coder-7B-Instruct",
+ "base_model_dir_stats": {
+  "file_count": 12,
+  "subdirs": [],
+  "total_bytes": 15242788145,
+  "total_gib": 14.196,
+  "dir_mtime": "2026-11-07 18:59:07",
+  "dir_ctime": "2026-11-02 22:45:30"
+ },
+ "files": [
+  {
+   "path": "config.json",
+   "bytes": 663,
+   "sha256": "c0242402ad6a13b331ea320feea8c7e3776ffb7a4eff0757b9cd667e116d9a28",
+   "mtime": "2026-11-02 22:45:31"
+  },
+  {
+   "path": "configuration.json",
+   "bytes": 2,
+   "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+   "mtime": "2026-11-02 22:45:31"
+  },
+  {
+   "path": "generation_config.json",
+   "bytes": 242,
+   "sha256": "1a628a5775bc69cde01c6749a531150ca4d3189652c618a174f7077923acf3b1",
+   "mtime": "2026-11-02 22:45:31"
+  },
+  {
+   "path": "merges.txt",
+   "bytes": 1671839,
+   "sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+   "mtime": "2026-11-02 22:45:33"
+  },
+  {
+   "path": "model-00001-of-00004.safetensors",
+   "bytes": 4877660776,
+   "sha256": "0b6f069918b07c064cbba8ae4f00f529aa9bbf84b7cdfcb7fc2694a40f6aa8ef",
+   "mtime": "2026-11-07 19:02:44"
+  },
+  {
+   "path": "model-00002-of-00004.safetensors",
+   "bytes": 4932751008,
+   "sha256": "c3d46733e7aa054ea7b063fbccd0a5a08446e7bd1814bef26936c5aa1331da62",
+   "mtime": "2026-11-07 18:39:04"
+  },
+  {
+   "path": "model-00003-of-00004.safetensors",
+   "bytes": 4330865200,
+   "sha256": "9fe45dacee087385b3d2d6dd27a7413a8a56d95f145772facc148fa86fc73446",
+   "mtime": "2026-11-07 18:43:11"
+  },
+  {
+   "path": "model-00004-of-00004.safetensors",
+   "bytes": 1089994880,
+   "sha256": "5aa6e5cbe642377fd441fb4e60e83cca96b2bcd9820e245b9ea06d94653f17f2",
+   "mtime": "2026-11-07 18:44:11"
+  },
+  {
+   "path": "model.safetensors.index.json",
+   "bytes": 27752,
+   "sha256": "998a078123ffc97763690de7f2a677eb89168af5eaf8a5e12e6bc24d18e25bdb",
+   "mtime": "2026-11-07 18:48:47"
+  },
+  {
+   "path": "tokenizer.json",
+   "bytes": 7031645,
+   "sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+   "mtime": "2026-11-07 18:34:28"
+  },
+  {
+   "path": "tokenizer_config.json",
+   "bytes": 7305,
+   "sha256": "959e7f1d9a1b7641a6d6ce05ca97b75c7894fcb66cbe5a040406458fb1128ee4",
+   "mtime": "2026-11-07 18:34:29"
+  },
+  {
+   "path": "vocab.json",
+   "bytes": 2776833,
+   "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+   "mtime": "2026-11-07 18:34:30"
+  }
+ ],
+ "tokenizer_files": [
+  "tokenizer.json",
+  "tokenizer_config.json",
+  "vocab.json",
+  "merges.txt",
+  "generation_config.json"
+ ],
+ "tokenizer_related_absent": [
+  {
+   "path": "special_tokens_map.json",
+   "state": "ABSENT"
+  },
+  {
+   "path": "chat_template.jinja",
+   "state": "ABSENT"
+  },
+  {
+   "path": "chat_template.json",
+   "state": "ABSENT"
+  }
+ ],
+ "chat_template_source": "tokenizer_config.json#chat_template（Qwen2.5 fast tokenizer 没有独立的 chat_template.jinja/json；tokenizer.json 内也不含 chat_template 键）",
+ "chat_template": {
+  "source_file": "tokenizer_config.json",
+  "source_key": "chat_template",
+  "bytes": 2507,
+  "sha256": "cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f",
+  "preview_head": "{%- if tools %}\n    {{- '<|im_start|>system\\n' }}\n    {%- if messages[0]['role'] == 'system' %}\n        {{- messages[0][",
+  "runtime_equals_config": true,
+  "runtime_check": "AutoTokenizer.from_pretrained(use_fast=True) 载入后 tokenizer.chat_template == tokenizer_config.json['chat_template']，且 tokenizer.init_kwargs['chat_template'] 的 sha256 同为 cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f",
+  "smoke_render": {
+   "messages": [
+    {
+     "role": "system",
+     "content": "SYS"
+    },
+    {
+     "role": "user",
+     "content": "USER Q"
+    }
+   ],
+   "render_text": "<|im_start|>system\nSYS<|im_end|>\n<|im_start|>user\nUSER Q<|im_end|>\n<|im_start|>assistant\n",
+   "render_sha256": "d3a04d276e38e4be325d2d3e64bf9ae0b4388da85e53f6108fa0c912fc90c15e",
+   "token_ids": [
+    151644,
+    8948,
+    198,
+    37931,
+    151645,
+    198,
+    151644,
+    872,
+    198,
+    6448,
+    1207,
+    151645,
+    198,
+    151644,
+    77091,
+    198
+   ],
+   "token_count": 16
+  }
+ },
+ "tokenizer_probe": {
+  "class": "Qwen2Tokenizer",
+  "module": "transformers.models.qwen2.tokenization_qwen2",
+  "is_fast": true,
+  "backend": "tokenizers.Tokenizer",
+  "version": "0.22.2",
+  "name_or_path": "C:\\deepseek\\tools\\models\\Qwen2.5-Coder-7B-Instruct",
+  "vocab_size": 151643,
+  "len": 151665,
+  "added_tokens_count": 22,
+  "model_max_length": 32768,
+  "special_tokens": {
+   "eos_token": "<|im_end|>",
+   "eos_token_id": 151645,
+   "pad_token": "<|endoftext|>",
+   "pad_token_id": 151643,
+   "bos_token": null,
+   "bos_token_id": null,
+   "unk_token": null
+  },
+  "added_tokens_ids": [
+   151643,
+   151644,
+   151645,
+   151646,
+   151647,
+   151648,
+   151649,
+   151650,
+   151651,
+   151652,
+   151653,
+   151654,
+   151655,
+   151656,
+   151657,
+   151658,
+   151659,
+   151660,
+   151661,
+   151662,
+   151663,
+   151664
+  ],
+  "added_tokens_decoder_matches_tokenizer_json": true,
+  "vocab_json_equals_tokenizer_json_vocab": true,
+  "merges_txt_equals_tokenizer_json_merges": true,
+  "vocab_entries": 151643,
+  "merges_entries": 151387,
+  "cuda_initialized": false,
+  "model_weights_loaded": false,
+  "probe_method": "python -c：仅 AutoTokenizer.from_pretrained（未 from_pretrained 模型、未调用 torch.cuda.*），torch.cuda.is_initialized()==False"
+ },
+ "model_config_snapshot": {
+  "architectures": [
+   "Qwen2ForCausalLM"
+  ],
+  "model_type": "qwen2",
+  "torch_dtype": "bfloat16",
+  "vocab_size": 152064,
+  "max_position_embeddings": 32768,
+  "hidden_size": 3584,
+  "num_hidden_layers": 28,
+  "num_attention_heads": 28,
+  "num_key_value_heads": 4,
+  "rms_norm_eps": 1e-06,
+  "rope_theta": 1000000.0,
+  "transformers_version": "4.44.0",
+  "use_sliding_window": false,
+  "sliding_window": 131072,
+  "tie_word_embeddings": false
+ },
+ "generation_config_snapshot": {
+  "bos_token_id": 151643,
+  "pad_token_id": 151643,
+  "do_sample": true,
+  "eos_token_id": [
+   151645,
+   151643
+  ],
+  "repetition_penalty": 1.1,
+  "temperature": 0.7,
+  "top_p": 0.8,
+  "top_k": 20,
+  "transformers_version": "4.44.0"
+ },
+ "versions": {
+  "python": "3.13.0",
+  "torch": "2.6.0+cu124",
+  "transformers": "5.10.2",
+  "peft": "0.14.0",
+  "bitsandbytes": "0.50.2",
+  "accelerate": "1.15.0",
+  "safetensors": "0.7.0",
+  "tokenizers": "0.22.2",
+  "huggingface_hub": "1.18.0",
+  "numpy": "2.4.4"
+ },
+ "versions_detail": {
+  "python": {
+   "module": "3.13.0 (tags/v3.13.0:60403a5, Oct 7 2024) [MSC v.1941 64bit]",
+   "executable": "C:\\Users\\23760\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+   "dist": "3.13.0"
+  },
+  "torch": {
+   "module": "2.6.0+cu124",
+   "dist": "2.6.0+cu124",
+   "origin": "site-packages（内置安装，dist-info mtime 2026-06-07 23:24）",
+   "file": "C:\\Users\\23760\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\torch\\__init__.py"
+  },
+  "transformers": {
+   "module": "5.10.2",
+   "dist": "5.10.2",
+   "origin": "site-packages（dist-info mtime 2026-06-08 16:50）",
+   "file": "C:\\Users\\23760\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\transformers\\__init__.py"
+  },
+  "peft": {
+   "module": "0.14.0（代码经 RECORD 校验 132/132 命中 0.14.0）",
+   "dist": "0.14.0（另有残留 peft-0.17.1.dist-info，工具可能误读）",
+   "origin": "libs-train",
+   "file": "C:\\deepseek\\libs-train\\peft\\__init__.py"
+  },
+  "bitsandbytes": {
+   "module": "0.50.2",
+   "dist": "0.50.2",
+   "origin": "libs-train（libs-bnb 有同名同版本副本，路径顺序决定 libs-train 生效）",
+   "file": "C:\\deepseek\\libs-train\\bitsandbytes\\__init__.py"
+  },
+  "accelerate": {
+   "module": "1.15.0",
+   "dist": "1.15.0",
+   "origin": "libs-train（libs-bnb 有同名同版本副本）",
+   "file": "C:\\deepseek\\libs-train\\accelerate\\__init__.py"
+  },
+  "safetensors": {
+   "module": "0.7.0",
+   "dist": "0.7.0",
+   "origin": "site-packages"
+  },
+  "tokenizers": {
+   "module": "0.22.2",
+   "dist": "0.22.2",
+   "origin": "site-packages"
+  },
+  "huggingface_hub": {
+   "module": "1.18.0",
+   "dist": "1.18.0",
+   "origin": "site-packages"
+  },
+  "numpy": {
+   "module": "2.4.4",
+   "dist": "2.4.4",
+   "origin": "site-packages"
+  }
+ },
+ "library_paths": {
+  "torch": "C:\\Users\\23760\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\torch",
+  "transformers": "C:\\Users\\23760\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\transformers",
+  "peft": "C:\\deepseek\\libs-train\\peft",
+  "bitsandbytes": "C:\\deepseek\\libs-train\\bitsandbytes",
+  "accelerate": "C:\\deepseek\\libs-train\\accelerate",
+  "safetensors": "C:\\Users\\23760\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\safetensors",
+  "tokenizers": "C:\\Users\\23760\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\tokenizers",
+  "huggingface_hub": "C:\\Users\\23760\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\huggingface_hub",
+  "numpy": "C:\\Users\\23760\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\numpy"
+ },
+ "dependency_resolution": {
+  "python_executable": "C:\\Users\\23760\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+  "pythonpath_in_probe": "C:\\deepseek\\libs-train;C:\\deepseek\\libs-bnb",
+  "pythonpath_in_r12_ps1": "C:\\deepseek\\fwmap-tool;C:\\deepseek\\libs-train;C:\\deepseek\\libs-bnb",
+  "sys_path_head": [
+   "",
+   "C:\\deepseek\\libs-train",
+   "C:\\deepseek\\libs-bnb",
+   "...\\Python313\\python313.zip",
+   "...\\Python313\\DLLs",
+   "...\\Python313\\Lib",
+   "...\\Python313",
+   "...\\Lib\\site-packages"
+  ],
+  "effective_origin": {
+   "libs-train": [
+    "peft",
+    "bitsandbytes",
+    "accelerate"
+   ],
+   "libs-bnb": "虽有同名 accelerate/bitsandbytes 副本，但因 PYTHONPATH 顺序在 libs-train 之后，未被使用",
+   "site-packages": [
+    "torch",
+    "transformers",
+    "safetensors",
+    "tokenizers",
+    "huggingface_hub",
+    "numpy"
+   ]
+  },
+  "bootstrap_note": "fwmap/special_review.py::_bootstrap_libs() 还会把 C:\\deepseek\\libs-train、C:\\deepseek\\libs-bnb 插入 sys.path 头部（顺序相同），与 r12.ps1 的 PYTHONPATH 一致。",
+  "peft_import_note": "transformers 5.10.2 的 integrations/finegrained_fp8.py 需要 torch.float8_e8m0fnu，torch 2.6.0 没有该属性；必须先用 backends/qwen.py:176-177 的 shim（torch.float8_e8m0fnu = torch.float8_e4m3fn）才能 import peft 0.14.0。加 shim 后 peft 导入成功（版本 0.14.0）。",
+  "peft_dist_info_ambiguity": {
+   "dirs": [
+    "C:\\deepseek\\libs-train\\peft-0.14.0.dist-info",
+    "C:\\deepseek\\libs-train\\peft-0.17.1.dist-info"
+   ],
+   "code_matches_0.14.0_record": "132/132 文件哈希命中",
+   "code_matches_0.17.1_record": "26 命中 / 106 不符 / 35 缺失",
+   "importlib_metadata_version": "0.14.0",
+   "conclusion": "实际加载代码为 peft 0.14.0；0.17.1.dist-info 是残留元数据，会造成工具读版本歧义。"
+  }
+ },
+ "manifest_coverage": {
+  "manifest_path": "C:\\deepseek\\fwmap-qwen-r12\\manifest.json",
+  "manifest_raw_sha256": "906c5a5de1383969f541683cacbec868349e50ad3b59df0d6d2a6f32f6cdb7f6",
+  "manifest_fingerprint_sorted_json": "d840abbece53944cd818268c0c3e78cfc55f0b068a04a001c9fd0999c196adc7",
+  "covered": [
+   "models.qwen.weights_sha256：4 个基座权重分片（当前重算 model-00001-of-00004.safetensors:MATCH, model-00002-of-00004.safetensors:MATCH, model-00003-of-00004.safetensors:MATCH, model-00004-of-00004.safetensors:MATCH）",
+   "condition.base / condition.adapter / condition.use_adapter（路径与开关）",
+   "model_sha = R9 adapter_model.safetensors 的 sha256（4c7f47a3…）",
+   "config_sha = R9 adapter_config.json 的 sha256（13dbf709…）",
+   "inputs.*：8 个 R12 数据文件（当前重算 8/8 MATCH）",
+   "scripts.*：15 个脚本 sha256（其中 backends/qwen.py 当前仍 MATCH）",
+   "protocol / prompt_templates / git.head / seeds / counts / experiment_params / max_reads / batch_size / max_new_tokens"
+  ],
+  "missing": [
+   "models.qwen 未覆盖基座 tokenizer 相关文件：tokenizer.json、tokenizer_config.json、vocab.json、merges.txt",
+   "未覆盖 chat_template 字符串本身的 sha256（它内嵌在 tokenizer_config.json 的 chat_template 键中，2507 bytes）",
+   "未声明 special_tokens_map.json / chat_template.jinja / chat_template.json 属于“明确不存在”",
+   "未覆盖 generation_config.json、config.json、model.safetensors.index.json（只有权重分片）",
+   "未记录 tokenizer 类/是否 fast/tokenizers 版本/model_max_length/special tokens 与 id",
+   "未记录运行时依赖版本（python/torch/transformers/peft/bitsandbytes/accelerate/...）与加载来源",
+   "未记录运行时渲染摘要（apply_chat_template 固定样例输出 sha256 / token ids），无法区分 chat template 是否漂移",
+   "未把 initial/*.json 里的 model identity（版本/设备/校验结果）纳入 manifest，也未纳入 inputs 列表",
+   "未记录 R9 adapter README.md 摘要（可选）"
+  ],
+  "current_script_status": {
+   "r12_data.py": {
+    "manifest": "6f56158e0671f380d04befe26e1f40961812b4c682538b48b3db5166ced57b8c",
+    "current": "16c8988bea157058fba44eb688c6f0ba56db42980a6f389a8acfba0d3e4fdc2a",
+    "status": "DIFF",
+    "mtime": "2026-12-12 22:51:42"
+   },
+   "r12_reader.py": {
+    "manifest": "3a716ba53b12f0a6b0a368e48d9d1fcfe61195981c8922eb17bc1bcef2b5ebd2",
+    "current": "a4350c3b0c3902ee91923fb81c886edc757385a0c3c59aa98359a776275a1270",
+    "status": "DIFF",
+    "mtime": "2026-12-12 22:38:51"
+   },
+   "r12_review.py": {
+    "manifest": "e1b09b902a3afb4cdf1623e948d6d0e123b816965437427c6c8a9fb2d86d06dd",
+    "current": "946375f26288e8922d58e48601732719858f05b470adc1a65f262b7fdd526346",
+    "status": "DIFF",
+    "mtime": "2026-12-12 22:50:11"
+   },
+   "r12.py": {
+    "manifest": "4c1a2df0fe5e252c6a7ca0298f59c6349ef056e31f7060a9b8dbc7a9693ba3f4",
+    "current": "774d8101a5b54dc0b60d4d3544196ec0c04666ff20c0735065ccb149dc2026fe",
+    "status": "DIFF",
+    "mtime": "2026-12-12 22:44:09"
+   },
+   "r12_score.py": {
+    "manifest": "ed1e4f829514812083bf41e8c296e1412ee63486ec3a97b0781d01bc5337d1bd",
+    "current": "ac617433eec01f24481da891313511823356c549572cb6686268752706125d43",
+    "status": "DIFF",
+    "mtime": "2026-12-12 22:46:48"
+   },
+   "r12_report.py": {
+    "manifest": "2524977077cf81b8dfa64f212131fe4e09aa04e300f8136959dd02a7fb021596",
+    "current": "2524977077cf81b8dfa64f212131fe4e09aa04e300f8136959dd02a7fb021596",
+    "status": "MATCH",
+    "mtime": "2026-12-12 21:08:59"
+   },
+   "r12_template.html": {
+    "manifest": "c93c76d19553127867a1e4760d7a5db94159211682a3ce56a569d0bbbe5499e4",
+    "current": "c93c76d19553127867a1e4760d7a5db94159211682a3ce56a569d0bbbe5499e4",
+    "status": "MATCH",
+    "mtime": "2026-12-12 21:10:01"
+   },
+   "r12.ps1": {
+    "manifest": "11437b77d4bc72d37f8e013ae084f28b3cacddae9292251ab49beb0b745e3357",
+    "current": "b8fe8119773f308b05a91c4a25870a1de78874dff8d4ad233bdb5974fd137d78",
+    "status": "DIFF",
+    "mtime": "2026-12-12 22:44:28"
+   },
+   "r7_eval.py": {
+    "manifest": "76c18931bf3cbaec9e74f0f5ecbe7deedb9d39582ee2ca51e17427f34ca1f938",
+    "current": "76c18931bf3cbaec9e74f0f5ecbe7deedb9d39582ee2ca51e17427f34ca1f938",
+    "status": "MATCH",
+    "mtime": "2026-12-12 13:57:19"
+   },
+   "run.py": {
+    "manifest": "516c65fbbbfc08b45b249ddf7887faa4ea7cb08e3bdb500c703ebb0dcbd0a554",
+    "current": "516c65fbbbfc08b45b249ddf7887faa4ea7cb08e3bdb500c703ebb0dcbd0a554",
+    "status": "MATCH",
+    "mtime": "2026-12-11 13:48:44"
+   },
+   "cases.py": {
+    "manifest": "49935ca66271aaa649dc58ca3642dfcc4cb8b69bea7130ddbcafa1d9e075e193",
+    "current": "49935ca66271aaa649dc58ca3642dfcc4cb8b69bea7130ddbcafa1d9e075e193",
+    "status": "MATCH",
+    "mtime": "2026-12-11 13:36:33"
+   },
+   "prompts.py": {
+    "manifest": "54c7de4b4a9705da6febb39587028923773146f2a3c3d533959a10ec1894cc02",
+    "current": "54c7de4b4a9705da6febb39587028923773146f2a3c3d533959a10ec1894cc02",
+    "status": "MATCH",
+    "mtime": "2026-12-11 12:57:08"
+   },
+   "score.py": {
+    "manifest": "1639b8427113d60b0e51dac8323c021b59813aa534634437b8a0f3280e15f8a3",
+    "current": "1639b8427113d60b0e51dac8323c021b59813aa534634437b8a0f3280e15f8a3",
+    "status": "MATCH",
+    "mtime": "2026-12-12 12:09:06"
+   },
+   "backends/qwen.py": {
+    "manifest": "c9b9ac158c7adfca5f9ccab65204a1fcc5208cf54059069d0590e01b52829416",
+    "current": "c9b9ac158c7adfca5f9ccab65204a1fcc5208cf54059069d0590e01b52829416",
+    "status": "MATCH",
+    "mtime": "2026-12-12 12:15:43"
+   },
+   "experiments/archive-review/r12/verify.py": {
+    "manifest": "0f27660d200271348e11a7b576971c04176c3e491f0e4e293533150fdadac3ed",
+    "current": "0f27660d200271348e11a7b576971c04176c3e491f0e4e293533150fdadac3ed",
+    "status": "MATCH",
+    "mtime": "2026-12-12 21:03:35"
+   }
+  },
+  "current_input_status": {
+   "cases_public.json": "MATCH",
+   "bodies.json": "MATCH",
+   "keys.json": "MATCH",
+   "meta.json": "MATCH",
+   "order.json": "MATCH",
+   "review-guide.md": "MATCH",
+   "r12_config.json": "MATCH",
+   "template-dedup.json": "MATCH"
+  },
+  "current_weight_shard_status": {
+   "model-00001-of-00004.safetensors": "MATCH",
+   "model-00002-of-00004.safetensors": "MATCH",
+   "model-00003-of-00004.safetensors": "MATCH",
+   "model-00004-of-00004.safetensors": "MATCH"
+  },
+  "suggested_fields": {
+   "models.qwen.base_identity": {
+    "base_dir": "C:\\deepseek\\tools\\models\\Qwen2.5-Coder-7B-Instruct",
+    "config_sha256": "c0242402ad6a13b331ea320feea8c7e3776ffb7a4eff0757b9cd667e116d9a28",
+    "generation_config_sha256": "1a628a5775bc69cde01c6749a531150ca4d3189652c618a174f7077923acf3b1",
+    "index_sha256": "998a078123ffc97763690de7f2a677eb89168af5eaf8a5e12e6bc24d18e25bdb",
+    "weights_sha256": "（已存在，无需重复）"
+   },
+   "models.qwen.tokenizer": {
+    "tokenizer_json_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "tokenizer_config_sha256": "959e7f1d9a1b7641a6d6ce05ca97b75c7894fcb66cbe5a040406458fb1128ee4",
+    "vocab_json_sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+    "merges_txt_sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+    "special_tokens_map_json": "ABSENT",
+    "chat_template_jinja": "ABSENT",
+    "chat_template_json": "ABSENT",
+    "chat_template_source": "tokenizer_config.json#chat_template",
+    "chat_template_bytes": 2507,
+    "chat_template_sha256": "cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f",
+    "tokenizer_class": "Qwen2Tokenizer",
+    "is_fast": true,
+    "backend": "tokenizers.Tokenizer",
+    "tokenizers_version": "0.22.2",
+    "model_max_length": 32768,
+    "vocab_size": 151643,
+    "len": 151665,
+    "added_tokens_count": 22,
+    "special_tokens": {
+     "eos_token": "<|im_end|>",
+     "eos_token_id": 151645,
+     "pad_token": "<|endoftext|>",
+     "pad_token_id": 151643,
+     "bos_token": null,
+     "unk_token": null
+    },
+    "render_smoke": {
+     "messages": [
+      {
+       "role": "system",
+       "content": "SYS"
+      },
+      {
+       "role": "user",
+       "content": "USER Q"
+      }
+     ],
+     "render_sha256": "d3a04d276e38e4be325d2d3e64bf9ae0b4388da85e53f6108fa0c912fc90c15e",
+     "token_ids": [
+      151644,
+      8948,
+      198,
+      37931,
+      151645,
+      198,
+      151644,
+      872,
+      198,
+      6448,
+      1207,
+      151645,
+      198,
+      151644,
+      77091,
+      198
+     ]
+    }
+   },
+   "runtime": {
+    "probe_at": "2026-12-12T22:51:20+0800",
+    "python": "3.13.0",
+    "python_executable": "C:\\Users\\23760\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+    "pythonpath": "C:\\deepseek\\fwmap-tool;C:\\deepseek\\libs-train;C:\\deepseek\\libs-bnb",
+    "versions": {
+     "python": "3.13.0",
+     "torch": "2.6.0+cu124",
+     "transformers": "5.10.2",
+     "peft": "0.14.0",
+     "bitsandbytes": "0.50.2",
+     "accelerate": "1.15.0",
+     "safetensors": "0.7.0",
+     "tokenizers": "0.22.2",
+     "huggingface_hub": "1.18.0",
+     "numpy": "2.4.4"
+    },
+    "library_origins": {
+     "torch": "C:\\Users\\23760\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\torch",
+     "transformers": "C:\\Users\\23760\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\transformers",
+     "peft": "C:\\deepseek\\libs-train\\peft",
+     "bitsandbytes": "C:\\deepseek\\libs-train\\bitsandbytes",
+     "accelerate": "C:\\deepseek\\libs-train\\accelerate",
+     "safetensors": "C:\\Users\\23760\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\safetensors",
+     "tokenizers": "C:\\Users\\23760\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\tokenizers",
+     "huggingface_hub": "C:\\Users\\23760\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\huggingface_hub",
+     "numpy": "C:\\Users\\23760\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\numpy"
+    },
+    "run_time_versions_from_initial_json": {
+     "torch": "2.6.0+cu124",
+     "transformers": "5.10.2",
+     "peft": "0.14.0"
+    },
+    "cuda_device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "cuda_total_gb": 8.0,
+    "precision": "4bit-nf4+fp16"
+   },
+   "models.qwen.weights_verified_at_run": true,
+   "run.backend_identity_sha256": "（建议把 backends/qwen.py::load() 返回的 _identity 整体摘要写入 results.json/manifest，而不是只打印 adapter sha）"
+  }
+ },
+ "adapter_r9": {
+  "dir": "C:\\deepseek\\fwmap-qwen-r9\\candidate",
+  "files": [
+   {
+    "path": "README.md",
+    "bytes": 5124,
+    "sha256": "a55b1c8138738581f307acf71efda782dfb1e8191cda0878d8cae36e799501ec",
+    "mtime": "2026-12-12 13:14:45"
+   },
+   {
+    "path": "adapter_config.json",
+    "bytes": 863,
+    "sha256": "13dbf709236088e004a0820824ae97d783922344e30242d3f80499f14b3f8f23",
+    "mtime": "2026-12-12 13:14:45"
+   },
+   {
+    "path": "adapter_model.safetensors",
+    "bytes": 80792096,
+    "sha256": "4c7f47a366d57d64f57ea652b5181eb315f5765d8f657add5e8911e63dd0ece6",
+    "mtime": "2026-12-12 13:14:45"
+   }
+  ],
+  "consistency": {
+   "adapter_model.safetensors vs r12_config.r9_adapter_sha256": true,
+   "adapter_config.json vs r12_config.r9_adapter_config_sha256": true,
+   "adapter_model.safetensors vs manifest.model_sha": true,
+   "adapter_config.json vs manifest.config_sha": true,
+   "README.md recorded_anywhere": false
+  },
+  "adapter_config_fields": {
+   "base_model_name_or_path": "C:\\deepseek\\tools\\models\\Qwen2.5-Coder-7B-Instruct",
+   "peft_type": "LORA",
+   "task_type": "CAUSAL_LM",
+   "r": 8,
+   "lora_alpha": 16,
+   "lora_dropout": 0.05,
+   "target_modules": [
+    "up_proj",
+    "gate_proj",
+    "o_proj",
+    "down_proj",
+    "k_proj",
+    "q_proj",
+    "v_proj"
+   ],
+   "inference_mode": true,
+   "use_dora": false,
+   "use_rslora": false
+  }
+ },
+ "log_evidence": [
+  {
+   "file": "C:\\deepseek\\fwmap-qwen-r12\\run.log",
+   "encoding": "UTF-16LE+BOM",
+   "bytes": 10180,
+   "decoded_chars": 5090,
+   "decoded_lines": 97,
+   "loading_weights_lines": 61,
+   "lines": [
+    {
+     "line": 3,
+     "text": "+ ... 2\\run.log'; powershell -NoProfile -ExecutionPolicy Bypass -File '.\\la ..."
+    },
+    {
+     "line": 6,
+     "text": "    + FullyQualifiedErrorId : NativeCommandError"
+    },
+    {
+     "line": 8,
+     "text": "Loading weights:   0%|          | 0/339 [00:00<?, ?it/s]"
+    },
+    {
+     "line": 9,
+     "text": "Loading weights:   0%|          | 1/339 [00:00<02:17,  2.47it/s]"
+    },
+    {
+     "line": 68,
+     "text": "Loading weights: 100%|██████████| 339/339 [00:13<00:00, 25.65it/s]"
+    },
+    {
+     "line": 69,
+     "text": "R9 loaded 4c7f47a366d57d64f57ea652b5181eb315f5765d8f657add5e8911e63dd0ece6"
+    },
+    {
+     "line": 70,
+     "text": "initial A 0 4 / 4"
+    },
+    {
+     "line": 71,
+     "text": "initial B 0 4 / 4"
+    },
+    {
+     "line": 96,
+     "text": "revisions 9 / 9"
+    },
+    {
+     "line": 97,
+     "text": "rows 48 {'clear': 27, 'blocked': 12, 'accepted': 3, 'rejected': 6}"
+    }
+   ],
+   "keyword_hits": {
+    "cuda": false,
+    "device": false,
+    "torch": false,
+    "transformers": false,
+    "peft": false,
+    "tokenizer": false,
+    "chat_template": false,
+    "version": false,
+    "gpu": false,
+    "rtx": false,
+    "python": false,
+    "pip freeze": false,
+    "special_tokens": false
+   }
+  },
+  {
+   "file": "C:\\deepseek\\fwmap-qwen-r12\\revise2.log",
+   "encoding": "UTF-16LE+BOM",
+   "bytes": 9372,
+   "decoded_chars": 4686,
+   "decoded_lines": 72,
+   "loading_weights_lines": 60,
+   "lines": [
+    {
+     "line": 3,
+     "text": "+ ... vise2.log'; powershell -NoProfile -ExecutionPolicy Bypass -File '.\\la ..."
+    },
+    {
+     "line": 6,
+     "text": "    + FullyQualifiedErrorId : NativeCommandError"
+    },
+    {
+     "line": 8,
+     "text": "Loading weights:   0%|          | 0/339 [00:00<?, ?it/s]"
+    },
+    {
+     "line": 9,
+     "text": "Loading weights:   0%|          | 1/339 [00:00<02:13,  2.53it/s]"
+    },
+    {
+     "line": 67,
+     "text": "Loading weights: 100%|██████████| 339/339 [00:12<00:00, 26.33it/s]"
+    },
+    {
+     "line": 68,
+     "text": "R9 loaded for revision replay"
+    },
+    {
+     "line": 71,
+     "text": "revision replay 12 / 12"
+    },
+    {
+     "line": 72,
+     "text": "revise done {'old_states': {'clear': 27, 'blocked': 12, 'accepted': 3, 'rejected': 6}, 'new_states': {'clear': 27, 'rejected': 12, 'accepted': 9}, 'reused': 9, 'new': 12, 'note': '触发规则修复后仅重放 C 阶段；A/B 首答与初始会话未变。'}"
+    }
+   ],
+   "keyword_hits": {
+    "cuda": false,
+    "device": false,
+    "torch": false,
+    "transformers": false,
+    "peft": false,
+    "tokenizer": false,
+    "chat_template": false,
+    "version": false,
+    "gpu": false,
+    "rtx": false,
+    "python": false,
+    "pip freeze": false,
+    "special_tokens": false
+   }
+  }
+ ],
+ "runtime_snapshot_evidence": {
+  "source_files_glob": "C:\\deepseek\\fwmap-qwen-r12\\initial\\*\\*.json",
+  "file_count": 24,
+  "record_count": 96,
+  "unique_static_identity_hashes": [
+   "45465eb0cae528f23e14b3554334d130637d8f5fc91288d55a8f3c7fbc6c14fb"
+  ],
+  "unique_snapshot_tags": [
+   "d840abbece53944cd818268c0c3e78cfc55f0b068a04a001c9fd0999c196adc7"
+  ],
+  "manifest_fingerprint_recomputed": "d840abbece53944cd818268c0c3e78cfc55f0b068a04a001c9fd0999c196adc7",
+  "snapshot_tag_equals_manifest_fingerprint": true,
+  "started_at_range": [
+   "2026-12-12T21:11:22+0800",
+   "2026-12-12T21:22:07+0800"
+  ],
+  "mtime_range": [
+   "2026-12-12 21:11:51",
+   "2026-12-12 21:22:31"
+  ],
+  "example": {
+   "file": "C:\\deepseek\\fwmap-qwen-r12\\initial\\A\\00.json",
+   "mtime": "2026-12-12 21:11:51",
+   "snapshot_tag": "d840abbece53944cd818268c0c3e78cfc55f0b068a04a001c9fd0999c196adc7",
+   "started_at": "2026-12-12T21:11:22+0800",
+   "versions": {
+    "torch": "2.6.0+cu124",
+    "transformers": "5.10.2",
+    "peft": "0.14.0"
+   },
+   "cuda": {
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "total_gb": 8.0
+   },
+   "precision": "4bit-nf4+fp16",
+   "load_seconds": 16.66,
+   "weights_sha256_verified": true,
+   "base_config_sha256": "c0242402ad6a13b331ea320feea8c7e3776ffb7a4eff0757b9cd667e116d9a28",
+   "adapter_config_sha256": "13dbf709236088e004a0820824ae97d783922344e30242d3f80499f14b3f8f23",
+   "adapter_weight_sha256": "4c7f47a366d57d64f57ea652b5181eb315f5765d8f657add5e8911e63dd0ece6",
+   "weights_sha256": {
+    "model-00001-of-00004.safetensors": "0b6f069918b07c064cbba8ae4f00f529aa9bbf84b7cdfcb7fc2694a40f6aa8ef",
+    "model-00002-of-00004.safetensors": "c3d46733e7aa054ea7b063fbccd0a5a08446e7bd1814bef26936c5aa1331da62",
+    "model-00003-of-00004.safetensors": "9fe45dacee087385b3d2d6dd27a7413a8a56d95f145772facc148fa86fc73446",
+    "model-00004-of-00004.safetensors": "5aa6e5cbe642377fd441fb4e60e83cca96b2bcd9820e245b9ea06d94653f17f2"
+   }
+  },
+  "note": "唯一落盘的运行时版本/设备证据；manifest.json 与 results.json 均未保存该身份（r12.py 的 _summary 丢弃 model/vram，manifest.inputs 也不含 initial/*.json）。"
+ },
+ "traceability": {
+  "can_prove_for_run_time": [
+   "基座权重：加载前由 backends/qwen.py 逐分片比对 manifest.models.qwen.weights_sha256，且首条 initial 记录 weights_sha256_verified=true；日志随后打印 R9 loaded，说明 4 个分片全部通过。",
+   "R9 adapter：r12.py:196-198 先核对 identity['adapter_weight_sha256']==r12_config.r9_adapter_sha256 才打印 R9 loaded；adapter_config.json 摘要同 r12_config 一致。",
+   "推理依赖版本：initial/*.json 的 96 条记录中 model.versions 恒为 {torch:2.6.0+cu124, transformers:5.10.2, peft:0.14.0}（静态身份哈希只有 1 种）。",
+   "设备/精度：model.cuda.device=NVIDIA GeForce RTX 4060 Laptop GPU、total_gb=8.0、precision=4bit-nf4+fp16、load_seconds=16.66。",
+   "批次与冻结清单绑定：24 个 initial 批次文件的 snapshot 标签 d840abbe… == manifest.json 规范化 JSON 指纹。"
+  ],
+  "cannot_prove_for_run_time": [
+   "不能证明当时 tokenizer.json/tokenizer_config.json/vocab.json/merges.txt 的字节状态：manifest 从未记录这些摘要，运行时 base_identity 只覆盖 config.json + 权重 + index，不含 tokenizer 文件。",
+   "不能证明当时 chat_template 字符串未变：没有任何运行时 chat_template 摘要 / 渲染结果 / token id 落盘。",
+   "不能证明当时 tokenizer 类/后端/tokenizers 版本：日志无 tokenizer 行，results.json 丢弃 model identity。",
+   "不能证明当时 PYTHONPATH / python 解释器：日志无该行；r12.ps1 里有设置但该文件在 run 后又被修改（manifest 记录 11437b…，当前已变）。"
+  ],
+  "indirect_support_only": [
+   "tokenizer 相关文件 mtime 为 2026-11-02/11-07，早于 R12 运行（2026-12-12 21:11），若期间未被回写 mtime 则内容未动；mtime 不是密码学证明。",
+   "backends/qwen.py 当前 sha256 c9b9ac15… 与 manifest.scripts 记录一致（文件 mtime 2026-12-12 12:15:43 早于冻结 21:10），说明 tokenizer 加载代码与运行时一致：AutoTokenizer.from_pretrained(base, use_fast=True) → tok.apply_chat_template(...)。",
+   "当前环境重新载入 tokenizer 后：tokenizer.chat_template 与 tokenizer_config.json 完全一致、tokenizer.json 内嵌 vocab/merges 与 vocab.json/merges.txt 完全一致、added_tokens 22 个双侧一致——若这些文件在 run 后未被替换，则当时模板行为与现在相同。"
+  ],
+  "missing_for_full_reproducibility": [
+   "运行时 tokenizer 文件摘要（至少 tokenizer.json + tokenizer_config.json + chat_template 字符串）写进 manifest。",
+   "运行时环境快照：python -V、pip freeze/pip list --format=json、sys.path 与各包 __file__、CUDA 设备名（现在只在 initial/*.json 里，未纳入清单）。",
+   "固定样例 messages 的 apply_chat_template 渲染文本 sha256 / token ids（写入 manifest 或 results）。",
+   "run 时把 backend identity 完整写入 results.json（现在 _summary 丢掉 model/vram）。",
+   "manifest.inputs 增加 initial/*.json、revisions/*.json、results-original.json 等运行产物摘要，或将其纳入独立 manifest。"
+  ],
+  "minimum_actions": [
+   "在 freeze 时把 models.qwen.base_identity 与 models.qwen.tokenizer（含 chat_template_sha256/render_smoke）写入 manifest.json。",
+   "在 run/revise 启动时把 python -V、pip freeze、sys.path 来源、cuda 设备写成一个 runtime 块，并入 results.json 与 manifest。",
+   "把 initial/*.json 中已存在的 model identity 提升为顶层 manifest 字段，并在 inputs 里登记这些文件摘要。",
+   "（可选）在结果行里保留 prompt_tokens；当前单次生成路径没有落盘 prompt_tokens，缺少可用于反推 tokenizer 的计数证据。"
+  ],
+  "conclusion": "现有文件能证明“过去运行时用了哪个基座权重分片、哪个 adapter、torch/transformers/peft 版本、哪块 GPU”，但不能证明“过去运行时 tokenizer 与 chat template 的字节状态”。原因是清单与运行时身份都只覆盖权重/config.json，tokenizer 四件套与 chat_template 字符串从未被哈希或渲染记录；日志也不含任何版本或 tokenizer 行。要补齐必须回填 manifest 字段或补运行时快照；仅凭当前磁盘状态重算哈希不能等价于当时状态。"
+ },
+ "environment_observations": [
+  "工作区在本取证期间被其他 agent 并发修改：r12_data.py 22:40、r12_reader.py 22:38、r12_review.py 22:37、r12.py 22:32 的 mtime 均晚于 R12 运行（21:11-21:29）；git status 显示 r12.ps1/r12.py/r12_data.py/r12_reader.py/r12_review.py/r12_score.py 为 M。",
+  "git HEAD 已从 manifest 记录的 18dda5e 前进到 2cb6c436f631adf8c8930f3964dc928361579209（两次 docs 提交）；run 时 r12.py/r12_review.py 的摘要（manifest 4c1a2d…/e1b09b…、replay 36dc74…/16ef886…）未在检查到的 git 提交 blob 中出现，故 run 时脚本内容除 backends/qwen.py 外不可从 git 完全复原。",
+  "site-packages 中各包 dist-info mtime 为 2026-06-07/08，libs-train/libs-bnb 为 2026-12-08；均早于 R12 运行，当前版本与 initial/*.json 记录的 run 时版本一致，未发现版本漂移。",
+  "peft-0.17.1.dist-info 为残留（代码实际是 0.14.0，RECORD 132/132 命中）；accelerate/bitsandbytes 在 libs-train 与 libs-bnb 各有一份同名同版本副本。",
+  "run.log/revise2.log 是 Windows PowerShell 的 UTF-16LE 转写（含 NativeCommandError 头），不是应用日志；启动器脚本名只残留 '.\\la…' 片段，无法从现有文件定位完整启动命令。"
+ ],
+ "caveats": [
+  "所有 sha256 均为 raw bytes（hashlib.sha256(file bytes)）；chat_template 的 sha256 为 UTF-8 编码字符串字节的 sha256。",
+  "取证为只读：未修改 manifest.json/r12_config.json/日志等现有文件；仅新建本 JSON 与同名 .md。",
+  "tokenizer 探针只加载 tokenizer，不加载模型权重，不初始化 CUDA（torch.cuda.is_initialized()==False）。",
+  "本文件证明的是“当前磁盘 + 现存运行产物”的状态；对“过去运行时”的结论已按能否密码学证明严格区分。"
+ ]
+}

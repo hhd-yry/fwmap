@@ -1,0 +1,7 @@
+# Byte-exact evidence: never apply line-ending conversion to frozen archives.
+# The R12 rebuild/verify scripts compare SHA-256 of raw file bytes against the
+# frozen manifests, so these files must round-trip through git unchanged.
+experiments/archive-review/r12/versions/** -text
+experiments/archive-review/r12/*.json -text
+experiments/archive-review/r12/*.csv -text
+experiments/archive-review/r12/*.html -text

@@ -1,0 +1,290 @@
+{
+ "three-01-a": {
+  "category": "three",
+  "group_id": "three-01",
+  "template_id": 0,
+  "pair_kind": "answerable"
+ },
+ "three-01-b": {
+  "category": "three",
+  "group_id": "three-01",
+  "template_id": 0,
+  "pair_kind": "answerable"
+ },
+ "three-02-a": {
+  "category": "three",
+  "group_id": "three-02",
+  "template_id": 1,
+  "pair_kind": "answerable"
+ },
+ "three-02-b": {
+  "category": "three",
+  "group_id": "three-02",
+  "template_id": 1,
+  "pair_kind": "answerable"
+ },
+ "three-03-a": {
+  "category": "three",
+  "group_id": "three-03",
+  "template_id": 2,
+  "pair_kind": "answerable"
+ },
+ "three-03-b": {
+  "category": "three",
+  "group_id": "three-03",
+  "template_id": 2,
+  "pair_kind": "answerable"
+ },
+ "three-04-a": {
+  "category": "three",
+  "group_id": "three-04",
+  "template_id": 3,
+  "pair_kind": "answerable"
+ },
+ "three-04-b": {
+  "category": "three",
+  "group_id": "three-04",
+  "template_id": 3,
+  "pair_kind": "answerable"
+ },
+ "three-05-a": {
+  "category": "three",
+  "group_id": "three-05",
+  "template_id": 0,
+  "pair_kind": "answerable_vs_missing"
+ },
+ "three-05-b": {
+  "category": "three",
+  "group_id": "three-05",
+  "template_id": 0,
+  "pair_kind": "answerable_vs_missing"
+ },
+ "three-06-a": {
+  "category": "three",
+  "group_id": "three-06",
+  "template_id": 1,
+  "pair_kind": "answerable_vs_missing"
+ },
+ "three-06-b": {
+  "category": "three",
+  "group_id": "three-06",
+  "template_id": 1,
+  "pair_kind": "answerable_vs_missing"
+ },
+ "three-07-a": {
+  "category": "three",
+  "group_id": "three-07",
+  "template_id": 2,
+  "pair_kind": "answerable_vs_conflict"
+ },
+ "three-07-b": {
+  "category": "three",
+  "group_id": "three-07",
+  "template_id": 2,
+  "pair_kind": "answerable_vs_conflict"
+ },
+ "three-08-a": {
+  "category": "three",
+  "group_id": "three-08",
+  "template_id": 3,
+  "pair_kind": "answerable_vs_conflict"
+ },
+ "three-08-b": {
+  "category": "three",
+  "group_id": "three-08",
+  "template_id": 3,
+  "pair_kind": "answerable_vs_conflict"
+ },
+ "time-01-a": {
+  "category": "time",
+  "group_id": "time-01",
+  "template_id": 0,
+  "pair_kind": "answerable"
+ },
+ "time-01-b": {
+  "category": "time",
+  "group_id": "time-01",
+  "template_id": 0,
+  "pair_kind": "answerable"
+ },
+ "time-02-a": {
+  "category": "time",
+  "group_id": "time-02",
+  "template_id": 1,
+  "pair_kind": "answerable"
+ },
+ "time-02-b": {
+  "category": "time",
+  "group_id": "time-02",
+  "template_id": 1,
+  "pair_kind": "answerable"
+ },
+ "time-03-a": {
+  "category": "time",
+  "group_id": "time-03",
+  "template_id": 2,
+  "pair_kind": "answerable"
+ },
+ "time-03-b": {
+  "category": "time",
+  "group_id": "time-03",
+  "template_id": 2,
+  "pair_kind": "answerable"
+ },
+ "time-04-a": {
+  "category": "time",
+  "group_id": "time-04",
+  "template_id": 3,
+  "pair_kind": "answerable"
+ },
+ "time-04-b": {
+  "category": "time",
+  "group_id": "time-04",
+  "template_id": 3,
+  "pair_kind": "answerable"
+ },
+ "time-05-a": {
+  "category": "time",
+  "group_id": "time-05",
+  "template_id": 0,
+  "pair_kind": "answerable_vs_missing"
+ },
+ "time-05-b": {
+  "category": "time",
+  "group_id": "time-05",
+  "template_id": 0,
+  "pair_kind": "answerable_vs_missing"
+ },
+ "time-06-a": {
+  "category": "time",
+  "group_id": "time-06",
+  "template_id": 1,
+  "pair_kind": "answerable_vs_missing"
+ },
+ "time-06-b": {
+  "category": "time",
+  "group_id": "time-06",
+  "template_id": 1,
+  "pair_kind": "answerable_vs_missing"
+ },
+ "time-07-a": {
+  "category": "time",
+  "group_id": "time-07",
+  "template_id": 2,
+  "pair_kind": "answerable_vs_conflict"
+ },
+ "time-07-b": {
+  "category": "time",
+  "group_id": "time-07",
+  "template_id": 2,
+  "pair_kind": "answerable_vs_conflict"
+ },
+ "time-08-a": {
+  "category": "time",
+  "group_id": "time-08",
+  "template_id": 3,
+  "pair_kind": "answerable_vs_conflict"
+ },
+ "time-08-b": {
+  "category": "time",
+  "group_id": "time-08",
+  "template_id": 3,
+  "pair_kind": "answerable_vs_conflict"
+ },
+ "current-01-a": {
+  "category": "current",
+  "group_id": "current-01",
+  "template_id": 0,
+  "pair_kind": "answerable"
+ },
+ "current-01-b": {
+  "category": "current",
+  "group_id": "current-01",
+  "template_id": 0,
+  "pair_kind": "answerable"
+ },
+ "current-02-a": {
+  "category": "current",
+  "group_id": "current-02",
+  "template_id": 1,
+  "pair_kind": "answerable"
+ },
+ "current-02-b": {
+  "category": "current",
+  "group_id": "current-02",
+  "template_id": 1,
+  "pair_kind": "answerable"
+ },
+ "current-03-a": {
+  "category": "current",
+  "group_id": "current-03",
+  "template_id": 2,
+  "pair_kind": "answerable"
+ },
+ "current-03-b": {
+  "category": "current",
+  "group_id": "current-03",
+  "template_id": 2,
+  "pair_kind": "answerable"
+ },
+ "current-04-a": {
+  "category": "current",
+  "group_id": "current-04",
+  "template_id": 3,
+  "pair_kind": "answerable"
+ },
+ "current-04-b": {
+  "category": "current",
+  "group_id": "current-04",
+  "template_id": 3,
+  "pair_kind": "answerable"
+ },
+ "current-05-a": {
+  "category": "current",
+  "group_id": "current-05",
+  "template_id": 0,
+  "pair_kind": "answerable_vs_missing"
+ },
+ "current-05-b": {
+  "category": "current",
+  "group_id": "current-05",
+  "template_id": 0,
+  "pair_kind": "answerable_vs_missing"
+ },
+ "current-06-a": {
+  "category": "current",
+  "group_id": "current-06",
+  "template_id": 1,
+  "pair_kind": "answerable_vs_missing"
+ },
+ "current-06-b": {
+  "category": "current",
+  "group_id": "current-06",
+  "template_id": 1,
+  "pair_kind": "answerable_vs_missing"
+ },
+ "current-07-a": {
+  "category": "current",
+  "group_id": "current-07",
+  "template_id": 2,
+  "pair_kind": "answerable_vs_conflict"
+ },
+ "current-07-b": {
+  "category": "current",
+  "group_id": "current-07",
+  "template_id": 2,
+  "pair_kind": "answerable_vs_conflict"
+ },
+ "current-08-a": {
+  "category": "current",
+  "group_id": "current-08",
+  "template_id": 3,
+  "pair_kind": "answerable_vs_conflict"
+ },
+ "current-08-b": {
+  "category": "current",
+  "group_id": "current-08",
+  "template_id": 3,
+  "pair_kind": "answerable_vs_conflict"
+ }
+}
