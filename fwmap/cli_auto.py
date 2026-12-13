@@ -173,6 +173,11 @@ def cmd_auto(args) -> int:
     src = args.input
     outdir = os.path.abspath(args.out)
     host_only = bool(getattr(args, "host_only", False))
+    # GUI 的「用本地模型复核」会传 --llm-model；triage 通过 find_model()
+    # 读 FWMAP_LLM_MODEL，所以这里把显式指定的目录转成环境变量。
+    llm_model = getattr(args, "llm_model", None)
+    if llm_model:
+        os.environ["FWMAP_LLM_MODEL"] = os.path.abspath(llm_model)
     if host_only and getattr(args, "vm_only", False):
         print("[!] --host-only 和 --vm-only 不能同时使用")
         return 2

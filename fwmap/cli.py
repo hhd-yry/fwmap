@@ -489,6 +489,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="深入分析几个目标二进制（默认 1，最省时间）")
     au.add_argument("--llm", action="store_true",
                     help="允许本地模型参与复核（没有模型也能跑，只是不出复核意见）")
+    au.add_argument("--llm-model", default=None,
+                    help="模型目录（默认按 FWMAP_LLM_MODEL / config.json / 常见路径找）")
     au.add_argument("--no-verify", action="store_true", help="跳过离线 CVE 查重")
     au.add_argument("--vm-only", action="store_true", help="只做固件运行检查并生成体检首页")
     au.add_argument("--no-web", action="store_true",
