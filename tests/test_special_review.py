@@ -203,6 +203,30 @@ def main() -> int:
     ok &= check("没有观察记录时拒绝并说明", not cat2.get("ok")
                 and "观察记录" in (cat2.get("reason") or ""), cat2.get("reason"))
 
+    # 7.1) 离线 VM 导入的观察（offline/evidence/<execution>/<id>/observation.json）
+    #      也要能被专项复核使用；这类归档没有 observations/ 目录。
+    off_src = tmp / "offline-src"
+    off_src.mkdir()
+    off_arch = make_archive(off_src, run_id="offline-run-1")
+    src_obs = off_arch / "observations" / "obs-test-login"
+    dst_obs = off_arch / "offline" / "evidence" / "exec-offline" / "obs-test-login"
+    dst_obs.parent.mkdir(parents=True)
+    src_obs.rename(dst_obs)
+    (off_arch / "observations").rmdir()
+    off_obs_path = dst_obs / "observation.json"
+    off_obs = json.loads(off_obs_path.read_text(encoding="utf-8"))
+    off_obs["evidence"]["path"] = ("offline/evidence/exec-offline/"
+                                   "obs-test-login/log.html")
+    off_obs_path.write_text(json.dumps(off_obs, ensure_ascii=False),
+                            encoding="utf-8")
+    cat_off = SR.build_catalog(off_arch)
+    ok &= check("离线导入的观察可生成材料目录", cat_off.get("ok"),
+                cat_off.get("reason"))
+    ok &= check("离线观察材料仍是 r1..r10",
+                [m["id"] for m in cat_off.get("materials") or []]
+                == [f"r{i}" for i in range(1, 11)],
+                [m["id"] for m in cat_off.get("materials") or []])
+
     # 8) 复核页面转义
     fake_review = {"review_id": "review-x", "status": "submitted",
                    "final": {"claim": "采集无效", "citations": ["r2"],

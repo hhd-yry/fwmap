@@ -560,7 +560,7 @@ def main(argv: list[str] | None = None) -> int:
     sr = sub.add_parser(
         "special-review",
         help="用专项适配器复核已有归档：最多读 3 条材料，写 reviews/<id>/review.json")
-    sr.add_argument("archive", help="已有归档目录（含 run.json 与 observations/）")
+    sr.add_argument("archive", help="已有归档目录（含 run.json 与观察记录：本机 observations/ 或离线 offline/evidence/）")
     sr.add_argument("--base", required=True, help="专项适配器对应的基座模型目录")
     sr.add_argument("--adapter", required=True, help="本轮适配器目录（adapter_config.json）")
     sr.add_argument("--max-new-tokens", type=int, default=160,

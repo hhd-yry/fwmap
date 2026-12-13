@@ -178,15 +178,38 @@ def _first_int_or_none(pattern: str, text: str):
 
 
 def _observation_candidates(archive_dir):
-    obs_root = Path(archive_dir) / "observations"
-    if not obs_root.is_dir():
-        return []
+    """收集本归档可复核的观察记录。
+
+    - 本机 VM 期间产生的观察在 `observations/<id>/observation.json`；
+    - 离线 VM 导入的观察由 `observation attach` 落在
+      `offline/evidence/<execution>/<id>/observation.json`，此前不在扫描范围内，
+      导致“主机报告 + 离线观察”归档永远无法专项复核。两处都收，按 id 去重，
+      优先本机目录。
+    """
+    archive = Path(archive_dir)
+    found = []
+    obs_root = archive / "observations"
+    if obs_root.is_dir():
+        found.extend(sorted(obs_root.glob("*/observation.json")))
+    evidence_root = archive / "offline" / "evidence"
+    if evidence_root.is_dir():
+        # 同一观察可能被多次导入（执行号不同），先按修改时间新的在前，去重留最新的。
+        offline = sorted(evidence_root.glob("*/*/observation.json"),
+                         key=lambda p: p.stat().st_mtime if p.is_file() else 0,
+                         reverse=True)
+        found.extend(offline)
     out = []
-    for p in sorted(obs_root.glob("*/observation.json")):
+    seen = set()
+    for p in found:
         obs = _load_json_file(p)
         if not isinstance(obs, dict):
             continue
-        out.append({"path": p, "rel": p.relative_to(Path(archive_dir)).as_posix(),
+        oid = str(obs.get("id") or "")
+        if oid:
+            if oid in seen:
+                continue
+            seen.add(oid)
+        out.append({"path": p, "rel": p.relative_to(archive).as_posix(),
                     "obs": obs})
     return out
 
