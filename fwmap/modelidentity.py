@@ -505,6 +505,7 @@ def detail_text(detail: dict) -> str:
         "实际基座：" + normal.get("loaded", {}).get("display", "未记录"),
         "配置适配器：" + normal.get("configured_adapter", {}).get("display", "不适用"),
         "实际适配器：" + normal.get("loaded_adapter", {}).get("display", "不适用"),
+        "端点：" + normal.get("endpoint", {}).get("display", "未记录"),
         "请求加载：" + normal.get("request", {}).get("display", "未记录"),
         "加载结果：" + normal.get("result", {}).get("display", "未记录"),
         "差异原因：" + normal.get("difference", {}).get("display", "未记录"),
