@@ -1098,7 +1098,8 @@ class Workspace:
             self.detail.set(error or "可在「报告记录」选取历史任务，也可以手动打开归档文件夹。")
             self.summary.set("")
         if not self.running:
-            a.b_open.configure(state="normal" if d and Path(d).is_dir() else "disabled")
+            a.b_open.configure(
+                state="normal" if active and d and Path(d).is_dir() else "disabled")
             a.b_report_open.configure(
                 state="normal" if active and a._find_report() else "disabled")
             a.b_recover.configure(

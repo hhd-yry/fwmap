@@ -734,10 +734,9 @@ class WorkspaceTests(unittest.TestCase):
         w.show_model_detail()
         a.update()
         self.assertIn("First-7B", w.model_detail_body.get("1.0", "end"))
-        w._close_window(w.model_detail_window)
-        a.update()
 
         # 同一目录 A 换成 B，不点刷新，直接重新展开：所选行、主面板、详情、编号都应是 B。
+        # 旧详情保持打开时再次按展开也在本步覆盖。
         run_path.write_text(json.dumps({
             **base, "run_id": "run-B", "llm": {
                 "configured": "Second-1.5B", "loaded": "Second-1.5B"}}),
