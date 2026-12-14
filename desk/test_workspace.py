@@ -13,7 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from desk.workspace_ui import one_record, recent_records  # noqa: E402
+from desk.workspace_ui import (classify_failure, one_record,  # noqa: E402
+                                recent_records, record_counts)
 
 
 class HistoryTests(unittest.TestCase):
@@ -79,6 +80,48 @@ class HistoryTests(unittest.TestCase):
         rows = recent_records([self.out])
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["status"], "未记录")
+
+    def test_record_counts_keep_scope_separate(self):
+        folder = self.put("counts", input="demo.bin", status="completed")
+        (folder / "report.json").write_text(json.dumps({
+            "stats": {"chains": 30, "kept": 12}}), encoding="utf-8")
+        (folder / "verdicts.json").write_text(json.dumps({
+            "items": [
+                {"id": "V1", "status": "vulnerable", "_material": "m1"},
+                {"id": "V2", "status": "suspected", "_material": "m1"},
+                {"id": "V3", "status": "suspected", "_material": "m1"},
+                {"id": "V4", "status": "unfinished", "_material": "m1"},
+                {"id": "I1", "status": "vulnerable", "_independent": True},
+            ]}), encoding="utf-8")
+        counts = record_counts(folder)
+        self.assertEqual(counts["candidates"], 30)
+        self.assertEqual(counts["kept"], 12)
+        self.assertEqual(counts["verdicts"], 4)
+        self.assertEqual(counts["status"],
+                         {"vulnerable": 1, "suspected": 2,
+                          "refuted": 0, "unfinished": 1})
+        self.assertEqual(counts["unreviewed"], 8)
+        self.assertEqual(counts["independent"], 1)
+        self.assertEqual(counts["missing"], [])
+
+    def test_record_counts_missing_is_not_zero(self):
+        folder = self.put("nocounts", input="demo.bin", status="completed")
+        counts = record_counts(folder)
+        self.assertIsNone(counts["candidates"])
+        self.assertIsNone(counts["kept"])
+        self.assertIsNone(counts["unreviewed"])
+        self.assertIn("候选总数", counts["missing"])
+        self.assertIn("保留数", counts["missing"])
+
+    def test_failure_classification_is_actionable(self):
+        self.assertEqual(classify_failure(
+            "error: unrecognized arguments: --x", 2)[0], "参数不兼容")
+        self.assertEqual(classify_failure(
+            "VMware createDirectoryInGuest 失败", 0)[0], "环境未就绪")
+        self.assertEqual(classify_failure(
+            "CUDA out of memory: 显存不足", 1)[0], "模型资源不足")
+        self.assertEqual(classify_failure("普通失败", 1)[0], "任务未完成")
+        self.assertEqual(classify_failure("完成", 0), ("", ""))
 
     def test_no_link_traversal(self):
         folder = self.put("hidden/tree", status="completed")
@@ -286,6 +329,43 @@ class WorkspaceTests(unittest.TestCase):
             self.assertIn(folder.name, self.w.detail.get())
             self.assertIn(when, self.w.current.get())
             self.assertIn(model, self.w.detail.get())
+
+    def test_stale_display_uses_current_selection(self):
+        # 异步回调晚到时只能按当前选择重绘，不能把旧记录摘要盖回来。
+        for name in ("stale-a", "stale-b"):
+            folder = self.out / name
+            folder.mkdir()
+            (folder / "run.json").write_text(json.dumps({
+                "input": "C:/fw/same.bin", "mode": "auto", "status": "completed",
+                "run_id": name, "started_at": "2026-02-01 10:00:00"}), encoding="utf8")
+        self.w.refresh()
+        self.w.show("history")
+        self.a.update()
+        rows = {path: key for key, path in self.w.records.items()}
+        self.w.tree.selection_set(rows[str(self.out / "stale-a")])
+        self.a.update()
+        self.w.tree.selection_set(rows[str(self.out / "stale-b")])
+        self.a.update()
+        self.w.display_record()
+        self.a.update()
+        self.assertEqual(self.a.last_outdir, str(self.out / "stale-b"))
+        self.assertIn("stale-b", self.w.detail.get())
+
+    def test_stage_tracker_marks_partial_failure(self):
+        self.w.start_stages("auto")
+        self.w.running = True
+        self.w.on_log("正在解包…\n")
+        self.w.on_log("[+] 诊断页：unpack.json\n")
+        self.w.on_log("四层分析（扫描 → 端点 → 数据流 → 查重）…\n")
+        self.w.on_log("[+] 组件清单：2 个\n")
+        self.w.on_log("[!] VMware createDirectoryInGuest 失败\n", "err")
+        self.w.on_log("[+] 本次首页：体检报告.html\n")
+        summary = self.w.finish_stages(0)
+        self.assertIn("解包 完成", summary)
+        self.assertIn("静态分析 完成", summary)
+        self.assertIn("运行观察 未完成", summary)
+        self.assertIn("报告 完成", summary)
+        self.assertIn("模型复核 已跳过", summary)
 
 
 if __name__ == "__main__":

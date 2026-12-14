@@ -120,6 +120,8 @@ class SimpleApp(app.App):
     def _start(self, mode):
         if self.workspace.running or self.proc:
             return
+        if mode in ("auto", "report", "vm", "doctor"):
+            self.workspace.start_stages(mode)
         # Environment checks do not generate a report of their own.
         if mode == "doctor":
             self._before_doctor = (self.last_outdir, self.last_mode, self.last_run_id,
@@ -128,7 +130,18 @@ class SimpleApp(app.App):
         if mode == "doctor" and not self.workspace.running:
             self._before_doctor = None
 
+    def _log(self, text, tag=""):
+        super()._log(text, tag)
+        workspace = getattr(self, "workspace", None)
+        if workspace is not None:
+            workspace.on_log(text, tag)
+
     def _finish(self, code):
+        workspace = getattr(self, "workspace", None)
+        if workspace is not None and workspace.stage_mode:
+            summary = workspace.finish_stages(code)
+            if summary and not self.status.get().startswith("专项复核"):
+                self.status.set(f"{self.status.get()}｜进度：{summary}")
         if self.last_mode == "doctor" and self._before_doctor:
             self.proc = None
             secs = time.time() - self.started_at
