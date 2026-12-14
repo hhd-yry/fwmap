@@ -686,6 +686,8 @@ class WorkspaceTests(unittest.TestCase):
         w.tree.selection_set(rows[str(own)])
         a.update()
         self.assertEqual(str(w.b_model_detail["state"]), "normal")
+        self.assertIn("历史记录", w.detail.get())
+        self.assertIn("当前专项设置（本机）", a.special_hint.cget("text"))
         w.show_model_detail()
         a.update()
         self.assertIsNotNone(w.model_detail_window)

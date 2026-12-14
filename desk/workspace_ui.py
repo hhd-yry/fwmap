@@ -873,7 +873,8 @@ class Workspace:
             self.base_note.configure(text="专项复核有独立的基座设置。")
         config = (_display_name(base) + " + " + _display_name(adapter)
                   if base and adapter else "尚未配齐基座和适配器")
-        a.special_hint.configure(text=f"{self.review_note}    ·    {config}")
+        a.special_hint.configure(
+            text=f"{self.review_note}    ·    当前专项设置（本机） {config}")
         if hasattr(self, "pref_source"):
             ordinary = ("已勾选 · " + _display_name(m)) if a.llm.get() and m else (
                 "已勾选但尚未指定" if a.llm.get() else "未勾选（关闭）")
@@ -1040,7 +1041,7 @@ class Workspace:
                 error = f"读取记录失败：{type(exc).__name__}: {exc}"
         if active:
             self.current.set(f"当前记录    {active['label']}    ·    {active['when']}    ·    {active['kind']}")
-            self.detail.set(f"普通模型加载    {active['model']}       离线文件    {active['exchange']}"
+            self.detail.set(f"历史记录 · 普通模型加载    {active['model']}       离线文件    {active['exchange']}"
                             f"       目录    {Path(d).name}")
             try:
                 self.summary.set("\n".join(record_lines(Path(d))))
