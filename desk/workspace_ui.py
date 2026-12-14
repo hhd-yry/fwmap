@@ -876,9 +876,10 @@ class Workspace:
         a.special_hint.configure(
             text=f"{self.review_note}    ·    当前专项设置（本机） {config}")
         if hasattr(self, "pref_source"):
-            ordinary = ("已勾选 · " + _display_name(m)) if a.llm.get() and m else (
-                "已勾选但尚未指定" if a.llm.get() else "未勾选（关闭）")
+            ordinary = _display_name(m) if m else "尚未指定"
             special = (config if base and adapter else "尚未配齐基座和适配器")
+            switch_note = ("本次普通复核开关：已勾选" if a.llm.get()
+                           else "本次普通复核开关：未勾选（关闭）")
             saved = _saved_preferences()
             current = {"model": m, "special_base": base,
                        "special_adapter": adapter}
@@ -886,14 +887,15 @@ class Workspace:
                 saved_note = "尚无已保存的简洁版偏好；当前输入来自原版配置或界面输入"
             elif all(str(saved.get(key) or "").strip() == value
                      for key, value in current.items()):
-                saved_note = "与已保存的简洁版偏好一致"
+                saved_note = "三项路径与已保存值一致"
             else:
-                saved_note = "界面输入与已保存偏好不同（尚未保存，仅本次界面有效）"
+                saved_note = "三项路径与已保存值不同（尚未保存，仅本次界面有效）"
             self.pref_source.configure(
                 text="数据来源：本机设置（当前界面输入与简洁版偏好文件），不是历史记录；"
                      "历史记录请在「报告记录」展开当次模型详情。")
             self.pref_plan.configure(
-                text=f"当前偏好：普通复核 {ordinary}；日志专项 {special}；{saved_note}。")
+                text=f"当前偏好：普通复核 {ordinary}；日志专项 {special}；"
+                     f"{switch_note}；{saved_note}。")
             self.pref_tasks.configure(
                 text="适用任务：普通复核 → 普通复核模型；日志专项复核 → 专项基座 + R5 适配器；"
                      "归档选读候选 R9 不接日志专项复核。")
@@ -1001,15 +1003,19 @@ class Workspace:
         """展开当前记录的只读模型身份；不读取当前设置、不加载模型。"""
         a = self.app
         d = a.last_outdir
+        if self.model_detail_window is not None:
+            # 重新打开前先关旧窗；读取失败时不能继续显示旧正文。
+            self._close_window(self.model_detail_window)
         if self.running or not d:
+            return
+        if not one_record(Path(d)):
+            a.status.set("当前记录无法读取，未展开模型详情。")
             return
         try:
             text = modelidentity.detail_text(modelidentity.record_model_detail(Path(d)))
         except Exception as exc:                              # noqa: BLE001
             a.status.set(f"无法读取模型详情：{type(exc).__name__}: {exc}")
             return
-        if self.model_detail_window is not None:
-            self._close_window(self.model_detail_window)
         title = "当次模型身份（只读） · " + Path(d).name
         top, body = self._make_readonly(title, text, with_ledger=True)
         self.model_detail_window, self.model_detail_body = top, body
@@ -1026,8 +1032,8 @@ class Workspace:
     def display_record(self):
         a = self.app
         d = a.last_outdir
-        if self.model_detail_window is not None and self.model_detail_for != str(d or ""):
-            # 切换或清空记录时关闭旧详情，避免窗口继续显示上一条的模型身份。
+        if self.model_detail_window is not None:
+            # 重新读取记录后旧详情不再可信；与刷新、切换和读取失败保持一致。
             self._close_window(self.model_detail_window)
         self.current.set("正在读取记录…")
         self.detail.set("")
@@ -1082,6 +1088,9 @@ class Workspace:
     def refresh(self):
         if self.running:
             return
+        if self.model_detail_window is not None:
+            # 刷新时记录内容可能已在同路径变化，旧详情必须关闭。
+            self._close_window(self.model_detail_window)
         items = recent_records(self.roots, limit=100)
         self.tree.delete(*self.tree.get_children())
         self.records.clear()

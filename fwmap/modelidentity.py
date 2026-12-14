@@ -116,6 +116,9 @@ def _normal_ledger(cfg, loaded, llm_state):
     elif cfg_base and loaded_ok:
         text = ("配置基座名称与台账一致；实际加载模型未在台账登记（无法核对）；"
                 "基座权重摘要未登记（未核实）")
+    elif cfg_base:
+        text = ("配置基座名称与台账一致；实际加载未记录；"
+                "基座权重摘要未登记（未核实）")
     elif loaded_base and cfg_ok:
         text = ("实际基座名称与台账一致；配置基座未在台账登记（无法核对）；"
                 "基座权重摘要未登记（未核实）")
@@ -268,38 +271,82 @@ def normal_identity(run) -> dict:
     }
 
 
+_SHA256_RE = re.compile(r"^[0-9a-fA-F]{64}$")
+
+
 def _status_text(value) -> str:
-    return {"submitted": "已提交", "failed": "未完成"}.get(value, "未记录")
+    if value == "submitted":
+        return "已提交"
+    if value == "failed":
+        return "未完成"
+    if value is None or value == "":
+        return "未记录"
+    if not isinstance(value, str):
+        return "无法核对（状态字段类型异常）"
+    return "未记录"
 
 
-def _hash_eq(left, right) -> bool:
+def _digest(value):
+    """只把 64 位十六进制当作可用摘要；短值、x、路径等都不算。"""
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    return text.casefold() if _SHA256_RE.fullmatch(text) else None
+
+
+def _digest_eq(left, right) -> bool:
+    a, b = _digest(left), _digest(right)
+    return a is not None and a == b
+
+
+def _same_text(left, right) -> bool:
     return (isinstance(left, str) and isinstance(right, str)
-            and bool(left.strip()) and left.strip().casefold() == right.strip().casefold())
+            and bool(left.strip())
+            and left.strip().casefold() == right.strip().casefold())
+
+
+def _failure_text(value) -> str:
+    if value is None:
+        return "未记录"
+    if isinstance(value, str):
+        text = _display(value.strip())
+        return text or "未记录"
+    return f"无法核对（{type(value).__name__}）"
 
 
 def _special_ledger(adapter_sha, base_config_sha):
     """适配器与基座摘要对照台账；R9 与 R5 任务不同，不能互换。"""
-    notes = []
-    adapter = (adapter_sha or "").strip().casefold() if isinstance(adapter_sha, str) else ""
-    if adapter and adapter == LEDGER["r5"]["weight_sha256"].casefold():
+    adapter_raw = adapter_sha.strip() if isinstance(adapter_sha, str) else ""
+    adapter = _digest(adapter_raw)
+    if adapter_raw and adapter is None:
+        tasks = "适配器权重摘要格式无效（无法核对）"
+    elif adapter is None:
+        tasks = "适配器权重摘要未记录（无法核对）"
+    elif adapter == LEDGER["r5"]["weight_sha256"].casefold():
         tasks = "适配器权重摘要与台账 R5 一致；任务匹配：日志专项复核"
-    elif adapter and adapter == LEDGER["r9"]["weight_sha256"].casefold():
+    elif adapter == LEDGER["r9"]["weight_sha256"].casefold():
         tasks = ("适配器权重摘要与台账 R9 一致；任务不匹配：R9 用于归档选读/证据不足处理，"
                  "不接日志专项复核")
-    elif adapter:
-        tasks = "适配器权重摘要未在台账登记（无法核对）"
     else:
-        tasks = "适配器权重摘要未记录（无法核对）"
-    base = (base_config_sha or "").strip().casefold() if isinstance(base_config_sha, str) else ""
-    if base and base == LEDGER["base"]["config_sha256"].casefold():
+        tasks = "适配器权重摘要未在台账登记（无法核对）"
+    base_raw = base_config_sha.strip() if isinstance(base_config_sha, str) else ""
+    base = _digest(base_raw)
+    if base_raw and base is None:
+        base_text = "基座 config 摘要格式无效（无法核对）；基座权重摘要未登记（未核实）"
+    elif base is None:
+        base_text = "基座 config 摘要未记录（无法核对）；基座权重摘要未登记（未核实）"
+    elif base == LEDGER["base"]["config_sha256"].casefold():
         base_text = ("基座 config 摘要与台账一致；配置文件摘要只用于核对配置；"
                      "基座权重摘要未登记（未核实）")
-    elif base:
-        base_text = "基座 config 摘要与台账不一致（无法核对）；基座权重摘要未登记（未核实）"
     else:
-        base_text = "基座 config 摘要未记录（无法核对）；基座权重摘要未登记（未核实）"
-    return {"state": "recorded" if (adapter or base) else "missing",
-            "tasks": tasks, "base": base_text,
+        base_text = "基座 config 摘要与台账不一致（无法核对）；基座权重摘要未登记（未核实）"
+    if (adapter_raw and adapter is None) or (base_raw and base is None):
+        state = "invalid"
+    elif adapter_raw or base_raw:
+        state = "recorded"
+    else:
+        state = "missing"
+    return {"state": state, "tasks": tasks, "base": base_text,
             "display": tasks + "；" + base_text}
 
 
@@ -330,59 +377,118 @@ def _special_review(review: dict) -> dict:
         adapter_id = (model.get("adapter_identity")
                       if isinstance(model.get("adapter_identity"), dict) else {})
 
-    loaded_base_sha = model.get("loaded_base_config_sha256") if isinstance(model, dict) else None
-    loaded_adapter_sha = (model.get("loaded_adapter_sha256")
-                          if isinstance(model, dict) else None)
     model_dict = model if isinstance(model, dict) else {}
-    base_ok = bool(base["state"] == "recorded" and base_id and base_id.get("exists") is True
-                   and model_dict.get("base_identity_ok") is True
-                   and _hash_eq(base_id.get("config_sha256"), loaded_base_sha))
-    adapter_ok = bool(adapter["state"] == "recorded" and adapter_id
-                      and _hash_eq(adapter_id.get("weight_sha256"), loaded_adapter_sha))
+    loaded_base_sha = model_dict.get("loaded_base_config_sha256")
+    loaded_adapter_sha = model_dict.get("loaded_adapter_sha256")
+    identity_flag = model_dict.get("base_identity_ok")
+    base_exists = base_id.get("exists") if base_id else None
+    adapter_exists = adapter_id.get("exists") if adapter_id else None
+    base_digest_ok = bool(base_id and _digest_eq(
+        base_id.get("config_sha256"), loaded_base_sha))
+    adapter_digest_ok = bool(adapter_id and _digest_eq(
+        adapter_id.get("weight_sha256"), loaded_adapter_sha))
+
     checks = []
+    if state != "invalid":
+        if base["state"] == "recorded":
+            if identity_flag is False:
+                checks.append("基座身份核对未通过")
+            elif identity_flag is not True:
+                checks.append("基座身份核对标记未记录（无法核对）")
+            elif not base_id:
+                checks.append("基座身份未记录（无法核对）")
+            elif base_exists is False:
+                checks.append("基座身份存在性记录为 false（与摘要冲突）")
+            elif base_exists is not True:
+                checks.append("基座身份存在性未记录（无法核对）")
+            elif _digest(base_id.get("config_sha256")) is None:
+                checks.append("基座 config 摘要格式无效（无法核对）")
+            elif _digest(loaded_base_sha) is None:
+                checks.append("基座加载 config 摘要未记录或格式无效（无法核对）")
+            elif base_digest_ok:
+                checks.append("基座 config 摘要与加载记录一致")
+            else:
+                checks.append("基座 config 摘要与加载记录不一致（无法核对）")
+        if adapter["state"] == "recorded":
+            if not adapter_id:
+                checks.append("适配器身份未记录（无法核对）")
+            elif adapter_exists is False:
+                checks.append("适配器身份存在性记录为 false（与摘要冲突）")
+            elif adapter_exists is not True:
+                checks.append("适配器身份存在性未记录（无法核对）")
+            elif _digest(adapter_id.get("weight_sha256")) is None:
+                checks.append("适配器权重摘要格式无效（无法核对）")
+            elif _digest(loaded_adapter_sha) is None:
+                checks.append("适配器加载权重摘要未记录或格式无效（无法核对）")
+            elif adapter_digest_ok:
+                checks.append("适配器权重摘要与加载记录一致")
+            else:
+                checks.append("适配器权重摘要与加载记录不一致（无法核对）")
+
+    has_identity = bool(base_id or adapter_id
+                        or _digest(loaded_base_sha) or _digest(loaded_adapter_sha)
+                        or identity_flag is True)
+    base_confirmed = bool(base["state"] == "recorded" and identity_flag is True
+                          and base_exists is True and base_digest_ok)
+    adapter_confirmed = bool(adapter["state"] == "recorded"
+                             and adapter_exists is True and adapter_digest_ok)
     if state == "invalid":
         result = _invalid(reason)
-    elif base["state"] == "recorded":
-        if model.get("base_identity_ok") is False:
-            checks.append("基座身份核对未通过")
-        elif base_ok:
-            checks.append("基座 config 摘要与加载记录一致")
-        elif base_id:
-            checks.append("基座 config 摘要与加载记录不一致或缺失（无法核对）")
-        else:
-            checks.append("基座身份未记录（无法核对）")
-    if state != "invalid" and adapter["state"] == "recorded":
-        if adapter_ok:
-            checks.append("适配器权重摘要与加载记录一致")
-        elif adapter_id:
-            checks.append("适配器权重摘要与加载记录不一致或缺失（无法核对）")
-        else:
-            checks.append("适配器身份未记录（无法核对）")
-    if state == "invalid":
-        pass
-    elif not base["state"] == "recorded" and not adapter["state"] == "recorded":
-        result = {"state": "missing", "display": "未记录（模型身份为空）"}
-    elif (base["state"] == "recorded" and adapter["state"] == "recorded"
-          and base_ok and adapter_ok and model.get("base_identity_ok") is True):
+    elif identity_flag is False:
+        missing = []
+        if base["state"] != "recorded":
+            missing.append("基座名称未记录")
+        if adapter["state"] != "recorded":
+            missing.append("适配器名称未记录")
+        suffix = f"（{'；'.join(missing)}）" if missing else ""
+        result = {"state": "failed",
+                  "display": "基座身份核对未通过" + suffix}
+    elif base["state"] != "recorded" and adapter["state"] != "recorded":
+        result = {"state": "missing",
+                  "display": ("未记录（模型身份为空；仅有身份摘要，不能推断当次加载）"
+                              if has_identity else "未记录（模型身份为空）")}
+    elif base_exists is False or adapter_exists is False:
+        conflicts = []
+        if base_exists is False:
+            conflicts.append("基座身份记录存在性为 false，与摘要冲突")
+        if adapter_exists is False:
+            conflicts.append("适配器身份记录存在性为 false，与摘要冲突")
+        result = {"state": "conflict",
+                  "display": "无法确认（" + "；".join(conflicts) + "）"}
+    elif base_confirmed and adapter_confirmed:
         result = {"state": "confirmed",
                   "display": "已确认加载（基座 config 与适配器权重摘要均与加载记录一致）"}
-    elif model.get("base_identity_ok") is False:
-        result = {"state": "failed", "display": "未通过（基座身份核对未通过）"}
     else:
         result = {"state": "unknown",
                   "display": "部分无法核对（" + "；".join(checks or ["缺少身份摘要"]) + "）"}
+    if result["state"] == "confirmed" and not (
+            isinstance(status, str) and status in ("submitted", "failed")):
+        # 状态缺失或字段异常时不把模型身份单独当作整条记录的“已确认加载”。
+        result = {"state": "unknown",
+                  "display": "无法确认（状态未记录或无效，缺少完整记录依据）"}
 
-    failure = ""
-    if status != "submitted" or review.get("failure_reason") or review.get("failure_stage"):
-        fs = review.get("failure_stage") or "未记录"
-        fr = review.get("failure_reason") or "未记录"
-        failure = f"未完成（阶段：{fs}；原因：{fr}）"
+    failure_stage = review.get("failure_stage")
+    failure_reason = review.get("failure_reason")
+    has_failure_info = bool(failure_stage or failure_reason)
+    if status == "failed":
+        failure = (f"未完成（阶段：{_failure_text(failure_stage)}；"
+                   f"原因：{_failure_text(failure_reason)}）")
+    elif has_failure_info:
+        prefix = ("记录冲突：已提交但登记了失败信息" if status == "submitted"
+                  else "登记了失败信息")
+        status_note = "" if status is None else f"；状态：{_status_text(status)}"
+        failure = (f"{prefix}（阶段：{_failure_text(failure_stage)}；"
+                   f"原因：{_failure_text(failure_reason)}{status_note}）")
+    elif not isinstance(status, str) and status is not None:
+        failure = "状态字段无效（无法核对）"
+    else:
+        failure = ""
 
     # 适配器登记的训练基座与实际基座是否一致；只作对照，不判断权重相同。
     train_base = adapter_id.get("base_model_name_or_path")
     if isinstance(train_base, str) and train_base.strip() and base["state"] == "recorded":
-        same = _hash_eq(train_base.strip(), base["raw"])
-        train_text = ("适配器登记的训练基座与实际基座一致" if same
+        train_text = ("适配器登记的训练基座与实际基座一致"
+                      if _same_text(train_base, base["raw"])
                       else "适配器登记的训练基座与实际基座不同（无法核对）")
     else:
         train_text = "适配器训练基座未记录（无法比较）"
@@ -391,20 +497,36 @@ def _special_review(review: dict) -> dict:
     else:
         difference = {"state": "recorded",
                       "display": "未记录（review.json 未单列请求参数）；" + train_text}
-    adapter_sha = loaded_adapter_sha or adapter_id.get("weight_sha256")
-    ledger = _special_ledger(adapter_sha, loaded_base_sha or base_id.get("config_sha256"))
+    adapter_sha = (loaded_adapter_sha
+                   if isinstance(loaded_adapter_sha, str) and loaded_adapter_sha.strip()
+                   else adapter_id.get("weight_sha256"))
+    base_sha = (loaded_base_sha
+                if isinstance(loaded_base_sha, str) and loaded_base_sha.strip()
+                else base_id.get("config_sha256"))
+    ledger = _special_ledger(adapter_sha, base_sha)
+    adapter_weight = (_digest(adapter_sha) and "已记录") or (
+        "格式无效（无法核对）" if adapter_sha else "未记录（无法核对）")
     notes = ["review.json.model 记录实际加载的基座/适配器与身份摘要，未单列请求参数。",
              "基座权重摘要未登记（未核实）；配置文件摘要只用于核对配置。"]
-    if model_dict.get("base_identity_ok") is False:
+    if identity_flag is False:
         notes.append("基座身份核对标记为未通过。")
+    if base_exists is False or adapter_exists is False:
+        notes.append("身份记录的存在性与摘要一致性相冲突，不确认加载；台账匹配只说明版本对应。")
+    if not base["state"] == "recorded" and not adapter["state"] == "recorded" and has_identity:
+        notes.append("只有登记的身份摘要，不能据此推断当次实际加载。")
+    if ((_digest(base_id.get("config_sha256")) is None and base_id)
+            or (_digest(adapter_id.get("weight_sha256")) is None and adapter_id)):
+        notes.append("摘要必须是 64 位十六进制；格式无效时不参与“已确认加载”。")
+    status_value = status
     return {
         "schema": SCHEMA,
         "task": "日志专项复核",
         "source": "历史记录 reviews/*/review.json（只读）",
         "review_id": str(review.get("review_id") or "未记录"),
         "created_at": str(review.get("created_at") or "未记录"),
-        "status": str(status or "未记录"),
-        "status_display": _status_text(status),
+        "status": (status_value if isinstance(status_value, str)
+                   else ("未记录" if status_value is None else "无法核对")),
+        "status_display": _status_text(status_value),
         "claim": (review.get("final") or {}).get("claim")
                  if isinstance(review.get("final"), dict) else None,
         "model_state": state,
@@ -423,10 +545,36 @@ def _special_review(review: dict) -> dict:
         "ledger": ledger,
         "version_source": ("review.json.model（基座 config SHA-256、适配器权重 SHA-256）"
                            if state == "recorded" else "未记录"),
-        "weights": ("基座权重摘要未登记（未核实）；适配器权重摘要："
-                    + ("已记录" if loaded_adapter_sha or adapter_id.get("weight_sha256")
-                       else "未记录（无法核对）")),
+        "weights": "基座权重摘要未登记（未核实）；适配器权重摘要：" + adapter_weight,
         "notes": notes,
+    }
+
+
+def _special_fallback(review, exc) -> dict:
+    """单份复核记录解析失败时的占位，不拖累同页其他记录。"""
+    msg = f"无法核对（该复核记录解析异常：{type(exc).__name__}）"
+    bad = _invalid(msg)
+    ledger = {"state": "invalid", "tasks": msg, "base": msg, "display": msg}
+    review = review if isinstance(review, dict) else {}
+    return {
+        "schema": SCHEMA,
+        "task": "日志专项复核",
+        "source": "历史记录 reviews/*/review.json（只读）",
+        "review_id": str(review.get("review_id") or "未记录"),
+        "created_at": str(review.get("created_at") or "未记录"),
+        "status": "无法核对",
+        "status_display": "无法核对",
+        "claim": None,
+        "model_state": "invalid",
+        "configured": bad, "loaded": bad,
+        "configured_adapter": bad, "loaded_adapter": bad,
+        "request": bad, "result": bad, "difference": bad,
+        "failure": msg,
+        "task_match": {"state": "invalid", "display": msg},
+        "ledger": ledger,
+        "version_source": msg,
+        "weights": msg,
+        "notes": [msg],
     }
 
 
@@ -451,9 +599,17 @@ def read_reviews(folder) -> tuple[list[dict], list[str]]:
 
 
 def special_identity(folder) -> dict:
-    """日志专项复核：读取同一次记录下全部 review.json 的模型身份。"""
+    """日志专项复核：读取同一次记录下全部 review.json 的模型身份。
+
+    单份记录解析失败只在对应记录上标“无法核对”，不影响其他可读记录。
+    """
     reviews, errors = read_reviews(folder)
-    parsed = [_special_review(r) for r in reviews]
+    parsed = []
+    for review in reviews:
+        try:
+            parsed.append(_special_review(review))
+        except Exception as exc:                              # noqa: BLE001
+            parsed.append(_special_fallback(review, exc))
     return {
         "schema": SCHEMA,
         "task": "日志专项复核",

@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -124,6 +125,25 @@ class NormalIdentityTests(unittest.TestCase):
         self.assertNotIn("实际加载已记录", detail["result"]["display"])
         self.assertEqual(detail["ledger"]["state"], "recorded")
 
+    def test_config_only_ledger_name_match_does_not_claim_loaded(self):
+        detail = MI.normal_identity({"llm": {
+            "configured": "Qwen2.5-Coder-7B-Instruct"}})
+        self.assertIn("配置基座名称与台账一致", detail["ledger"]["display"])
+        self.assertIn("实际加载未记录", detail["ledger"]["display"])
+        self.assertNotIn("未在台账登记", detail["ledger"]["display"])
+        self.assertIn("加载未记录", detail["result"]["display"])
+        text = MI.detail_text(MI.record_model_detail(self.make_archive({
+            "configured": "Qwen2.5-Coder-7B-Instruct"})))
+        self.assertIn("实际基座：未记录", text)
+        self.assertNotIn("未在台账登记", text)
+
+    def test_loaded_only_ledger_name_match(self):
+        detail = MI.normal_identity({"llm": {
+            "loaded": "C:/models/Qwen2.5-Coder-7B-Instruct"}})
+        self.assertIn("实际基座名称与台账一致", detail["ledger"]["display"])
+        self.assertIn("配置未记录", detail["ledger"]["display"])
+        self.assertNotIn("未在台账登记", detail["ledger"]["display"])
+
 
 class SpecialIdentityTests(unittest.TestCase):
     def setUp(self):
@@ -138,7 +158,7 @@ class SpecialIdentityTests(unittest.TestCase):
             encoding="utf-8")
 
     def add_review(self, review_id, model, status="submitted", final=None,
-                   failure_stage=None, failure_reason=None):
+                   failure_stage=None, failure_reason=None, omit_status=False):
         folder = self.folder / "reviews" / review_id
         folder.mkdir(parents=True)
         data = {"review_id": review_id, "created_at": "2026-12-14T10:00:00+0800",
@@ -146,6 +166,8 @@ class SpecialIdentityTests(unittest.TestCase):
                 "failure_stage": failure_stage,
                 "failure_reason": failure_reason,
                 "final": final}
+        if omit_status:
+            data.pop("status")
         (folder / "review.json").write_text(json.dumps(data, ensure_ascii=False),
                                            encoding="utf-8")
 
@@ -208,8 +230,122 @@ class SpecialIdentityTests(unittest.TestCase):
         self.add_review("bad-base", self.model_for(
             MI.LEDGER["r5"]["weight_sha256"], base_ok=False))
         review = MI.record_model_detail(self.folder)["special"]["reviews"][0]
+        self.assertIn("基座身份核对未通过", review["result"]["display"])
         self.assertIn("未通过", review["result"]["display"])
         self.assertNotEqual(review["result"]["state"], "confirmed")
+
+    def test_negative_flag_alone_keeps_main_failure_and_lists_missing_names(self):
+        self.add_review("negative-flag", {"base_identity_ok": False})
+        review = MI.record_model_detail(self.folder)["special"]["reviews"][0]
+        self.assertEqual(review["result"]["state"], "failed")
+        self.assertIn("基座身份核对未通过", review["result"]["display"])
+        self.assertIn("基座名称未记录", review["result"]["display"])
+        self.assertIn("适配器名称未记录", review["result"]["display"])
+        self.assertIn("基座身份核对未通过", MI.detail_text(
+            MI.record_model_detail(self.folder)))
+
+    def test_invalid_digest_is_not_confirmed(self):
+        bad_adapter = self.model_for("x")
+        bad_adapter["loaded_adapter_sha256"] = "x"
+        self.add_review("bad-adapter", bad_adapter)
+        review = MI.record_model_detail(self.folder)["special"]["reviews"][0]
+        self.assertNotEqual(review["result"]["state"], "confirmed")
+        self.assertIn("无法核对", review["result"]["display"])
+        self.assertIn("格式无效", review["ledger"]["tasks"])
+        self.assertNotIn("任务匹配：", review["task_match"]["display"])
+
+        bad_base = self.model_for(MI.LEDGER["r5"]["weight_sha256"])
+        bad_base["base_identity"]["config_sha256"] = "x"
+        bad_base["loaded_base_config_sha256"] = "x"
+        self.add_review("bad-base-digest", bad_base)
+        detail = MI.record_model_detail(self.folder)
+        review = [r for r in detail["special"]["reviews"]
+                  if r["review_id"] == "bad-base-digest"][0]
+        self.assertNotEqual(review["result"]["state"], "confirmed")
+        self.assertIn("格式无效", review["result"]["display"])
+        self.assertIn("格式无效", review["ledger"]["base"])
+        self.assertIn("无法核对", MI.detail_text(detail))
+
+    def test_identity_exists_false_conflicts_with_digest(self):
+        for field in ("adapter_identity", "base_identity"):
+            with self.subTest(field=field):
+                model = self.model_for(MI.LEDGER["r5"]["weight_sha256"])
+                model[field]["exists"] = False
+                rid = "absent-" + field
+                self.add_review(rid, model)
+                detail = MI.record_model_detail(self.folder)
+                review = [r for r in detail["special"]["reviews"]
+                          if r["review_id"] == rid][0]
+                self.assertEqual(review["result"]["state"], "conflict")
+                self.assertIn("无法确认", review["result"]["display"])
+                self.assertIn("存在性", review["result"]["display"])
+                self.assertIn("冲突", review["result"]["display"])
+                # 台账对应版本仍可说明，但不等于当次加载已确认。
+                self.assertIn("R5", review["ledger"]["tasks"])
+                self.assertIn("任务匹配", review["task_match"]["display"])
+
+    def test_identity_only_is_not_confirmed(self):
+        model = {
+            "base_identity_ok": True,
+            "adapter_identity": {
+                "path": "C:/models/adapter", "exists": True,
+                "weight_sha256": MI.LEDGER["r5"]["weight_sha256"]},
+            "loaded_adapter_sha256": MI.LEDGER["r5"]["weight_sha256"],
+        }
+        self.add_review("identity-only", model)
+        review = MI.record_model_detail(self.folder)["special"]["reviews"][0]
+        self.assertNotEqual(review["result"]["state"], "confirmed")
+        self.assertIn("仅有身份摘要", review["result"]["display"])
+        self.assertIn("不能推断当次加载", review["result"]["display"])
+        self.assertIn("R5", review["ledger"]["tasks"])
+
+    def test_status_list_object_and_missing_do_not_break_other_reviews(self):
+        valid = self.model_for(MI.LEDGER["r5"]["weight_sha256"])
+        self.add_review("normal", valid)
+        self.add_review("list-status", valid, status=[])
+        self.add_review("object-status", valid, status={})
+        self.add_review("missing-status", {}, omit_status=True)
+        self.add_review("missing-status-model", valid, omit_status=True)
+        detail = MI.record_model_detail(self.folder)
+        special = detail["special"]
+        self.assertEqual(special["count"], 5)
+        by_id = {r["review_id"]: r for r in special["reviews"]}
+        # 正常记录仍可确认，其他异常只标在对应记录上。
+        self.assertEqual(by_id["normal"]["result"]["state"], "confirmed")
+        for rid in ("list-status", "object-status"):
+            self.assertIn("无法核对", by_id[rid]["status_display"])
+            self.assertIn("状态字段无效", by_id[rid]["failure"])
+            self.assertNotEqual(by_id[rid]["result"]["state"], "confirmed")
+            self.assertIn("无法确认", by_id[rid]["result"]["display"])
+        self.assertEqual(by_id["missing-status"]["status_display"], "未记录")
+        self.assertEqual(by_id["missing-status"]["failure"], "")
+        self.assertIn("未记录", by_id["missing-status"]["result"]["display"])
+        self.assertEqual(by_id["missing-status-model"]["status_display"], "未记录")
+        self.assertEqual(by_id["missing-status-model"]["failure"], "")
+        self.assertNotEqual(by_id["missing-status-model"]["result"]["state"],
+                            "confirmed")
+        text = MI.detail_text(detail)
+        self.assertIn("normal", text)
+        self.assertIn("list-status", text)
+        self.assertIn("无法核对（状态字段类型异常）", text)
+
+    def test_one_review_parser_failure_does_not_hide_others(self):
+        self.add_review("good-one", self.model_for(MI.LEDGER["r5"]["weight_sha256"]))
+        self.add_review("weird-one", {})
+        original = MI._special_review
+
+        def flaky(review):
+            if review.get("review_id") == "weird-one":
+                raise TypeError("unhashable type: 'list'")
+            return original(review)
+
+        with patch.object(MI, "_special_review", side_effect=flaky):
+            detail = MI.record_model_detail(self.folder)
+        reviews = {r["review_id"]: r for r in detail["special"]["reviews"]}
+        self.assertEqual(reviews["good-one"]["result"]["state"], "confirmed")
+        self.assertEqual(reviews["weird-one"]["result"]["state"], "invalid")
+        self.assertIn("解析异常", reviews["weird-one"]["result"]["display"])
+        self.assertIn("无法核对", MI.detail_text(detail))
 
     def test_malformed_model_field_is_not_a_crash(self):
         self.add_review("bad-model", ["not", "an", "object"])

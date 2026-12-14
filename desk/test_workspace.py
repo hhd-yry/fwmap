@@ -340,7 +340,7 @@ class WorkspaceTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.out = Path(tmp.name).resolve()
-        for item in (patch.object(desktop, "PREFS", self.out / "prefs.json"),
+        for item in (patch.object(desktop, "PREFS", self.out / "preferences.json"),
                      patch.object(workspace_ui, "PREFS_FILE", self.out / "preferences.json"),
                      patch.object(app, "OUT_DIR", self.out),
                      patch.object(app.App, "_tidy_out"),
@@ -713,6 +713,99 @@ class WorkspaceTests(unittest.TestCase):
         w._close_window(w.model_detail_window)
         self.assertIsNone(w.model_detail_window)
 
+    def test_same_path_refresh_closes_old_model_detail(self):
+        a, w = self.a, self.w
+        folder = self.out / "same-record"
+        folder.mkdir()
+        run_path = folder / "run.json"
+        base = {"input": "C:/fw/same.bin", "mode": "auto", "status": "completed",
+                "run_id": "same-1", "started_at": "2026-03-03 10:00:00"}
+        run_path.write_text(json.dumps({**base, "llm": {
+            "configured": "First-7B", "loaded": "First-7B"}}), encoding="utf8")
+        w.refresh()
+        w.show("history")
+        a.update()
+        rows = {path: key for key, path in w.records.items()}
+        w.tree.selection_set(rows[str(folder)])
+        a.update()
+        w.show_model_detail()
+        a.update()
+        self.assertIn("First-7B", w.model_detail_body.get("1.0", "end"))
+
+        # 同一目录换成另一条记录：刷新后旧窗必须关闭，重开只能看到新值。
+        run_path.write_text(json.dumps({
+            **base, "run_id": "same-2", "llm": {
+                "configured": "Second-1.5B", "loaded": "Second-1.5B"}}),
+            encoding="utf8")
+        w.refresh()
+        a.update()
+        self.assertIsNone(w.model_detail_window)
+        self.assertIn("1.5B", w.detail.get())
+        w.show_model_detail()
+        a.update()
+        text = w.model_detail_body.get("1.0", "end")
+        self.assertIn("Second-1.5B", text)
+        self.assertNotIn("First-7B", text)
+
+        # 同一目录内容损坏：刷新后旧窗关闭；重开失败也不能留下旧正文。
+        run_path.write_text("[]", encoding="utf8")
+        w.refresh()
+        a.update()
+        self.assertIsNone(w.model_detail_window)
+        self.assertEqual(str(w.b_model_detail["state"]), "disabled")
+        w.show_model_detail()
+        a.update()
+        self.assertIsNone(w.model_detail_window)
+        self.assertIn("无法读取", a.status.get())
+
+    def test_malformed_review_does_not_block_detail_with_valid_review(self):
+        a, w = self.a, self.w
+        from fwmap import modelidentity
+        folder = self.out / "mixed-reviews"
+        folder.mkdir()
+        (folder / "run.json").write_text(json.dumps({
+            "input": "C:/fw/mixed.bin", "mode": "auto", "status": "completed",
+            "run_id": "mixed", "started_at": "2026-03-04 10:00:00"}),
+            encoding="utf8")
+        base_sha = modelidentity.LEDGER["base"]["config_sha256"]
+        r5_sha = modelidentity.LEDGER["r5"]["weight_sha256"]
+        model = {
+            "base": "C:/models/Qwen2.5-Coder-7B-Instruct",
+            "adapter": "C:/models/adapter-r5",
+            "base_identity": {"path": "C:/models/Qwen2.5-Coder-7B-Instruct",
+                              "exists": True, "config_sha256": base_sha},
+            "adapter_identity": {"path": "C:/models/adapter-r5", "exists": True,
+                                 "weight_sha256": r5_sha,
+                                 "base_model_name_or_path":
+                                     "C:/models/Qwen2.5-Coder-7B-Instruct"},
+            "base_identity_ok": True,
+            "loaded_base_config_sha256": base_sha,
+            "loaded_adapter_sha256": r5_sha,
+        }
+        for rid, status in (("good-review", "submitted"), ("bad-review", [])):
+            d = folder / "reviews" / rid
+            d.mkdir(parents=True)
+            (d / "review.json").write_text(json.dumps({
+                "review_id": rid, "created_at": "2026-03-04T10:00:00+0800",
+                "status": status, "model": model,
+                "final": {"claim": "采集无效"}}), encoding="utf8")
+        w.refresh()
+        w.show("history")
+        a.update()
+        rows = {path: key for key, path in w.records.items()}
+        w.tree.selection_set(rows[str(folder)])
+        a.update()
+        w.show_model_detail()
+        a.update()
+        self.assertIsNotNone(w.model_detail_window)
+        text = w.model_detail_body.get("1.0", "end")
+        self.assertIn("good-review", text)
+        self.assertIn("bad-review", text)
+        self.assertIn("已确认加载", text)
+        self.assertIn("无法核对（状态字段类型异常）", text)
+        self.assertNotIn("无法读取模型详情", a.status.get())
+        w._close_window(w.model_detail_window)
+
     def test_settings_show_local_preference_source_and_readonly_ledger(self):
         a, w = self.a, self.w
         self.assertIn("本机设置", w.pref_source.cget("text"))
@@ -723,6 +816,7 @@ class WorkspaceTests(unittest.TestCase):
         self.assertIn("R9", w.pref_tasks.cget("text"))
         self.assertIn("不接日志专项复核", w.pref_tasks.cget("text"))
         self.assertIn("尚无已保存", w.pref_plan.cget("text"))
+        self.assertIn("本次普通复核开关：未勾选", w.pref_plan.cget("text"))
         # 已保存值只用于显示；编辑后提示未保存，且不写盘。
         prefs = self.out / "preferences.json"
         values = {key: getattr(a, key).get()
@@ -730,8 +824,12 @@ class WorkspaceTests(unittest.TestCase):
         prefs.write_text(json.dumps(values), encoding="utf8")
         before = prefs.read_bytes()
         w.preferences()
-        self.assertIn("与已保存", w.pref_plan.cget("text"))
+        self.assertIn("三项路径与已保存值一致", w.pref_plan.cget("text"))
+        a.llm.set(True)
+        self.assertIn("三项路径与已保存值一致", w.pref_plan.cget("text"))
+        self.assertIn("本次普通复核开关：已勾选", w.pref_plan.cget("text"))
         a.model.set(str(self.out / "demo-model"))
+        self.assertIn("三项路径与已保存值不同", w.pref_plan.cget("text"))
         self.assertIn("尚未保存", w.pref_plan.cget("text"))
         self.assertEqual(before, prefs.read_bytes())
         w.show_ledger()
