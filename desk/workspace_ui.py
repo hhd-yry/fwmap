@@ -1,0 +1,645 @@
+"""读取本机历史运行的显示信息。只访问归档顶层清单，不打开报告或材料。"""
+
+from __future__ import annotations
+
+import json
+import re
+import stat
+import tkinter as tk
+import unicodedata
+from datetime import datetime
+from pathlib import Path
+from tkinter import ttk
+
+
+_MAX_RUN_BYTES = 2 * 1024 * 1024
+_STATUS_TEXT = {
+    "completed": "已完成", "partial": "部分完成", "failed": "失败",
+    "pending": "待处理", "running": "运行中", "cancelled": "已取消",
+    "canceled": "已取消", "stopped": "已停止",
+}
+
+
+def _plain_path(path: Path, directory=True) -> bool:
+    """拒绝符号链接及 Windows 目录联接。"""
+    info = path.lstat()
+    if getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+        return False
+    if directory:
+        return stat.S_ISDIR(info.st_mode)
+    return stat.S_ISREG(info.st_mode) and info.st_size <= _MAX_RUN_BYTES
+
+
+def _safe_dir(path: Path) -> bool:
+    return (not path.drive.startswith("\\\\")
+            and all(_plain_path(p) for p in reversed(path.parents)) and _plain_path(path))
+
+
+def _display_name(value) -> str:
+    if not isinstance(value, str):
+        return ""
+    tail = value.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
+    return "".join(c for c in tail if not unicodedata.category(c).startswith("C")).strip()[:100]
+
+
+def _model_text(llm) -> str:
+    if not isinstance(llm, dict):
+        return "未记录"
+
+    def concise(name):
+        size = re.search(r"(?<!\d)\d+(?:\.\d+)?[bB]\b", name)
+        return size[0].upper() if size else name[:32]
+
+    actual = _display_name(llm.get("loaded"))
+    configured = _display_name(llm.get("configured"))
+    if not actual:
+        return f"配置 {concise(configured)}，加载未记录" if configured else "未记录"
+    if configured and actual.casefold() != configured.casefold():
+        if concise(actual) == concise(configured):
+            return f"{actual[:32]}（配置不同）"
+        return f"{concise(actual)}（配置 {concise(configured)}）"
+    return concise(actual)
+
+
+def _read_record(folder: Path):
+    file = folder / "run.json"
+    try:
+        if not _plain_path(file, directory=False):
+            return None
+        with file.open("rb") as stream:
+            data = stream.read(_MAX_RUN_BYTES + 1)
+        if len(data) > _MAX_RUN_BYTES:
+            return None
+        run = json.loads(data.decode("utf-8-sig"))
+        if not isinstance(run, dict) or not any(
+            isinstance(run.get(k), str) and run[k].strip()
+            for k in ("input", "mode", "run_id", "status", "started_at")
+        ):
+            return None
+        try:
+            started = run.get("started_at")
+            if not isinstance(started, str) or len(started) < 16:
+                raise ValueError
+            dt = datetime.fromisoformat(started)
+            stamp, when = dt.timestamp(), dt.strftime("%Y-%m-%d %H:%M")
+        except (ValueError, OverflowError, OSError):
+            # 文件修改时间仅用于旧记录排序，不冒充运行时间。
+            stamp, when = file.lstat().st_mtime, "未记录"
+    except (OSError, ValueError, RecursionError):
+        return None
+    label = _display_name(run.get("input")) or _display_name(folder.name)
+    if run.get("input_kind") == "dir":
+        # 末级往往只有解包工具的名字，改用归档名，不推断原镜像。
+        if label.lower() in ("7z", "rootfs", "binwalk"):
+            label = _display_name(folder.name)
+        label = f"解包目录 · {label}"
+    if run.get("mode") == "rv64-reference":
+        label, kind = "RV64 参考板", "参考板"
+    elif run.get("mode") == "vm-only":
+        kind = "运行检查"
+    elif run.get("host_only") is True:
+        kind = "主机报告"
+    elif run.get("host_only") is False or run.get("mode") == "auto":
+        kind = "分析报告"
+    else:
+        kind = "历史记录"
+    imported, exported = run.get("offline_import"), run.get("offline_export")
+    exchange = "未记录"
+    if isinstance(imported, dict) and imported.get("execution_id"):
+        exchange = "已导入结果"
+    elif isinstance(exported, dict) and exported.get("bundle_id"):
+        exchange = "已导出观察包"
+    return stamp, {
+        "path": str(folder), "label": label or "未命名", "when": when, "kind": kind,
+        "status": _STATUS_TEXT.get(run["status"], "未记录")
+                  if isinstance(run.get("status"), str) else "未记录",
+        "model": _model_text(run.get("llm")), "exchange": exchange,
+    }
+
+
+def one_record(path: Path) -> dict | None:
+    """读取手动选中的归档。无法读取时不推断其状态。"""
+    try:
+        folder = Path(path).absolute()
+        result = _read_record(folder) if _safe_dir(folder) else None
+        return result[1] if result else None
+    except (OSError, ValueError):
+        return None
+
+
+def _children(parent, prefix=""):
+    try:
+        for entry in parent.iterdir():
+            try:
+                if entry.name.startswith(prefix) and _plain_path(entry):
+                    yield entry
+            except OSError:
+                continue
+    except OSError:
+        return
+
+
+def recent_records(roots, limit=20) -> list[dict]:
+    """只枚举已知输出层级，不进入解包目录，不跨链接。"""
+    if limit <= 0:
+        return []
+    rows = {}
+    for base in roots:
+        try:
+            root = Path(base).absolute()
+            if not _safe_dir(root):
+                continue
+        except (OSError, ValueError):
+            continue
+        for folder in _children(root):
+            candidates = (_children(folder, "rv64-ref-") if folder.name == "rv64-assets"
+                          else (folder,))
+            for path in candidates:
+                item = _read_record(path)
+                if item:
+                    rows[path] = item
+    ordered = sorted(rows.values(), key=lambda v: (v[0], v[1]["path"]), reverse=True)
+    return [record for _, record in ordered[:limit]]
+
+
+# 展示层不执行后台任务。各页沿用 App 已有的回调，共用一份当前记录。
+
+
+INK = "#162b40"
+MUTED = "#52687b"
+TEAL = "#09695e"
+LIGHT = "#f0f4f7"
+PAPER = "#ffffff"
+LINE = "#d8e2e8"
+
+
+class Workspace:
+    def __init__(self, app, roots):
+        self.app = a = app
+        self.roots = roots
+        self.ui = "Microsoft YaHei UI" if a.tk.call("tk", "windowingsystem") == "win32" else "sans-serif"
+        self.running = False
+        self.pages, self.tabs, self.records = {}, {}, {}
+        self.page = ""
+        self.current = tk.StringVar(a, "未打开记录")
+        self.detail = tk.StringVar(a, "")
+        self.log_title = tk.StringVar(a, "还没有任务日志")
+        self._history_path = None
+        self.review_note = "选择一份报告后，这里会显示专项复核需要的材料。"
+        self.inputs = []
+        a.status = tk.StringVar(a, "就绪")
+        a.configure(bg=LIGHT)
+        style = ttk.Style(a)
+        style.configure("Paper.TCheckbutton", background=PAPER, foreground=INK,
+                        font=(self.ui, 10))
+        style.configure("Report.Treeview", rowheight=max(27, round(a.winfo_fpixels("24p"))),
+                        font=(self.ui, 9), background=PAPER, fieldbackground=PAPER, foreground=INK)
+        style.map("Report.Treeview", background=[("selected", "#d4eee9")],
+                  foreground=[("selected", "#064941")])
+        style.configure("Report.Treeview.Heading", font=(self.ui, 9, "bold"))
+        header = self.row(a, bg="#112c40")
+        self.label(header, "fwmap", 15, "bold", "#8ce3d1").pack(side="left", padx=(22, 25))
+        self.label(header, "简洁版", 9, "normal", "#b0c9d7").pack(side="right", padx=20)
+        self.body = tk.Frame(a, bg=LIGHT)
+        self.body.pack(fill="both", expand=True, padx=18, pady=12)
+        self.body.grid_rowconfigure(0, weight=1)
+        self.body.grid_columnconfigure(0, weight=1)
+        for key, title in (("new", "新任务"), ("history", "报告记录"), ("files", "离线文件"),
+                           ("settings", "模型与设置"), ("log", "运行日志")):
+            tab = tk.Button(header, text=title, font=(self.ui, 10, "bold"), relief="flat",
+                            borderwidth=0, cursor="hand2", padx=14, pady=13, takefocus=True,
+                            activebackground="#20435a", activeforeground=PAPER,
+                            command=lambda k=key: self.show(k))
+            tab.pack(side="left")
+            self.tabs[key] = tab
+            part = tk.Frame(self.body, bg=LIGHT)
+            self.pages[key] = part
+        self.new_page(a)
+        self.history_page(a)
+        self.files_page(a)
+        self.settings_page(a)
+        self.log_page(a)
+        self.footer(a)
+        a.target.trace_add("write", self.target_changed)
+        a.model.trace_add("write", lambda *_: a._validate_model(quiet=True))
+        for v in (a.llm, a.model, a.host_only, a.special_base, a.special_adapter):
+            v.trace_add("write", self.preferences)
+        self.preferences()
+        self.show("new")
+        self.refresh()
+
+    @staticmethod
+    def row(parent, pady=0, **options):
+        options.setdefault("bg", parent["bg"])
+        bar = tk.Frame(parent, **options)
+        bar.pack(fill="x", pady=pady)
+        return bar
+
+    def card(self, parent, grow=False):
+        box = tk.Frame(parent, bg=PAPER, padx=17, pady=12, highlightthickness=1,
+                       highlightbackground=LINE)
+        box.pack(fill="both" if grow else "x", expand=grow, pady=(0, 8))
+        return box
+
+    def label(self, parent, text="", size=9, weight="normal", color=MUTED, **kwargs):
+        return tk.Label(parent, text=text, bg=parent["bg"], fg=color, bd=0,
+                        font=(self.ui, size, weight), anchor="w", justify="left", **kwargs)
+
+    def title(self, parent, text):
+        self.label(parent, text, 12, "bold", INK).pack(side="left", fill="x")
+
+    def note(self, parent, text="", **kwargs):
+        item = self.label(parent, text, **kwargs)
+        item.pack(fill="x", pady=(3, 0))
+        item.bind("<Configure>", lambda ev: item.configure(wraplength=max(160, ev.width - 6)))
+        return item
+
+    def new_page(self, a):
+        page = self.pages["new"]
+        card = self.card(page)
+        self.title(self.row(card), "选择固件")
+        fields = self.row(card, (9, 3))
+        a.target = tk.StringVar(a)
+        name = ttk.Entry(fields, textvariable=a.target, font=(self.ui, 10), width=18)
+        name.pack(side="left", fill="x", expand=True)
+        pick = ttk.Button(fields, text="选固件文件…", command=a._choose_file)
+        pick.pack(side="left", padx=(8, 6))
+        directory = ttk.Button(fields, text="选目录…", command=a._choose)
+        directory.pack(side="left")
+        self.inputs.extend([name, pick, directory])
+        a.hint = self.label(card, color="#ac3529")
+        a.cap = self.note(card)
+
+        options = self.card(page)
+        self.title(self.row(options), "本次选项")
+        opts = self.row(options, (7, 1))
+        a.llm, a.host_only = tk.BooleanVar(a), tk.BooleanVar(a)
+        for var, caption in ((a.llm, "用本地模型复核"), (a.host_only, "仅生成主机报告")):
+            option = ttk.Checkbutton(opts, text=caption, variable=var, style="Paper.TCheckbutton")
+            option.pack(side="left", padx=(0, 25))
+            self.inputs.append(option)
+        self.plan = self.note(options, color=TEAL)
+        commands = self.row(options, (12, 0))
+        a.b_auto = tk.Button(commands, text="一键分析", font=(self.ui, 11, "bold"),
+                             fg=PAPER, bg=TEAL, activebackground="#075249", activeforeground=PAPER,
+                             disabledforeground="#c0dad9", padx=22, pady=6, bd=0, cursor="hand2",
+                             command=lambda: a._start("auto"))
+        a.b_auto.pack(side="left")
+        a.b_report = ttk.Button(commands, text="完整报告（HTML）", command=lambda: a._start("report"))
+        a.b_vm = ttk.Button(commands, text="固件运行检查", command=lambda: a._start("vm"))
+        a.b_vm.pack(side="right")
+        a.btn_hint = self.note(options)
+        last = self.card(page)
+        top = self.row(last)
+        self.title(top, "最近记录")
+        self.last_link = ttk.Button(top, text="查看全部", command=lambda: self.show("history"))
+        self.last_link.pack(side="right")
+        self.recent_list = tk.Frame(last, bg=PAPER)
+        self.recent_list.pack(fill="x", pady=(4, 0))
+        self.recent_rows = []
+        for _ in range(3):
+            row = self.row(self.recent_list, (3, 1))
+            action = tk.Button(row, text="查看记录", fg=TEAL, bg=PAPER, font=(self.ui, 9, "bold"),
+                               relief="flat", borderwidth=0, padx=9, pady=1, cursor="hand2",
+                               activeforeground=TEAL, activebackground="#ddf0ed")
+            action.pack(side="right", padx=(10, 0))
+            detail = self.label(row)
+            detail.pack(side="right")
+            name = self.label(row, color=INK, width=1, size=10)
+            name.pack(side="left", expand=True, fill="x")
+            self.recent_rows.append((row, name, detail, action))
+        self.row_count = 0
+        page.bind("<Configure>", self.fit_rows)
+
+    def history_page(self, a):
+        page = self.pages["history"]
+        head = self.row(page, (0, 8))
+        self.title(head, "报告记录")
+        a.b_archive = ttk.Button(head, text="打开已有归档…", command=a._open_archive)
+        a.b_archive.pack(side="right")
+        ttk.Button(head, text="刷新列表", command=self.refresh).pack(side="right", padx=6)
+        self.label(head, "选一行查看记录，双击打开报告").pack(side="left", padx=12)
+        lower = tk.Frame(page, bg=LIGHT)
+        lower.pack(side="bottom", fill="x", pady=(8, 0))
+        sel = self.card(lower)
+        self.label(sel, textvariable=self.current, size=10, weight="bold", color=INK).pack(fill="x")
+        self.note(sel, textvariable=self.detail)
+        links = self.row(sel, (6, 1))
+        a.b_open = ttk.Button(links, text="打开输出目录", command=a._open_out, state="disabled")
+        a.b_open.pack(side="left")
+        a.b_share = ttk.Button(links, text="导出可分享报告", command=a._share_observation)
+        a.b_share.pack(side="left", padx=6)
+        a.b_recover = ttk.Button(links, text="继续主机分析…", command=a._recover, state="disabled")
+        a.b_recover.pack(side="right")
+        ttk.Separator(sel).pack(fill="x", pady=8)
+        review = self.row(sel)
+        self.label(review, "日志专项复核", 10, "bold", INK).pack(side="left")
+        a.b_special_list = ttk.Button(review, text="查看复核记录…", command=a._show_special_reviews,
+                                      state="disabled")
+        a.b_special_list.pack(side="right")
+        a.b_special = ttk.Button(review, text="用专项模型复核", command=a._special_review,
+                                 state="disabled")
+        a.b_special.pack(side="right", padx=6)
+        a.special_hint = self.note(sel)
+        area = tk.Frame(page, bg=LIGHT)
+        area.pack(fill="both", expand=True)
+        self.columns = ("when", "label", "kind", "status", "model", "exchange")
+        self.tree = ttk.Treeview(area, columns=self.columns, show="headings", selectmode="browse",
+                                 height=5, style="Report.Treeview")
+        scale = max(1., a.winfo_fpixels("1i") / 96)
+        for col, title, w in zip(self.columns, ("开始时间", "输入或记录名称", "类型", "状态", "实际加载", "离线文件"),
+                                 (146, 184, 86, 82, 153, 114)):
+            self.tree.heading(col, text=title, anchor="w")
+            self.tree.column(col, width=round(w * scale), stretch=(col == "label"), minwidth=75)
+        scroll = ttk.Scrollbar(area, orient="vertical", command=self.tree.yview)
+        scroll.pack(side="right", fill="y")
+        self.tree.configure(yscrollcommand=scroll.set)
+        self.tree.pack(side="left", fill="both", expand=True)
+        self.tree.bind("<<TreeviewSelect>>", self.select_record)
+        self.tree.bind("<Double-Button-1>", self.double_click)
+        self.tree.bind("<Return>", self.double_click)
+
+    def files_page(self, a):
+        box = self.card(self.pages["files"])
+        self.title(self.row(box), "离线文件")
+        self.note(box, "仅在需要手动传递虚拟机文件时使用。导出和导入都关联下方这份记录。")
+        self.note(box, textvariable=self.current, size=10, weight="bold", color=INK)
+        self.note(box, textvariable=self.detail)
+        buttons = self.row(box, (12, 0))
+        ttk.Button(buttons, text="选择报告记录", command=lambda: self.show("history")).pack(side="left")
+        a.b_pack = ttk.Button(buttons, text="导出观察包", command=a._export_observation)
+        a.b_pack.pack(side="left", padx=8)
+        a.b_attach = ttk.Button(buttons, text="导入观察结果", command=a._import_observation)
+        a.b_attach.pack(side="left")
+        demo = self.card(self.pages["files"])
+        self.title(self.row(demo), "参考板演示")
+        self.note(demo, "独立的 RV64 启动演示，有单独的记录。不会使用新任务里选择的固件。")
+        a.b_pack_ref = ttk.Button(demo, text="创建 RV64 参考板包", command=a._pack_reference)
+        a.b_pack_ref.pack(anchor="w", pady=(9, 0))
+
+    def settings_page(self, a):
+        page = self.pages["settings"]
+        paths = self.card(page)
+        bar = self.row(paths)
+        self.title(bar, "模型设置")
+        save = ttk.Button(bar, text="保存简洁版设置", command=a._save_cfg)
+        save.pack(side="right")
+        self.inputs.append(save)
+        self.note(paths, "普通复核用于本次任务。专项复核读取已归档的系统日志，最多选读 3 条材料。简洁版单独保存以下路径。")
+        a.model, a.special_base, a.special_adapter = [tk.StringVar(a) for _ in range(3)]
+        for caption, variable, browse in (("普通复核模型", a.model, a._choose_model),
+                                           ("专项复核基座", a.special_base, a._choose_special_base),
+                                           ("专项适配器", a.special_adapter, a._choose_special_adapter)):
+            fields = self.row(paths, (7, 0))
+            self.label(fields, caption, color=INK, width=15).pack(side="left")
+            path = ttk.Entry(fields, textvariable=variable, width=15)
+            path.pack(side="left", fill="x", expand=True)
+            chooser = ttk.Button(fields, text="选择…", command=browse)
+            chooser.pack(side="left", padx=(6, 0))
+            self.inputs.extend((path, chooser))
+        a.model_hint = self.note(paths)
+        self.base_note = self.note(paths, color=TEAL)
+        tools = self.card(page)
+        bar = self.row(tools)
+        self.title(bar, "环境与其他选项")
+        a.b_doctor = ttk.Button(bar, text="检查环境", command=lambda: a._start("doctor"))
+        a.b_doctor.pack(side="right")
+        self.note(tools, "环境检查只核对依赖。勾选普通复核后会同时检查模型路径，不加载权重。")
+        params = self.row(tools, (8, 0))
+        a.port, a.binary, a.dyn = tk.IntVar(a, value=80), tk.StringVar(a), tk.BooleanVar(a)
+        self.label(params, "端口", color=INK).pack(side="left")
+        port = ttk.Spinbox(params, from_=80, to=65535, width=7, textvariable=a.port)
+        port.pack(side="left", padx=(6, 20))
+        self.label(params, "目标二进制", color=INK).pack(side="left")
+        binary = ttk.Entry(params, textvariable=a.binary, width=16)
+        binary.pack(side="left", padx=6)
+        self.label(params, "留空自动选择").pack(side="left")
+        self.inputs.extend([port, binary])
+        a.chk_dyn = ttk.Checkbutton(tools, variable=a.dyn, style="Paper.TCheckbutton")
+        a.chk_dyn.pack(anchor="w", pady=(7, 0))
+
+    def log_page(self, a):
+        page = self.pages["log"]
+        self.label(page, textvariable=self.log_title, size=11, weight="bold", color=INK).pack(
+            fill="x", pady=(0, 9))
+        holder = tk.Frame(page, bg=INK)
+        holder.pack(fill="both", expand=True)
+        a.log = tk.Text(holder, wrap="none", width=30, height=6, padx=12, pady=10, bd=0,
+                        font=("Consolas", 10), background="#112536", foreground="#e2e8f0",
+                        insertbackground=PAPER, state="disabled")
+        ys = ttk.Scrollbar(holder, orient="vertical", command=a.log.yview)
+        xs = ttk.Scrollbar(holder, orient="horizontal", command=a.log.xview)
+        a.log.configure(yscrollcommand=ys.set, xscrollcommand=xs.set)
+        a.log.grid(row=0, column=0, sticky="nsew")
+        ys.grid(row=0, column=1, sticky="ns")
+        xs.grid(row=1, column=0, sticky="ew")
+        holder.rowconfigure(0, weight=1)
+        holder.columnconfigure(0, weight=1)
+        for name, color in (("err", "#fca5a5"), ("ok", "#86efac"),
+                            ("info", "#93c5fd"), ("dim", "#a0b6ca")):
+            a.log.tag_configure(name, foreground=color)
+
+    def footer(self, a):
+        self.foot = self.row(a, bg=PAPER, padx=18, pady=10)
+        a.pb = ttk.Progressbar(a, mode="indeterminate")
+        a.b_report_open = ttk.Button(self.foot, text="打开报告", command=a._open_report, state="disabled")
+        a.b_report_open.pack(side="right")
+        a.b_stop = ttk.Button(self.foot, text="停止", command=a._stop, state="disabled")
+        a.b_stop.pack(side="right", padx=8)
+        self.label(self.foot, textvariable=a.status, color=INK, width=1).pack(fill="x", expand=True)
+        self.label(self.foot, textvariable=self.current, width=1).pack(fill="x", expand=True)
+
+    def show(self, key):
+        if self.page and self.page != key:
+            self.pages[self.page].grid_remove()
+        self.page = key
+        self.pages[key].grid(row=0, column=0, sticky="nsew")
+        for name, tab in self.tabs.items():
+            tab.configure(bg="#235169" if key == name else "#112c40",
+                          fg=PAPER if key == name else "#d2dfeb")
+        if key == "history" and not self.running:
+            self.refresh()
+
+    def preferences(self, *_):
+        a = self.app
+        m, base, adapter = [x.get().strip() for x in (a.model, a.special_base, a.special_adapter)]
+        model = "普通复核关闭"
+        if a.llm.get():
+            model = ("普通复核拟用 " + _display_name(m)) if m else "普通复核尚未指定模型"
+            if m and a.model_hint.cget("foreground") == "#ac3529":
+                model = "普通模型路径需要检查，详见「模型与设置」"
+            if "偏紧" in a.model_hint.cget("text"):
+                model += "（内存偏紧）"
+        scope = "仅主机，跳过本机虚拟机" if a.host_only.get() else "按任务配置使用本机虚拟机"
+        self.plan.configure(text=f"{scope}   ·   {model}")
+        if not (base and adapter):
+            self.base_note.configure(text="专项复核需单独配置基座和适配器。")
+        elif m and Path(m) == Path(base):
+            self.base_note.configure(text="两种复核共用基座。专项复核另配适配器 " + _display_name(adapter))
+        else:
+            self.base_note.configure(text="专项复核有独立的基座设置。")
+        config = (_display_name(base) + " + " + _display_name(adapter)
+                  if base and adapter else "尚未配齐基座和适配器")
+        a.special_hint.configure(text=f"{self.review_note}    ·    {config}")
+
+    def scope(self, kind):
+        a = self.app
+        if a.hint.cget("text"):
+            a.hint.pack(before=a.cap, fill="x")
+        else:
+            a.hint.pack_forget()
+        # 原始镜像的两个按钮原本走相同入口，只有目录需要区别。
+        if kind == "dir":
+            a.b_report.pack(side="left", padx=(10, 0))
+        else:
+            a.b_report.pack_forget()
+        a.cap.configure(text={"image": "已选固件镜像。报告包含静态分析和组件信息，漏洞触发验证未接入此入口。",
+                              "dir": "已选解包目录。「完整报告」提供逐条技术详情，动态检查选项在「模型与设置」。",
+                              "none": "支持 .bin、.img 等镜像，也可以选择已解包的文件夹。"}.get(kind, ""))
+        a.btn_hint.configure(text="上面的选项用于报告任务。「固件运行检查」单独使用虚拟机，不加载模型。")
+
+    def target_changed(self, *_):
+        a = self.app
+        if self.running:
+            return
+        # 换输入时取消归档选择，杜绝新文件名下显示上一次的成功日志。
+        a.last_outdir, a.last_run_id, a.last_mode = "", "", ""
+        a.started_at, a.recover_context = 0.0, None
+        a._log_clear()
+        self.log_title.set("新任务尚未运行")
+        self.tree.selection_remove(*self.tree.selection())
+        a.status.set("已更换输入，历史报告仍可在「报告记录」查看。" if self._history_path else "新任务尚未运行")
+        self._history_path = None
+        a._validate()
+        self.display_record()
+
+    def display_record(self):
+        a = self.app
+        d = a.last_outdir
+        active = one_record(Path(d)) if d and not self.running else None
+        if active:
+            self.current.set(f"当前记录    {active['label']}    ·    {active['when']}    ·    {active['kind']}")
+            self.detail.set(f"普通模型加载    {active['model']}       离线文件    {active['exchange']}"
+                            f"       目录    {Path(d).name}")
+        elif d:
+            self.current.set(("任务目录    " if self.running else "当前目录    ") + Path(d).name)
+            self.detail.set("任务进行中" if self.running else "此目录没有可读的运行摘要。")
+        else:
+            self.current.set("未打开记录")
+            self.detail.set("可在「报告记录」选取历史任务，也可以手动打开归档文件夹。")
+        if not self.running:
+            a.b_open.configure(state="normal" if d and Path(d).is_dir() else "disabled")
+            a.b_report_open.configure(state="normal" if a._find_report() else "disabled")
+            a.b_recover.configure(state="normal" if a.recover_context else "disabled")
+            a._sync_special_buttons()
+            for button in (a.b_share, a.b_attach, a.b_pack):
+                button.configure(state="normal" if active else "disabled")
+            if active and active["kind"] == "参考板":
+                a.b_pack.configure(state="disabled")
+            if not active:
+                self.review_note = "请选择一份有日志材料的报告"
+            elif active["kind"] == "参考板":
+                self.review_note = "参考板启动记录不含专项日志"
+            elif not any((Path(d) / subdir).is_dir() for subdir in ("observations", "offline/evidence")):
+                self.review_note = "当前记录缺少专项材料目录"
+            else:
+                self.review_note = "只读系统日志，复核时核对来源"
+                self.preferences()
+                return
+            a.b_special.configure(state="disabled")
+            self.preferences()
+
+    def refresh(self):
+        if self.running:
+            return
+        items = recent_records(self.roots, limit=100)
+        self.tree.delete(*self.tree.get_children())
+        self.records.clear()
+        selected = self.app.last_outdir
+        for item in items:
+            key = self.tree.insert("", "end", values=tuple(item[k] for k in self.columns))
+            self.records[key] = item["path"]
+            if selected and Path(selected) == Path(item["path"]):
+                self.tree.selection_set(key)
+                self.tree.focus(key)
+                self.tree.see(key)
+        self.row_count = len(items)
+        for i, (_, name, detail, action) in enumerate(self.recent_rows):
+            if i < len(items):
+                item = items[i]
+                name.configure(text=item["label"])
+                model = f"{item['model']}     ·     " if item["model"] != "未记录" else ""
+                detail.configure(text=f"{model}{item['kind']}     ·     {item['when']}     ·     {item['status']}")
+                action.configure(text="查看记录", command=lambda d=item["path"]: self.app._use_archive(d))
+            else:
+                name.configure(text="还没有本地记录，其他位置的归档可以从这里打开。")
+                detail.configure(text="")
+                action.configure(text="浏览…", command=self.app._open_archive)
+        self.fit_rows()
+        self.display_record()
+
+    def fit_rows(self, event=None):
+        # Reserve one full visible row even when using a high DPI display.
+        page = self.pages["new"]
+        h = page.winfo_height() - page.winfo_reqheight() + self.recent_list.winfo_reqheight()
+        unit = self.recent_rows[0][0].winfo_reqheight() + 4
+        count = min(max(1, self.row_count), max(1, h // unit) if page.winfo_height() > 1 else 3)
+        for i, (row, *_) in enumerate(self.recent_rows):
+            if i < count:
+                row.pack(fill="x", pady=(3, 1))
+            else:
+                row.pack_forget()
+
+    def select_record(self, event=None):
+        if self.running:
+            return
+        selection = self.tree.selection()
+        folder = self.records.get(selection[0]) if selection else None
+        if not folder:
+            return
+        if not one_record(Path(folder)):
+            self.refresh()
+            self.app.status.set("此记录已经移走或不可读，列表已刷新。")
+        elif not self.app.last_outdir or Path(folder) != Path(self.app.last_outdir):
+            self.app._use_archive(folder)
+
+    def double_click(self, event):
+        if self.running:
+            return "break"
+        if event.keysym != "Return" and not self.tree.identify_row(event.y):
+            return "break"
+        self.select_record()
+        selected = self.tree.selection()
+        if selected and self.app.last_outdir and Path(self.records[selected[0]]) == Path(self.app.last_outdir):
+            self.app._open_report()
+        return "break"
+
+    def archive_changed(self, folder):
+        self._history_path = folder
+        self.log_title.set("已打开记录    ·    " + Path(folder).name)
+        self.display_record()
+        if self.page != "history":
+            self.show("history")
+        elif not any(self.records.get(k) == folder for k in self.tree.selection()):
+            self.refresh()
+
+    def busy(self, running):
+        a = self.app
+        self.running = running
+        self.tree.configure(selectmode="none" if running else "browse")
+        for _, _, _, action in self.recent_rows:
+            action.configure(state="disabled" if running else "normal")
+        for field in self.inputs:
+            field.configure(state="disabled" if running else "normal")
+        if running:
+            a.chk_dyn.configure(state="disabled")
+            mode = {"doctor": "检查环境", "vm": "固件运行检查", "report": "报告任务",
+                    "auto": "一键分析", "special": "专项复核"}.get(a.last_mode, getattr(a, "offline_label", "任务"))
+            self.log_title.set(mode + ("    ·    " + Path(a.last_outdir).name if a.last_outdir else ""))
+            self.display_record()
+            a.status.set(mode + "进行中")
+            self.show("log")
+        else:
+            a._sync_capability()
+            # 等原有完成处理（含错误清理、恢复到父记录）结束后再读归档。
+            a.after_idle(self.refresh)

@@ -3,6 +3,10 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 
+# 简洁版本机偏好（模型路径等，不提交）
+desk/preferences.json
+desk/*.tmp
+
 # 运行产物
 out/
 fwmap-m2/
