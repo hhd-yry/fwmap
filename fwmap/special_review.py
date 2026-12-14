@@ -26,6 +26,8 @@ import time
 import uuid
 from pathlib import Path
 
+from . import evidencefacts, timing
+
 PKG_ROOT = Path(__file__).resolve().parent.parent
 READ_BUDGET = 3
 MAX_NEW_TOKENS = 160
@@ -856,6 +858,8 @@ def build_catalog(archive_dir) -> dict:
     if not isinstance(run, dict):
         return {"ok": False, "stage": "archive",
                 "reason": "run.json 读取失败", "archive": archive_dir}
+    report = _load_json_file(Path(archive_dir) / "report.json")
+    report = report if isinstance(report, dict) else {}
     verdict_path = Path(archive_dir) / "verdicts.json"
     verdicts = _load_json_file(verdict_path) or {}
     run_id = _run_id(run, archive_dir)
@@ -1249,6 +1253,11 @@ def build_catalog(archive_dir) -> dict:
                      "compared": identity.get("compared"),
                      "candidates": selection.get("candidates")},
         "baseline": baseline, "archive_digest": archive_digest(archive_dir),
+        "evidence_facts": evidencefacts.facts_from_observation(obs),
+        "timing": timing.view(run, report),
+        "selection": {"reason": selection.get("reason"),
+                      "conflict": bool(selection.get("conflict")),
+                      "alternates": selection.get("alternates") or []},
         "observation": {"id": obs.get("id"), "path": rel_obs,
                         "run": obs.get("run"),
                         "evidence": obs.get("evidence") or {}},
@@ -1522,6 +1531,9 @@ def _failed_review(review_id, catalog, err, archive_dir, digest_before):
         "final": None, "checks": {}, "events": [],
         "model": {}, "prompt": {},
         "baseline": catalog.get("baseline") if catalog else None,
+        "evidence_facts": (catalog.get("evidence_facts") if catalog else None),
+        "timing": (catalog.get("timing") if catalog else None),
+        "review_flag": None,
         "timings": {},
         "note": "复核失败；归档原报告与判词未改动。",
     }
@@ -1801,6 +1813,12 @@ def run_review(archive_dir, base_dir, adapter_dir,
         "events": events if generate_fn is not None else [],
         "model": model_ident, "prompt": prompt,
         "baseline": catalog["baseline"],
+        "evidence_facts": catalog.get("evidence_facts"),
+        "review_flag": (evidencefacts.review_flag(final.get("claim"),
+                                                  catalog.get("evidence_facts") or {})
+                        if final else None),
+        "timing": catalog.get("timing"),
+        "observation": catalog.get("observation"),
         "archive_unchanged": unchanged,
         "timings": {"total_s": elapsed,
                     "load_s": round(load_s, 2) if load_s is not None else None,
@@ -1908,6 +1926,34 @@ def _build_evidence_pages(review, archive_dir, review_dir) -> dict:
     return pages
 
 
+def _review_facts(review, archive_dir):
+    """复核页的四项事实：优先用记录里的字段；旧记录只在能核对来源时重建。"""
+    stored = review.get("evidence_facts")
+    if isinstance(stored, dict):
+        return stored, False
+    rel = str((review.get("observation") or {}).get("path") or "")
+    if not rel:
+        for m in review.get("materials") or []:
+            src = (m.get("source") or {}) if isinstance(m, dict) else {}
+            file = str(src.get("file") or "")
+            if file.endswith("observation.json"):
+                rel = file
+                break
+    if not rel:
+        return None, False
+    target = archive_file(archive_dir, rel)
+    if not target:
+        return None, False
+    obs = _load_json_file(target)
+    if not isinstance(obs, dict):
+        return None, False
+    run_id = str((review.get("archive") or {}).get("run_id") or "")
+    obs_run = obs.get("run")
+    if run_id and obs_run not in (None, "") and str(obs_run) != run_id:
+        return None, False
+    return evidencefacts.facts_from_observation(obs), True
+
+
 def render_review_html(review, catalog, review_dir, archive_dir) -> str:
     esc = html.escape
     status = review.get("status")
@@ -1948,6 +1994,59 @@ def render_review_html(review, catalog, review_dir, archive_dir) -> str:
                         "当前归档与登记的观察来源。</p>")
     else:
         rows.append("<p class='warn'>无法重建来源核对：归档缺少身份字段。</p>")
+
+    facts, rebuilt_facts = _review_facts(review, archive_dir)
+    rows.append("<h2>证据事实</h2>")
+    if not facts:
+        rows.append("<p class='warn'>旧记录缺少证据事实字段，且无法从当前归档材料重建；"
+                    "未改写原记录。</p>")
+    else:
+        if rebuilt_facts:
+            rows.append("<p class='warn'>旧记录没有该字段，以下按当前归档材料临时重建；"
+                        "未回写原记录。</p>")
+        f_channel = facts.get("channel") or {}
+        f_range = facts.get("range") or {}
+        f_time = facts.get("time_relation") or {}
+        f_app = facts.get("app_events") or {}
+        rows.append("<table class='facts'><tr><th>事实</th><th>结论</th>"
+                    "<th>来源</th></tr>")
+        for name, item, extra in (
+                ("采集通道", f_channel, ""),
+                ("日志范围", f_range, ""),
+                ("时间关系", f_time, ""),
+                ("应用事件", f_app,
+                 f"应用行数 {f_app.get('display') or '未记录'}；"
+                 f"关联本次事件 {f_app.get('related_display') or '未记录'}")):
+            value = f"{item.get('text') or '未记录'}"
+            if extra:
+                value += f"（{extra}）"
+            rows.append(f"<tr><th>{esc(name)}</th><td>{esc(value)}</td>"
+                        f"<td><code>{esc(str(item.get('source') or ''))}</code></td></tr>")
+        rows.append("</table>")
+        flag = review.get("review_flag")
+        if not isinstance(flag, dict) and final:
+            flag = evidencefacts.review_flag(final.get("claim"), facts)
+        if final:
+            original = facts.get("original") or {}
+            original_text = str(original.get("text") or "").strip()
+            original_kind = str(original.get("kind") or "未记录")
+            flag = flag if isinstance(flag, dict) else {}
+            flag_text = flag.get("flag") or ""
+            rows.append("<h2>原始观察与模型建议</h2>")
+            rows.append("<table><tr><th>原始观察</th><th>模型建议</th>"
+                        "<th>核对</th></tr>")
+            rows.append(f"<tr><td>{esc(original_kind)}"
+                        + (f"：{esc(original_text)}" if original_text else "")
+                        + f"</td><td>{esc(str(final.get('claim') or ''))}"
+                        f"</td><td>{esc(flag_text or '未发现直接冲突')}</td></tr>")
+            rows.append("</table>")
+            if flag_text:
+                rows.append(f"<p class='warn'><b>{esc(flag_text)}</b>："
+                            f"{esc(str(flag.get('reason') or ''))}；"
+                            "原始观察不改写，原判词不变。</p>")
+            else:
+                rows.append("<p>未发现建议与已有事实的直接冲突；"
+                            "仍以人工核对为准。</p>")
     rows.append("<h2>读取轨迹</h2>")
     if reads:
         rows.append("<table><tr><th>次序</th><th>材料</th><th>类型</th>"
@@ -2034,6 +2133,7 @@ table{border-collapse:collapse;width:100%;margin:8px 0}
 th,td{border:1px solid #e4e7ec;padding:6px 8px;text-align:left;
       font-size:13px;vertical-align:top}
 table.meta th{width:230px;background:#f9fafb}
+table.facts th{width:120px;background:#f9fafb}
 .cite{border-left:3px solid #84adff;padding:6px 10px;margin:8px 0;
       background:#f9fafb;line-height:1.6}
 .cite code{display:block;white-space:pre-wrap;word-break:break-all;

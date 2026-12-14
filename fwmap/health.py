@@ -14,6 +14,8 @@ import os
 import re
 import time
 
+from . import evidencefacts, timing
+
 CAT_LABEL = {"ci": "命令注入", "bof": "缓冲区溢出", "fmt": "格式化字符串"}
 
 # 内部枚举 → 用户能读的「这一条现在该怎么对待」。
@@ -630,6 +632,10 @@ def _log_obs_lines(obs: dict, recorded: bool = False,
                              f"（{channel.get('reason') or '未记录原因'}）")
             else:
                 lines.append("- 采集通道自检：档案没有声明，有效性未核实")
+        lines.append("- 四项事实："
+                     + evidencefacts.summary_text(
+                         evidencefacts.facts_from_observation(obs))
+                     + "（未完成观察只列已有字段）")
         if obs.get("coverage"):
             lines.append(f"- 覆盖范围：{obs['coverage']}")
         return lines
@@ -695,6 +701,9 @@ def _log_obs_lines(obs: dict, recorded: bool = False,
                  f"{log.get('lines', 0)} 行，其中应用行 "
                  f"{log.get('app_lines', 0)} 行；窗口 "
                  f"{log.get('window_text') or '未记录'}）")
+    facts = evidencefacts.facts_from_observation(obs)
+    lines.append(f"- 四项事实：{evidencefacts.summary_text(facts)}"
+                 "（通道、范围、时间关系、应用事件分开核对）")
     created = log.get("created") or []
     cleared = [item for item in created
                if isinstance(item, dict) and item.get("from_bytes")]
@@ -1049,7 +1058,12 @@ def build(outdir: str, state: dict | None = None) -> str:
 
     t = rep.get("time") or time.strftime("%Y-%m-%d %H:%M")
     elapsed = st.get("elapsed")
-    lines.append(f"- 分析时间：{t} 起" + (f"，用时 {elapsed} 秒" if elapsed else ""))
+    timing_view = timing.view(run, rep)
+    lines.append(f"- 分析开始：{t}"
+                 + (f"；{timing.ANALYSIS_NAME}：{elapsed} 秒" if elapsed else ""))
+    if timing_view["host_seconds"] is not None:
+        lines.append(f"- {timing.HOST_NAME}：{timing_view['host_display']}"
+                     "（同次任务起止时间差，不含事后导入和独立复核）")
     eps = sum(int(b.get("endpoints") or 0) for b in bins)
     scope = f"{len(bins)} 个程序" + (f"、{eps} 个网页入口" if eps else "")
     scope += "；静态分析 + 组件识别"

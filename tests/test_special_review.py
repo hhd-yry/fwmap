@@ -384,6 +384,23 @@ def main() -> int:
     ok &= check("理由里的脚本被转义", "&lt;script&gt;" in html_text
                 and "<script>" not in html_text)
 
+    # 8.1) 复核页分开显示四项事实，并把与事实冲突的建议标“待人工核对”。
+    facts_review = dict(fake_review)
+    facts_review["review_id"] = "review-facts"
+    facts_review["evidence_facts"] = SR.evidencefacts.facts_from_observation({
+        "log": {"channel": {"ok": True}, "collected": True, "app_lines": 0,
+                "window": {"complete": True, "start": 1, "end": 2}},
+        "result": {"kind": "no_event"},
+    })
+    facts_review["review_flag"] = SR.evidencefacts.review_flag(
+        "采集无效", facts_review["evidence_facts"])
+    facts_html = SR.render_review_html(facts_review, cat, archive, archive)
+    ok &= check("复核页显示证据事实", "证据事实" in facts_html
+                and "时间关系" in facts_html)
+    ok &= check("复核页并排保留原始观察与模型建议",
+                "原始观察与模型建议" in facts_html and "原始观察不改写" in facts_html)
+    ok &= check("与事实冲突的建议标待人工核对", "待人工核对" in facts_html)
+
     # 9) 运行身份：明确冲突必须在加载模型前拒用
     mismatch = tmp / "ident-mismatch"
     mismatch.mkdir()

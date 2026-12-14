@@ -1,0 +1,74 @@
+"""计时口径：主机任务、分析阶段、专项复核分开记，不跨范围相加。"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any
+
+HOST_NAME = "主机任务总耗时"
+ANALYSIS_NAME = "分析阶段耗时"
+REVIEW_NAME = "专项复核耗时"
+
+
+def _parse(value: Any):
+    if not isinstance(value, str) or not value.strip():
+        return None
+    text = value.strip()
+    try:
+        return datetime.fromisoformat(text)
+    except ValueError:
+        return None
+
+
+def _seconds(start: Any, end: Any):
+    a, b = _parse(start), _parse(end)
+    if a is None or b is None:
+        return None
+    delta = (b - a).total_seconds()
+    return round(delta, 3) if delta >= 0 else None
+
+
+def host_seconds(run: dict):
+    """同次任务的 finished_at - started_at；不含事后导入和独立复核。"""
+    run = run if isinstance(run, dict) else {}
+    return _seconds(run.get("started_at"), run.get("finished_at"))
+
+
+def analysis_seconds(report: dict):
+    """report.json 的 stats.elapsed，保留原始精度。"""
+    report = report if isinstance(report, dict) else {}
+    stats = report.get("stats") if isinstance(report.get("stats"), dict) else {}
+    value = stats.get("elapsed")
+    return round(value, 3) if isinstance(value, (int, float)) else None
+
+
+def review_seconds(review: dict):
+    """单份复核记录 timings.total_s。"""
+    review = review if isinstance(review, dict) else {}
+    timings = review.get("timings") if isinstance(review.get("timings"), dict) else {}
+    value = timings.get("total_s")
+    return round(value, 3) if isinstance(value, (int, float)) else None
+
+
+def display(value) -> str:
+    return "未记录" if value is None else f"{value:g} 秒"
+
+
+def view(run: dict, report: dict | None = None,
+         review: dict | None = None) -> dict:
+    """三项耗时及各自口径；缺失写 None/未记录，不补零、不相加。"""
+    host = host_seconds(run)
+    analysis = analysis_seconds(report or {})
+    one_review = review_seconds(review or {})
+    return {
+        "schema": 1,
+        "host_seconds": host,
+        "host_display": display(host),
+        "host_note": "同次任务起止时间差，不含事后导入和独立复核",
+        "analysis_seconds": analysis,
+        "analysis_display": display(analysis),
+        "analysis_note": "report.json stats.elapsed",
+        "review_seconds": one_review,
+        "review_display": display(one_review),
+        "review_note": "按复核编号分别列，不相加",
+    }
