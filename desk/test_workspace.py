@@ -699,6 +699,7 @@ class WorkspaceTests(unittest.TestCase):
         self.assertIn("实际基座：Demo-1.5B", text)
         self.assertIn("差异原因：未记录", text)
         self.assertIn("数据来源：历史记录", text)
+        rows = {path: key for key, path in w.records.items()}
         # 切到无模型记录：旧详情窗口必须关闭，重新展开不能带上一条。
         w.tree.selection_set(rows[str(other)])
         a.update()
@@ -712,6 +713,62 @@ class WorkspaceTests(unittest.TestCase):
         self.assertNotIn("Demo-7B", text)
         w._close_window(w.model_detail_window)
         self.assertIsNone(w.model_detail_window)
+
+    def test_same_path_direct_reopen_syncs_record_and_run_id(self):
+        a, w = self.a, self.w
+        folder = self.out / "same-direct"
+        folder.mkdir()
+        run_path = folder / "run.json"
+        base = {"input": "C:/fw/same-direct.bin", "mode": "auto",
+                "status": "completed", "run_id": "run-A",
+                "started_at": "2026-03-06 10:00:00"}
+        run_path.write_text(json.dumps({**base, "llm": {
+            "configured": "First-7B", "loaded": "First-7B"}}), encoding="utf8")
+        w.refresh()
+        w.show("history")
+        a.update()
+        rows = {path: key for key, path in w.records.items()}
+        w.tree.selection_set(rows[str(folder)])
+        a.update()
+        self.assertEqual(a.last_run_id, "run-A")
+        w.show_model_detail()
+        a.update()
+        self.assertIn("First-7B", w.model_detail_body.get("1.0", "end"))
+        w._close_window(w.model_detail_window)
+        a.update()
+
+        # 同一目录 A 换成 B，不点刷新，直接重新展开：所选行、主面板、详情、编号都应是 B。
+        run_path.write_text(json.dumps({
+            **base, "run_id": "run-B", "llm": {
+                "configured": "Second-1.5B", "loaded": "Second-1.5B"}}),
+            encoding="utf8")
+        w.show_model_detail()
+        a.update()
+        self.assertIsNotNone(w.model_detail_window)
+        text = w.model_detail_body.get("1.0", "end")
+        self.assertIn("Second-1.5B", text)
+        self.assertNotIn("First-7B", text)
+        self.assertEqual(a.last_run_id, "run-B")
+        selected = w.tree.selection()
+        self.assertEqual(len(selected), 1)
+        self.assertEqual(w.records[selected[0]], str(folder))
+        values = w.tree.item(selected[0], "values")
+        self.assertEqual(values[4], "1.5B")
+        self.assertIn("1.5B", w.detail.get())
+        w._close_window(w.model_detail_window)
+        a.update()
+
+        # 同目录损坏，不点刷新，直接展开：关闭旧窗、撤下摘要、清空编号并禁用入口。
+        run_path.write_text("[]", encoding="utf8")
+        w.show_model_detail()
+        a.update()
+        self.assertIsNone(w.model_detail_window)
+        self.assertEqual(a.last_run_id, "")
+        self.assertEqual(w.tree.selection(), ())
+        self.assertEqual(w.summary.get(), "")
+        self.assertIn("没有可读的运行摘要", w.detail.get())
+        self.assertEqual(str(w.b_model_detail["state"]), "disabled")
+        self.assertIn("无法读取", a.status.get())
 
     def test_same_path_refresh_closes_old_model_detail(self):
         a, w = self.a, self.w
@@ -740,7 +797,9 @@ class WorkspaceTests(unittest.TestCase):
         w.refresh()
         a.update()
         self.assertIsNone(w.model_detail_window)
+        self.assertEqual(a.last_run_id, "same-2")
         self.assertIn("1.5B", w.detail.get())
+        self.assertEqual(w.tree.item(w.tree.selection()[0], "values")[4], "1.5B")
         w.show_model_detail()
         a.update()
         text = w.model_detail_body.get("1.0", "end")
@@ -752,6 +811,9 @@ class WorkspaceTests(unittest.TestCase):
         w.refresh()
         a.update()
         self.assertIsNone(w.model_detail_window)
+        self.assertEqual(a.last_run_id, "")
+        self.assertEqual(w.tree.selection(), ())
+        self.assertEqual(w.summary.get(), "")
         self.assertEqual(str(w.b_model_detail["state"]), "disabled")
         w.show_model_detail()
         a.update()

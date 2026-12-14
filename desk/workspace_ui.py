@@ -172,6 +172,18 @@ def one_record(path: Path) -> dict | None:
         return None
 
 
+def record_run_id(path) -> str:
+    """读取当前目录 run.json 的运行编号；读取失败返回空串，不猜上一条。"""
+    try:
+        folder = Path(path).absolute()
+        if not _safe_dir(folder):
+            return ""
+        raw = _read_json_capped(folder / "run.json", _MAX_RUN_BYTES)
+        return str(raw.get("run_id") or "") if isinstance(raw, dict) else ""
+    except (OSError, ValueError):
+        return ""
+
+
 def _children(parent, prefix=""):
     try:
         for entry in parent.iterdir():
@@ -1008,7 +1020,10 @@ class Workspace:
             self._close_window(self.model_detail_window)
         if self.running or not d:
             return
-        if not one_record(Path(d)):
+        # 展开前按磁盘对齐当前记录：同目录内容可能已被替换或损坏。
+        self.refresh()
+        d = a.last_outdir
+        if not d or not one_record(Path(d)):
             a.status.set("当前记录无法读取，未展开模型详情。")
             return
         try:
@@ -1045,6 +1060,26 @@ class Workspace:
                 active = one_record(Path(d))
             except Exception as exc:                          # noqa: BLE001
                 error = f"读取记录失败：{type(exc).__name__}: {exc}"
+        if not self.running:
+            if active:
+                # 同路径内容可能已被替换：运行编号跟随当前目录，不沿用上一条。
+                rid = record_run_id(Path(d))
+                if rid:
+                    a.last_run_id = rid
+                elif not (isinstance(a.recover_context, dict)
+                          and str(a.recover_context.get("parent") or "") == str(Path(d))):
+                    a.last_run_id = ""
+                ctx = a.recover_context
+                if isinstance(ctx, dict):
+                    parent = str(ctx.get("parent") or "")
+                    ctx_rid = str(ctx.get("run_id") or "")
+                    if parent != str(Path(d)) or (rid and ctx_rid != rid):
+                        a.recover_context = None
+            elif d:
+                # 当前目录已不可读：失效编号、恢复上下文和列表选择一起撤下。
+                a.last_run_id = ""
+                a.recover_context = None
+                self.tree.selection_remove(*self.tree.selection())
         if active:
             self.current.set(f"当前记录    {active['label']}    ·    {active['when']}    ·    {active['kind']}")
             self.detail.set(f"历史记录 · 普通模型加载    {active['model']}       离线文件    {active['exchange']}"
@@ -1064,8 +1099,10 @@ class Workspace:
             self.summary.set("")
         if not self.running:
             a.b_open.configure(state="normal" if d and Path(d).is_dir() else "disabled")
-            a.b_report_open.configure(state="normal" if a._find_report() else "disabled")
-            a.b_recover.configure(state="normal" if a.recover_context else "disabled")
+            a.b_report_open.configure(
+                state="normal" if active and a._find_report() else "disabled")
+            a.b_recover.configure(
+                state="normal" if active and a.recover_context else "disabled")
             self.b_model_detail.configure(state="normal" if active else "disabled")
             a._sync_special_buttons()
             for button in (a.b_share, a.b_attach, a.b_pack):
@@ -1083,6 +1120,7 @@ class Workspace:
                 self.preferences()
                 return
             a.b_special.configure(state="disabled")
+            a.b_special_list.configure(state="disabled")
             self.preferences()
 
     def refresh(self):
