@@ -37,7 +37,7 @@ _STAGE_RULES = {
     "unpack": (("正在解包", "解包"), ("诊断页", "解包完成", "输入已是解包目录", "rootfs")),
     "static": (("四层分析", "静态分析", "端点和链"), ("组件清单", "逐项裁决", "LLM 复核")),
     "vm": (("VM", "虚拟机", "运行检查", "运行观察"),
-           ("运行观察：", "运行检查：", "VM 已完成")),
+           ("BusyBox echo 校验通过", "VM 已完成")),
     "report": (("报告",), ("本次首页", "报告：", "[已完成]")),
     "model": (("[llm]", "模型"), ("逐项裁决", "组件清单", "模型复核完成")),
     "doctor": (("检查环境", "环境检查", "MISS"), ("通过", "缺项", "环境检查完成")),
@@ -221,8 +221,8 @@ def _read_json_capped(path: Path, limit=_MAX_JSON_BYTES):
 def record_counts(folder) -> dict:
     """静态结果计数：候选/保留/判词分开，未复核不靠相减猜。
 
-    判词文件缺失、JSON 损坏或出现重复编号时，判词与未复核一律显示
-    “无法核对”，不按空集合补 0；报告文件同样先确认是对象。
+    判词文件缺失、JSON 损坏、缺 items、明细无编号或编号重复时，
+    判词与未复核一律显示“无法核对”；有效空列表仍得到 0。
     """
     folder = Path(folder)
     report_path = folder / "report.json"
@@ -235,12 +235,28 @@ def record_counts(folder) -> dict:
 
     verdict_path = folder / "verdicts.json"
     verdict_raw = _read_json_capped(verdict_path) if verdict_path.is_file() else None
-    verdicts_ok = isinstance(verdict_raw, dict)
-    items = [x for x in (verdict_raw.get("items") or [])
-             if isinstance(x, dict)] if verdicts_ok else []
+    verdict_ok = False
+    items = []
+    if not verdict_path.is_file():
+        verdict_error = "判词文件缺失"
+    elif not isinstance(verdict_raw, dict):
+        verdict_error = "判词 JSON 不是对象"
+    elif "items" not in verdict_raw:
+        verdict_error = "判词清单缺失（items）"
+    elif verdict_raw.get("items") is None:
+        verdict_error = "判词清单为 null"
+    elif not isinstance(verdict_raw.get("items"), list):
+        verdict_error = "判词清单类型错误"
+    elif any(not isinstance(x, dict) for x in verdict_raw["items"]):
+        verdict_error = "判词明细不是对象"
+    else:
+        verdict_ok = True
+        verdict_error = ""
+        items = list(verdict_raw["items"])
     formal = [x for x in items if not x.get("_independent")]
     independent = [x for x in items if x.get("_independent")]
     ids = [str(x.get("id") or "") for x in formal]
+    unnumbered = [x for x in formal if not str(x.get("id") or "")]
     duplicates = sorted({i for i in ids if i and ids.count(i) > 1})
 
     missing = []
@@ -248,19 +264,24 @@ def record_counts(folder) -> dict:
         candidates = kept = None
         missing.append("报告 JSON 缺失或无法读取" if not report_path.is_file()
                        else "报告 JSON 不是对象")
-    if not verdicts_ok:
-        missing.append("判词文件缺失或无法读取" if not verdict_path.is_file()
-                       else "判词 JSON 不是对象")
+    if not verdict_ok:
+        missing.append(verdict_error)
+    if unnumbered:
+        missing.append(f"{len(unnumbered)} 条判词缺少编号")
     if duplicates:
         missing.append("判词编号重复：" + "、".join(duplicates[:6]))
+    if kept is not None and len(formal) > kept:
+        missing.append("判词数超过保留数（口径需核对）")
+    exact = (verdict_ok and not unnumbered and not duplicates
+             and kept is not None and len(formal) <= kept)
+    if verdict_ok and kept is None:
+        missing.append("保留数缺失，未复核数无法核对")
     status = None
     unknown = None
     unreviewed = None
     gaps = None
     gap_ids = []
-    valid_verdicts = verdicts_ok and not duplicates and (
-        kept is None or len(formal) <= kept)
-    if valid_verdicts:
+    if exact:
         status = {key: 0 for key in _VERDICT_TEXT}
         unknown = 0
         for item in formal:
@@ -269,17 +290,14 @@ def record_counts(folder) -> dict:
                 status[key] += 1
             else:
                 unknown += 1
-        if kept is not None:
-            unreviewed = kept - len(formal)
-        if kept is not None and len(formal) > kept:
-            missing.append("判词数超过保留数（口径需核对）")
+        unreviewed = kept - len(formal)
         gap_items = [x for x in formal if x.get("gaps") or x.get("action")]
         gaps = len(gap_items)
         gap_ids = [str(x.get("id")) for x in gap_items[:6]]
     return {"candidates": candidates, "kept": kept,
-            "verdicts": len(formal) if valid_verdicts else None,
+            "verdicts": len(formal) if exact else None,
             "status": status, "unknown": unknown,
-            "independent": len(independent) if verdicts_ok and not duplicates else None,
+            "independent": len(independent) if verdict_ok else None,
             "unreviewed": unreviewed,
             "gaps": gaps, "gap_ids": gap_ids,
             "missing": missing}
@@ -363,10 +381,10 @@ def record_lines(folder) -> list[str]:
     if found:
         submitted = [r for r in found if r.get("status") == "submitted"]
         latest = found[-1]
-        seconds = timing.review_seconds(latest)
+        latest_timing = timing.view({}, {}, latest)
         lines.append(f"专项复核：{len(found)} 份（已提交 {len(submitted)}）；"
                      f"最新 {latest.get('review_id')} "
-                     f"{timing.display(seconds)}")
+                     f"{latest_timing['review_display']}")
     return lines
 
 
@@ -563,6 +581,40 @@ class Workspace:
         label.configure(text=text, fg={"完成": TEAL, "进行中": "#1d4ed8",
                                        "未完成": "#ac3529", "已跳过": MUTED}.get(text, MUTED))
 
+    def _advance_stage(self, selected, key):
+        idx = selected.index(key)
+        if idx + 1 < len(selected):
+            nxt = selected[idx + 1]
+            if self.stage_labels[nxt].cget("text") == "未开始":
+                self._set_stage(nxt, "进行中")
+
+    def _observation_stage(self, key, text, current) -> bool:
+        """运行观察消息分三类：明确成功、无适用、未完成。
+
+        旧逻辑把所有“运行观察：”都当完成，连“没有适用项”也显示完成。
+        返回 True 表示已处理，不再走通用完成词匹配。
+        """
+        if "运行观察" not in text:
+            return False
+        if "没有适用" in text:
+            # 无适用项不是完成，也不是失败；即使 VM 检查先报过成功，
+            # 日志观察这一项仍应显示为已跳过，而不是“完成”。
+            self._set_stage(key, "已跳过")
+            return True
+        if "未完成" in text or "没做完" in text:
+            if current != "已跳过":
+                self._set_stage(key, "未完成")
+            return True
+        if "[+]" in text:
+            self._set_stage(key, "完成")
+            return True
+        if "[i]" in text:
+            # “[i] 运行观察：<说明>”表示本次观察未完成，不能算完成。
+            if current != "已跳过":
+                self._set_stage(key, "未完成")
+            return True
+        return False
+
     def on_log(self, text, tag=""):
         self.log_buffer = (self.log_buffer + text)[-40000:]
         if not self.running:
@@ -574,6 +626,10 @@ class Workspace:
                 continue
             starts, dones = _STAGE_RULES.get(key, ((), ()))
             current = label.cget("text")
+            if key == "vm" and self._observation_stage(key, text, current):
+                if label.cget("text") == "完成":
+                    self._advance_stage(selected, key)
+                continue
             # 模型复核发生在静态阶段内部，完成标记可能早于“进行中”切换，单独认。
             if key == "model" and self.app.llm.get() \
                     and any(w in text for w in dones) and current != "已跳过":
@@ -581,11 +637,7 @@ class Workspace:
                 continue
             if any(w in text for w in dones) and current in ("进行中", "未开始"):
                 self._set_stage(key, "完成")
-                idx = selected.index(key)
-                if idx + 1 < len(selected):
-                    nxt = selected[idx + 1]
-                    if self.stage_labels[nxt].cget("text") == "未开始":
-                        self._set_stage(nxt, "进行中")
+                self._advance_stage(selected, key)
             elif any(w in text for w in starts) and current == "未开始":
                 self._set_stage(key, "进行中")
             if "[!]" in text and label.cget("text") == "进行中" \
@@ -936,24 +988,41 @@ class Workspace:
                 row.pack_forget()
 
     def select_record(self, event=None):
+        """选中一行并切换记录；目标已移走/不可读时停止本次操作。
+
+        返回 True 仅表示当前记录确实已切到这一行。坏记录不能先刷新列表、
+        再把上一份记录重新选中，否则双击会误打开上一份报告。
+        """
         if self.running:
-            return
+            return False
         selection = self.tree.selection()
         folder = self.records.get(selection[0]) if selection else None
         if not folder:
-            return
+            return False
         if not one_record(Path(folder)):
+            # 先断开当前记录，列表刷新时就不会重新选中上一份 A。
+            self.app.last_outdir, self.app.last_run_id, self.app.last_mode = "", "", ""
+            self.app.started_at, self.app.recover_context = 0.0, None
+            self.app._log_clear()
+            self.log_title.set("记录无法读取")
+            self.tree.selection_remove(*self.tree.selection())
             self.refresh()
-            self.app.status.set("此记录已经移走或不可读，列表已刷新。")
-        elif not self.app.last_outdir or Path(folder) != Path(self.app.last_outdir):
+            self.show_record_error(
+                folder, "此记录已经移走或不可读；未打开其它记录，请重新选择。")
+            self.app.status.set("此记录已经移走或不可读，未打开其它记录。")
+            return False
+        if not self.app.last_outdir or Path(folder) != Path(self.app.last_outdir):
             self.app._use_archive(folder)
+        return bool(self.app.last_outdir
+                    and Path(self.app.last_outdir) == Path(folder))
 
     def double_click(self, event):
         if self.running:
             return "break"
         if event.keysym != "Return" and not self.tree.identify_row(event.y):
             return "break"
-        self.select_record()
+        if not self.select_record():
+            return "break"
         selected = self.tree.selection()
         if selected and self.app.last_outdir and Path(self.records[selected[0]]) == Path(self.app.last_outdir):
             self.app._open_report()

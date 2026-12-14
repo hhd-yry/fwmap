@@ -76,7 +76,9 @@ def facts_from_observation(observation: dict) -> dict:
     related = obs.get("related_events")
     if not isinstance(related, int) or isinstance(related, bool):
         related = result.get("related_events")
-    related_value = related if isinstance(related, int) and not isinstance(related, bool) else None
+    # 未采集、观察未完成或明确失败时，0 可能只是占位值，不能当“零条事件”。
+    related_value = (related if measured and isinstance(related, int)
+                     and not isinstance(related, bool) else None)
 
     return {
         "schema": SCHEMA,

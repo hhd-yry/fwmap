@@ -141,6 +141,116 @@ class HistoryTests(unittest.TestCase):
         self.assertIsNone(counts["kept"])
         self.assertTrue(any("报告 JSON" in m for m in counts["missing"]))
 
+    def test_record_counts_blank_ids_are_not_reviewed(self):
+        # 无编号明细不能算“已复核”，也不能拿它减少未复核数。
+        for blank_count in (1, 2):
+            with self.subTest(blank_count=blank_count):
+                folder = self.put(f"blank{blank_count}", input="demo.bin",
+                                  status="completed")
+                (folder / "report.json").write_text(json.dumps({
+                    "stats": {"chains": 3, "kept": 2}}), encoding="utf-8")
+                items = [{"id": "V1", "status": "suspected"}]
+                items += [{"id": "", "status": "suspected"}] * blank_count
+                (folder / "verdicts.json").write_text(json.dumps({
+                    "items": items}), encoding="utf-8")
+                counts = record_counts(folder)
+                self.assertEqual(counts["candidates"], 3)
+                self.assertEqual(counts["kept"], 2)
+                self.assertIsNone(counts["verdicts"])
+                self.assertIsNone(counts["unreviewed"])
+                self.assertTrue(any("缺少编号" in m for m in counts["missing"]),
+                                counts["missing"])
+                text = "\n".join(record_lines(folder))
+                self.assertIn("候选 3", text)
+                self.assertIn("保留 2", text)
+                self.assertIn("无法核对", text)
+                self.assertNotIn("未复核 1", text)
+                self.assertNotIn("未复核 0", text)
+
+    def test_record_counts_malformed_items_are_not_empty_list(self):
+        # 缺字段、null、类型错误都不能当成合法空列表；合法空列表才是 0。
+        for name, payload in (
+                ("noitems", {"note": "旧格式"}),
+                ("nullitems", {"items": None}),
+                ("numberitems", {"items": 3}),
+                ("nonobjectitems", {"items": [1]})):
+            with self.subTest(name=name):
+                folder = self.put(name, input="demo.bin", status="completed")
+                (folder / "report.json").write_text(json.dumps({
+                    "stats": {"chains": 3, "kept": 2}}), encoding="utf-8")
+                (folder / "verdicts.json").write_text(json.dumps(payload),
+                                                     encoding="utf-8")
+                counts = record_counts(folder)
+                self.assertEqual(counts["candidates"], 3)
+                self.assertEqual(counts["kept"], 2)
+                self.assertIsNone(counts["verdicts"])
+                self.assertIsNone(counts["unreviewed"])
+                text = "\n".join(record_lines(folder))
+                self.assertIn("无法核对", text)
+                self.assertNotIn("未复核 0", text)
+                self.assertNotIn("未复核 2", text)
+
+    def test_record_counts_valid_empty_list_is_zero(self):
+        folder = self.put("emptyitems", input="demo.bin", status="completed")
+        (folder / "report.json").write_text(json.dumps({
+            "stats": {"chains": 3, "kept": 2}}), encoding="utf-8")
+        (folder / "verdicts.json").write_text(json.dumps({"items": []}),
+                                             encoding="utf-8")
+        counts = record_counts(folder)
+        self.assertEqual(counts["verdicts"], 0)
+        self.assertEqual(counts["status"], {"vulnerable": 0, "suspected": 0,
+                                            "refuted": 0, "unfinished": 0})
+        self.assertEqual(counts["unreviewed"], 2)
+        self.assertIn("未复核 2", "\n".join(record_lines(folder)))
+
+    def test_record_counts_over_kept_explains_reason(self):
+        folder = self.put("overkept", input="demo.bin", status="completed")
+        (folder / "report.json").write_text(json.dumps({
+            "stats": {"chains": 5, "kept": 2}}), encoding="utf-8")
+        (folder / "verdicts.json").write_text(json.dumps({
+            "items": [{"id": f"V{i}", "status": "suspected"} for i in range(3)]
+        }), encoding="utf-8")
+        counts = record_counts(folder)
+        self.assertIsNone(counts["verdicts"])
+        self.assertIsNone(counts["unreviewed"])
+        self.assertTrue(any("超过保留数" in m for m in counts["missing"]),
+                        counts["missing"])
+        self.assertIn("超过保留数", "\n".join(record_lines(folder)))
+
+    def test_record_lines_do_not_show_negative_phase_or_review_seconds(self):
+        folder = self.put("negtiming", input="demo.bin", status="completed",
+                          started_at="2026-02-01 10:00:00",
+                          finished_at="2026-02-01 10:10:00")
+        (folder / "report.json").write_text(json.dumps({
+            "stats": {"elapsed": -3}}), encoding="utf-8")
+        review_dir = folder / "reviews" / "r1"
+        review_dir.mkdir(parents=True)
+        (review_dir / "review.json").write_text(json.dumps({
+            "review_id": "R1", "status": "submitted",
+            "timings": {"total_s": -4}}), encoding="utf-8")
+        text = "\n".join(record_lines(folder))
+        self.assertIn("分析阶段耗时 无法核对", text)
+        self.assertIn("原值为负（-3 秒）", text)
+        self.assertIn("R1 无法核对", text)
+        self.assertIn("原值为负（-4 秒）", text)
+        self.assertNotIn("分析阶段耗时 -3", text)
+        self.assertNotIn("R1 -4", text)
+
+    def test_record_lines_incomplete_related_zero_is_not_measured(self):
+        # 复现 F03 另填占位 related_events=0：记录摘要必须写未记录。
+        folder = self.put(
+            "placeholderzero", input="demo.bin", status="completed",
+            started_at="2026-02-02 10:00:00",
+            finished_at="2026-02-02 10:01:00",
+            observation={"observation_ok": False,
+                         "log": {"collected": True, "app_lines": 0},
+                         "result": {"kind": "incomplete"},
+                         "related_events": 0})
+        text = "\n".join(record_lines(folder))
+        self.assertIn("应用行数：未记录", text)
+        self.assertIn("关联事件：未记录", text)
+        self.assertNotIn("关联事件：0 条", text)
+
     def test_failure_classification_is_actionable(self):
         self.assertEqual(classify_failure(
             "error: unrecognized arguments: --x", 2)[0], "参数不兼容")
@@ -414,6 +524,92 @@ class WorkspaceTests(unittest.TestCase):
         self.w.tree.selection_set(rows[str(valid)])
         self.a.update()
         self.assertIn("候选 7", self.w.summary.get())
+
+    def test_lost_selection_does_not_open_previous_report(self):
+        # 目标 C 在选中后、事件处理前损坏：此次操作停止，不得刷新后打开 A。
+        def lost_record(name):
+            folder = self.out / name
+            folder.mkdir()
+            (folder / "run.json").write_text(json.dumps({
+                "input": "C:/fw/lost.bin", "mode": "auto", "status": "completed",
+                "run_id": name, "started_at": "2026-03-05 10:00:00"}),
+                encoding="utf8")
+            return folder
+
+        def exercise(event, keysym):
+            suffix = "enter" if keysym == "Return" else "double"
+            lost = lost_record("lost-" + suffix)
+            self.w.refresh()
+            self.w.show("history")
+            self.a.update()
+            rows = {path: key for key, path in self.w.records.items()}
+            self.w.tree.selection_set(rows[str(self.folder)])
+            self.a.update()
+            self.assertEqual(self.a.last_outdir, str(self.folder))
+            # 选中 C 后先不跑事件回调，随后让 C 的运行清单损坏。
+            self.w.tree.selection_set(rows[str(lost)])
+            (lost / "run.json").write_text("[]", encoding="utf8")
+            self.a._open_report = Mock()
+            if keysym == "Return":
+                self.w.double_click(event)
+            else:
+                with patch.object(self.w.tree, "identify_row", return_value="row"):
+                    self.w.double_click(event)
+            self.assertEqual(self.a._open_report.call_count, 0)
+            self.assertEqual(self.a.last_outdir, "")
+            self.assertEqual(self.w.tree.selection(), ())
+            self.assertEqual(str(self.a.b_report_open["state"]), "disabled")
+            self.assertIn("无法读取", self.w.current.get())
+            self.assertIn("未打开其它记录", self.w.detail.get())
+            # 恢复后必须明确选择 A 才能打开 A。
+            self.w.refresh()
+            self.a.update()
+            rows = {path: key for key, path in self.w.records.items()}
+            self.w.tree.selection_set(rows[str(self.folder)])
+            self.a.update()
+            self.assertEqual(self.a.last_outdir, str(self.folder))
+            self.w.double_click(SimpleNamespace(keysym="Return"))
+            self.assertEqual(self.a._open_report.call_count, 1)
+
+        exercise(SimpleNamespace(keysym="Return"), "Return")
+        exercise(SimpleNamespace(keysym="", x=1, y=1), "DoubleClick")
+
+    def test_observation_stage_requires_explicit_success(self):
+        # 同一组上下文分别重放：无适用、未完成、明确完成。
+        def run_case(message, prelude=()):
+            self.w.start_stages("auto")
+            self.w.running = True
+            self.w.on_log("正在解包…\n")
+            self.w.on_log("[+] 诊断页：unpack.json\n")
+            self.w.on_log("四层分析（扫描 → 端点 → 数据流 → 查重）…\n")
+            self.w.on_log("[+] 组件清单：2 个\n")
+            self.assertEqual(self.w.stage_labels["vm"].cget("text"), "进行中")
+            for line in prelude:
+                self.w.on_log(line)
+            self.w.on_log(message)
+            self.w.on_log("[+] 本次首页：体检报告.html\n")
+            summary = self.w.finish_stages(0)
+            self.w.running = False
+            return summary
+
+        # CLI 顺序里 BusyBox 校验成功在前，随后才是“没有适用观察”；
+        # 后一条不能把整项改成完成。
+        for prelude in ((), ("[+] BusyBox echo 校验通过\n",)):
+            with self.subTest(prelude=prelude):
+                summary = run_case(
+                    "[i] 运行观察：没有适用于这份固件的观察\n", prelude)
+                self.assertIn("运行观察 已跳过", summary)
+                self.assertNotIn("运行观察 完成", summary)
+                self.assertEqual(self.w.failure.get(), "")
+
+        summary = run_case("[i] 运行观察：未完成\n")
+        self.assertIn("运行观察 未完成", summary)
+        self.assertNotIn("运行观察 完成", summary)
+        self.assertIn("部分阶段未完成", self.w.failure.get())
+
+        summary = run_case("[+] 运行观察：BusyBox echo 校验通过\n")
+        self.assertIn("运行观察 完成", summary)
+        self.assertEqual(self.w.failure.get(), "")
 
     def test_stage_tracker_marks_partial_failure(self):
         self.w.start_stages("auto")

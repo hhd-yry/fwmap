@@ -46,6 +46,8 @@ class EvidenceFactsTests(unittest.TestCase):
         self.assertEqual(facts["time_relation"]["text"], "未核实")
         self.assertIsNone(facts["app_events"]["app_lines"])
         self.assertEqual(facts["app_events"]["display"], "未记录")
+        self.assertIsNone(facts["app_events"]["related_events"])
+        self.assertEqual(facts["app_events"]["related_display"], "未记录")
         self.assertFalse(evidencefacts.review_flag(
             "本窗口未观察到", facts)["rewrite_original"])
 
@@ -77,6 +79,15 @@ class EvidenceFactsTests(unittest.TestCase):
         self.assertFalse(facts["no_event_confirmed"])
         self.assertEqual(evidencefacts.review_flag(
             "本窗口未观察到", facts)["flag"], "待人工核对")
+
+    def test_incomplete_related_events_placeholder_zero_is_not_measured(self):
+        obs = json.loads(json.dumps(cases()["F03"]["input"]["observation"]))
+        obs["related_events"] = 0                 # 未完成时的占位零
+        facts = evidencefacts.facts_from_observation(obs)
+        self.assertIsNone(facts["app_events"]["related_events"])
+        self.assertEqual(facts["app_events"]["related_display"], "未记录")
+        self.assertFalse(facts["no_event_confirmed"])
+        self.assertNotIn("关联事件 0 条", evidencefacts.summary_text(facts))
 
     def test_conflicting_window_range_is_not_complete(self):
         facts = evidencefacts.facts_from_observation({
@@ -117,6 +128,19 @@ class TimingTests(unittest.TestCase):
         self.assertIsNone(negative["host_seconds"])
         self.assertIn("无法核对", negative["host_display"])
         self.assertIn("早于", negative["host_display"])
+
+    def test_t04_negative_phase_and_review_seconds_not_displayed(self):
+        view = timing.view(
+            {}, {"stats": {"elapsed": -3}},
+            {"timings": {"total_s": -4}})
+        self.assertIsNone(view["analysis_seconds"])
+        self.assertIsNone(view["review_seconds"])
+        self.assertIn("无法核对", view["analysis_display"])
+        self.assertIn("原值为负（-3 秒）", view["analysis_display"])
+        self.assertIn("无法核对", view["review_display"])
+        self.assertIn("原值为负（-4 秒）", view["review_display"])
+        self.assertFalse(view["analysis_display"].startswith("-"))
+        self.assertFalse(view["review_display"].startswith("-"))
 
 
 if __name__ == "__main__":
