@@ -527,7 +527,7 @@ class App(tk.Tk):
             messagebox.showwarning("模型目录不对", msg)
         return ok
 
-    def _save_cfg(self) -> None:
+    def _save_cfg(self) -> bool:
         cfg = load_config()
         cfg["model"] = self.model.get().strip()
         if self.special_base.get().strip():
@@ -535,6 +535,7 @@ class App(tk.Tk):
         if self.special_adapter.get().strip():
             cfg["special_adapter"] = self.special_adapter.get().strip()
         save_config(cfg)
+        return True
 
     # ---------------------------------------------------------- 专项模型复核
     def _choose_special_base(self) -> None:
@@ -589,7 +590,8 @@ class App(tk.Tk):
             messagebox.showwarning(
                 "适配器路径不对", "选本轮训练出的适配器目录（含 adapter_config.json 与权重）。")
             return
-        self._save_cfg()
+        if not self._save_cfg():
+            return
         cmd = [sys.executable, "-m", "fwmap", "special-review", archive,
                "--base", base, "--adapter", adapter]
         self._log_clear()

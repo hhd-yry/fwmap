@@ -13,10 +13,12 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from desk import prefstore
 from desk.workspace_ui import Workspace, one_record  # noqa: E402
 from fwmap import app  # noqa: E402
 
 PREFS = Path(__file__).resolve().with_name("preferences.json")
+KNOWN_GOOD = Path(__file__).resolve().with_name("preferences.known-good.json")
 if not (ROOT / "fwmap" / "app.py").is_file():
     raise SystemExit(f"找不到原版 fwmap，请检查安装目录 {ROOT}")
 
@@ -27,6 +29,7 @@ class SimpleApp(app.App):
     def __init__(self):
         self._before_doctor = None
         super().__init__()
+        self._saved_prefs = self._current_prefs()
         self.title("fwmap  ·  简洁版")
         scale = max(1., self.winfo_fpixels("1i") / 96)
         width = min(round(1100 * scale), self.winfo_screenwidth() - 36)
@@ -54,18 +57,49 @@ class SimpleApp(app.App):
             if isinstance(values.get(key), str):
                 getattr(self, key).set(values[key])
 
+    def _current_prefs(self):
+        return {key: getattr(self, key).get().strip()
+                for key in prefstore.CONFIG_KEYS}
+
     def _save_cfg(self):
-        values = {k: getattr(self, k).get().strip() for k in ("model", "special_base", "special_adapter")}
-        tmp = PREFS.with_suffix(f".{os.getpid()}.tmp")
-        try:
-            tmp.write_text(json.dumps(values, ensure_ascii=False, indent=2), encoding="utf-8")
-            tmp.replace(PREFS)
-            self.status.set("已保存简洁版的模型路径。原版设置保持不变。")
-        except OSError:
-            self.status.set("无法保存简洁版设置，修改仅在本次打开期间有效。")
-        workspace = getattr(self, "workspace", None)
-        if workspace is not None:
-            workspace.preferences()
+        values = self._current_prefs()
+        result = prefstore.validate_config(values)
+        if not result["ok"]:
+            msg = ("保存被拒绝：" + prefstore.describe(result)
+                   + "；原已保存配置未改变。")
+            self.workspace.show_pref_error(msg)
+            self.status.set(msg)
+            return False
+        ok, error = prefstore.save_preferences(PREFS, values)
+        if not ok:
+            msg = (f"保存失败：无法写入偏好文件（{error}）；"
+                   "原已保存配置未改变。")
+            self.workspace.show_pref_error(msg)
+            self.status.set(msg)
+            return False
+        self._saved_prefs = values
+        self.workspace.clear_pref_error()
+        self.workspace.preferences()
+        msg = "已保存简洁版的模型路径。原版设置保持不变。"
+        warnings = prefstore.describe_warnings(result)
+        if warnings:
+            msg += "（提示：" + warnings + "）"
+        self.status.set(msg)
+        return True
+
+    def _special_review(self):
+        # 专项复核前先按同一套路径/任务校验；不合格或保存失败时不启动。
+        if self.proc:
+            super()._special_review()
+            return
+        result = prefstore.validate_config(self._current_prefs())
+        if not result["ok"]:
+            msg = ("专项复核未开始：" + prefstore.describe(result)
+                   + "；设置未保存。")
+            self.workspace.show_pref_error(msg)
+            self.status.set(msg)
+            return
+        super()._special_review()
 
     def _validate_model(self, quiet=False):
         # Reading history and editing a path should not initialise torch or query the GPU.

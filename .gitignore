@@ -5,6 +5,7 @@ __pycache__/
 
 # 简洁版本机偏好（模型路径等，不提交）
 desk/preferences.json
+desk/preferences.known-good.json
 desk/*.tmp
 
 # Ghidra 本机缓存、锁和 Java 路径

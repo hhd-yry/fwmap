@@ -12,11 +12,13 @@ from datetime import datetime
 from pathlib import Path
 from tkinter import ttk
 
+from desk import prefstore
 from fwmap import evidencefacts, modelidentity, timing
 
 _MAX_RUN_BYTES = 2 * 1024 * 1024
 _MAX_JSON_BYTES = 16 * 1024 * 1024
 PREFS_FILE = Path(__file__).with_name("preferences.json")
+KNOWN_GOOD_FILE = Path(__file__).with_name("preferences.known-good.json")
 _STATUS_TEXT = {
     "completed": "已完成", "partial": "部分完成", "failed": "失败",
     "pending": "待处理", "running": "运行中", "cancelled": "已取消",
@@ -279,12 +281,6 @@ def _read_json_capped(path: Path, limit=_MAX_JSON_BYTES):
         return json.loads(path.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError, RecursionError):
         return None
-
-
-def _saved_preferences():
-    """读取简洁版偏好文件，仅用于显示“已保存/未保存”，不写入。"""
-    raw = _read_json_capped(PREFS_FILE)
-    return raw if isinstance(raw, dict) else None
 
 
 def record_counts(folder) -> dict:
@@ -832,6 +828,7 @@ class Workspace:
         self.title(bar, "模型设置")
         save = ttk.Button(bar, text="保存简洁版设置", command=a._save_cfg)
         save.pack(side="right")
+        self.b_save = save
         self.inputs.append(save)
         self.note(paths, "普通复核用于本次任务。专项复核读取已归档的系统日志，最多选读 3 条材料。简洁版单独保存以下路径。")
         a.model, a.special_base, a.special_adapter = [tk.StringVar(a) for _ in range(3)]
@@ -849,12 +846,29 @@ class Workspace:
         self.base_note = self.note(paths, color=TEAL)
         pref = self.card(page)
         bar = self.row(pref)
-        self.title(bar, "当前偏好与适用任务（只读）")
+        self.title(bar, "当前偏好、回退依据与适用任务")
         self.b_ledger = ttk.Button(bar, text="查看模型台账…", command=self.show_ledger)
         self.b_ledger.pack(side="right")
         self.pref_source = self.note(pref, color=TEAL)
         self.pref_plan = self.note(pref, color=INK)
+        self.pref_verified = self.note(pref, color=INK)
         self.pref_tasks = self.note(pref, color=INK)
+        self.pref_error = self.note(pref, color="#ac3529")
+        self.verify_confirm = tk.BooleanVar(a, False)
+        confirm = ttk.Checkbutton(
+            pref, variable=self.verify_confirm, style="Paper.TCheckbutton",
+            text="我确认当前配置已在本机实际使用成功；记录后只作为回退依据（此步不加载模型）")
+        confirm.pack(anchor="w", pady=(6, 0))
+        self.inputs.append(confirm)
+        actions = self.row(pref, (8, 0))
+        self.b_mark = ttk.Button(actions, text="记录为已验证可用", command=self.mark_verified)
+        self.b_mark.pack(side="left")
+        self.b_rollback = ttk.Button(actions, text="回退到已验证配置",
+                                     command=self.rollback_verified)
+        self.b_rollback.pack(side="left", padx=6)
+        self.b_cancel = ttk.Button(actions, text="取消编辑", command=self.cancel_edit)
+        self.b_cancel.pack(side="right")
+        self.inputs.extend((self.b_mark, self.b_rollback, self.b_cancel))
         tools = self.card(page)
         bar = self.row(tools)
         self.title(bar, "环境与其他选项")
@@ -916,6 +930,135 @@ class Workspace:
         if key == "history" and not self.running:
             self.refresh()
 
+    def _current_config(self):
+        a = self.app
+        return {key: getattr(a, key).get().strip() for key in prefstore.CONFIG_KEYS}
+
+    def _pref_label(self, config):
+        model = _display_name(config.get("model")) or "未指定"
+        base = _display_name(config.get("special_base"))
+        adapter = _display_name(config.get("special_adapter"))
+        if base and adapter:
+            special = base + " + " + adapter
+        elif base or adapter:
+            special = "未配齐基座和适配器"
+        else:
+            special = "未配置"
+        return f"普通 {model}；专项 {special}"
+
+    def _apply_config(self, config):
+        a = self.app
+        cfg = prefstore.clean_config(config)
+        a.model.set(cfg["model"])
+        a.special_base.set(cfg["special_base"])
+        a.special_adapter.set(cfg["special_adapter"])
+        self.verify_confirm.set(False)
+        self.preferences()
+
+    def show_pref_error(self, message: str) -> None:
+        self.pref_error.configure(text=message)
+
+    def clear_pref_error(self) -> None:
+        self.pref_error.configure(text="")
+
+    def cancel_edit(self):
+        """恢复已保存值；文件不变，普通复核开关不随取消改变。"""
+        if self.running:
+            return
+        saved, state = prefstore.load_preferences(PREFS_FILE)
+        note = ""
+        if saved is None:
+            saved = prefstore.clean_config(getattr(self.app, "_saved_prefs", {}))
+            if state not in ("", "missing"):
+                note = "（已保存偏好无法读取，恢复本次启动时的值）"
+        self._apply_config(saved)
+        self.clear_pref_error()
+        self.app.status.set("已取消编辑，恢复上次保存或启动时的设置；未写盘" + note + "。")
+
+    def mark_verified(self):
+        """记录当前配置的回退依据；必须由用户确认已在本机实际使用成功。"""
+        if self.running:
+            return
+        current = self._current_config()
+        if not any(current.values()):
+            msg = "不能记录为已验证可用：当前没有填写模型路径。"
+            self.show_pref_error(msg)
+            self.app.status.set(msg)
+            return
+        if not self.verify_confirm.get():
+            msg = "不能记录为已验证可用：请先勾选确认这份配置已在本机实际使用成功。"
+            self.show_pref_error(msg)
+            self.app.status.set(msg)
+            return
+        result = prefstore.validate_config(current)
+        if not result["ok"]:
+            msg = "不能记录为已验证可用：" + prefstore.describe(result) + "。"
+            self.show_pref_error(msg)
+            self.app.status.set(msg)
+            return
+        ok, error = prefstore.save_known_good(
+            KNOWN_GOOD_FILE, current, basis_kind="user-confirmed",
+            basis_text="用户勾选确认：该配置已在本机实际加载/使用成功（工具未在此步加载模型）")
+        if not ok:
+            msg = f"回退依据保存失败：{error}；原依据未改变。"
+            self.show_pref_error(msg)
+            self.app.status.set(msg)
+            return
+        self.verify_confirm.set(False)
+        self.clear_pref_error()
+        self.preferences()
+        msg = "已记录回退依据（仅记录依据，不改变已保存偏好）；依据：用户勾选确认。"
+        warnings = prefstore.describe_warnings(result)
+        if warnings:
+            msg += "提示：" + warnings
+        self.app.status.set(msg)
+
+    def rollback_verified(self):
+        """回退到有依据的已验证配置；无依据或目标不可用时保留当前值。"""
+        if self.running:
+            return
+        snapshot, state = prefstore.load_known_good(KNOWN_GOOD_FILE)
+        if snapshot is None:
+            reason = {"missing": "尚未记录已验证可用的配置",
+                      "unreadable": "回退依据文件无法读取",
+                      "invalid": "回退依据文件格式异常"}.get(state, state)
+            msg = f"无法回退：{reason}；当前设置保持不变。"
+            self.show_pref_error(msg)
+            self.app.status.set(msg)
+            self.preferences()
+            return
+        target = snapshot["config"]
+        if not any(target.values()):
+            msg = "无法回退：已验证配置没有模型路径；当前设置保持不变。"
+            self.show_pref_error(msg)
+            self.app.status.set(msg)
+            self.preferences()
+            return
+        result = prefstore.validate_config(target)
+        if not result["ok"]:
+            msg = ("无法回退：已验证配置已不可用（" + prefstore.describe(result)
+                   + "）；当前设置保持不变。")
+            self.show_pref_error(msg)
+            self.app.status.set(msg)
+            self.preferences()
+            return
+        ok, error = prefstore.save_preferences(PREFS_FILE, target)
+        if not ok:
+            msg = f"回退失败：无法写入偏好文件（{error}）；当前已保存值保持不变。"
+            self.show_pref_error(msg)
+            self.app.status.set(msg)
+            self.preferences()
+            return
+        self.app._saved_prefs = target
+        self._apply_config(target)
+        self.clear_pref_error()
+        self.preferences()
+        basis = snapshot["basis"]
+        kind = {"user-confirmed": "用户确认", "simulated": "模拟依据",
+                "actual-run": "实际运行"}.get(basis["kind"], basis["kind"])
+        self.app.status.set(
+            f"已回退到已验证可用配置（{kind}：{basis['text']}）；原版配置未变。")
+
     def preferences(self, *_):
         a = self.app
         m, base, adapter = [x.get().strip() for x in (a.model, a.special_base, a.special_adapter)]
@@ -943,13 +1086,14 @@ class Workspace:
             special = (config if base and adapter else "尚未配齐基座和适配器")
             switch_note = ("本次普通复核开关：已勾选" if a.llm.get()
                            else "本次普通复核开关：未勾选（关闭）")
-            saved = _saved_preferences()
             current = {"model": m, "special_base": base,
                        "special_adapter": adapter}
-            if saved is None:
+            saved, saved_state = prefstore.load_preferences(PREFS_FILE)
+            if saved_state == "missing":
                 saved_note = "尚无已保存的简洁版偏好；当前输入来自原版配置或界面输入"
-            elif all(str(saved.get(key) or "").strip() == value
-                     for key, value in current.items()):
+            elif saved is None:
+                saved_note = "已保存偏好无法读取；当前输入仅本次界面有效"
+            elif saved == current:
                 saved_note = "三项路径与已保存值一致"
             else:
                 saved_note = "三项路径与已保存值不同（尚未保存，仅本次界面有效）"
@@ -959,6 +1103,23 @@ class Workspace:
             self.pref_plan.configure(
                 text=f"当前偏好：普通复核 {ordinary}；日志专项 {special}；"
                      f"{switch_note}；{saved_note}。")
+            snapshot, kg_state = prefstore.load_known_good(KNOWN_GOOD_FILE)
+            if snapshot is None:
+                reason = {"missing": "尚未记录已验证可用的配置",
+                          "unreadable": "回退依据文件无法读取",
+                          "invalid": "回退依据文件格式异常"}.get(kg_state, kg_state)
+                self.pref_verified.configure(
+                    text=f"回退依据：{reason}；不能回退。保存成功、路径检查通过都不等于已验证可用。")
+            else:
+                basis = snapshot["basis"]
+                kind = {"user-confirmed": "用户确认", "simulated": "模拟依据",
+                        "actual-run": "实际运行"}.get(basis["kind"], basis["kind"])
+                same = prefstore.clean_config(current) == snapshot["config"]
+                target = self._pref_label(snapshot["config"])
+                self.pref_verified.configure(
+                    text=f"回退依据：{target}（{kind}：{basis['text']}；记录于 {basis['recorded_at']}）；"
+                         + ("当前界面与已验证配置相同。" if same
+                            else "当前界面与已验证配置不同，可回退。"))
             self.pref_tasks.configure(
                 text="适用任务：普通复核 → 普通复核模型；日志专项复核 → 专项基座 + R5 适配器；"
                      "归档选读候选 R9 不接日志专项复核。")
@@ -1261,8 +1422,21 @@ class Workspace:
         self.display_record()
         if self.page != "history":
             self.show("history")
-        elif not any(self.records.get(k) == folder for k in self.tree.selection()):
+        elif not self._update_selected_row(folder):
             self.refresh()
+
+    def _update_selected_row(self, folder):
+        """同一路径重新打开时原地更新该行，避免列表仍显示旧模型名。"""
+        active = one_record(Path(folder))
+        key = next((k for k, path in self.records.items()
+                    if Path(path) == Path(folder)), None)
+        if active is None or key is None:
+            return False
+        self.tree.item(key, values=tuple(active[col] for col in self.columns))
+        self.tree.selection_set(key)
+        self.tree.focus(key)
+        self.tree.see(key)
+        return True
 
     def busy(self, running):
         a = self.app

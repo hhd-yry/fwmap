@@ -13,6 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from desk import prefstore  # noqa: E402
+from fwmap import modelidentity  # noqa: E402
 from desk.workspace_ui import (classify_failure, one_record,  # noqa: E402
                                 recent_records, record_counts, record_lines)
 
@@ -341,8 +343,14 @@ class WorkspaceTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.out = Path(tmp.name).resolve()
         for item in (patch.object(desktop, "PREFS", self.out / "preferences.json"),
+                     patch.object(desktop, "KNOWN_GOOD",
+                                  self.out / "preferences.known-good.json"),
                      patch.object(workspace_ui, "PREFS_FILE", self.out / "preferences.json"),
+                     patch.object(workspace_ui, "KNOWN_GOOD_FILE",
+                                  self.out / "preferences.known-good.json"),
                      patch.object(app, "OUT_DIR", self.out),
+                     patch.object(app, "save_config",
+                                  side_effect=AssertionError("写入原版配置")),
                      patch.object(app.App, "_tidy_out"),
                      patch.object(app.App, "_prefill_model"),
                      patch.object(app, "load_config", return_value={}),
@@ -383,6 +391,35 @@ class WorkspaceTests(unittest.TestCase):
         self.a.update()
         self.assertEqual(self.a.last_outdir, str(self.folder))
         self.assertEqual(self.a.last_run_id, "archive-1")
+
+    def _check_models(self, valid_paths):
+        valid = {str(p) for p in valid_paths}
+
+        def check(path):
+            return (str(path) in valid,
+                    "目录可用" if str(path) in valid else "这个目录不存在")
+        return check
+
+    def _set_inputs(self, model="", base="", adapter=""):
+        self.a.model.set(model)
+        self.a.special_base.set(base)
+        self.a.special_adapter.set(adapter)
+        self.w.preferences()
+
+    def _make_adapter(self, name, base, weight=b"adapter"):
+        folder = self.out / name
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "adapter_config.json").write_text(json.dumps({
+            "base_model_name_or_path": str(base)}), encoding="utf8")
+        (folder / "adapter_model.safetensors").write_bytes(weight)
+        return folder
+
+    def _reopen_app(self):
+        second = desktop.SimpleApp()
+        self.addCleanup(second.destroy)
+        second.withdraw()
+        second.update()
+        return second
 
     def test_new_task_and_history_stay_separate(self):
         self.assertEqual(self.w.page, "new")
@@ -464,7 +501,9 @@ class WorkspaceTests(unittest.TestCase):
         self.a.model.set("models/primary")
         self.a.special_base.set("models/base")
         self.a.special_adapter.set("models/R5")
-        with patch.object(app, "save_config", side_effect=AssertionError("写入原版配置")):
+        ok = {"ok": True, "errors": [], "warnings": [], "config": {}}
+        with patch.object(app, "save_config", side_effect=AssertionError("写入原版配置")), \
+                patch.object(desktop.prefstore, "validate_config", return_value=ok):
             self.a._save_cfg()
         saved = json.loads(desktop.PREFS.read_text(encoding="utf8"))
         self.assertEqual(saved["special_adapter"], "models/R5")
@@ -1009,6 +1048,215 @@ class WorkspaceTests(unittest.TestCase):
         self.assertIn("归档选读", text)
         w._close_window(w.ledger_window)
         self.assertIsNone(w.ledger_window)
+
+    def test_p1_cancel_edit_restores_saved_and_keeps_switch(self):
+        a, w = self.a, self.w
+        model_a, model_b = self.out / "p1-a", self.out / "p1-b"
+        model_a.mkdir()
+        model_b.mkdir()
+        prefs = self.out / "preferences.json"
+        prefstore.save_preferences(prefs, {"model": str(model_a)})
+        before = prefs.read_bytes()
+        with patch.object(app, "looks_like_model",
+                          side_effect=self._check_models([model_a, model_b])):
+            self._set_inputs(str(model_a))
+            self.assertIn("三项路径与已保存值一致", w.pref_plan.cget("text"))
+            a.model.set(str(model_b))
+            a.llm.set(True)
+            w.preferences()
+            self.assertIn("三项路径与已保存值不同", w.pref_plan.cget("text"))
+            w.b_cancel.invoke()
+            a.update()
+            self.assertEqual(a.model.get(), str(model_a))
+            self.assertTrue(a.llm.get())
+            self.assertEqual(prefs.read_bytes(), before)
+            self.assertIn("三项路径与已保存值一致", w.pref_plan.cget("text"))
+            self.assertIn("本次普通复核开关：已勾选", w.pref_plan.cget("text"))
+            self.assertIn("已取消编辑", a.status.get())
+
+    def test_p2_invalid_model_and_adapter_are_rejected(self):
+        a, w = self.a, self.w
+        model_a, model_b = self.out / "p2-a", self.out / "p2-b"
+        base, other = self.out / "p2-base", self.out / "p2-other"
+        for folder in (model_a, model_b, base, other):
+            folder.mkdir()
+        prefs = self.out / "preferences.json"
+        prefstore.save_preferences(prefs, {"model": str(model_a)})
+        before = prefs.read_bytes()
+        adapter_mismatch = self._make_adapter("p2-mismatch", other)
+        adapter_r9 = self._make_adapter("p2-r9", base)
+        with patch.object(app, "looks_like_model",
+                          side_effect=self._check_models([model_a, model_b, base])):
+            self._set_inputs(str(model_a))
+            # 缺目录：不替换已保存 A。
+            a.model.set(str(self.out / "p2-missing"))
+            a.update()
+            self.assertFalse(a._save_cfg())
+            self.assertIn("普通复核模型", w.pref_error.cget("text"))
+            self.assertIn("这个目录不存在", w.pref_error.cget("text"))
+            self.assertEqual(prefs.read_bytes(), before)
+            self.assertIn("三项路径与已保存值不同", w.pref_plan.cget("text"))
+            # 适配器基座不匹配。
+            a.model.set(str(model_a))
+            a.special_base.set(str(base))
+            a.special_adapter.set(str(adapter_mismatch))
+            a.update()
+            self.assertFalse(a._save_cfg())
+            self.assertIn("不匹配", w.pref_error.cget("text"))
+            self.assertEqual(prefs.read_bytes(), before)
+            # R9 权重任务不匹配。
+            a.special_adapter.set(str(adapter_r9))
+            a.update()
+            with patch.object(prefstore, "sha256_file",
+                              return_value=modelidentity.LEDGER["r9"]["weight_sha256"]):
+                self.assertFalse(a._save_cfg())
+            self.assertIn("任务不匹配", w.pref_error.cget("text"))
+            self.assertIn("R9", w.pref_error.cget("text"))
+            self.assertEqual(prefs.read_bytes(), before)
+        # 历史记录仍可浏览。
+        self.select_history()
+        self.assertIn("运行检查", w.current.get())
+
+    def test_p3_save_failure_keeps_old_and_reopen_reads_a(self):
+        a, w = self.a, self.w
+        model_a, model_b = self.out / "p3-a", self.out / "p3-b"
+        model_a.mkdir()
+        model_b.mkdir()
+        prefs = self.out / "preferences.json"
+        prefstore.save_preferences(prefs, {"model": str(model_a)})
+        before = prefs.read_bytes()
+        with patch.object(app, "looks_like_model",
+                          side_effect=self._check_models([model_a, model_b])):
+            self._set_inputs(str(model_a))
+            a.model.set(str(model_b))
+            w.preferences()
+            with patch.object(Path, "replace", side_effect=OSError("模拟替换失败")):
+                ok = a._save_cfg()
+            a.update()
+            self.assertFalse(ok)
+            self.assertIn("保存失败", w.pref_error.cget("text"))
+            self.assertIn("模拟替换失败", w.pref_error.cget("text"))
+            self.assertEqual(prefs.read_bytes(), before)
+            self.assertEqual(list(self.out.glob("*.tmp")), [])
+            self.assertIn("三项路径与已保存值不同", w.pref_plan.cget("text"))
+            second = self._reopen_app()
+            self.assertEqual(second.model.get(), str(model_a))
+            self.assertIn("三项路径与已保存值一致",
+                          second.workspace.pref_plan.cget("text"))
+
+    def test_p4_mark_verified_save_b_and_rollback_a(self):
+        a, w = self.a, self.w
+        model_a, model_b = self.out / "p4-a", self.out / "p4-b"
+        model_a.mkdir()
+        model_b.mkdir()
+        prefs = self.out / "preferences.json"
+        known = self.out / "preferences.known-good.json"
+        prefstore.save_preferences(prefs, {"model": str(model_a)})
+        before = prefs.read_bytes()
+        with patch.object(app, "looks_like_model",
+                          side_effect=self._check_models([model_a, model_b])):
+            self._set_inputs(str(model_a))
+            self.assertIn("尚未记录", w.pref_verified.cget("text"))
+            w.verify_confirm.set(True)
+            w.b_mark.invoke()
+            a.update()
+            snapshot, state = prefstore.load_known_good(known)
+            self.assertEqual(state, "")
+            self.assertEqual(snapshot["config"]["model"], str(model_a))
+            self.assertEqual(snapshot["basis"]["kind"], "user-confirmed")
+            self.assertIn("用户确认", w.pref_verified.cget("text"))
+            self.assertIn("用户勾选确认", w.pref_verified.cget("text"))
+            # 保存 B 后，回退依据仍是 A，不自动把 B 当作可回退版本。
+            a.model.set(str(model_b))
+            self.assertTrue(a._save_cfg())
+            a.update()
+            self.assertEqual(prefstore.load_preferences(prefs)[0]["model"], str(model_b))
+            self.assertEqual(prefstore.load_known_good(known)[0]["config"]["model"],
+                             str(model_a))
+            self.assertIn("当前界面与已验证配置不同", w.pref_verified.cget("text"))
+            # 回退到 A，原版配置未变，重开读回 A。
+            w.b_rollback.invoke()
+            a.update()
+            self.assertEqual(prefstore.load_preferences(prefs)[0]["model"], str(model_a))
+            self.assertEqual(prefs.read_bytes(), before)
+            self.assertEqual(a.model.get(), str(model_a))
+            self.assertIn("已回退到已验证可用配置", a.status.get())
+            self.assertIn("三项路径与已保存值一致", w.pref_plan.cget("text"))
+            self.assertIn("回退依据", w.pref_verified.cget("text"))
+            second = self._reopen_app()
+            self.assertEqual(second.model.get(), str(model_a))
+
+    def test_p5_no_usable_backup_keeps_current(self):
+        a, w = self.a, self.w
+        model_a, model_b = self.out / "p5-a", self.out / "p5-b"
+        model_a.mkdir()
+        model_b.mkdir()
+        prefs = self.out / "preferences.json"
+        known = self.out / "preferences.known-good.json"
+        prefstore.save_preferences(prefs, {"model": str(model_b)})
+        before = prefs.read_bytes()
+        with patch.object(app, "looks_like_model",
+                          side_effect=self._check_models([model_a, model_b])):
+            self._set_inputs(str(model_b))
+            # 1. 尚未记录 Verified 版本。
+            w.b_rollback.invoke()
+            a.update()
+            self.assertIn("尚未记录已验证可用", w.pref_error.cget("text"))
+            self.assertEqual(prefs.read_bytes(), before)
+            self.assertEqual(a.model.get(), str(model_b))
+            # 2. 备份不可读。
+            known.write_text("[", encoding="utf8")
+            w.b_rollback.invoke()
+            a.update()
+            self.assertIn("无法读取", w.pref_error.cget("text"))
+            self.assertEqual(prefs.read_bytes(), before)
+            self.assertEqual(a.model.get(), str(model_b))
+            # 3. 依据存在但目标已不可用：保留当前 B，不自动改选其他版本。
+            prefstore.save_known_good(
+                known, {"model": str(self.out / "gone-model")},
+                basis_kind="simulated", basis_text="模拟依据：A 曾可用")
+            w.b_rollback.invoke()
+            a.update()
+            self.assertIn("已验证配置已不可用", w.pref_error.cget("text"))
+            self.assertIn("这个目录不存在", w.pref_error.cget("text"))
+            self.assertEqual(prefs.read_bytes(), before)
+            self.assertEqual(a.model.get(), str(model_b))
+            self.assertTrue(known.is_file())
+
+    def test_same_path_dialog_reopen_updates_list_row_both_path_forms(self):
+        a, w = self.a, self.w
+        for form in ("backslash", "forward"):
+            with self.subTest(form=form):
+                folder = self.out / ("dialog-" + form)
+                folder.mkdir()
+                run_path = folder / "run.json"
+                base = {"input": "dialog.bin", "mode": "auto", "status": "completed",
+                        "started_at": "2026-12-14 10:00:00"}
+                run_path.write_text(json.dumps({**base, "run_id": "run-A", "llm": {
+                    "configured": "First-7B", "loaded": "First-7B"}}),
+                    encoding="utf8")
+                w.refresh()
+                w.show("history")
+                a.update()
+                rows = {path: key for key, path in w.records.items()}
+                w.tree.selection_set(rows[str(folder)])
+                a.update()
+                self.assertEqual(w.tree.item(w.tree.selection()[0], "values")[4], "7B")
+                run_path.write_text(json.dumps({**base, "run_id": "run-B", "llm": {
+                    "configured": "Second-1.5B", "loaded": "Second-1.5B"}}),
+                    encoding="utf8")
+                returned = str(folder)
+                if form == "forward":
+                    returned = returned.replace("\\", "/")
+                with patch.object(desktop.filedialog, "askdirectory", return_value=returned):
+                    a._open_archive()
+                a.update()
+                self.assertEqual(w.tree.item(w.tree.selection()[0], "values")[4], "1.5B")
+                self.assertIn("1.5B", w.detail.get())
+                self.assertEqual(a.last_run_id, "run-B")
+                self.assertIsNone(a.recover_context)
+                self.assertEqual(str(a.b_recover["state"]), "disabled")
+                self.assertIsNone(w.model_detail_window)
 
     def test_observation_stage_requires_explicit_success(self):
         # 同一组上下文分别重放：无适用、未完成、明确完成。
