@@ -150,7 +150,8 @@ class HistoryTests(unittest.TestCase):
                 (folder / "report.json").write_text(json.dumps({
                     "stats": {"chains": 3, "kept": 2}}), encoding="utf-8")
                 items = [{"id": "V1", "status": "suspected"}]
-                items += [{"id": "", "status": "suspected"}] * blank_count
+                items += [{"id": ("", "  ")[i % 2], "status": "suspected"}
+                          for i in range(blank_count)]
                 (folder / "verdicts.json").write_text(json.dumps({
                     "items": items}), encoding="utf-8")
                 counts = record_counts(folder)
@@ -166,6 +167,47 @@ class HistoryTests(unittest.TestCase):
                 self.assertIn("无法核对", text)
                 self.assertNotIn("未复核 1", text)
                 self.assertNotIn("未复核 0", text)
+
+    def test_record_counts_whitespace_id_is_blank(self):
+        # 纯空格编号不能被算成一条已复核判词。
+        folder = self.put("spaceid", input="demo.bin", status="completed")
+        (folder / "report.json").write_text(json.dumps({
+            "stats": {"chains": 3, "kept": 2}}), encoding="utf-8")
+        (folder / "verdicts.json").write_text(json.dumps({
+            "items": [{"id": "V1", "status": "suspected"},
+                      {"id": "  ", "status": "suspected"}]}), encoding="utf-8")
+        counts = record_counts(folder)
+        self.assertIsNone(counts["verdicts"])
+        self.assertIsNone(counts["unreviewed"])
+        self.assertTrue(any("缺少编号" in m for m in counts["missing"]),
+                        counts["missing"])
+
+    def test_record_counts_trimmed_duplicate_ids(self):
+        # 首尾空格不应把同一个编号变成两条独立判词。
+        folder = self.put("spacedup", input="demo.bin", status="completed")
+        (folder / "report.json").write_text(json.dumps({
+            "stats": {"chains": 3, "kept": 2}}), encoding="utf-8")
+        (folder / "verdicts.json").write_text(json.dumps({
+            "items": [{"id": "V1", "status": "suspected"},
+                      {"id": " V1 ", "status": "vulnerable"}]}),
+            encoding="utf-8")
+        counts = record_counts(folder)
+        self.assertIsNone(counts["verdicts"])
+        self.assertIsNone(counts["unreviewed"])
+        self.assertTrue(any("重复" in m for m in counts["missing"]),
+                        counts["missing"])
+
+        # 对照组：两个真实编号仍可精确计数。
+        control = self.put("tworealids", input="demo.bin", status="completed")
+        (control / "report.json").write_text(json.dumps({
+            "stats": {"chains": 3, "kept": 2}}), encoding="utf-8")
+        (control / "verdicts.json").write_text(json.dumps({
+            "items": [{"id": "V1", "status": "suspected"},
+                      {"id": "V2", "status": "vulnerable"}]}),
+            encoding="utf-8")
+        counts = record_counts(control)
+        self.assertEqual(counts["verdicts"], 2)
+        self.assertEqual(counts["unreviewed"], 0)
 
     def test_record_counts_malformed_items_are_not_empty_list(self):
         # 缺字段、null、类型错误都不能当成合法空列表；合法空列表才是 0。
@@ -573,6 +615,47 @@ class WorkspaceTests(unittest.TestCase):
 
         exercise(SimpleNamespace(keysym="Return"), "Return")
         exercise(SimpleNamespace(keysym="", x=1, y=1), "DoubleClick")
+
+    def test_manual_open_damaged_archive_clears_selection_and_log(self):
+        a, w = self.a, self.w
+        self.select_history()
+        self.assertIn("已打开记录", w.log_title.get())
+        bad = self.out / "bad-manual"
+        bad.mkdir()
+        (bad / "run.json").write_text("[]", encoding="utf8")
+        with patch.object(desktop.filedialog, "askdirectory",
+                          return_value=str(bad)):
+            a._open_archive()
+        a.update()
+        self.assertEqual(a.last_outdir, "")
+        self.assertEqual(w.tree.selection(), ())
+        self.assertIn("无法读取", w.log_title.get())
+        self.assertNotIn("已打开记录", w.log_title.get())
+        self.assertNotEqual(a.status.get(), "记录已打开")
+        self.assertEqual(str(a.b_report_open["state"]), "disabled")
+        # 未重新选择前，回车不得打开上一份 A。
+        a._open_report = Mock()
+        w.double_click(SimpleNamespace(keysym="Return"))
+        self.assertEqual(a._open_report.call_count, 0)
+        # 明确选择 A 后才允许打开 A。
+        rows = {path: key for key, path in w.records.items()}
+        w.tree.selection_set(rows[str(self.folder)])
+        a.update()
+        self.assertEqual(a.last_outdir, str(self.folder))
+        w.double_click(SimpleNamespace(keysym="Return"))
+        self.assertEqual(a._open_report.call_count, 1)
+
+    def test_cancel_open_archive_keeps_selection(self):
+        # 取消目录选择不是“选到坏目录”，原有选择和标题必须保留。
+        a, w = self.a, self.w
+        self.select_history()
+        before = (a.last_outdir, w.log_title.get(), a.status.get(),
+                  w.tree.selection())
+        with patch.object(desktop.filedialog, "askdirectory", return_value=""):
+            a._open_archive()
+        a.update()
+        self.assertEqual(before, (a.last_outdir, w.log_title.get(),
+                                  a.status.get(), w.tree.selection()))
 
     def test_observation_stage_requires_explicit_success(self):
         # 同一组上下文分别重放：无适用、未完成、明确完成。

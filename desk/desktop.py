@@ -97,11 +97,10 @@ class SimpleApp(app.App):
             return
         row = one_record(Path(folder))
         if not row:
-            self.last_outdir, self.last_mode, self.last_run_id = "", "", ""
-            self.started_at = 0.
-            self._log_clear()
-            self.workspace.show_record_error(
-                folder, "未找到可读的本地运行清单，未沿用上一条记录的内容。")
+            self.workspace.record_open_failed(
+                folder,
+                "未找到可读的本地运行清单，未沿用上一条记录的内容。",
+                "此记录无法读取，未打开其它记录。")
             return
         try:
             data = json.loads((Path(folder) / "run.json").read_text(encoding="utf-8-sig"))
@@ -109,9 +108,10 @@ class SimpleApp(app.App):
                 raise ValueError("run.json 不是对象")
             run_id = str(data.get("run_id") or "")
         except (OSError, ValueError, AttributeError, TypeError):
-            self.last_outdir, self.last_mode, self.last_run_id = "", "", ""
-            self._log_clear()
-            self.workspace.show_record_error(folder, "运行清单无法读取，未沿用上一条记录的内容。")
+            self.workspace.record_open_failed(
+                folder,
+                "运行清单无法读取，未沿用上一条记录的内容。",
+                "此记录无法读取，未打开其它记录。")
             return
         self.last_outdir, self.last_mode, self.last_run_id = str(folder), "archive", run_id
         self.started_at = 0.

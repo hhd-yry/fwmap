@@ -255,8 +255,8 @@ def record_counts(folder) -> dict:
         items = list(verdict_raw["items"])
     formal = [x for x in items if not x.get("_independent")]
     independent = [x for x in items if x.get("_independent")]
-    ids = [str(x.get("id") or "") for x in formal]
-    unnumbered = [x for x in formal if not str(x.get("id") or "")]
+    ids = [str(x.get("id") or "").strip() for x in formal]
+    unnumbered = [x for x in formal if not str(x.get("id") or "").strip()]
     duplicates = sorted({i for i in ids if i and ids.count(i) > 1})
 
     missing = []
@@ -894,6 +894,22 @@ class Workspace:
             if button is not None:
                 button.configure(state="disabled")
 
+    def record_open_failed(self, folder, reason: str, status: str) -> None:
+        """手动打开坏记录时，清掉旧记录、列表选择和日志标题。
+
+        只清界面状态，不打开任何报告；取消选择目录不会走到这里，
+        因此原选择和日志标题保持不变。
+        """
+        a = self.app
+        a.last_outdir, a.last_run_id, a.last_mode = "", "", ""
+        a.started_at, a.recover_context = 0.0, None
+        a._log_clear()
+        self.log_title.set("记录无法读取")
+        self.tree.selection_remove(*self.tree.selection())
+        self.refresh()
+        self.show_record_error(folder, reason)
+        a.status.set(status)
+
     def display_record(self):
         a = self.app
         d = a.last_outdir
@@ -1001,15 +1017,10 @@ class Workspace:
             return False
         if not one_record(Path(folder)):
             # 先断开当前记录，列表刷新时就不会重新选中上一份 A。
-            self.app.last_outdir, self.app.last_run_id, self.app.last_mode = "", "", ""
-            self.app.started_at, self.app.recover_context = 0.0, None
-            self.app._log_clear()
-            self.log_title.set("记录无法读取")
-            self.tree.selection_remove(*self.tree.selection())
-            self.refresh()
-            self.show_record_error(
-                folder, "此记录已经移走或不可读；未打开其它记录，请重新选择。")
-            self.app.status.set("此记录已经移走或不可读，未打开其它记录。")
+            self.record_open_failed(
+                folder,
+                "此记录已经移走或不可读；未打开其它记录，请重新选择。",
+                "此记录已经移走或不可读，未打开其它记录。")
             return False
         if not self.app.last_outdir or Path(folder) != Path(self.app.last_outdir):
             self.app._use_archive(folder)
