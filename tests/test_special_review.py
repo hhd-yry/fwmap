@@ -89,6 +89,47 @@ def fake_gen(replies):
     return gen, state
 
 
+FIXTURE = Path(__file__).resolve().parent / "fixtures" / "r13_acceptance.json"
+
+
+def sample_candidate(item: dict) -> dict:
+    """把验收样例里的最小逻辑输入变成选择器的候选结构。"""
+    oid = str(item.get("id") or "")
+    source = str(item.get("source") or "local")
+    execution_id = str(item.get("execution_id") or "")
+    rel = (f"observations/{oid}/observation.json" if source == "local"
+           else f"offline/evidence/{execution_id}/{oid}/observation.json")
+    obs = {"id": oid, "run": item.get("run")}
+    if item.get("has_log"):
+        obs["log"] = {"collected": True, "lines": 2, "app_lines": 0}
+    return {"path": Path(rel), "rel": rel, "source": source,
+            "execution_id": execution_id, "id": oid, "obs": obs}
+
+
+def sample_context(case_input: dict) -> dict:
+    run = case_input.get("run") or {}
+    imported = run.get("offline_import")
+    imported = imported if isinstance(imported, dict) else {}
+    export = case_input.get("export")
+    export = export if isinstance(export, dict) else {}
+    receipts = [r for r in (case_input.get("receipts") or [])
+                if isinstance(r, dict)]
+    registered = str(imported.get("execution_id") or "")
+    receipt = next((r for r in receipts
+                    if str(r.get("execution_id") or "") == registered), None)
+    return {"import": imported, "export": export, "registered": registered,
+            "receipt": receipt, "has_artifacts": bool(export or receipts)}
+
+
+def sample_label(selection: dict):
+    if not selection.get("ok"):
+        return None
+    chosen = selection["candidate"]
+    if chosen.get("source") == "local":
+        return "local"
+    return "offline/" + str(chosen.get("execution_id") or "")
+
+
 def main() -> int:
     ok = True
     tmp = Path(tempfile.mkdtemp(prefix="fwmap-special-"))
@@ -204,7 +245,7 @@ def main() -> int:
                 and "观察记录" in (cat2.get("reason") or ""), cat2.get("reason"))
 
     # 7.1) 离线 VM 导入的观察（offline/evidence/<execution>/<id>/observation.json）
-    #      也要能被专项复核使用；这类归档没有 observations/ 目录。
+    #      必须同时有登记、导出信息和收据，才能作为已核实材料进入复核。
     off_src = tmp / "offline-src"
     off_src.mkdir()
     off_arch = make_archive(off_src, run_id="offline-run-1")
@@ -219,13 +260,116 @@ def main() -> int:
                                    "obs-test-login/log.html")
     off_obs_path.write_text(json.dumps(off_obs, ensure_ascii=False),
                             encoding="utf-8")
+    bundle = "bundle-offline"
+    manifest = "a" * 64
+    result_sha = "b" * 64
+    run_off = json.loads((off_arch / "run.json").read_text(encoding="utf-8"))
+    run_off["offline_import"] = {
+        "execution_id": "exec-offline", "bundle_id": bundle,
+        "manifest_sha256": manifest, "result_sha256": result_sha,
+        "observations": ["obs-test-login"],
+    }
+    (off_arch / "run.json").write_text(json.dumps(run_off, ensure_ascii=False),
+                                       encoding="utf-8")
+    (off_arch / "offline" / "export.json").write_text(json.dumps({
+        "run_id": "offline-run-1", "bundle_id": bundle,
+        "manifest_sha256": manifest}), encoding="utf-8")
+    (off_arch / "offline" / "executions").mkdir(parents=True, exist_ok=True)
+    receipt_path = off_arch / "offline" / "executions" / "exec-offline.json"
+    receipt_path.write_text(json.dumps({
+        "execution_id": "exec-offline", "bundle_id": bundle,
+        "manifest_sha256": manifest, "result_sha256": result_sha,
+        "published": True, "observations": ["obs-test-login"],
+    }), encoding="utf-8")
     cat_off = SR.build_catalog(off_arch)
-    ok &= check("离线导入的观察可生成材料目录", cat_off.get("ok"),
+    ok &= check("完整导入的离线观察可生成材料目录", cat_off.get("ok"),
                 cat_off.get("reason"))
     ok &= check("离线观察材料仍是 r1..r10",
                 [m["id"] for m in cat_off.get("materials") or []]
                 == [f"r{i}" for i in range(1, 11)],
                 [m["id"] for m in cat_off.get("materials") or []])
+
+    # 同名本机旧记录不能挤掉本次已登记的离线记录。
+    import shutil
+    local_dir = off_arch / "observations" / "obs-test-login"
+    local_dir.mkdir(parents=True)
+    local_obs = json.loads(json.dumps(off_obs))
+    local_obs["run"] = "old-run"
+    (local_dir / "observation.json").write_text(
+        json.dumps(local_obs, ensure_ascii=False), encoding="utf-8")
+    cat_mix = SR.build_catalog(off_arch)
+    ok &= check("同名本机旧记录不挤掉本次离线记录",
+                cat_mix.get("ok")
+                and (cat_mix.get("observation") or {}).get("path", "").startswith(
+                    "offline/evidence/exec-offline/"),
+                (cat_mix.get("reason"), cat_mix.get("observation")))
+    shutil.rmtree(local_dir)
+
+    # 旧档只移动了文件、缺登记/导出/收据：可以浏览，但不能自动核实。
+    run_old = dict(run_off)
+    run_old.pop("offline_import", None)
+    (off_arch / "run.json").write_text(json.dumps(run_old, ensure_ascii=False),
+                                       encoding="utf-8")
+    (off_arch / "offline" / "export.json").unlink()
+    receipt_path.unlink()
+    cat_old = SR.build_catalog(off_arch)
+    ok &= check("旧档缺登记可浏览但不可自动核实", not cat_old.get("ok")
+                and "历史浏览" in (cat_old.get("reason") or ""),
+                cat_old.get("reason"))
+
+    # 7.2) 合成样例 B01–B16：先核对身份/执行归属，再选择材料（不加载模型）。
+    examples = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    reason_overrides = {"B03": "不匹配", "B11": "不匹配",
+                        "B16": "无法核实来源"}
+    results = {}
+    for case in examples.get("selection") or []:
+        cid = case["id"]
+        run = case.get("input", {}).get("run") or {}
+        candidates = [sample_candidate(c) for c in
+                      (case.get("input", {}).get("candidates") or [])]
+        context = sample_context(case.get("input", {}))
+        selection = SR._select_from_candidates(run, Path("."), candidates, context)
+        results[cid] = selection
+        expected = case.get("expected") or {}
+        ok &= check(f"{cid} 选中来源", sample_label(selection) == expected.get("selection"),
+                    (sample_label(selection), selection.get("reason")))
+        ok &= check(f"{cid} 是否已核实", bool(selection.get("ok")) == bool(expected.get("verified")),
+                    selection.get("reason"))
+        wanted = reason_overrides.get(cid, expected.get("reason") or "")
+        ok &= check(f"{cid} 原因可解释", wanted in (selection.get("reason") or ""),
+                    selection.get("reason"))
+        checked = selection.get("candidates") or []
+        selected = [m for m in checked if m.get("selected")]
+        ok &= check(f"{cid} 只选一个合格项",
+                    len(selected) == (1 if expected.get("selection") else 0),
+                    [(m.get("source"), m.get("execution_id"), m.get("selected"))
+                     for m in checked])
+        ok &= check(f"{cid} 每个候选都有结论",
+                    all(m.get("skip_reason") or m.get("selected") for m in checked),
+                    checked)
+        if expected.get("identity_method"):
+            ok &= check(f"{cid} 身份核对方式", (selection.get("identity") or {}).get(
+                "method") == expected["identity_method"], selection.get("identity"))
+
+    ok &= check("B01 旧本机记录未挤掉本次离线记录",
+                sample_label(results["B01"]) == "offline/exec-1",
+                results["B01"].get("reason"))
+    ok &= check("B02 本机优先且记录另一来源",
+                results["B02"].get("alternates")
+                and results["B02"].get("conflict") is False,
+                results["B02"].get("alternates"))
+    ok &= check("B04 跟随登记执行号而非较新副本",
+                sample_label(results["B04"]) == "offline/exec-1",
+                sample_label(results["B04"]))
+    # 反转候选顺序（模拟复制时间/目录排序变化）结论不变。
+    b05 = next(c for c in examples["selection"] if c["id"] == "B05")
+    reversed_selection = SR._select_from_candidates(
+        b05["input"]["run"], Path("."),
+        [sample_candidate(c) for c in reversed(b05["input"]["candidates"])],
+        sample_context(b05["input"]))
+    ok &= check("B05 不按复制时间选择", sample_label(reversed_selection) is None
+                and "登记执行号缺失" in (reversed_selection.get("reason") or ""),
+                reversed_selection.get("reason"))
 
     # 8) 复核页面转义
     fake_review = {"review_id": "review-x", "status": "submitted",

@@ -1,0 +1,976 @@
+{
+  "schema": "fwmap.r13.acceptance-examples.v1",
+  "purpose": "仅供 DS 在临时目录构造无模型、只读归档测试。所有输入为合成样例，预期标签用于核对语义，并不要求新增同名 API。",
+  "instructions": [
+    "每项独立，input 是最小逻辑输入，不是可导入的产品文件。采用现有 make_archive 补全无关必填字段。",
+    "B 组中 run 对应 run.json，export 对应 offline/export.json，receipts 对应 offline/executions 下登记文件。候选的 source、execution_id 和 id 决定模拟来源目录。has_log=true 需提供非空的合成日志结构。mtime 只用于检验复制顺序变化不影响结论。",
+    "哈希为标记值，只比较一致性。若底层需要文件内容摘要，按合成文件重算并保留对应冲突。空选择表示不得作为已核实材料自动进入复核，不影响历史浏览。",
+    "F、T、U 组独立检查事实、时间和界面状态。空值代表未知，不允许自动转成 0。预期结果不得写回来源。",
+    "这些样例未执行，不属于新的验收结果。"
+  ],
+  "selection": [
+    {
+      "id": "B01",
+      "title": "旧本机记录不能挤掉本次离线记录",
+      "input": {
+        "run": {
+          "run_id": "run-A",
+          "started_at": "2026-12-01 10:00:00",
+          "offline_import": {
+            "execution_id": "exec-1",
+            "bundle_id": "bundle-A",
+            "observations": [
+              "obs-1"
+            ],
+            "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "result_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        },
+        "export": {
+          "run_id": "run-A",
+          "bundle_id": "bundle-A",
+          "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "receipts": [
+          {
+            "execution_id": "exec-1",
+            "bundle_id": "bundle-A",
+            "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "result_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "observations": [
+              "obs-1"
+            ],
+            "published": true
+          }
+        ],
+        "candidates": [
+          {
+            "source": "local",
+            "id": "obs-1",
+            "run": "run-B",
+            "has_log": true,
+            "mtime": 500
+          },
+          {
+            "source": "offline",
+            "id": "obs-1",
+            "run": "run-A",
+            "execution_id": "exec-1",
+            "has_log": true,
+            "mtime": 100
+          }
+        ]
+      },
+      "expected": {
+        "selection": "offline/exec-1",
+        "reason": "已登记的同次离线记录",
+        "verified": true
+      }
+    },
+    {
+      "id": "B02",
+      "title": "同一观察本机和离线均已核实，默认本机并记录另一来源",
+      "input": {
+        "run": {
+          "run_id": "run-A",
+          "started_at": "2026-12-01 10:00:00",
+          "offline_import": {
+            "execution_id": "exec-1",
+            "bundle_id": "bundle-A",
+            "observations": [
+              "obs-1"
+            ],
+            "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "result_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        },
+        "export": {
+          "run_id": "run-A",
+          "bundle_id": "bundle-A",
+          "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "receipts": [
+          {
+            "execution_id": "exec-1",
+            "bundle_id": "bundle-A",
+            "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "result_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "observations": [
+              "obs-1"
+            ],
+            "published": true
+          }
+        ],
+        "candidates": [
+          {
+            "source": "local",
+            "id": "obs-1",
+            "run": "run-A",
+            "has_log": true,
+            "mtime": 500
+          },
+          {
+            "source": "offline",
+            "id": "obs-1",
+            "run": "run-A",
+            "execution_id": "exec-1",
+            "has_log": true,
+            "mtime": 100
+          }
+        ]
+      },
+      "expected": {
+        "selection": "local",
+        "reason": "本机记录归属匹配",
+        "verified": true
+      }
+    },
+    {
+      "id": "B03",
+      "title": "仅有旧运行记录",
+      "input": {
+        "run": {
+          "run_id": "run-A"
+        },
+        "export": null,
+        "receipts": [],
+        "candidates": [
+          {
+            "source": "local",
+            "id": "obs-1",
+            "run": "run-B",
+            "has_log": true,
+            "mtime": 500
+          }
+        ]
+      },
+      "expected": {
+        "selection": null,
+        "reason": "运行号不匹配",
+        "verified": false
+      }
+    },
+    {
+      "id": "B04",
+      "title": "较晚复制的其他执行不应覆盖登记执行",
+      "input": {
+        "run": {
+          "run_id": "run-A",
+          "started_at": "2026-12-01 10:00:00",
+          "offline_import": {
+            "execution_id": "exec-1",
+            "bundle_id": "bundle-A",
+            "observations": [
+              "obs-1"
+            ],
+            "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "result_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        },
+        "export": {
+          "run_id": "run-A",
+          "bundle_id": "bundle-A",
+          "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "receipts": [
+          {
+            "execution_id": "exec-1",
+            "bundle_id": "bundle-A",
+            "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "result_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "observations": [
+              "obs-1"
+            ],
+            "published": true
+          },
+          {
+            "execution_id": "exec-2",
+            "bundle_id": "bundle-A",
+            "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "result_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "observations": [
+              "obs-1"
+            ],
+            "published": true
+          }
+        ],
+        "candidates": [
+          {
+            "source": "offline",
+            "id": "obs-1",
+            "run": "run-A",
+            "execution_id": "exec-2",
+            "has_log": true,
+            "mtime": 900
+          },
+          {
+            "source": "offline",
+            "id": "obs-1",
+            "run": "run-A",
+            "execution_id": "exec-1",
+            "has_log": true,
+            "mtime": 100
+          }
+        ]
+      },
+      "expected": {
+        "selection": "offline/exec-1",
+        "reason": "已登记的同次离线记录",
+        "verified": true
+      }
+    },
+    {
+      "id": "B05",
+      "title": "两份离线记录都匹配但没有登记执行号",
+      "input": {
+        "run": {
+          "run_id": "run-A"
+        },
+        "export": {
+          "run_id": "run-A",
+          "bundle_id": "bundle-A",
+          "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "receipts": [
+          {
+            "execution_id": "exec-1",
+            "bundle_id": "bundle-A",
+            "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "result_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "observations": [
+              "obs-1"
+            ],
+            "published": true
+          },
+          {
+            "execution_id": "exec-2",
+            "bundle_id": "bundle-A",
+            "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "result_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "observations": [
+              "obs-1"
+            ],
+            "published": true
+          }
+        ],
+        "candidates": [
+          {
+            "source": "offline",
+            "id": "obs-1",
+            "run": "run-A",
+            "execution_id": "exec-2",
+            "has_log": true,
+            "mtime": 900
+          },
+          {
+            "source": "offline",
+            "id": "obs-1",
+            "run": "run-A",
+            "execution_id": "exec-1",
+            "has_log": true,
+            "mtime": 100
+          }
+        ]
+      },
+      "expected": {
+        "selection": null,
+        "reason": "登记执行号缺失，不按复制时间选择",
+        "verified": false
+      }
+    },
+    {
+      "id": "B06",
+      "title": "登记执行对应材料缺失，只剩其他执行",
+      "input": {
+        "run": {
+          "run_id": "run-A",
+          "started_at": "2026-12-01 10:00:00",
+          "offline_import": {
+            "execution_id": "exec-1",
+            "bundle_id": "bundle-A",
+            "observations": [
+              "obs-1"
+            ],
+            "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "result_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        },
+        "export": {
+          "run_id": "run-A",
+          "bundle_id": "bundle-A",
+          "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "receipts": [
+          {
+            "execution_id": "exec-1",
+            "bundle_id": "bundle-A",
+            "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "result_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "observations": [
+              "obs-1"
+            ],
+            "published": true
+          },
+          {
+            "execution_id": "exec-2",
+            "bundle_id": "bundle-A",
+            "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "result_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "observations": [
+              "obs-1"
+            ],
+            "published": true
+          }
+        ],
+        "candidates": [
+          {
+            "source": "offline",
+            "id": "obs-1",
+            "run": "run-A",
+            "execution_id": "exec-2",
+            "has_log": true,
+            "mtime": 900
+          }
+        ]
+      },
+      "expected": {
+        "selection": null,
+        "reason": "登记执行材料缺失",
+        "verified": false
+      }
+    },
+    {
+      "id": "B07",
+      "title": "旧归档仅一份离线材料，缺少登记和收据",
+      "input": {
+        "run": {
+          "run_id": "run-A"
+        },
+        "export": null,
+        "receipts": [],
+        "candidates": [
+          {
+            "source": "offline",
+            "id": "obs-1",
+            "run": "run-A",
+            "execution_id": "exec-1",
+            "has_log": true,
+            "mtime": 100
+          }
+        ]
+      },
+      "expected": {
+        "selection": null,
+        "reason": "仅供历史浏览，执行归属未核实",
+        "verified": false
+      }
+    },
+    {
+      "id": "B08",
+      "title": "收据结果摘要不一致",
+      "input": {
+        "run": {
+          "run_id": "run-A",
+          "started_at": "2026-12-01 10:00:00",
+          "offline_import": {
+            "execution_id": "exec-1",
+            "bundle_id": "bundle-A",
+            "observations": [
+              "obs-1"
+            ],
+            "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "result_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        },
+        "export": {
+          "run_id": "run-A",
+          "bundle_id": "bundle-A",
+          "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "receipts": [
+          {
+            "execution_id": "exec-1",
+            "bundle_id": "bundle-A",
+            "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "result_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "observations": [
+              "obs-1"
+            ],
+            "published": true
+          }
+        ],
+        "candidates": [
+          {
+            "source": "offline",
+            "id": "obs-1",
+            "run": "run-A",
+            "execution_id": "exec-1",
+            "has_log": true,
+            "mtime": 100
+          }
+        ]
+      },
+      "expected": {
+        "selection": null,
+        "reason": "收据与登记摘要冲突",
+        "verified": false
+      }
+    },
+    {
+      "id": "B09",
+      "title": "收据存在但未发布",
+      "input": {
+        "run": {
+          "run_id": "run-A",
+          "started_at": "2026-12-01 10:00:00",
+          "offline_import": {
+            "execution_id": "exec-1",
+            "bundle_id": "bundle-A",
+            "observations": [
+              "obs-1"
+            ],
+            "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "result_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        },
+        "export": {
+          "run_id": "run-A",
+          "bundle_id": "bundle-A",
+          "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "receipts": [
+          {
+            "execution_id": "exec-1",
+            "bundle_id": "bundle-A",
+            "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "result_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "observations": [
+              "obs-1"
+            ],
+            "published": false
+          }
+        ],
+        "candidates": [
+          {
+            "source": "offline",
+            "id": "obs-1",
+            "run": "run-A",
+            "execution_id": "exec-1",
+            "has_log": true,
+            "mtime": 100
+          }
+        ]
+      },
+      "expected": {
+        "selection": null,
+        "reason": "已接收，尚未发布",
+        "verified": false
+      }
+    },
+    {
+      "id": "B10",
+      "title": "无运行号的本机旧记录允许按启动时间核对",
+      "input": {
+        "run": {
+          "started_at": "2026-12-01 10:00:00"
+        },
+        "export": null,
+        "receipts": [],
+        "candidates": [
+          {
+            "source": "local",
+            "id": "obs-1",
+            "run": "2026-12-01 10:00:00",
+            "has_log": true,
+            "mtime": 500
+          }
+        ]
+      },
+      "expected": {
+        "selection": "local",
+        "reason": "本机记录归属匹配",
+        "verified": true,
+        "identity_method": "started_at"
+      }
+    },
+    {
+      "id": "B11",
+      "title": "已有运行号时，启动时间不能消除冲突",
+      "input": {
+        "run": {
+          "run_id": "run-A",
+          "started_at": "2026-12-01 10:00:00"
+        },
+        "export": null,
+        "receipts": [],
+        "candidates": [
+          {
+            "source": "local",
+            "id": "obs-1",
+            "run": "2026-12-01 10:00:00",
+            "has_log": true,
+            "mtime": 500
+          }
+        ]
+      },
+      "expected": {
+        "selection": null,
+        "reason": "运行号不匹配",
+        "verified": false
+      }
+    },
+    {
+      "id": "B12",
+      "title": "非本任务记录不能影响本次选择",
+      "input": {
+        "run": {
+          "run_id": "run-A",
+          "started_at": "2026-12-01 10:00:00",
+          "offline_import": {
+            "execution_id": "exec-1",
+            "bundle_id": "bundle-A",
+            "observations": [
+              "obs-1"
+            ],
+            "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "result_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        },
+        "export": {
+          "run_id": "run-A",
+          "bundle_id": "bundle-A",
+          "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "receipts": [
+          {
+            "execution_id": "exec-1",
+            "bundle_id": "bundle-A",
+            "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "result_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "observations": [
+              "obs-1"
+            ],
+            "published": true
+          }
+        ],
+        "candidates": [
+          {
+            "source": "local",
+            "id": "obs-1",
+            "run": "run-A",
+            "has_log": false,
+            "mtime": 500
+          },
+          {
+            "source": "offline",
+            "id": "obs-1",
+            "run": "run-A",
+            "execution_id": "exec-1",
+            "has_log": true,
+            "mtime": 100
+          }
+        ]
+      },
+      "expected": {
+        "selection": "offline/exec-1",
+        "reason": "已登记的同次离线记录",
+        "verified": true
+      }
+    },
+    {
+      "id": "B13",
+      "title": "缺收据时避免验证身份假阳性",
+      "input": {
+        "run": {
+          "run_id": "run-A",
+          "started_at": "2026-12-01 10:00:00",
+          "offline_import": {
+            "execution_id": "exec-1",
+            "bundle_id": "bundle-A",
+            "observations": [
+              "obs-1"
+            ],
+            "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "result_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        },
+        "export": {
+          "run_id": "run-A",
+          "bundle_id": "bundle-A",
+          "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "receipts": [],
+        "candidates": [
+          {
+            "source": "offline",
+            "id": "obs-1",
+            "run": "run-A",
+            "execution_id": "exec-1",
+            "has_log": true,
+            "mtime": 100
+          }
+        ]
+      },
+      "expected": {
+        "selection": null,
+        "reason": "仍可浏览，缺执行收据",
+        "verified": false
+      }
+    },
+    {
+      "id": "B14",
+      "title": "导出包与登记不一致",
+      "input": {
+        "run": {
+          "run_id": "run-A",
+          "started_at": "2026-12-01 10:00:00",
+          "offline_import": {
+            "execution_id": "exec-1",
+            "bundle_id": "bundle-A",
+            "observations": [
+              "obs-1"
+            ],
+            "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "result_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        },
+        "export": {
+          "run_id": "run-A",
+          "bundle_id": "bundle-X",
+          "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "receipts": [
+          {
+            "execution_id": "exec-1",
+            "bundle_id": "bundle-A",
+            "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "result_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "observations": [
+              "obs-1"
+            ],
+            "published": true
+          }
+        ],
+        "candidates": [
+          {
+            "source": "offline",
+            "id": "obs-1",
+            "run": "run-A",
+            "execution_id": "exec-1",
+            "has_log": true,
+            "mtime": 100
+          }
+        ]
+      },
+      "expected": {
+        "selection": null,
+        "reason": "包号不一致",
+        "verified": false
+      }
+    },
+    {
+      "id": "B15",
+      "title": "收据无对应观察编号",
+      "input": {
+        "run": {
+          "run_id": "run-A",
+          "started_at": "2026-12-01 10:00:00",
+          "offline_import": {
+            "execution_id": "exec-1",
+            "bundle_id": "bundle-A",
+            "observations": [
+              "obs-1"
+            ],
+            "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "result_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        },
+        "export": {
+          "run_id": "run-A",
+          "bundle_id": "bundle-A",
+          "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "receipts": [
+          {
+            "execution_id": "exec-1",
+            "bundle_id": "bundle-A",
+            "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "result_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "observations": [
+              "obs-2"
+            ],
+            "published": true
+          }
+        ],
+        "candidates": [
+          {
+            "source": "offline",
+            "id": "obs-1",
+            "run": "run-A",
+            "execution_id": "exec-1",
+            "has_log": true,
+            "mtime": 100
+          }
+        ]
+      },
+      "expected": {
+        "selection": null,
+        "reason": "观察编号不匹配",
+        "verified": false
+      }
+    },
+    {
+      "id": "B16",
+      "title": "本机记录无关联运行标识",
+      "input": {
+        "run": {
+          "run_id": "run-A"
+        },
+        "export": null,
+        "receipts": [],
+        "candidates": [
+          {
+            "source": "local",
+            "id": "obs-1",
+            "run": null,
+            "has_log": true,
+            "mtime": 500
+          }
+        ]
+      },
+      "expected": {
+        "selection": null,
+        "reason": "无法核实来源，保留未知",
+        "verified": false
+      }
+    }
+  ],
+  "display": [
+    {
+      "id": "F01",
+      "title": "完整日志范围与请求时间未知可以同时成立",
+      "input": {
+        "observation": {
+          "observation_ok": true,
+          "log": {
+            "channel": {
+              "ok": true,
+              "pre": true,
+              "post": true
+            },
+            "window": {
+              "complete": true,
+              "start": 10,
+              "end": 70
+            },
+            "collected": true,
+            "lines": 2,
+            "app_lines": 0,
+            "read_full": true,
+            "truncated": false
+          },
+          "result": {
+            "kind": "no_event"
+          },
+          "related_events": 0
+        },
+        "review": {
+          "status": "submitted",
+          "final": {
+            "claim": "采集无效"
+          }
+        }
+      },
+      "expected": {
+        "channel": "通过",
+        "range": "完整",
+        "time_relation": "未核实",
+        "app_lines": 0,
+        "related_events": 0,
+        "original": "no_event",
+        "advice": "采集无效",
+        "review_flag": "待人工核对",
+        "rewrite_original": false
+      }
+    },
+    {
+      "id": "F02",
+      "title": "未采集时不能把占位零当作实测值",
+      "input": {
+        "observation": {
+          "observation_ok": false,
+          "log": {
+            "collected": false,
+            "app_lines": 0
+          },
+          "result": {
+            "kind": "incomplete"
+          }
+        }
+      },
+      "expected": {
+        "channel": "未记录",
+        "range": "未核实",
+        "time_relation": "未核实",
+        "app_lines": null,
+        "display": "未记录",
+        "rewrite_original": false
+      }
+    },
+    {
+      "id": "F03",
+      "title": "自检明确失败和自检未记录分别展示",
+      "input": {
+        "observation": {
+          "observation_ok": false,
+          "log": {
+            "collected": true,
+            "channel": {
+              "ok": false,
+              "pre": true,
+              "post": false
+            },
+            "window": {
+              "complete": false
+            },
+            "app_lines": 0
+          },
+          "result": {
+            "kind": "incomplete"
+          }
+        }
+      },
+      "expected": {
+        "channel": "未通过",
+        "range": "不完整",
+        "time_relation": "未核实",
+        "no_event_confirmed": false
+      }
+    },
+    {
+      "id": "F04",
+      "title": "应用日志行数与归属本次的事件数不能混用",
+      "input": {
+        "observation": {
+          "observation_ok": true,
+          "log": {
+            "channel": {
+              "ok": true,
+              "pre": true,
+              "post": true
+            },
+            "window": {
+              "complete": true,
+              "start": 10,
+              "end": 70
+            },
+            "collected": true,
+            "lines": 4,
+            "app_lines": 2,
+            "read_full": true,
+            "truncated": false
+          },
+          "result": {
+            "kind": "no_event"
+          },
+          "related_events": 0
+        }
+      },
+      "expected": {
+        "app_lines": 2,
+        "related_events": 0,
+        "no_event_scope": "仅限本次操作和日志来源"
+      }
+    },
+    {
+      "id": "T01",
+      "title": "分开计算主机、阶段和后续复核时间",
+      "input": {
+        "run": {
+          "started_at": "2026-12-01 10:00:00",
+          "finished_at": "2026-12-01 10:13:30"
+        },
+        "report": {
+          "stats": {
+            "elapsed": 784.5
+          }
+        },
+        "review": {
+          "timings": {
+            "total_s": 43.256
+          }
+        }
+      },
+      "expected": {
+        "host_seconds": 810,
+        "analysis_seconds": 784.5,
+        "review_seconds": 43.256
+      }
+    },
+    {
+      "id": "T02",
+      "title": "没有结束时间不虚构耗时",
+      "input": {
+        "run": {
+          "started_at": "2026-12-01 10:00:00"
+        }
+      },
+      "expected": {
+        "host_seconds": null,
+        "display": "未记录"
+      }
+    },
+    {
+      "id": "U01",
+      "title": "不同范围的计数不能相减",
+      "input": {
+        "candidates": 39,
+        "kept": 35,
+        "linked_verdicts": 8,
+        "suspected_in_linked": 8,
+        "independent_verdicts": 1,
+        "confirmed_in_linked": 0
+      },
+      "expected": {
+        "retained_without_verdict": 27,
+        "confirmed_in_linked": 0,
+        "independent_verdicts": 1
+      }
+    },
+    {
+      "id": "U02",
+      "title": "同名记录先后切换且回调乱序",
+      "input": {
+        "selection_order": [
+          "A",
+          "B"
+        ],
+        "reply_order": [
+          "B",
+          "A"
+        ],
+        "records": {
+          "A": {
+            "title": "样例一",
+            "configured": "7B",
+            "loaded": "7B",
+            "has_import": true
+          },
+          "B": {
+            "title": "样例一",
+            "configured": "7B",
+            "loaded": "1.5B",
+            "has_import": false
+          }
+        }
+      },
+      "expected": {
+        "selected": "B",
+        "configured": "7B",
+        "loaded": "1.5B",
+        "has_import": false,
+        "stale_response_ignored": true
+      }
+    }
+  ]
+}

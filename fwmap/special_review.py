@@ -177,41 +177,254 @@ def _first_int_or_none(pattern: str, text: str):
     return int(m.group(1)) if m else None
 
 
+def _candidate_entry(archive: Path, path: Path, source: str,
+                     execution_id: str = "") -> dict:
+    """一个观察候选：保留来源、相对路径、编号和执行号，不在收集阶段去重。"""
+    rel = path.relative_to(archive).as_posix()
+    entry = {"path": path, "rel": rel, "source": source,
+             "execution_id": str(execution_id or "")}
+    obs = _load_json_file(path)
+    if not isinstance(obs, dict):
+        entry.update({"obs": {}, "id": path.parent.name,
+                      "read_error": "观察文件读取失败或不是对象"})
+        return entry
+    entry["obs"] = obs
+    entry["id"] = str(obs.get("id") or path.parent.name)
+    return entry
+
+
 def _observation_candidates(archive_dir):
-    """收集本归档可复核的观察记录。
+    """收集本归档可复核的观察记录（本机 + 离线），不做同名去重。
 
     - 本机 VM 期间产生的观察在 `observations/<id>/observation.json`；
-    - 离线 VM 导入的观察由 `observation attach` 落在
-      `offline/evidence/<execution>/<id>/observation.json`，此前不在扫描范围内，
-      导致“主机报告 + 离线观察”归档永远无法专项复核。两处都收，按 id 去重，
-      优先本机目录。
+    - 离线 VM 导入的观察在 `offline/evidence/<execution_id>/<id>/observation.json`。
+    同名候选可能在两个来源同时存在，也可能来自不同执行；身份核对必须在收集之后，
+    否则旧的本机记录会把本次有效的离线记录挤掉。
     """
     archive = Path(archive_dir)
     found = []
-    obs_root = archive / "observations"
-    if obs_root.is_dir():
-        found.extend(sorted(obs_root.glob("*/observation.json")))
+    local_root = archive / "observations"
+    if local_root.is_dir():
+        for p in sorted(local_root.glob("*/observation.json")):
+            found.append(_candidate_entry(archive, p, "local"))
     evidence_root = archive / "offline" / "evidence"
     if evidence_root.is_dir():
-        # 同一观察可能被多次导入（执行号不同），先按修改时间新的在前，去重留最新的。
-        offline = sorted(evidence_root.glob("*/*/observation.json"),
-                         key=lambda p: p.stat().st_mtime if p.is_file() else 0,
-                         reverse=True)
-        found.extend(offline)
-    out = []
-    seen = set()
-    for p in found:
-        obs = _load_json_file(p)
-        if not isinstance(obs, dict):
+        for p in sorted(evidence_root.glob("*/*/observation.json")):
+            parts = p.relative_to(archive).parts
+            execution_id = parts[2] if len(parts) >= 4 else ""
+            found.append(_candidate_entry(archive, p, "offline", execution_id))
+    return found
+
+
+def _offline_context(run, archive_dir) -> dict:
+    """读取离线导入的登记、导出信息和收据；只读，不改文件。"""
+    archive = Path(archive_dir)
+    imported = run.get("offline_import")
+    imported = imported if isinstance(imported, dict) else {}
+    export = _load_json_file(archive / "offline" / "export.json")
+    export = export if isinstance(export, dict) else {}
+    registered = str(imported.get("execution_id") or "") if imported else ""
+    receipt = None
+    if registered:
+        receipt = _load_json_file(
+            archive / "offline" / "executions" / f"{registered}.json")
+        if not isinstance(receipt, dict):
+            receipt = None
+    executions = archive / "offline" / "executions"
+    receipt_files = list(executions.glob("*.json")) if executions.is_dir() else []
+    return {"import": imported, "export": export, "registered": registered,
+            "receipt": receipt, "has_artifacts": bool(export or receipt_files)}
+
+
+def _offline_candidate_state(context: dict, candidate: dict) -> dict:
+    """核对离线候选的登记号、收据、包号和观察编号。
+
+    返回 {"status": ..., "reason": ...}；status=ok 才允许进入后续选择。
+    """
+    imported = context.get("import") or {}
+    export = context.get("export") or {}
+    registered = str(context.get("registered") or "")
+    if not imported:
+        # 没有导入登记：不能把复制时间或目录顺序当作执行归属。
+        if context.get("has_artifacts"):
+            return {"status": "unregistered",
+                    "reason": "登记执行号缺失，不按复制时间选择"}
+        return {"status": "unverified", "reason": "仅供历史浏览，执行归属未核实"}
+    if not registered:
+        return {"status": "unregistered",
+                "reason": "登记执行号缺失，不按复制时间选择"}
+    receipt = context.get("receipt")
+    if not isinstance(receipt, dict):
+        return {"status": "receipt_missing", "reason": "仍可浏览，缺执行收据"}
+    for key, reason in (("bundle_id", "包号不一致"),
+                        ("manifest_sha256", "清单摘要不一致")):
+        if imported.get(key) and export.get(key) \
+                and str(imported[key]) != str(export[key]):
+            return {"status": "export_mismatch", "reason": reason}
+    if str(receipt.get("execution_id") or "") != registered:
+        return {"status": "receipt_mismatch", "reason": "收据执行号与登记不一致"}
+    for key in ("bundle_id", "manifest_sha256"):
+        if imported.get(key) and str(receipt.get(key) or "") != str(imported[key]):
+            return {"status": "receipt_mismatch",
+                    "reason": "收据与登记清单冲突"}
+    if imported.get("result_sha256") \
+            and str(receipt.get("result_sha256") or "") != str(imported["result_sha256"]):
+        return {"status": "receipt_mismatch", "reason": "收据与登记摘要冲突"}
+    if receipt.get("published") is not True:
+        return {"status": "unpublished", "reason": "已接收，尚未发布"}
+    observed = [str(x) for x in (receipt.get("observations") or [])]
+    if str(candidate.get("id") or "") not in observed:
+        return {"status": "id_mismatch", "reason": "观察编号不匹配"}
+    if str(candidate.get("execution_id") or "") != registered:
+        return {"status": "other_execution", "reason": "不是登记执行号"}
+    return {"status": "ok", "reason": "已登记的同次离线记录"}
+
+
+def _selection_checked(candidate: dict, identity: dict, state: dict) -> dict:
+    obs = candidate.get("obs") or {}
+    return {
+        "path": candidate.get("rel"),
+        "source": candidate.get("source"),
+        "id": candidate.get("id"),
+        "execution_id": candidate.get("execution_id") or "",
+        "identity": {"status": identity.get("status"),
+                     "method": identity.get("method"),
+                     "reason": identity.get("reason"),
+                     "compared": identity.get("compared")},
+        "is_log": _is_log_observation(obs),
+        "execution": {"status": state.get("status"),
+                      "reason": state.get("reason")},
+        "selected": False,
+        "skip_reason": "",
+    }
+
+
+def _skip_reason_for(meta: dict) -> str:
+    if meta["identity"]["status"] == "mismatch":
+        return "来源不匹配"
+    if meta["identity"]["status"] in ("unverified", "read_error"):
+        return "来源未核对"
+    if not meta["is_log"]:
+        return "不是系统日志观察"
+    if meta["execution"]["status"] != "ok":
+        return str(meta["execution"]["reason"] or "执行归属未核实")
+    return "未选中"
+
+
+def _selection_failure(stage: str, reason: str, checked: list[dict],
+                       identity: dict | None = None) -> dict:
+    for meta in checked:
+        if not meta.get("selected") and not meta.get("skip_reason"):
+            meta["skip_reason"] = _skip_reason_for(meta)
+    return {"ok": False, "stage": stage, "reason": reason,
+            "identity": identity, "candidates": checked}
+
+
+def _select_from_candidates(run, archive_dir, candidates, context,
+                            preferred_execution: str = "") -> dict:
+    """在候选集合上做身份、类型、执行归属核对，再选择材料。"""
+    checked = []
+    for c in candidates:
+        if c.get("read_error"):
+            identity = {"status": "read_error", "method": "none",
+                        "reason": c["read_error"], "compared": {}}
+        else:
+            identity = _check_observation_identity(run, c.get("obs") or {}, archive_dir)
+        if preferred_execution and c.get("source") != "offline":
+            state = {"status": "not_selected_execution",
+                     "reason": "用户指定了历史执行，不展示其它来源"}
+        elif c.get("source") == "offline":
+            state = _offline_candidate_state(context, c)
+        else:
+            state = {"status": "ok", "reason": "本机记录"}
+        checked.append(_selection_checked(c, identity, state))
+
+    eligible = []
+    for c, meta in zip(candidates, checked):
+        if meta["identity"]["status"] != "match" or not meta["is_log"]:
             continue
-        oid = str(obs.get("id") or "")
-        if oid:
-            if oid in seen:
+        if meta["execution"]["status"] != "ok":
+            continue
+        if preferred_execution and (c.get("source") != "offline"
+                                    or str(c.get("execution_id") or "") != preferred_execution):
+            continue
+        eligible.append((c, meta))
+
+    if eligible:
+        local = [(c, m) for c, m in eligible if c.get("source") == "local"]
+        chosen, chosen_meta = local[0] if local else eligible[0]
+        chosen_meta["selected"] = True
+        chosen_meta["skip_reason"] = ""
+        alternates = []
+        for c, meta in zip(candidates, checked):
+            if meta["selected"]:
                 continue
-            seen.add(oid)
-        out.append({"path": p, "rel": p.relative_to(archive).as_posix(),
-                    "obs": obs})
-    return out
+            if meta["identity"]["status"] != "match":
+                meta["skip_reason"] = "来源不匹配"
+            elif not meta["is_log"]:
+                meta["skip_reason"] = "不是系统日志观察"
+            elif meta["execution"]["status"] != "ok":
+                meta["skip_reason"] = meta["execution"]["reason"]
+            else:
+                meta["skip_reason"] = "另有可用记录，按来源优先级选择"
+                alternates.append(meta["path"])
+        conflict = False
+        if alternates:
+            # 同一观察来自两个可用来源时，内容不同要在复核页标“待核对”。
+            fingerprints = {json.dumps(c.get("obs") or {}, ensure_ascii=False,
+                                       sort_keys=True) for c, _ in eligible}
+            conflict = len(fingerprints) > 1
+        reason = ("本机记录归属匹配" if chosen.get("source") == "local"
+                  else "已登记的同次离线记录")
+        return {"ok": True, "stage": "selected", "reason": reason,
+                "candidate": chosen, "identity": chosen_meta["identity"],
+                "candidates": checked, "alternates": alternates,
+                "conflict": conflict}
+
+    # 没有合格项：先给能落到具体执行问题的原因，再退回身份/类型原因。
+    registered = str(context.get("registered") or "")
+    offline_candidates = [c for c in candidates if c.get("source") == "offline"]
+    if registered and offline_candidates and not any(
+            str(c.get("execution_id") or "") == registered for c in offline_candidates):
+        return _selection_failure("execution", "登记执行材料缺失", checked)
+    for meta in checked:
+        if meta["source"] == "offline" and meta["execution"]["status"] in (
+                "unregistered", "receipt_missing", "receipt_mismatch",
+                "unpublished", "id_mismatch", "export_mismatch",
+                "other_execution", "unverified"):
+            return _selection_failure("execution", meta["execution"]["reason"], checked)
+    mismatched = [m for m in checked if m["identity"]["status"] == "mismatch"]
+    if mismatched:
+        first = mismatched[0]
+        return _selection_failure(
+            "identity", "来源不匹配：" + str(first["identity"]["reason"])
+            + "（该观察不能用于本次运行）", checked, first["identity"])
+    unverified = [m for m in checked if m["identity"]["status"] == "unverified"]
+    if unverified:
+        first = unverified[0]
+        return _selection_failure(
+            "identity", "来源未核对：" + str(first["identity"]["reason"]),
+            checked, first["identity"])
+    read_errors = [m for m in checked if m["identity"]["status"] == "read_error"]
+    if read_errors:
+        return _selection_failure("catalog", "观察文件读取失败", checked,
+                                  read_errors[0]["identity"])
+    return _selection_failure(
+        "catalog", "找到属于本次运行的观察，但没有系统日志观察记录"
+        "（log 结构缺失），不能生成“日志窗口”材料", checked)
+
+
+def _select_observation(run, archive_dir, preferred_execution: str = ""):
+    """先核对身份与执行归属，再选择材料；失败时返回可展示原因。"""
+    candidates = _observation_candidates(archive_dir)
+    if not candidates:
+        return {"ok": False, "stage": "catalog",
+                "reason": "归档里没有可用的观察记录"
+                          "（observations/ 或 offline/evidence/）",
+                "candidates": []}
+    context = _offline_context(run, archive_dir)
+    return _select_from_candidates(run, archive_dir, candidates, context,
+                                   preferred_execution=preferred_execution)
 
 
 def _check_observation_identity(run, obs, archive_dir):
@@ -237,11 +450,12 @@ def _check_observation_identity(run, obs, archive_dir):
         if actual is None:
             return {**base, "method": "run_id", "status": "unverified",
                     "expected": expected, "actual": None,
-                    "reason": "run.json 有 run_id，但 observation.json 没有 run"}
+                    "reason": "无法核实来源：run.json 有 run_id，"
+                              "但 observation.json 没有 run"}
         if actual != expected:
             return {**base, "method": "run_id", "status": "mismatch",
                     "expected": expected, "actual": actual,
-                    "reason": f"run_id 不一致：run.json={expected}，"
+                    "reason": f"运行号不匹配：run_id 不一致：run.json={expected}，"
                               f"observation.json={actual}"}
         return {**base, "method": "run_id", "status": "match",
                 "expected": expected, "actual": actual}
@@ -261,63 +475,13 @@ def _check_observation_identity(run, obs, archive_dir):
         return {**base, "method": "started_at", "status": "match",
                 "expected": expected, "actual": actual}
     return {**base, "method": "none", "status": "unverified",
-            "reason": "run.json 没有 run_id/started_at，无法核对观察来源"}
+            "reason": "无法核实来源：run.json 没有 run_id/started_at"}
 
 
 def _is_log_observation(obs):
     """对应本项日志检查：观察里有 log 结构（日志观察才会写）。"""
     log = obs.get("log")
     return isinstance(log, dict) and bool(log)
-
-
-def _observation_score(obs):
-    log = obs.get("log") or {}
-    op = obs.get("operation") or {}
-    result = obs.get("result") or {}
-    return (1 if log.get("collected") and "lines" in log else 0,
-            1 if str(op.get("kind") or "") == "login" else 0,
-            0 if result.get("kind") not in ("channel_unverified", "window_partial")
-            else 1)
-
-
-def _select_observation(run, archive_dir):
-    """先按身份与本项日志检查筛，再采用原有选择逻辑；失败时返回可展示原因。"""
-    candidates = _observation_candidates(archive_dir)
-    if not candidates:
-        return {"ok": False, "stage": "catalog",
-                "reason": "归档里没有可用的观察记录（observations/*/observation.json）"}
-    checked = []
-    for c in candidates:
-        identity = _check_observation_identity(run, c["obs"], archive_dir)
-        checked.append({"path": c["rel"], "identity": identity,
-                        "is_log": _is_log_observation(c["obs"])})
-    confirmed = [c for c, meta in zip(candidates, checked)
-                 if meta["identity"]["status"] == "match" and meta["is_log"]]
-    if confirmed:
-        confirmed.sort(key=lambda c: _observation_score(c["obs"]), reverse=True)
-        chosen = confirmed[0]
-        chosen_meta = next(m for m, c in zip(checked, candidates) if c is chosen)
-        chosen_meta["chosen"] = True
-        return {"ok": True, "candidate": chosen, "identity": chosen_meta["identity"],
-                "candidates": checked}
-    mismatched = [m for m in checked if m["identity"]["status"] == "mismatch"]
-    if mismatched:
-        first = mismatched[0]
-        return {"ok": False, "stage": "identity",
-                "reason": "来源不匹配：" + first["identity"]["reason"]
-                          + "（该观察不能用于本次运行）",
-                "identity": first["identity"], "candidates": checked}
-    unverified = [m for m in checked if m["identity"]["status"] == "unverified"]
-    if unverified:
-        first = unverified[0]
-        return {"ok": False, "stage": "identity",
-                "reason": "来源未核对：" + first["identity"]["reason"],
-                "identity": first["identity"], "candidates": checked}
-    # 身份能对上但没有日志观察
-    return {"ok": False, "stage": "catalog",
-            "reason": "找到属于本次运行的观察，但没有系统日志观察记录"
-                      "（log 结构缺失），不能生成“日志窗口”材料",
-            "candidates": checked}
 
 
 def _resolve_json_path(data, path: str):
