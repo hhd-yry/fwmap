@@ -330,7 +330,7 @@ class HistoryTests(unittest.TestCase):
 import tkinter as tk
 from unittest.mock import Mock
 
-from desk import desktop  # noqa: E402
+from desk import desktop, workspace_ui  # noqa: E402
 from desk.desktop import app  # noqa: E402
 
 
@@ -341,6 +341,7 @@ class WorkspaceTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.out = Path(tmp.name).resolve()
         for item in (patch.object(desktop, "PREFS", self.out / "prefs.json"),
+                     patch.object(workspace_ui, "PREFS_FILE", self.out / "preferences.json"),
                      patch.object(app, "OUT_DIR", self.out),
                      patch.object(app.App, "_tidy_out"),
                      patch.object(app.App, "_prefill_model"),
@@ -620,6 +621,9 @@ class WorkspaceTests(unittest.TestCase):
         a, w = self.a, self.w
         self.select_history()
         self.assertIn("已打开记录", w.log_title.get())
+        w.show_model_detail()
+        a.update()
+        self.assertIsNotNone(w.model_detail_window)
         bad = self.out / "bad-manual"
         bad.mkdir()
         (bad / "run.json").write_text("[]", encoding="utf8")
@@ -627,12 +631,14 @@ class WorkspaceTests(unittest.TestCase):
                           return_value=str(bad)):
             a._open_archive()
         a.update()
+        self.assertIsNone(w.model_detail_window)
         self.assertEqual(a.last_outdir, "")
         self.assertEqual(w.tree.selection(), ())
         self.assertIn("无法读取", w.log_title.get())
         self.assertNotIn("已打开记录", w.log_title.get())
         self.assertNotEqual(a.status.get(), "记录已打开")
         self.assertEqual(str(a.b_report_open["state"]), "disabled")
+        self.assertEqual(str(w.b_model_detail["state"]), "disabled")
         # 未重新选择前，回车不得打开上一份 A。
         a._open_report = Mock()
         w.double_click(SimpleNamespace(keysym="Return"))
@@ -656,6 +662,88 @@ class WorkspaceTests(unittest.TestCase):
         a.update()
         self.assertEqual(before, (a.last_outdir, w.log_title.get(),
                                   a.status.get(), w.tree.selection()))
+
+    def test_model_detail_expands_and_clears_on_switch(self):
+        a, w = self.a, self.w
+        self.assertEqual(str(w.b_model_detail["state"]), "disabled")
+        own = self.out / "model-a"
+        own.mkdir()
+        (own / "run.json").write_text(json.dumps({
+            "input": "C:/fw/model-a.bin", "mode": "auto", "status": "completed",
+            "run_id": "model-a", "started_at": "2026-03-01 10:00:00",
+            "llm": {"configured": "Demo-7B", "loaded": "Demo-1.5B"}}),
+            encoding="utf8")
+        other = self.out / "model-b"
+        other.mkdir()
+        (other / "run.json").write_text(json.dumps({
+            "input": "C:/fw/model-b.bin", "mode": "auto", "status": "completed",
+            "run_id": "model-b", "started_at": "2026-03-02 10:00:00"}),
+            encoding="utf8")
+        w.refresh()
+        w.show("history")
+        a.update()
+        rows = {path: key for key, path in w.records.items()}
+        w.tree.selection_set(rows[str(own)])
+        a.update()
+        self.assertEqual(str(w.b_model_detail["state"]), "normal")
+        w.show_model_detail()
+        a.update()
+        self.assertIsNotNone(w.model_detail_window)
+        self.assertEqual(w.model_detail_for, str(own))
+        text = w.model_detail_body.get("1.0", "end")
+        self.assertIn("Demo-7B", text)
+        self.assertIn("Demo-1.5B", text)
+        self.assertIn("配置基座：Demo-7B", text)
+        self.assertIn("实际基座：Demo-1.5B", text)
+        self.assertIn("差异原因：未记录", text)
+        self.assertIn("数据来源：历史记录", text)
+        # 切到无模型记录：旧详情窗口必须关闭，重新展开不能带上一条。
+        w.tree.selection_set(rows[str(other)])
+        a.update()
+        self.assertIsNone(w.model_detail_window)
+        self.assertEqual(str(w.b_model_detail["state"]), "normal")
+        w.show_model_detail()
+        a.update()
+        text = w.model_detail_body.get("1.0", "end")
+        self.assertIn("实际基座：未记录", text)
+        self.assertNotIn("Demo-1.5B", text)
+        self.assertNotIn("Demo-7B", text)
+        w._close_window(w.model_detail_window)
+        self.assertIsNone(w.model_detail_window)
+
+    def test_settings_show_local_preference_source_and_readonly_ledger(self):
+        a, w = self.a, self.w
+        self.assertIn("本机设置", w.pref_source.cget("text"))
+        self.assertIn("不是历史记录", w.pref_source.cget("text"))
+        self.assertIn("普通复核", w.pref_plan.cget("text"))
+        self.assertIn("日志专项", w.pref_plan.cget("text"))
+        self.assertIn("R5", w.pref_tasks.cget("text"))
+        self.assertIn("R9", w.pref_tasks.cget("text"))
+        self.assertIn("不接日志专项复核", w.pref_tasks.cget("text"))
+        self.assertIn("尚无已保存", w.pref_plan.cget("text"))
+        # 已保存值只用于显示；编辑后提示未保存，且不写盘。
+        prefs = self.out / "preferences.json"
+        values = {key: getattr(a, key).get()
+                  for key in ("model", "special_base", "special_adapter")}
+        prefs.write_text(json.dumps(values), encoding="utf8")
+        before = prefs.read_bytes()
+        w.preferences()
+        self.assertIn("与已保存", w.pref_plan.cget("text"))
+        a.model.set(str(self.out / "demo-model"))
+        self.assertIn("尚未保存", w.pref_plan.cget("text"))
+        self.assertEqual(before, prefs.read_bytes())
+        w.show_ledger()
+        a.update()
+        self.assertIsNotNone(w.ledger_window)
+        text = w.ledger_body.get("1.0", "end")
+        self.assertIn("基座权重摘要：未登记（未核实）", text)
+        self.assertIn("R5", text)
+        self.assertIn("R9", text)
+        self.assertIn("任务不匹配", text)
+        self.assertIn("不能直接互换", text)
+        self.assertIn("归档选读", text)
+        w._close_window(w.ledger_window)
+        self.assertIsNone(w.ledger_window)
 
     def test_observation_stage_requires_explicit_success(self):
         # 同一组上下文分别重放：无适用、未完成、明确完成。

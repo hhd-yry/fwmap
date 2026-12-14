@@ -11,10 +11,11 @@ from datetime import datetime
 from pathlib import Path
 from tkinter import ttk
 
-from fwmap import evidencefacts, timing
+from fwmap import evidencefacts, modelidentity, timing
 
 _MAX_RUN_BYTES = 2 * 1024 * 1024
 _MAX_JSON_BYTES = 16 * 1024 * 1024
+PREFS_FILE = Path(__file__).with_name("preferences.json")
 _STATUS_TEXT = {
     "completed": "已完成", "partial": "部分完成", "failed": "失败",
     "pending": "待处理", "running": "运行中", "cancelled": "已取消",
@@ -218,6 +219,12 @@ def _read_json_capped(path: Path, limit=_MAX_JSON_BYTES):
         return None
 
 
+def _saved_preferences():
+    """读取简洁版偏好文件，仅用于显示“已保存/未保存”，不写入。"""
+    raw = _read_json_capped(PREFS_FILE)
+    return raw if isinstance(raw, dict) else None
+
+
 def record_counts(folder) -> dict:
     """静态结果计数：候选/保留/判词分开，未复核不靠相减猜。
 
@@ -411,6 +418,11 @@ class Workspace:
         self.detail = tk.StringVar(a, "")
         self.log_title = tk.StringVar(a, "还没有任务日志")
         self._history_path = None
+        self.model_detail_window = None
+        self.model_detail_body = None
+        self.model_detail_for = ""
+        self.ledger_window = None
+        self.ledger_body = None
         self.review_note = "选择一份报告后，这里会显示专项复核需要的材料。"
         self.inputs = []
         a.status = tk.StringVar(a, "就绪")
@@ -698,6 +710,9 @@ class Workspace:
         a.b_open.pack(side="left")
         a.b_share = ttk.Button(links, text="导出可分享报告", command=a._share_observation)
         a.b_share.pack(side="left", padx=6)
+        self.b_model_detail = ttk.Button(links, text="展开当次模型详情…",
+                                         command=self.show_model_detail, state="disabled")
+        self.b_model_detail.pack(side="left", padx=6)
         a.b_recover = ttk.Button(links, text="继续主机分析…", command=a._recover, state="disabled")
         a.b_recover.pack(side="right")
         ttk.Separator(sel).pack(fill="x", pady=8)
@@ -769,6 +784,14 @@ class Workspace:
             self.inputs.extend((path, chooser))
         a.model_hint = self.note(paths)
         self.base_note = self.note(paths, color=TEAL)
+        pref = self.card(page)
+        bar = self.row(pref)
+        self.title(bar, "当前偏好与适用任务（只读）")
+        self.b_ledger = ttk.Button(bar, text="查看模型台账…", command=self.show_ledger)
+        self.b_ledger.pack(side="right")
+        self.pref_source = self.note(pref, color=TEAL)
+        self.pref_plan = self.note(pref, color=INK)
+        self.pref_tasks = self.note(pref, color=INK)
         tools = self.card(page)
         bar = self.row(tools)
         self.title(bar, "环境与其他选项")
@@ -851,6 +874,28 @@ class Workspace:
         config = (_display_name(base) + " + " + _display_name(adapter)
                   if base and adapter else "尚未配齐基座和适配器")
         a.special_hint.configure(text=f"{self.review_note}    ·    {config}")
+        if hasattr(self, "pref_source"):
+            ordinary = ("已勾选 · " + _display_name(m)) if a.llm.get() and m else (
+                "已勾选但尚未指定" if a.llm.get() else "未勾选（关闭）")
+            special = (config if base and adapter else "尚未配齐基座和适配器")
+            saved = _saved_preferences()
+            current = {"model": m, "special_base": base,
+                       "special_adapter": adapter}
+            if saved is None:
+                saved_note = "尚无已保存的简洁版偏好；当前输入来自原版配置或界面输入"
+            elif all(str(saved.get(key) or "").strip() == value
+                     for key, value in current.items()):
+                saved_note = "与已保存的简洁版偏好一致"
+            else:
+                saved_note = "界面输入与已保存偏好不同（尚未保存，仅本次界面有效）"
+            self.pref_source.configure(
+                text="数据来源：本机设置（当前界面输入与简洁版偏好文件），不是历史记录；"
+                     "历史记录请在「报告记录」展开当次模型详情。")
+            self.pref_plan.configure(
+                text=f"当前偏好：普通复核 {ordinary}；日志专项 {special}；{saved_note}。")
+            self.pref_tasks.configure(
+                text="适用任务：普通复核 → 普通复核模型；日志专项复核 → 专项基座 + R5 适配器；"
+                     "归档选读候选 R9 不接日志专项复核。")
 
     def scope(self, kind):
         a = self.app
@@ -893,6 +938,9 @@ class Workspace:
             button = getattr(self.app, name, None)
             if button is not None:
                 button.configure(state="disabled")
+        model_button = getattr(self, "b_model_detail", None)
+        if model_button is not None:
+            model_button.configure(state="disabled")
 
     def record_open_failed(self, folder, reason: str, status: str) -> None:
         """手动打开坏记录时，清掉旧记录、列表选择和日志标题。
@@ -910,9 +958,76 @@ class Workspace:
         self.show_record_error(folder, reason)
         a.status.set(status)
 
+    def _close_window(self, top):
+        try:
+            top.destroy()
+        except tk.TclError:
+            pass
+        if top is self.model_detail_window:
+            self.model_detail_window = self.model_detail_body = None
+            self.model_detail_for = ""
+        if top is self.ledger_window:
+            self.ledger_window = self.ledger_body = None
+
+    def _make_readonly(self, title, text, with_ledger=False):
+        top = tk.Toplevel(self.app)
+        top.title(title)
+        top.transient(self.app)
+        top.geometry("940x620")
+        top.minsize(720, 460)
+        top.configure(bg=LIGHT)
+        head = self.row(top, bg=LIGHT, padx=14, pady=(12, 6))
+        self.label(head, title, 12, "bold", INK).pack(side="left")
+        footer = self.row(top, bg=LIGHT, padx=14, pady=10)
+        if with_ledger:
+            ttk.Button(footer, text="查看模型台账…", command=self.show_ledger).pack(side="left")
+        ttk.Button(footer, text="关闭", command=lambda t=top: self._close_window(t)).pack(
+            side="right")
+        holder = tk.Frame(top, bg=LINE, padx=1, pady=1)
+        holder.pack(fill="both", expand=True, padx=14, pady=(0, 6))
+        body = tk.Text(holder, wrap="word", font=(self.ui, 10), bg=PAPER, fg=INK,
+                       padx=14, pady=12, bd=0, relief="flat", state="normal")
+        scroll = ttk.Scrollbar(holder, orient="vertical", command=body.yview)
+        body.configure(yscrollcommand=scroll.set)
+        scroll.pack(side="right", fill="y")
+        body.pack(side="left", fill="both", expand=True)
+        body.insert("1.0", text)
+        body.configure(state="disabled")
+        top.protocol("WM_DELETE_WINDOW", lambda t=top: self._close_window(t))
+        return top, body
+
+    def show_model_detail(self):
+        """展开当前记录的只读模型身份；不读取当前设置、不加载模型。"""
+        a = self.app
+        d = a.last_outdir
+        if self.running or not d:
+            return
+        try:
+            text = modelidentity.detail_text(modelidentity.record_model_detail(Path(d)))
+        except Exception as exc:                              # noqa: BLE001
+            a.status.set(f"无法读取模型详情：{type(exc).__name__}: {exc}")
+            return
+        if self.model_detail_window is not None:
+            self._close_window(self.model_detail_window)
+        title = "当次模型身份（只读） · " + Path(d).name
+        top, body = self._make_readonly(title, text, with_ledger=True)
+        self.model_detail_window, self.model_detail_body = top, body
+        self.model_detail_for = str(d)
+        a.status.set("已展开当次模型详情（只读）")
+
+    def show_ledger(self):
+        """D4 只读台账：模型、任务、状态与摘要用途。"""
+        if self.ledger_window is not None:
+            self._close_window(self.ledger_window)
+        top, body = self._make_readonly("模型台账（只读）", modelidentity.ledger_text())
+        self.ledger_window, self.ledger_body = top, body
+
     def display_record(self):
         a = self.app
         d = a.last_outdir
+        if self.model_detail_window is not None and self.model_detail_for != str(d or ""):
+            # 切换或清空记录时关闭旧详情，避免窗口继续显示上一条的模型身份。
+            self._close_window(self.model_detail_window)
         self.current.set("正在读取记录…")
         self.detail.set("")
         self.summary.set("")
@@ -944,6 +1059,7 @@ class Workspace:
             a.b_open.configure(state="normal" if d and Path(d).is_dir() else "disabled")
             a.b_report_open.configure(state="normal" if a._find_report() else "disabled")
             a.b_recover.configure(state="normal" if a.recover_context else "disabled")
+            self.b_model_detail.configure(state="normal" if active else "disabled")
             a._sync_special_buttons()
             for button in (a.b_share, a.b_attach, a.b_pack):
                 button.configure(state="normal" if active else "disabled")

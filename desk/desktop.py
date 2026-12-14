@@ -63,6 +63,9 @@ class SimpleApp(app.App):
             self.status.set("已保存简洁版的模型路径。原版设置保持不变。")
         except OSError:
             self.status.set("无法保存简洁版设置，修改仅在本次打开期间有效。")
+        workspace = getattr(self, "workspace", None)
+        if workspace is not None:
+            workspace.preferences()
 
     def _validate_model(self, quiet=False):
         # Reading history and editing a path should not initialise torch or query the GPU.

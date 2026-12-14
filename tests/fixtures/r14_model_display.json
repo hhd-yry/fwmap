@@ -1,0 +1,138 @@
+{
+  "date": "2026-12-14",
+  "scope": "只核对 R13 普通模型列表的文本函数。输入均为合成字段，R14 详细验收要求未实测。",
+  "code_commit": "5bed52adf406f1294539e0fdc9c53311107612b3",
+  "source": "desk/workspace_ui.py",
+  "source_sha256": "0d334a961d403393a35812428a2dba4917140a463f720124cc9cf9fde2e19524",
+  "python": "3.13.0",
+  "functions": [
+    "_display_name",
+    "_model_text"
+  ],
+  "cases": [
+    {
+      "id": "M1-01",
+      "case": "同名配置与实载",
+      "synthetic_llm": {
+        "configured": "Demo-7B",
+        "loaded": "Demo-7B"
+      },
+      "r13_expected_summary": "7B",
+      "r13_observed_summary": "7B",
+      "r13_match": true,
+      "r14_detail_requirement": "详情列出两项原记录，名称一致不等于权重已核验。",
+      "r14_result": "未测"
+    },
+    {
+      "id": "M1-02",
+      "case": "配置与实载不同",
+      "synthetic_llm": {
+        "configured": "Demo-7B",
+        "loaded": "Demo-1.5B"
+      },
+      "r13_expected_summary": "1.5B（配置 7B）",
+      "r13_observed_summary": "1.5B（配置 7B）",
+      "r13_match": true,
+      "r14_detail_requirement": "显示两种身份，原因缺失时不推断为内存不足。",
+      "r14_result": "未测"
+    },
+    {
+      "id": "M1-03",
+      "case": "只有配置",
+      "synthetic_llm": {
+        "configured": "Demo-7B"
+      },
+      "r13_expected_summary": "配置 7B，加载未记录",
+      "r13_observed_summary": "配置 7B，加载未记录",
+      "r13_match": true,
+      "r14_detail_requirement": "保持实际加载未记录，不显示已加载。",
+      "r14_result": "未测"
+    },
+    {
+      "id": "M1-04",
+      "case": "旧记录未提供模型",
+      "synthetic_llm": {},
+      "r13_expected_summary": "未记录",
+      "r13_observed_summary": "未记录",
+      "r13_match": true,
+      "r14_detail_requirement": "清除上一条的模型、原因和适配器。",
+      "r14_result": "未测"
+    },
+    {
+      "id": "M1-05",
+      "case": "只有实际加载",
+      "synthetic_llm": {
+        "loaded": "Demo-1.5B"
+      },
+      "r13_expected_summary": "1.5B",
+      "r13_observed_summary": "1.5B",
+      "r13_match": true,
+      "r14_detail_requirement": "保留实际加载，配置单独显示未记录。",
+      "r14_result": "未测"
+    },
+    {
+      "id": "M1-06",
+      "case": "实际加载只有空白",
+      "synthetic_llm": {
+        "configured": "Demo-7B",
+        "loaded": "  "
+      },
+      "r13_expected_summary": "配置 7B，加载未记录",
+      "r13_observed_summary": "配置 7B，加载未记录",
+      "r13_match": true,
+      "r14_detail_requirement": "空白不当作可用名称。",
+      "r14_result": "未测"
+    },
+    {
+      "id": "M1-07",
+      "case": "字段结构异常",
+      "synthetic_llm": [
+        "Demo-7B"
+      ],
+      "r13_expected_summary": "未记录",
+      "r13_observed_summary": "未记录",
+      "r13_match": true,
+      "r14_detail_requirement": "说明模型字段无法核对，其他可读信息仍可查看。",
+      "r14_result": "未测"
+    },
+    {
+      "id": "M1-08",
+      "case": "规模相同名称不同",
+      "synthetic_llm": {
+        "configured": "First-7B",
+        "loaded": "Second-7B"
+      },
+      "r13_expected_summary": "Second-7B（配置不同）",
+      "r13_observed_summary": "Second-7B（配置不同）",
+      "r13_match": true,
+      "r14_detail_requirement": "详情并列两个名称，不因参数规模相同就合并。",
+      "r14_result": "未测"
+    },
+    {
+      "id": "M1-09",
+      "case": "目录不同末级同名",
+      "synthetic_llm": {
+        "configured": "sample-A/Demo-7B",
+        "loaded": "sample-B/Demo-7B"
+      },
+      "r13_expected_summary": "7B",
+      "r13_observed_summary": "7B",
+      "r13_match": true,
+      "r14_detail_requirement": "只说明记录路径不同。缺少版本依据时，权重是否一致显示无法核对。",
+      "r14_result": "未测"
+    },
+    {
+      "id": "M1-10",
+      "case": "实际加载类型不合规",
+      "synthetic_llm": {
+        "configured": "Demo-7B",
+        "loaded": false
+      },
+      "r13_expected_summary": "配置 7B，加载未记录",
+      "r13_observed_summary": "配置 7B，加载未记录",
+      "r13_match": true,
+      "r14_detail_requirement": "保留配置，详情提示实际加载字段无效。",
+      "r14_result": "未测"
+    }
+  ]
+}
