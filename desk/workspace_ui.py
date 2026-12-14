@@ -573,7 +573,7 @@ class Workspace:
         ttk.Button(head, text="刷新列表", command=self.refresh).pack(side="right", padx=6)
         self.label(head, "选一行查看记录，双击打开报告").pack(side="left", padx=12)
         lower = tk.Frame(page, bg=LIGHT)
-        lower.pack(side="bottom", fill="x", pady=(8, 0))
+        lower.pack(side="top", fill="x", pady=(0, 8))
         sel = self.card(lower)
         self.label(sel, textvariable=self.current, size=10, weight="bold", color=INK).pack(fill="x")
         self.note(sel, textvariable=self.detail)
@@ -602,10 +602,11 @@ class Workspace:
         self.tree = ttk.Treeview(area, columns=self.columns, show="headings", selectmode="browse",
                                  height=5, style="Report.Treeview")
         scale = max(1., a.winfo_fpixels("1i") / 96)
+        fit = min(scale, 1.15)          # 高 DPI 下不把列宽等比放大，避免横向被截断
         for col, title, w in zip(self.columns, ("开始时间", "输入或记录名称", "类型", "状态", "实际加载", "离线文件"),
-                                 (146, 184, 86, 82, 153, 114)):
+                                 (130, 180, 75, 75, 140, 100)):
             self.tree.heading(col, text=title, anchor="w")
-            self.tree.column(col, width=round(w * scale), stretch=(col == "label"), minwidth=75)
+            self.tree.column(col, width=round(w * fit), stretch=False, minwidth=60)
         scroll = ttk.Scrollbar(area, orient="vertical", command=self.tree.yview)
         scroll.pack(side="right", fill="y")
         self.tree.configure(yscrollcommand=scroll.set)

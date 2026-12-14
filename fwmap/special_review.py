@@ -2017,9 +2017,12 @@ def render_review_html(review, catalog, review_dir, archive_dir) -> str:
                 ("应用事件", f_app,
                  f"应用行数 {f_app.get('display') or '未记录'}；"
                  f"关联本次事件 {f_app.get('related_display') or '未记录'}")):
-            value = f"{item.get('text') or '未记录'}"
-            if extra:
-                value += f"（{extra}）"
+            if name == "应用事件":
+                value = extra
+            else:
+                value = f"{item.get('text') or '未记录'}"
+                if extra:
+                    value += f"（{extra}）"
             rows.append(f"<tr><th>{esc(name)}</th><td>{esc(value)}</td>"
                         f"<td><code>{esc(str(item.get('source') or ''))}</code></td></tr>")
         rows.append("</table>")

@@ -29,10 +29,10 @@ class SimpleApp(app.App):
         super().__init__()
         self.title("fwmap  ·  简洁版")
         scale = max(1., self.winfo_fpixels("1i") / 96)
-        width = min(round(1000 * scale), self.winfo_screenwidth() - 36)
-        height = min(round(665 * scale), self.winfo_screenheight() - 90)
+        width = min(round(1100 * scale), self.winfo_screenwidth() - 36)
+        height = min(round(880 * scale), self.winfo_screenheight() - 80)
         self.geometry(f"{width}x{height}")
-        self.minsize(min(width, round(840 * scale)), min(height, round(585 * scale)))
+        self.minsize(min(width, round(900 * scale)), min(height, round(620 * scale)))
         self.workspace.preferences()
 
     def _build(self):
