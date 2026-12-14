@@ -819,6 +819,110 @@ class WorkspaceTests(unittest.TestCase):
         self.assertIsNone(w.model_detail_window)
         self.assertIn("无法读取", a.status.get())
 
+    def test_same_path_replacement_does_not_keep_recovery_context(self):
+        a, w = self.a, self.w
+
+        def write(folder, llm, run_id="run-A", recover=False):
+            data = {"input": "test.img", "mode": "report", "status": "completed",
+                    "started_at": "2026-12-01 15:00:00",
+                    "llm": {"configured": llm, "loaded": llm}}
+            if run_id is not None:
+                data["run_id"] = run_id
+            if recover:
+                data["unpack"] = {"ok": False,
+                                  "candidates": [{"id": 1, "file_count": 1}]}
+            (folder / "run.json").write_text(json.dumps(data), encoding="utf8")
+
+        def pick(folder):
+            w.refresh()
+            w.show("history")
+            a.update()
+            rows = {path: key for key, path in w.records.items()}
+            w.tree.selection_set(rows[str(folder)])
+            a.update()
+
+        # 1. A 有恢复信息，换成无编号、无恢复信息的 B，直接展开。
+        direct = self.out / "recover-direct"
+        direct.mkdir()
+        write(direct, "First-7B", recover=True)
+        pick(direct)
+        self.assertEqual(a.last_run_id, "run-A")
+        self.assertIsNotNone(a.recover_context)
+        self.assertEqual(str(a.b_recover["state"]), "normal")
+        w.show_model_detail()
+        a.update()
+        w._close_window(w.model_detail_window)
+        write(direct, "Second-1.5B", run_id=None)
+        w.show_model_detail()
+        a.update()
+        text = w.model_detail_body.get("1.0", "end")
+        self.assertIn("Second-1.5B", text)
+        self.assertEqual(a.last_run_id, "")
+        self.assertIsNone(a.recover_context)
+        self.assertEqual(str(a.b_recover["state"]), "disabled")
+        self.assertEqual(str(w.b_model_detail["state"]), "normal")
+        self.assertIn("1.5B", w.detail.get())
+        self.assertEqual(w.tree.item(w.tree.selection()[0], "values")[4], "1.5B")
+        w._close_window(w.model_detail_window)
+        a.update()
+
+        # 2. 同一场景，先刷新；刷新后、展开前也必须已清空。
+        refresh = self.out / "recover-refresh"
+        refresh.mkdir()
+        write(refresh, "First-7B", recover=True)
+        pick(refresh)
+        w.show_model_detail()
+        a.update()
+        write(refresh, "Second-1.5B", run_id=None)
+        w.refresh()
+        a.update()
+        self.assertIsNone(w.model_detail_window)
+        self.assertEqual(a.last_run_id, "")
+        self.assertIsNone(a.recover_context)
+        self.assertEqual(str(a.b_recover["state"]), "disabled")
+        self.assertIn("1.5B", w.detail.get())
+        self.assertEqual(w.tree.item(w.tree.selection()[0], "values")[4], "1.5B")
+        w.show_model_detail()
+        a.update()
+        self.assertIn("Second-1.5B", w.model_detail_body.get("1.0", "end"))
+        self.assertEqual(a.last_run_id, "")
+        self.assertIsNone(a.recover_context)
+        w._close_window(w.model_detail_window)
+        a.update()
+
+        # 3. 不刷新也不展开，取消选中后再点同一行，也应重新对齐当前记录。
+        reselect = self.out / "recover-reselect"
+        reselect.mkdir()
+        write(reselect, "First-7B", recover=True)
+        pick(reselect)
+        self.assertEqual(a.last_run_id, "run-A")
+        write(reselect, "Second-1.5B", run_id=None)
+        w.tree.selection_remove(*w.tree.selection())
+        a.update()
+        rows = {path: key for key, path in w.records.items()}
+        w.tree.selection_set(rows[str(reselect)])
+        a.update()
+        self.assertEqual(a.last_run_id, "")
+        self.assertIsNone(a.recover_context)
+        self.assertEqual(str(a.b_recover["state"]), "disabled")
+        self.assertIn("1.5B", w.detail.get())
+        self.assertEqual(w.tree.item(w.tree.selection()[0], "values")[4], "1.5B")
+
+        # 对照：A 无恢复信息时 B 缺编号清空；A 有恢复信息时 B 带 run-B 切换到 run-B。
+        for name, a_recover, b_run_id, want_id in (
+                ("recover-control-none", False, None, ""),
+                ("recover-control-id", True, "run-B", "run-B")):
+            folder = self.out / name
+            folder.mkdir()
+            write(folder, "First-7B", run_id="run-A", recover=a_recover)
+            pick(folder)
+            write(folder, "Second-1.5B", run_id=b_run_id)
+            w.refresh()
+            a.update()
+            self.assertEqual(a.last_run_id, want_id)
+            self.assertIsNone(a.recover_context)
+            self.assertEqual(str(a.b_recover["state"]), "disabled")
+
     def test_malformed_review_does_not_block_detail_with_valid_review(self):
         a, w = self.a, self.w
         from fwmap import modelidentity

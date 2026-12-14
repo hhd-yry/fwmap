@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import stat
@@ -182,6 +183,55 @@ def record_run_id(path) -> str:
         return str(raw.get("run_id") or "") if isinstance(raw, dict) else ""
     except (OSError, ValueError):
         return ""
+
+
+def _file_digest(path: Path, limit: int):
+    try:
+        info = path.lstat()
+        if getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            return None
+        if not stat.S_ISREG(info.st_mode) or info.st_size > limit:
+            return None
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+    except OSError:
+        return None
+
+
+def record_signature(path):
+    """当前目录记录内容的轻量指纹：取不到返回 None，不把未知当相同。"""
+    try:
+        folder = Path(path).absolute()
+        if not _safe_dir(folder):
+            return None
+        parts = []
+        for name in ("run.json", "unpack.json"):
+            file = folder / name
+            if not file.exists():
+                parts.append((name, "missing"))
+                continue
+            digest = _file_digest(file, _MAX_JSON_BYTES)
+            if digest is None:
+                return None
+            parts.append((name, digest))
+        return tuple(parts)
+    except (OSError, ValueError):
+        return None
+
+
+def current_recover_context(folder):
+    """按当前目录重新核对恢复信息；旧上下文不能只凭同目录沿用。"""
+    try:
+        from fwmap import recover
+        diag = recover.load_diagnosis(str(Path(folder)))
+    except Exception:                                        # noqa: BLE001
+        return None
+    candidates = diag.get("candidates") or []
+    unpack = diag.get("unpack") or {}
+    if not candidates or unpack.get("ok"):
+        return None
+    return {"parent": str(Path(folder)),
+            "run_id": str(diag.get("run_id") or ""),
+            "candidates": candidates, "diag": diag}
 
 
 def _children(parent, prefix=""):
@@ -433,6 +483,7 @@ class Workspace:
         self.model_detail_window = None
         self.model_detail_body = None
         self.model_detail_for = ""
+        self._record_signature = None
         self.ledger_window = None
         self.ledger_body = None
         self.review_note = "选择一份报告后，这里会显示专项复核需要的材料。"
@@ -1062,24 +1113,18 @@ class Workspace:
                 error = f"读取记录失败：{type(exc).__name__}: {exc}"
         if not self.running:
             if active:
-                # 同路径内容可能已被替换：运行编号跟随当前目录，不沿用上一条。
+                # 同路径内容可能已被替换：运行编号与恢复信息都按当前目录重新核对，
+                # 不能只凭路径相同沿用上一条的编号或恢复入口。
                 rid = record_run_id(Path(d))
-                if rid:
-                    a.last_run_id = rid
-                elif not (isinstance(a.recover_context, dict)
-                          and str(a.recover_context.get("parent") or "") == str(Path(d))):
-                    a.last_run_id = ""
-                ctx = a.recover_context
-                if isinstance(ctx, dict):
-                    parent = str(ctx.get("parent") or "")
-                    ctx_rid = str(ctx.get("run_id") or "")
-                    if parent != str(Path(d)) or (rid and ctx_rid != rid):
-                        a.recover_context = None
+                ctx = current_recover_context(Path(d))
+                a.recover_context = ctx
+                a.last_run_id = rid or (ctx.get("run_id") if ctx else "") or ""
             elif d:
                 # 当前目录已不可读：失效编号、恢复上下文和列表选择一起撤下。
                 a.last_run_id = ""
                 a.recover_context = None
                 self.tree.selection_remove(*self.tree.selection())
+            self._record_signature = record_signature(Path(d)) if active else None
         if active:
             self.current.set(f"当前记录    {active['label']}    ·    {active['when']}    ·    {active['kind']}")
             self.detail.set(f"历史记录 · 普通模型加载    {active['model']}       离线文件    {active['exchange']}"
@@ -1187,10 +1232,16 @@ class Workspace:
                 "此记录已经移走或不可读；未打开其它记录，请重新选择。",
                 "此记录已经移走或不可读，未打开其它记录。")
             return False
-        if not self.app.last_outdir or Path(folder) != Path(self.app.last_outdir):
+        same = bool(self.app.last_outdir
+                    and Path(folder) == Path(self.app.last_outdir))
+        if not same:
             self.app._use_archive(folder)
+        elif record_signature(Path(folder)) != self._record_signature:
+            # 同一行内容已变化：按磁盘重新对齐主面板、运行编号、恢复信息与列表。
+            self.refresh()
         return bool(self.app.last_outdir
-                    and Path(self.app.last_outdir) == Path(folder))
+                    and Path(self.app.last_outdir) == Path(folder)
+                    and one_record(Path(folder)))
 
     def double_click(self, event):
         if self.running:
