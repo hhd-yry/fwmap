@@ -7,6 +7,9 @@ __pycache__/
 desk/preferences.json
 desk/*.tmp
 
+# Ghidra 本机缓存、锁和 Java 路径
+/ghidra-temp/
+
 # 运行产物
 out/
 fwmap-m2/
