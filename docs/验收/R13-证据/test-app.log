@@ -1,0 +1,94 @@
+﻿ok   一键分析：目录也走 auto（与镜像同一条流程）
+ok   一键分析：输出目录直接给 auto
+ok   没勾模型就不加 --llm
+ok   勾了模型才加 --llm
+ok   一键分析不再拼 autopilot 的参数
+ok   仅主机报告加 --host-only
+ok   默认不加 --host-only
+ok   完整报告 = triage
+ok   报告模式默认不带 --agent
+ok   报告模式勾模型加 --agent
+ok   检查环境 = doctor
+ok   未知模式要报错
+ok   有 bin/etc 的目录 = rootfs
+ok   空目录不算 rootfs
+ok   固件镜像可以直接选（会自动解包）
+ok   非固件文件要拦下来
+ok   选镜像时命令走 auto（解包+分析+报告一条龙）
+ok   镜像的完整报告按钮传递仅主机选项
+ok   RV64 建包按钮走 pack-reference
+ok   RV64 建包目录尚不存在且记住父目录
+ok   RV64 建包记录等待回传上下文
+ok   RV64 建包失败恢复上次归档
+ok   路径不存在要报出来
+ok   文件 → image
+ok   目录 → dir
+ok   非固件文件 → bad_file
+ok   不存在 → missing
+ok   没选 → none
+ok   镜像：说明动态检查未接入
+ok   镜像：动态选项禁用
+ok   镜像：两个按钮同一入口
+ok   目录：说明完整报告可带动态检查
+ok   目录：动态选项可用
+ok   目录：两个按钮分别说明
+ok   没选目标：先说会显示检查范围
+ok   没选目标：动态选项禁用
+ok   坏路径：不承诺任何检查
+ok   镜像入口的命令不带 --dyn
+ok   子进程带 PYTHONUTF8
+ok   子进程带 PYTHONIOENCODING
+ok   PYTHONPATH 指向包目录
+ok   空目录不算模型
+ok   有 config.json 但没权重 → 不算
+ok   权重太小 → 提示没下完
+ok   完整模型目录能认出来
+ok   选了模型就传给子进程
+ok   没选模型就不设这个变量
+ok   勾了模型就带 --llm-model
+ok   没勾模型就不带
+ok   勾了动态验证就带 --dyn
+ok   动态验证默认带证据文件
+ok   没勾就不带 --dyn
+ok   能算出模型大小
+ok   能读可用内存
+ok   小模型装得下
+ok   装不下时判定为装不下
+ok   给出的是同目录里能装下的那个
+ok   说明里带 GB 数字
+ok   不存在的目录不崩
+ok   7B 在 8 GB 卡上不该被拦
+ok   内存紧张时要给出提示
+ok   选过的模型记下来了
+ok   配置坏了也不崩
+ok   没有 html 就返回空
+ok   子目录里的 html 不算报告（可能是固件自带网页）
+ok   顶层 report.html 才算
+ok   空目录被删掉
+ok   有产出的目录不动
+ok   老的空目录被清掉
+ok   正在跑的（新的空目录）不动
+ok   有文件的目录不动
+ok   能读出结论
+ok   结论里提醒去看报告
+ok   没有 survey.json 时返回空
+ok   完成提示：标题
+ok   完成提示：告诉用户点哪里
+ok   完成提示：不再写死节号
+ok   部分完成：标题
+ok   部分完成：列出已产出
+ok   部分完成：列出未完成
+ok   恢复命令走 resume-unpack
+ok   GUI 读到的候选与 unpack.json 一致
+ok   恢复命令使用父归档和候选号
+ok   子归档目录不是父归档的子目录
+ok   恢复任务记录回退上下文
+
+ok   只有固件自带网页时，不返回任何报告
+ok   顶层首页能被找到
+ok   旧首页不算本次结果
+ok   离线导出后仍能打开选中归档的原首页
+ok   新分析仍按本次启动时间筛选首页
+ok   状态读得出来
+ok   没有 run.json 时不猜
+PASS（图形界面）

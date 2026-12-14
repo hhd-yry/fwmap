@@ -1,0 +1,65 @@
+﻿[i] rootfs 归档：0.0 MB
+[i] 观察包：0.0 MB，1 个观察 / 1 个档案
+[+] 离线观察包：C:\deepseek\fwmap-tool\out\_test_observation_offline\out\observation-bundle-obs-17670771077070-4cc6670e-2a3f06e9.tar.gz
+    bundle_id：obs-17670771077070-4cc6670e-2a3f06e9
+    SHA-256：10e3f8deb5167febcc3a4fd6a1c52f9f4e3b24bd8d938d30a0e3b16c996edbfc
+ok   pack writes a bundle
+ok   bundle has manifest.json
+ok   bundle has run.sh
+ok   bundle has checksums.sha256
+ok   bundle has input/rootfs.tar.gz
+ok   bundle has input/profiles/p.json
+ok   bundle has input/observations/obs-test.json
+ok   bundle has runner/run_observation.py
+ok   bundle has runner/webcheck_guest.py
+ok   run.sh is executable in the bundle
+ok   run.sh uses LF for the VM
+ok   manifest records target sha
+ok   export snapshot keeps profile/observation definitions
+ok   manifest does not leak host absolute path
+ok   manifest digest is stable
+ok   old report gets an independent run_id on export
+ok   bundle is non-empty
+ok   runner verifies the intact package
+ok   runner rejects a tampered file
+ok   same-second reports do not share results
+ok   old export cannot attach to a new report
+ok   attach imports an execution
+ok   attach produces a no_event record
+ok   offline evidence path is per execution
+ok   evidence page exists
+ok   shareable result drops raw collected fields
+ok   shareable result drops tail/head/cookie
+ok   homepage shows offline observation
+ok   duplicate import is idempotent
+ok   duplicate import does not add an execution
+ok   second execution gets its own evidence
+ok   first execution evidence is still there
+ok   wrong bundle is rejected
+ok   wrong bundle does not change run.json
+ok   wrong bundle does not add evidence
+ok   result tar path traversal is rejected
+ok   too many result members are rejected
+ok   concurrent attach is rejected
+ok   stale lock file does not block retry
+ok   valid timeout becomes incomplete
+ok   timeout homepage says observation incomplete
+ok   publish failure is not reported as imported
+ok   failed publish leaves a resumable receipt
+ok   retry repairs the missing homepage
+ok   repaired receipt is marked published
+ok   share has index and manifest
+ok   share contains no sample secret or host path
+ok   share has redacted evidence
+ok   share refuses an existing directory
+ok   share refuses the report directory itself
+ok   cancelled pack keeps the previous bundle
+ok   all share links point inside the package
+ok   missing evidence produces no broken page or event links
+ok   interrupted VM export preserves the previous complete archive
+ok   VM export retry publishes the new archive
+ok   host-only page says VM was skipped
+ok   host-only page does not fake a web check
+ok   host-only page points to pack
+
+全部通过
