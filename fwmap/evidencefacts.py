@@ -42,7 +42,10 @@ def facts_from_observation(observation: dict) -> dict:
 
     truncated = log.get("truncated")
     complete = window.get("complete")
-    if truncated is True:
+    start, end = window.get("start"), window.get("end")
+    if _is_number(start) and _is_number(end) and start > end:
+        range_state, range_text = "conflict", "记录冲突（起点大于终点）"
+    elif truncated is True:
         range_state, range_text = "truncated", "截断"
     elif complete is True:
         range_state, range_text = "complete", "完整"
@@ -63,8 +66,12 @@ def facts_from_observation(observation: dict) -> dict:
         time_source = "log.window.started/requested_at/finished"
 
     collected = log.get("collected")
+    result_kind = str(result.get("kind") or "")
+    observation_ok = obs.get("observation_ok")
     app_lines = log.get("app_lines")
-    app_value = (app_lines if collected is True and isinstance(app_lines, int)
+    measured = (collected is True and result_kind != "incomplete"
+                and observation_ok is not False)
+    app_value = (app_lines if measured and isinstance(app_lines, int)
                  and not isinstance(app_lines, bool) else None)
     related = obs.get("related_events")
     if not isinstance(related, int) or isinstance(related, bool):
@@ -94,6 +101,10 @@ def facts_from_observation(observation: dict) -> dict:
             "collected": collected if isinstance(collected, bool) else None,
             "scope": "仅限本次操作和日志来源",
         },
+        "no_event_confirmed": bool(
+            channel_state == "pass" and range_state == "complete"
+            and time_state == "covered" and app_value == 0
+            and related_value == 0 and result_kind == "no_event"),
         "original": {
             "kind": result.get("kind"),
             "text": result.get("text"),
@@ -136,21 +147,22 @@ def review_flag(claim: str, facts: dict) -> dict:
     related = app.get("related_events")
     problems: list[str] = []
     if claim == "采集无效":
-        if channel != "fail" and range_state not in ("incomplete", "truncated"):
+        if channel != "fail" and range_state not in ("incomplete", "truncated", "conflict"):
             problems.append("通道与范围不支持“采集无效”")
         if time_state != "covered":
             problems.append("请求时间与采集时间的关系未核实")
     elif claim == "本窗口未观察到":
-        if channel == "fail":
-            problems.append("采集通道未通过")
+        if channel != "pass":
+            problems.append("采集通道未通过或未核实")
+        if range_state != "complete":
+            problems.append("日志范围不完整或未核实")
         if time_state != "covered":
             problems.append("请求时间与采集时间的关系未核实")
         if app_lines is None:
             problems.append("应用事件行数未记录")
     elif claim == "观察到本次事件":
-        if not ((isinstance(related, int) and related > 0)
-                or (isinstance(app_lines, int) and app_lines > 0)):
-            problems.append("没有归属本次操作的记录")
+        if not (isinstance(related, int) and related > 0):
+            problems.append("没有归属本次操作的记录（应用行数不能代替关联事件）")
     original = _dict(f.get("original"))
     return {"flag": "待人工核对" if problems else "",
             "reason": "；".join(problems),

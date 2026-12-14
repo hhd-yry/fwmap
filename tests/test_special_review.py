@@ -371,6 +371,29 @@ def main() -> int:
                 and "登记执行号缺失" in (reversed_selection.get("reason") or ""),
                 reversed_selection.get("reason"))
 
+    # B17/B18：导出运行号、登记观察编号与当前归档冲突时不能标成同次。
+    b01 = next(c for c in examples["selection"] if c["id"] == "B01")
+    bad_export = json.loads(json.dumps(b01))
+    bad_export["input"]["export"]["run_id"] = "run-X"
+    sel_bad_export = SR._select_from_candidates(
+        bad_export["input"]["run"], Path("."),
+        [sample_candidate(c) for c in bad_export["input"]["candidates"]],
+        sample_context(bad_export["input"]))
+    ok &= check("B17 导出运行号冲突时拒绝",
+                sample_label(sel_bad_export) is None
+                and "导出运行号不一致" in (sel_bad_export.get("reason") or ""),
+                sel_bad_export.get("reason"))
+    bad_import = json.loads(json.dumps(b01))
+    bad_import["input"]["run"]["offline_import"]["observations"] = ["obs-2"]
+    sel_bad_import = SR._select_from_candidates(
+        bad_import["input"]["run"], Path("."),
+        [sample_candidate(c) for c in bad_import["input"]["candidates"]],
+        sample_context(bad_import["input"]))
+    ok &= check("B18 登记观察编号冲突时拒绝",
+                sample_label(sel_bad_import) is None
+                and "观察编号不匹配" in (sel_bad_import.get("reason") or ""),
+                sel_bad_import.get("reason"))
+
     # 8) 复核页面转义
     fake_review = {"review_id": "review-x", "status": "submitted",
                    "final": {"claim": "采集无效", "citations": ["r2"],

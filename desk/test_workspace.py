@@ -14,7 +14,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from desk.workspace_ui import (classify_failure, one_record,  # noqa: E402
-                                recent_records, record_counts)
+                                recent_records, record_counts, record_lines)
 
 
 class HistoryTests(unittest.TestCase):
@@ -109,9 +109,37 @@ class HistoryTests(unittest.TestCase):
         counts = record_counts(folder)
         self.assertIsNone(counts["candidates"])
         self.assertIsNone(counts["kept"])
+        self.assertIsNone(counts["verdicts"])
         self.assertIsNone(counts["unreviewed"])
-        self.assertIn("候选总数", counts["missing"])
-        self.assertIn("保留数", counts["missing"])
+        self.assertTrue(any("报告 JSON" in m for m in counts["missing"]))
+        self.assertTrue(any("判词文件" in m for m in counts["missing"]))
+        lines = record_lines(folder)
+        self.assertTrue(any("无法核对" in line for line in lines), lines)
+        self.assertFalse(any("未复核 0" in line for line in lines), lines)
+
+    def test_record_counts_duplicate_ids_cannot_be_exact(self):
+        folder = self.put("dup", input="demo.bin", status="completed")
+        (folder / "report.json").write_text(json.dumps({
+            "stats": {"chains": 5, "kept": 2}}), encoding="utf-8")
+        (folder / "verdicts.json").write_text(json.dumps({
+            "items": [{"id": "V1", "status": "suspected"},
+                      {"id": "V1", "status": "vulnerable"}]}), encoding="utf-8")
+        counts = record_counts(folder)
+        self.assertIsNone(counts["verdicts"])
+        self.assertIsNone(counts["unreviewed"])
+        self.assertTrue(any("重复" in m for m in counts["missing"]), counts["missing"])
+        lines = record_lines(folder)
+        self.assertTrue(any("无法核对" in line for line in lines), lines)
+
+    def test_record_counts_invalid_report_json_is_not_object(self):
+        folder = self.put("badreport", input="demo.bin", status="completed")
+        (folder / "report.json").write_text("[]", encoding="utf-8")
+        (folder / "verdicts.json").write_text(json.dumps({
+            "items": [{"id": "V1", "status": "suspected"}]}), encoding="utf-8")
+        counts = record_counts(folder)
+        self.assertIsNone(counts["candidates"])
+        self.assertIsNone(counts["kept"])
+        self.assertTrue(any("报告 JSON" in m for m in counts["missing"]))
 
     def test_failure_classification_is_actionable(self):
         self.assertEqual(classify_failure(
@@ -351,6 +379,42 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(self.a.last_outdir, str(self.out / "stale-b"))
         self.assertIn("stale-b", self.w.detail.get())
 
+    def test_damaged_record_clears_previous_summary(self):
+        valid = self.out / "valid-a"
+        valid.mkdir()
+        (valid / "run.json").write_text(json.dumps({
+            "input": "C:/fw/a.bin", "mode": "auto", "status": "completed",
+            "run_id": "valid-a", "started_at": "2026-03-01 10:00:00",
+            "finished_at": "2026-03-01 10:01:00"}), encoding="utf8")
+        (valid / "report.json").write_text(json.dumps({
+            "stats": {"chains": 7, "kept": 3}}), encoding="utf8")
+        (valid / "verdicts.json").write_text(json.dumps({
+            "items": [{"id": "V1", "status": "suspected"}]}), encoding="utf8")
+        (valid / "体检报告.html").write_text("ok", encoding="utf8")
+        damaged = self.out / "damaged-b"
+        damaged.mkdir()
+        (damaged / "run.json").write_text(json.dumps({
+            "input": "C:/fw/b.bin", "mode": "auto", "status": "completed",
+            "run_id": "damaged-b", "started_at": "2026-03-02 10:00:00"}),
+            encoding="utf8")
+        (damaged / "report.json").write_text("[]", encoding="utf8")
+        (damaged / "verdicts.json").write_text("[]", encoding="utf8")
+        self.w.refresh()
+        self.w.show("history")
+        self.a.update()
+        rows = {path: key for key, path in self.w.records.items()}
+        self.w.tree.selection_set(rows[str(valid)])
+        self.a.update()
+        self.assertIn("候选 7", self.w.summary.get())
+        self.w.tree.selection_set(rows[str(damaged)])
+        self.a.update()
+        self.assertNotIn("候选 7", self.w.summary.get())
+        self.assertIn("无法核对", self.w.summary.get())
+        self.assertEqual(str(self.a.b_report_open["state"]), "disabled")
+        self.w.tree.selection_set(rows[str(valid)])
+        self.a.update()
+        self.assertIn("候选 7", self.w.summary.get())
+
     def test_stage_tracker_marks_partial_failure(self):
         self.w.start_stages("auto")
         self.w.running = True
@@ -361,11 +425,14 @@ class WorkspaceTests(unittest.TestCase):
         self.w.on_log("[!] VMware createDirectoryInGuest 失败\n", "err")
         self.w.on_log("[+] 本次首页：体检报告.html\n")
         summary = self.w.finish_stages(0)
+        self.assertIn("报告 完成", summary)
+        self.assertIn("模型复核 已跳过", summary)
         self.assertIn("解包 完成", summary)
         self.assertIn("静态分析 完成", summary)
         self.assertIn("运行观察 未完成", summary)
-        self.assertIn("报告 完成", summary)
-        self.assertIn("模型复核 已跳过", summary)
+        # 没有证据的阶段不能补成“完成”。
+        self.assertNotIn("报告 完成 · 模型复核 完成", summary)
+        self.assertIn("部分阶段未完成", self.w.failure.get())
 
 
 if __name__ == "__main__":

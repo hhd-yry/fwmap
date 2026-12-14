@@ -65,6 +65,30 @@ class EvidenceFactsTests(unittest.TestCase):
         self.assertEqual(facts["app_events"]["related_events"], 0)
         self.assertEqual(facts["app_events"]["scope"], "仅限本次操作和日志来源")
         self.assertIn("应用行数：2 行", evidencefacts.summary_text(facts))
+        flag = evidencefacts.review_flag("观察到本次事件", facts)
+        self.assertEqual(flag["flag"], "待人工核对")
+        self.assertIn("关联事件", flag["reason"])
+
+    def test_incomplete_placeholder_zero_is_not_measured(self):
+        obs = cases()["F03"]["input"]["observation"]
+        facts = evidencefacts.facts_from_observation(obs)
+        self.assertIsNone(facts["app_events"]["app_lines"])
+        self.assertEqual(facts["app_events"]["display"], "未记录")
+        self.assertFalse(facts["no_event_confirmed"])
+        self.assertEqual(evidencefacts.review_flag(
+            "本窗口未观察到", facts)["flag"], "待人工核对")
+
+    def test_conflicting_window_range_is_not_complete(self):
+        facts = evidencefacts.facts_from_observation({
+            "observation_ok": True,
+            "log": {"collected": True, "app_lines": 0,
+                    "channel": {"ok": True},
+                    "window": {"complete": True, "start": 20, "end": 10}},
+            "result": {"kind": "no_event"},
+        })
+        self.assertEqual(facts["range"]["state"], "conflict")
+        self.assertIn("冲突", facts["range"]["text"])
+        self.assertFalse(facts["no_event_confirmed"])
 
 
 class TimingTests(unittest.TestCase):
@@ -81,6 +105,18 @@ class TimingTests(unittest.TestCase):
         view = timing.view(case["input"]["run"])
         self.assertIsNone(view["host_seconds"])
         self.assertEqual(view["host_display"], "未记录")
+
+    def test_t03_timezone_mismatch_and_negative_not_displayed(self):
+        view = timing.view({"started_at": "2026-12-01T10:00:00+08:00",
+                            "finished_at": "2026-12-01 10:13:30"})
+        self.assertIsNone(view["host_seconds"])
+        self.assertIn("无法核对", view["host_display"])
+        self.assertIn("时区", view["host_display"])
+        negative = timing.view({"started_at": "2026-12-01 10:13:30",
+                                "finished_at": "2026-12-01 10:00:00"})
+        self.assertIsNone(negative["host_seconds"])
+        self.assertIn("无法核对", negative["host_display"])
+        self.assertIn("早于", negative["host_display"])
 
 
 if __name__ == "__main__":

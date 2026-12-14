@@ -23,15 +23,22 @@ def _parse(value: Any):
 def _seconds(start: Any, end: Any):
     a, b = _parse(start), _parse(end)
     if a is None or b is None:
-        return None
-    delta = (b - a).total_seconds()
-    return round(delta, 3) if delta >= 0 else None
+        return None, "缺少开始或结束时间"
+    if (a.tzinfo is None) != (b.tzinfo is None):
+        return None, "时区信息不一致"
+    try:
+        delta = (b - a).total_seconds()
+    except (TypeError, ValueError):
+        return None, "时间无法比较"
+    if delta < 0:
+        return None, "结束时间早于开始时间"
+    return round(delta, 3), ""
 
 
 def host_seconds(run: dict):
     """同次任务的 finished_at - started_at；不含事后导入和独立复核。"""
     run = run if isinstance(run, dict) else {}
-    return _seconds(run.get("started_at"), run.get("finished_at"))
+    return _seconds(run.get("started_at"), run.get("finished_at"))[0]
 
 
 def analysis_seconds(report: dict):
@@ -57,13 +64,21 @@ def display(value) -> str:
 def view(run: dict, report: dict | None = None,
          review: dict | None = None) -> dict:
     """三项耗时及各自口径；缺失写 None/未记录，不补零、不相加。"""
-    host = host_seconds(run)
+    run = run if isinstance(run, dict) else {}
+    host, host_reason = _seconds(run.get("started_at"), run.get("finished_at"))
+    if host is not None:
+        host_display = display(host)
+    elif host_reason.startswith("缺少"):
+        host_display = "未记录"
+    else:
+        host_display = f"无法核对（{host_reason}）"
     analysis = analysis_seconds(report or {})
     one_review = review_seconds(review or {})
     return {
         "schema": 1,
         "host_seconds": host,
-        "host_display": display(host),
+        "host_display": host_display,
+        "host_reason": host_reason,
         "host_note": "同次任务起止时间差，不含事后导入和独立复核",
         "analysis_seconds": analysis,
         "analysis_display": display(analysis),

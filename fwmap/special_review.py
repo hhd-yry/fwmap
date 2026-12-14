@@ -238,8 +238,8 @@ def _offline_context(run, archive_dir) -> dict:
             "receipt": receipt, "has_artifacts": bool(export or receipt_files)}
 
 
-def _offline_candidate_state(context: dict, candidate: dict) -> dict:
-    """核对离线候选的登记号、收据、包号和观察编号。
+def _offline_candidate_state(context: dict, candidate: dict, run: dict) -> dict:
+    """核对离线候选的登记号、导出身份、收据、包号和观察编号。
 
     返回 {"status": ..., "reason": ...}；status=ok 才允许进入后续选择。
     """
@@ -255,6 +255,20 @@ def _offline_candidate_state(context: dict, candidate: dict) -> dict:
     if not registered:
         return {"status": "unregistered",
                 "reason": "登记执行号缺失，不按复制时间选择"}
+    expected_run = str(run.get("run_id") or run.get("started_at") or "")
+    export_run = str(export.get("run_id") or "")
+    if expected_run and export_run and export_run != expected_run:
+        return {"status": "export_mismatch", "reason": "导出运行号不一致"}
+    imported_obs = imported.get("observations")
+    if isinstance(imported_obs, list) and imported_obs \
+            and str(candidate.get("id") or "") not in [str(x) for x in imported_obs]:
+        return {"status": "id_mismatch", "reason": "观察编号不匹配"}
+    export_obs = export.get("observations")
+    if isinstance(export_obs, list) and export_obs:
+        exported_ids = {str(x.get("id") if isinstance(x, dict) else x)
+                        for x in export_obs}
+        if str(candidate.get("id") or "") not in exported_ids:
+            return {"status": "export_mismatch", "reason": "导出观察编号不匹配"}
     receipt = context.get("receipt")
     if not isinstance(receipt, dict):
         return {"status": "receipt_missing", "reason": "仍可浏览，缺执行收据"}
@@ -336,7 +350,7 @@ def _select_from_candidates(run, archive_dir, candidates, context,
             state = {"status": "not_selected_execution",
                      "reason": "用户指定了历史执行，不展示其它来源"}
         elif c.get("source") == "offline":
-            state = _offline_candidate_state(context, c)
+            state = _offline_candidate_state(context, c, run)
         else:
             state = {"status": "ok", "reason": "本机记录"}
         checked.append(_selection_checked(c, identity, state))

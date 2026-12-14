@@ -34,11 +34,12 @@ _MODE_STAGES = {
     "offline": (),
 }
 _STAGE_RULES = {
-    "unpack": (("正在解包", "解包"), ("诊断页", "解包完成")),
+    "unpack": (("正在解包", "解包"), ("诊断页", "解包完成", "输入已是解包目录", "rootfs")),
     "static": (("四层分析", "静态分析", "端点和链"), ("组件清单", "逐项裁决", "LLM 复核")),
-    "vm": (("VM", "虚拟机", "运行检查", "运行观察"), ("本次首页",)),
+    "vm": (("VM", "虚拟机", "运行检查", "运行观察"),
+           ("运行观察：", "运行检查：", "VM 已完成")),
     "report": (("报告",), ("本次首页", "报告：", "[已完成]")),
-    "model": (("[llm]", "模型"), ("逐项裁决", "组件清单", "本次首页")),
+    "model": (("[llm]", "模型"), ("逐项裁决", "组件清单", "模型复核完成")),
     "doctor": (("检查环境", "环境检查", "MISS"), ("通过", "缺项", "环境检查完成")),
 }
 
@@ -218,48 +219,77 @@ def _read_json_capped(path: Path, limit=_MAX_JSON_BYTES):
 
 
 def record_counts(folder) -> dict:
-    """静态结果计数：候选/保留/判词分开，未复核不靠相减猜。"""
+    """静态结果计数：候选/保留/判词分开，未复核不靠相减猜。
+
+    判词文件缺失、JSON 损坏或出现重复编号时，判词与未复核一律显示
+    “无法核对”，不按空集合补 0；报告文件同样先确认是对象。
+    """
     folder = Path(folder)
-    report = _read_json_capped(folder / "report.json") or {}
+    report_path = folder / "report.json"
+    report_raw = _read_json_capped(report_path) if report_path.is_file() else None
+    report_ok = isinstance(report_raw, dict)
+    report = report_raw if report_ok else {}
     stats = report.get("stats") if isinstance(report.get("stats"), dict) else {}
     candidates = stats.get("chains") if isinstance(stats.get("chains"), int) else None
     kept = stats.get("kept") if isinstance(stats.get("kept"), int) else None
-    verdicts = _read_json_capped(folder / "verdicts.json") or {}
-    items = [x for x in (verdicts.get("items") or []) if isinstance(x, dict)]
+
+    verdict_path = folder / "verdicts.json"
+    verdict_raw = _read_json_capped(verdict_path) if verdict_path.is_file() else None
+    verdicts_ok = isinstance(verdict_raw, dict)
+    items = [x for x in (verdict_raw.get("items") or [])
+             if isinstance(x, dict)] if verdicts_ok else []
     formal = [x for x in items if not x.get("_independent")]
     independent = [x for x in items if x.get("_independent")]
-    status = {key: 0 for key in _VERDICT_TEXT}
-    unknown = 0
-    for item in formal:
-        key = str(item.get("status") or "")
-        if key in status:
-            status[key] += 1
-        else:
-            unknown += 1
+    ids = [str(x.get("id") or "") for x in formal]
+    duplicates = sorted({i for i in ids if i and ids.count(i) > 1})
+
     missing = []
-    if candidates is None:
-        missing.append("候选总数")
-    if kept is None:
-        missing.append("保留数")
-    if kept is not None and len(formal) > kept:
-        missing.append("判词数超过保留数（口径需核对）")
-    unreviewed = (kept - len(formal)) if (kept is not None and
-                                         len(formal) <= kept) else None
-    if unreviewed is None and kept is not None:
-        missing.append("未复核数")
-    gap_items = [x for x in formal if x.get("gaps") or x.get("action")]
+    if not report_ok:
+        candidates = kept = None
+        missing.append("报告 JSON 缺失或无法读取" if not report_path.is_file()
+                       else "报告 JSON 不是对象")
+    if not verdicts_ok:
+        missing.append("判词文件缺失或无法读取" if not verdict_path.is_file()
+                       else "判词 JSON 不是对象")
+    if duplicates:
+        missing.append("判词编号重复：" + "、".join(duplicates[:6]))
+    status = None
+    unknown = None
+    unreviewed = None
+    gaps = None
+    gap_ids = []
+    valid_verdicts = verdicts_ok and not duplicates and (
+        kept is None or len(formal) <= kept)
+    if valid_verdicts:
+        status = {key: 0 for key in _VERDICT_TEXT}
+        unknown = 0
+        for item in formal:
+            key = str(item.get("status") or "")
+            if key in status:
+                status[key] += 1
+            else:
+                unknown += 1
+        if kept is not None:
+            unreviewed = kept - len(formal)
+        if kept is not None and len(formal) > kept:
+            missing.append("判词数超过保留数（口径需核对）")
+        gap_items = [x for x in formal if x.get("gaps") or x.get("action")]
+        gaps = len(gap_items)
+        gap_ids = [str(x.get("id")) for x in gap_items[:6]]
     return {"candidates": candidates, "kept": kept,
-            "verdicts": len(formal), "status": status, "unknown": unknown,
-            "independent": len(independent), "unreviewed": unreviewed,
-            "gaps": len(gap_items),
-            "gap_ids": [str(x.get("id")) for x in gap_items[:6]],
+            "verdicts": len(formal) if valid_verdicts else None,
+            "status": status, "unknown": unknown,
+            "independent": len(independent) if verdicts_ok and not duplicates else None,
+            "unreviewed": unreviewed,
+            "gaps": gaps, "gap_ids": gap_ids,
             "missing": missing}
 
 
 def record_facts(folder) -> dict:
     """当前记录的观察事实与离线导入状态（只读 run.json）。"""
     folder = Path(folder)
-    run = _read_json_capped(folder / "run.json", _MAX_RUN_BYTES) or {}
+    run_raw = _read_json_capped(folder / "run.json", _MAX_RUN_BYTES)
+    run = run_raw if isinstance(run_raw, dict) else {}
     facts = evidencefacts.facts_from_run(run) if run else None
     imported = run.get("offline_import") if isinstance(run.get("offline_import"), dict) else {}
     stages = run.get("stages") if isinstance(run.get("stages"), list) else []
@@ -281,20 +311,29 @@ def record_lines(folder) -> list[str]:
     folder = Path(folder)
     counts = record_counts(folder)
     facts_info = record_facts(folder)
-    run = _read_json_capped(folder / "run.json", _MAX_RUN_BYTES) or {}
-    report = _read_json_capped(folder / "report.json") or {}
+    run_raw = _read_json_capped(folder / "run.json", _MAX_RUN_BYTES)
+    run = run_raw if isinstance(run_raw, dict) else {}
+    report_raw = _read_json_capped(folder / "report.json")
+    report = report_raw if isinstance(report_raw, dict) else {}
     lines = []
-    if counts["missing"]:
-        lines.append("静态计数：无法核对（缺 " + "、".join(counts["missing"]) + "）")
+    if counts["candidates"] is not None and counts["kept"] is not None:
+        base = (f"静态：候选 {counts['candidates']} · 保留 {counts['kept']}")
+        if counts["verdicts"] is not None and counts["status"] is not None:
+            s = counts["status"]
+            lines.append(
+                base + f" · 判词 {counts['verdicts']}"
+                f"（成立 {s['vulnerable']} / 疑似 {s['suspected']} / "
+                f"已排除 {s['refuted']} / 未完成 {s['unfinished']}）"
+                f" · 未复核 {counts['unreviewed']}")
+            if counts["unknown"]:
+                lines.append(f"判词：另有 {counts['unknown']} 条状态无法归类")
+        else:
+            reasons = [m for m in counts["missing"]
+                       if "判词" in m or "重复" in m]
+            lines.append(base + " · 判词/未复核：无法核对"
+                         + (f"（{'；'.join(reasons)}）" if reasons else ""))
     else:
-        s = counts["status"]
-        lines.append(
-            f"静态：候选 {counts['candidates']} · 保留 {counts['kept']} · "
-            f"判词 {counts['verdicts']}（成立 {s['vulnerable']} / "
-            f"疑似 {s['suspected']} / 已排除 {s['refuted']} / "
-            f"未完成 {s['unfinished']}）· 未复核 {counts['unreviewed']}")
-        if counts["unknown"]:
-            lines.append(f"判词：另有 {counts['unknown']} 条状态无法归类")
+        lines.append("静态计数：无法核对（" + "；".join(counts["missing"]) + "）")
     if counts["independent"]:
         lines.append(f"独立检查：{counts['independent']} 条（不计入静态线索）")
     if counts.get("gaps"):
@@ -306,8 +345,10 @@ def record_lines(folder) -> list[str]:
         lines.append("运行观察：" + evidencefacts.summary_text(facts))
         if facts_info.get("offline"):
             lines.append(f"离线状态：{facts_info['offline']}")
-        elif facts_info.get("vm_ok") is False:
-            lines.append("离线状态：初次 VM/观察未成功，未导入离线结果")
+        if facts_info.get("vm_ok") is False or facts_info.get("log_ok") is False:
+            lines.append("初次运行：VM/日志观察未成功（主机报告保留；"
+                         + ("离线结果见上" if facts_info.get("offline") else "尚无离线结果")
+                         + "）")
     timing_view = timing.view(run, report)
     lines.append(f"耗时：{timing.ANALYSIS_NAME} {timing_view['analysis_display']}"
                  f" · {timing.HOST_NAME} {timing_view['host_display']}"
@@ -533,6 +574,11 @@ class Workspace:
                 continue
             starts, dones = _STAGE_RULES.get(key, ((), ()))
             current = label.cget("text")
+            # 模型复核发生在静态阶段内部，完成标记可能早于“进行中”切换，单独认。
+            if key == "model" and self.app.llm.get() \
+                    and any(w in text for w in dones) and current != "已跳过":
+                self._set_stage(key, "完成")
+                continue
             if any(w in text for w in dones) and current in ("进行中", "未开始"):
                 self._set_stage(key, "完成")
                 idx = selected.index(key)
@@ -547,15 +593,31 @@ class Workspace:
                 self._set_stage(key, "未完成")
 
     def finish_stages(self, code):
-        for key in _MODE_STAGES.get(self.stage_mode, ()):
-            label = self.stage_labels.get(key)
-            if label is not None and label.cget("text") in ("进行中", "未开始"):
+        partial = False
+        if self.stage_mode == "doctor":
+            for key in _MODE_STAGES.get("doctor", ()):
                 self._set_stage(key, "完成" if code == 0 else "未完成")
+            if code != 0:
+                partial = True
+        else:
+            for key in _MODE_STAGES.get(self.stage_mode, ()):
+                label = self.stage_labels.get(key)
+                if label is None:
+                    continue
+                if label.cget("text") in ("进行中", "未开始"):
+                    # 没有完成证据的阶段不能补成“完成”。
+                    self._set_stage(key, "未完成")
+                    partial = True
+                elif label.cget("text") == "未完成":
+                    partial = True
+        kept = getattr(self.app, "last_outdir", "") or "（未生成输出目录）"
         if code != 0:
             kind, detail = classify_failure(self.log_buffer, code)
-            kept = getattr(self.app, "last_outdir", "") or "（未生成输出目录）"
             self.failure.set(f"失败分类：{kind} — {detail}\n"
                              f"已保留：{kept}；可查看：运行日志与已生成的部分结果。")
+        elif partial:
+            self.failure.set(f"部分阶段未完成 — 已保留：{kept}；"
+                             "可查看已完成的阶段和已生成的部分结果，失败原因见运行日志。")
         return self.stage_summary()
 
     def stage_summary(self):
@@ -769,22 +831,46 @@ class Workspace:
         a._validate()
         self.display_record()
 
+    def show_record_error(self, folder, reason: str) -> None:
+        """切到无法读取的记录：立即清空上一条摘要，不沿用任何按钮状态。"""
+        self.current.set("当前记录    " + Path(folder).name + "    ·    无法读取")
+        self.detail.set(reason)
+        self.summary.set("")
+        for name in ("b_open", "b_report_open", "b_recover", "b_special",
+                     "b_special_list", "b_share", "b_attach", "b_pack"):
+            button = getattr(self.app, name, None)
+            if button is not None:
+                button.configure(state="disabled")
+
     def display_record(self):
         a = self.app
         d = a.last_outdir
-        active = one_record(Path(d)) if d and not self.running else None
+        self.current.set("正在读取记录…")
+        self.detail.set("")
+        self.summary.set("")
+        active = None
+        error = ""
+        if d and not self.running:
+            try:
+                active = one_record(Path(d))
+            except Exception as exc:                          # noqa: BLE001
+                error = f"读取记录失败：{type(exc).__name__}: {exc}"
         if active:
             self.current.set(f"当前记录    {active['label']}    ·    {active['when']}    ·    {active['kind']}")
             self.detail.set(f"普通模型加载    {active['model']}       离线文件    {active['exchange']}"
                             f"       目录    {Path(d).name}")
-            self.summary.set("\n".join(record_lines(Path(d))))
+            try:
+                self.summary.set("\n".join(record_lines(Path(d))))
+            except Exception as exc:                          # noqa: BLE001
+                self.summary.set(f"无法读取该记录的摘要：{type(exc).__name__}: {exc}")
         elif d:
             self.current.set(("任务目录    " if self.running else "当前目录    ") + Path(d).name)
-            self.detail.set("任务进行中" if self.running else "此目录没有可读的运行摘要。")
+            self.detail.set("任务进行中" if self.running else
+                            (error or "此目录没有可读的运行摘要。"))
             self.summary.set("")
         else:
             self.current.set("未打开记录")
-            self.detail.set("可在「报告记录」选取历史任务，也可以手动打开归档文件夹。")
+            self.detail.set(error or "可在「报告记录」选取历史任务，也可以手动打开归档文件夹。")
             self.summary.set("")
         if not self.running:
             a.b_open.configure(state="normal" if d and Path(d).is_dir() else "disabled")

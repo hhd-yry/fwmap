@@ -95,20 +95,33 @@ class SimpleApp(app.App):
     def _use_archive(self, folder):
         if self.workspace.running or self.proc:
             return
-        if not one_record(Path(folder)):
-            messagebox.showwarning("无法打开记录", "未找到可读的本地运行清单。请检查所选文件夹。")
+        row = one_record(Path(folder))
+        if not row:
+            self.last_outdir, self.last_mode, self.last_run_id = "", "", ""
+            self.started_at = 0.
+            self._log_clear()
+            self.workspace.show_record_error(
+                folder, "未找到可读的本地运行清单，未沿用上一条记录的内容。")
             return
         try:
             data = json.loads((Path(folder) / "run.json").read_text(encoding="utf-8-sig"))
+            if not isinstance(data, dict):
+                raise ValueError("run.json 不是对象")
             run_id = str(data.get("run_id") or "")
-        except (OSError, ValueError, AttributeError):
-            self.status.set("未能读取记录，请刷新列表。")
+        except (OSError, ValueError, AttributeError, TypeError):
+            self.last_outdir, self.last_mode, self.last_run_id = "", "", ""
+            self._log_clear()
+            self.workspace.show_record_error(folder, "运行清单无法读取，未沿用上一条记录的内容。")
             return
         self.last_outdir, self.last_mode, self.last_run_id = str(folder), "archive", run_id
         self.started_at = 0.
         self._log_clear()
         self._log(f"已打开记录    {folder}\n", "dim")
-        self.status.set("记录已打开" if self._find_report() else "已选择记录，这一份没有可打开的报告。")
+        try:
+            report = self._find_report()
+        except Exception:                                     # noqa: BLE001
+            report = ""
+        self.status.set("记录已打开" if report else "已选择记录，这一份没有可打开的报告。")
         self._refresh_recover_state()
         self.workspace.archive_changed(str(folder))
 
