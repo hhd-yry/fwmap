@@ -1,0 +1,25 @@
+2026-12-15T10:53:20 | R14 M1 第二批整改 | DS
+command: C:\Users\23760\AppData\Local\Programs\Python\Python313\python.exe -B -X utf8 -m unittest desk.test_prefstore -v
+cwd: C:\deepseek\fwmap-tool
+test_known_good_requires_declared_structure (desk.test_prefstore.StoreTests.test_known_good_requires_declared_structure) ... ok
+test_known_good_roundtrip_and_error_states (desk.test_prefstore.StoreTests.test_known_good_roundtrip_and_error_states) ... ok
+test_mark_requires_basis_text (desk.test_prefstore.StoreTests.test_mark_requires_basis_text) ... ok
+test_preferences_missing_unreadable_and_roundtrip (desk.test_prefstore.StoreTests.test_preferences_missing_unreadable_and_roundtrip) ... ok
+test_save_failure_keeps_old_file_and_cleans_temp (desk.test_prefstore.StoreTests.test_save_failure_keeps_old_file_and_cleans_temp) ... ok
+test_save_known_good_rejects_unknown_basis_kind (desk.test_prefstore.StoreTests.test_save_known_good_rejects_unknown_basis_kind) ... ok
+test_adapter_base_mismatch_is_explicit (desk.test_prefstore.ValidationTests.test_adapter_base_mismatch_is_explicit) ... ok
+test_adapter_missing_base_identity_and_weight (desk.test_prefstore.ValidationTests.test_adapter_missing_base_identity_and_weight) ... ok
+test_adapter_missing_directory_and_config (desk.test_prefstore.ValidationTests.test_adapter_missing_directory_and_config) ... ok
+test_empty_model_is_allowed_with_warning (desk.test_prefstore.ValidationTests.test_empty_model_is_allowed_with_warning) ... ok
+test_invalid_special_base_is_named (desk.test_prefstore.ValidationTests.test_invalid_special_base_is_named) ... ok
+test_known_r9_adapter_is_task_mismatch_but_r5_matches (desk.test_prefstore.ValidationTests.test_known_r9_adapter_is_task_mismatch_but_r5_matches) ... ok
+test_missing_model_directory_is_named (desk.test_prefstore.ValidationTests.test_missing_model_directory_is_named) ... ok
+test_partial_special_pair_is_invalid (desk.test_prefstore.ValidationTests.test_partial_special_pair_is_invalid) ... ok
+test_valid_config_with_unknown_adapter_warns_not_blocks (desk.test_prefstore.ValidationTests.test_valid_config_with_unknown_adapter_warns_not_blocks) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.131s
+
+OK
+
+exit=0

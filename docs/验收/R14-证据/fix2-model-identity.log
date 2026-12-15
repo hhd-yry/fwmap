@@ -1,0 +1,10 @@
+2026-12-15T10:53:21 | R14 M1 第二批整改 | DS
+command: C:\Users\23760\AppData\Local\Programs\Python\Python313\python.exe -B -X utf8 tests/test_model_identity.py
+cwd: C:\deepseek\fwmap-tool
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 0.170s
+
+OK
+
+exit=0

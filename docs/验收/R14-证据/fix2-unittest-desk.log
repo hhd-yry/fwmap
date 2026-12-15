@@ -1,0 +1,60 @@
+2026-12-15T10:53:19 | R14 M1 第二批整改 | DS
+command: C:\Users\23760\AppData\Local\Programs\Python\Python313\python.exe -B -X utf8 -m unittest desk.test_workspace -v
+cwd: C:\deepseek\fwmap-tool
+test_failure_classification_is_actionable (desk.test_workspace.HistoryTests.test_failure_classification_is_actionable) ... ok
+test_known_layout_only (desk.test_workspace.HistoryTests.test_known_layout_only) ... ok
+test_malformed_or_oversized (desk.test_workspace.HistoryTests.test_malformed_or_oversized) ... ok
+test_missing_fields_not_inferred (desk.test_workspace.HistoryTests.test_missing_fields_not_inferred) ... ok
+test_no_link_traversal (desk.test_workspace.HistoryTests.test_no_link_traversal) ... ok
+test_record_counts_blank_ids_are_not_reviewed (desk.test_workspace.HistoryTests.test_record_counts_blank_ids_are_not_reviewed) ... ok
+test_record_counts_duplicate_ids_cannot_be_exact (desk.test_workspace.HistoryTests.test_record_counts_duplicate_ids_cannot_be_exact) ... ok
+test_record_counts_invalid_report_json_is_not_object (desk.test_workspace.HistoryTests.test_record_counts_invalid_report_json_is_not_object) ... ok
+test_record_counts_keep_scope_separate (desk.test_workspace.HistoryTests.test_record_counts_keep_scope_separate) ... ok
+test_record_counts_malformed_items_are_not_empty_list (desk.test_workspace.HistoryTests.test_record_counts_malformed_items_are_not_empty_list) ... ok
+test_record_counts_missing_is_not_zero (desk.test_workspace.HistoryTests.test_record_counts_missing_is_not_zero) ... ok
+test_record_counts_over_kept_explains_reason (desk.test_workspace.HistoryTests.test_record_counts_over_kept_explains_reason) ... ok
+test_record_counts_trimmed_duplicate_ids (desk.test_workspace.HistoryTests.test_record_counts_trimmed_duplicate_ids) ... ok
+test_record_counts_valid_empty_list_is_zero (desk.test_workspace.HistoryTests.test_record_counts_valid_empty_list_is_zero) ... ok
+test_record_counts_whitespace_id_is_blank (desk.test_workspace.HistoryTests.test_record_counts_whitespace_id_is_blank) ... ok
+test_record_lines_do_not_show_negative_phase_or_review_seconds (desk.test_workspace.HistoryTests.test_record_lines_do_not_show_negative_phase_or_review_seconds) ... ok
+test_record_lines_incomplete_related_zero_is_not_measured (desk.test_workspace.HistoryTests.test_record_lines_incomplete_related_zero_is_not_measured) ... ok
+test_same_input_different_runs (desk.test_workspace.HistoryTests.test_same_input_different_runs) ... ok
+test_cancel_open_archive_keeps_selection (desk.test_workspace.WorkspaceTests.test_cancel_open_archive_keeps_selection) ... ok
+test_changing_records_refreshes_every_page (desk.test_workspace.WorkspaceTests.test_changing_records_refreshes_every_page) ... ok
+test_check_does_not_forget_archive (desk.test_workspace.WorkspaceTests.test_check_does_not_forget_archive) ... ok
+test_damaged_record_clears_previous_summary (desk.test_workspace.WorkspaceTests.test_damaged_record_clears_previous_summary) ... ok
+test_directory_and_actual_models_are_distinct (desk.test_workspace.WorkspaceTests.test_directory_and_actual_models_are_distinct) ... ok
+test_extra_controls_wait_for_context (desk.test_workspace.WorkspaceTests.test_extra_controls_wait_for_context) ... ok
+test_friendly_argument_error (desk.test_workspace.WorkspaceTests.test_friendly_argument_error) ... ok
+test_global_open_button_always_refers_to_selected_record (desk.test_workspace.WorkspaceTests.test_global_open_button_always_refers_to_selected_record) ... ok
+test_local_preferences_do_not_write_legacy_config (desk.test_workspace.WorkspaceTests.test_local_preferences_do_not_write_legacy_config) ... ok
+test_lost_selection_does_not_open_previous_report (desk.test_workspace.WorkspaceTests.test_lost_selection_does_not_open_previous_report) ... ok
+test_malformed_review_does_not_block_detail_with_valid_review (desk.test_workspace.WorkspaceTests.test_malformed_review_does_not_block_detail_with_valid_review) ... ok
+test_manual_open_damaged_archive_clears_selection_and_log (desk.test_workspace.WorkspaceTests.test_manual_open_damaged_archive_clears_selection_and_log) ... ok
+test_model_detail_expands_and_clears_on_switch (desk.test_workspace.WorkspaceTests.test_model_detail_expands_and_clears_on_switch) ... ok
+test_new_task_and_history_stay_separate (desk.test_workspace.WorkspaceTests.test_new_task_and_history_stay_separate) ... ok
+test_observation_stage_requires_explicit_success (desk.test_workspace.WorkspaceTests.test_observation_stage_requires_explicit_success) ... ok
+test_p1_cancel_edit_restores_saved_and_keeps_switch (desk.test_workspace.WorkspaceTests.test_p1_cancel_edit_restores_saved_and_keeps_switch) ... ok
+test_p2_invalid_model_and_adapter_are_rejected (desk.test_workspace.WorkspaceTests.test_p2_invalid_model_and_adapter_are_rejected) ... ok
+test_p3_save_failure_keeps_old_and_reopen_reads_a (desk.test_workspace.WorkspaceTests.test_p3_save_failure_keeps_old_and_reopen_reads_a) ... ok
+test_p4_confirmation_is_bound_to_confirmed_paths (desk.test_workspace.WorkspaceTests.test_p4_confirmation_is_bound_to_confirmed_paths) ... ok
+test_p4_mark_failure_keeps_old_evidence (desk.test_workspace.WorkspaceTests.test_p4_mark_failure_keeps_old_evidence) ... ok
+test_p4_mark_verified_save_b_and_rollback_a (desk.test_workspace.WorkspaceTests.test_p4_mark_verified_save_b_and_rollback_a) ... ok
+test_p5_malformed_known_good_keeps_current_and_explains (desk.test_workspace.WorkspaceTests.test_p5_malformed_known_good_keeps_current_and_explains) ... ok
+test_p5_no_usable_backup_keeps_current (desk.test_workspace.WorkspaceTests.test_p5_no_usable_backup_keeps_current) ... ok
+test_p5_rollback_hint_and_simulated_basis (desk.test_workspace.WorkspaceTests.test_p5_rollback_hint_and_simulated_basis) ... ok
+test_same_name_records_switch_summary (desk.test_workspace.WorkspaceTests.test_same_name_records_switch_summary) ... ok
+test_same_path_dialog_reopen_updates_list_row_both_path_forms (desk.test_workspace.WorkspaceTests.test_same_path_dialog_reopen_updates_list_row_both_path_forms) ... ok
+test_same_path_direct_reopen_syncs_record_and_run_id (desk.test_workspace.WorkspaceTests.test_same_path_direct_reopen_syncs_record_and_run_id) ... ok
+test_same_path_refresh_closes_old_model_detail (desk.test_workspace.WorkspaceTests.test_same_path_refresh_closes_old_model_detail) ... ok
+test_same_path_replacement_does_not_keep_recovery_context (desk.test_workspace.WorkspaceTests.test_same_path_replacement_does_not_keep_recovery_context) ... ok
+test_settings_show_local_preference_source_and_readonly_ledger (desk.test_workspace.WorkspaceTests.test_settings_show_local_preference_source_and_readonly_ledger) ... ok
+test_stage_tracker_marks_partial_failure (desk.test_workspace.WorkspaceTests.test_stage_tracker_marks_partial_failure) ... ok
+test_stale_display_uses_current_selection (desk.test_workspace.WorkspaceTests.test_stale_display_uses_current_selection) ... ok
+
+----------------------------------------------------------------------
+Ran 50 tests in 9.140s
+
+OK
+
+exit=0

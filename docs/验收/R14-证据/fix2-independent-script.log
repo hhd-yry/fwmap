@@ -1,0 +1,16 @@
+2026-12-15T10:53:20 | R14 M1 第二批整改 | DS
+command: C:\Users\23760\AppData\Local\Programs\Python\Python313\python.exe -B -X utf8 C:\deepseek\fwmap-协作\2026-12-14-R14\check_m1_preferences_323605d.py
+cwd: C:\deepseek
+OK   P4 changing Alpha to Beta clears the previous check
+OK   P4 Beta cannot replace the Alpha snapshot without fresh confirmation
+OK   P4 complete snapshot, explicitly empty optional paths
+OK   P5 preserve Beta and evidence on bad-schema
+OK   P5 preserve Beta and evidence on no-kind
+OK   P5 preserve Beta and evidence on unknown-kind
+OK   P5 preserve Beta and evidence on no-time
+OK   P5 preserve Beta and evidence on missing-pair
+OK   P5 preserve Beta and evidence on blank-text
+OK   P4 failed replacement keeps Beta and original evidence
+failed checks: 0
+
+exit=0
