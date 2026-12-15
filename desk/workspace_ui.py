@@ -476,6 +476,7 @@ class Workspace:
         self.detail = tk.StringVar(a, "")
         self.log_title = tk.StringVar(a, "还没有任务日志")
         self._history_path = None
+        self._confirmed_config = None
         self.model_detail_window = None
         self.model_detail_body = None
         self.model_detail_for = ""
@@ -521,6 +522,8 @@ class Workspace:
         a.model.trace_add("write", lambda *_: a._validate_model(quiet=True))
         for v in (a.llm, a.model, a.host_only, a.special_base, a.special_adapter):
             v.trace_add("write", self.preferences)
+        for v in (a.model, a.special_base, a.special_adapter):
+            v.trace_add("write", self._paths_changed)
         self.preferences()
         self.show("new")
         self.refresh()
@@ -855,6 +858,7 @@ class Workspace:
         self.pref_tasks = self.note(pref, color=INK)
         self.pref_error = self.note(pref, color="#ac3529")
         self.verify_confirm = tk.BooleanVar(a, False)
+        self.verify_confirm.trace_add("write", self._confirmation_changed)
         confirm = ttk.Checkbutton(
             pref, variable=self.verify_confirm, style="Paper.TCheckbutton",
             text="我确认当前配置已在本机实际使用成功；记录后只作为回退依据（此步不加载模型）")
@@ -955,6 +959,16 @@ class Workspace:
         self.verify_confirm.set(False)
         self.preferences()
 
+    def _confirmation_changed(self, *_):
+        """勾选时记住当时三项路径；取消勾选时清空确认基准。"""
+        self._confirmed_config = (self._current_config()
+                                  if self.verify_confirm.get() else None)
+
+    def _paths_changed(self, *_):
+        """任一实际路径改动后撤销旧确认，必须针对新路径重新勾选。"""
+        if self.verify_confirm.get() and self._confirmed_config != self._current_config():
+            self.verify_confirm.set(False)
+
     def show_pref_error(self, message: str) -> None:
         self.pref_error.configure(text=message)
 
@@ -976,7 +990,7 @@ class Workspace:
         self.app.status.set("已取消编辑，恢复上次保存或启动时的设置；未写盘" + note + "。")
 
     def mark_verified(self):
-        """记录当前配置的回退依据；必须由用户确认已在本机实际使用成功。"""
+        """仅记录勾选时那份三项路径；必须由用户确认已在本机实际使用成功。"""
         if self.running:
             return
         current = self._current_config()
@@ -987,6 +1001,13 @@ class Workspace:
             return
         if not self.verify_confirm.get():
             msg = "不能记录为已验证可用：请先勾选确认这份配置已在本机实际使用成功。"
+            self.show_pref_error(msg)
+            self.app.status.set(msg)
+            return
+        if self._confirmed_config != current:
+            self.verify_confirm.set(False)
+            msg = ("不能记录为已验证可用：当前三项路径与勾选确认时不一致，"
+                   "请重新核对并勾选确认。")
             self.show_pref_error(msg)
             self.app.status.set(msg)
             return
@@ -1017,11 +1038,8 @@ class Workspace:
         """回退到有依据的已验证配置；无依据或目标不可用时保留当前值。"""
         if self.running:
             return
-        snapshot, state = prefstore.load_known_good(KNOWN_GOOD_FILE)
+        snapshot, _, reason = prefstore.load_known_good_detailed(KNOWN_GOOD_FILE)
         if snapshot is None:
-            reason = {"missing": "尚未记录已验证可用的配置",
-                      "unreadable": "回退依据文件无法读取",
-                      "invalid": "回退依据文件格式异常"}.get(state, state)
             msg = f"无法回退：{reason}；当前设置保持不变。"
             self.show_pref_error(msg)
             self.app.status.set(msg)
@@ -1103,23 +1121,21 @@ class Workspace:
             self.pref_plan.configure(
                 text=f"当前偏好：普通复核 {ordinary}；日志专项 {special}；"
                      f"{switch_note}；{saved_note}。")
-            snapshot, kg_state = prefstore.load_known_good(KNOWN_GOOD_FILE)
+            snapshot, _, reason = prefstore.load_known_good_detailed(KNOWN_GOOD_FILE)
             if snapshot is None:
-                reason = {"missing": "尚未记录已验证可用的配置",
-                          "unreadable": "回退依据文件无法读取",
-                          "invalid": "回退依据文件格式异常"}.get(kg_state, kg_state)
                 self.pref_verified.configure(
-                    text=f"回退依据：{reason}；不能回退。保存成功、路径检查通过都不等于已验证可用。")
+                    text=f"回退依据不可用：{reason}；不能回退。"
+                         "保存成功、路径检查通过都不等于已验证可用。")
             else:
                 basis = snapshot["basis"]
                 kind = {"user-confirmed": "用户确认", "simulated": "模拟依据",
                         "actual-run": "实际运行"}.get(basis["kind"], basis["kind"])
                 same = prefstore.clean_config(current) == snapshot["config"]
                 target = self._pref_label(snapshot["config"])
+                state = "当前界面与已验证配置相同" if same else "当前界面与已验证配置不同"
                 self.pref_verified.configure(
                     text=f"回退依据：{target}（{kind}：{basis['text']}；记录于 {basis['recorded_at']}）；"
-                         + ("当前界面与已验证配置相同。" if same
-                            else "当前界面与已验证配置不同，可回退。"))
+                         f"已有回退记录，回退时检查路径与任务；{state}。")
             self.pref_tasks.configure(
                 text="适用任务：普通复核 → 普通复核模型；日志专项复核 → 专项基座 + R5 适配器；"
                      "归档选读候选 R9 不接日志专项复核。")

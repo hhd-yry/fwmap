@@ -5,6 +5,7 @@ import stat
 import sys
 import tempfile
 import unittest
+from copy import deepcopy
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -1202,6 +1203,8 @@ class WorkspaceTests(unittest.TestCase):
             w.b_rollback.invoke()
             a.update()
             self.assertIn("尚未记录已验证可用", w.pref_error.cget("text"))
+            self.assertIn("回退依据不可用", w.pref_verified.cget("text"))
+            self.assertIn("不能回退", w.pref_verified.cget("text"))
             self.assertEqual(prefs.read_bytes(), before)
             self.assertEqual(a.model.get(), str(model_b))
             # 2. 备份不可读。
@@ -1209,6 +1212,8 @@ class WorkspaceTests(unittest.TestCase):
             w.b_rollback.invoke()
             a.update()
             self.assertIn("无法读取", w.pref_error.cget("text"))
+            self.assertIn("不是有效 JSON", w.pref_error.cget("text"))
+            self.assertIn("回退依据不可用", w.pref_verified.cget("text"))
             self.assertEqual(prefs.read_bytes(), before)
             self.assertEqual(a.model.get(), str(model_b))
             # 3. 依据存在但目标已不可用：保留当前 B，不自动改选其他版本。
@@ -1219,9 +1224,243 @@ class WorkspaceTests(unittest.TestCase):
             a.update()
             self.assertIn("已验证配置已不可用", w.pref_error.cget("text"))
             self.assertIn("这个目录不存在", w.pref_error.cget("text"))
+            self.assertIn("已有回退记录，回退时检查", w.pref_verified.cget("text"))
+            self.assertNotIn("可回退", w.pref_verified.cget("text"))
             self.assertEqual(prefs.read_bytes(), before)
             self.assertEqual(a.model.get(), str(model_b))
             self.assertTrue(known.is_file())
+
+    def test_p4_confirmation_is_bound_to_confirmed_paths(self):
+        a, w = self.a, self.w
+        model_a, model_b = self.out / "p4fix-a", self.out / "p4fix-b"
+        model_a.mkdir()
+        model_b.mkdir()
+        prefs = self.out / "preferences.json"
+        known = self.out / "preferences.known-good.json"
+        prefstore.save_preferences(prefs, {"model": str(model_a)})
+        with patch.object(app, "looks_like_model",
+                          side_effect=self._check_models([model_a, model_b])):
+            self._set_inputs(str(model_a))
+            w.verify_confirm.set(True)
+            self.assertEqual(w._confirmed_config, {
+                "model": str(model_a), "special_base": "", "special_adapter": ""})
+            w.b_mark.invoke()
+            a.update()
+            original = known.read_bytes()
+            self.assertFalse(w.verify_confirm.get())
+
+            # 只改普通模型：旧勾选立即撤销；未重新确认时 B 不能替换 A 的依据。
+            w.verify_confirm.set(True)
+            a.model.set(str(model_b))
+            a.update()
+            self.assertFalse(w.verify_confirm.get())
+            self.assertEqual(known.read_bytes(), original)
+            w.b_mark.invoke()
+            a.update()
+            self.assertEqual(known.read_bytes(), original)
+            self.assertIn("请先勾选确认", w.pref_error.cget("text"))
+
+            # 记录前再次核对确认时的三项路径；即使状态不一致也不记录。
+            w.verify_confirm.set(True)
+            w._confirmed_config = {"model": str(model_a), "special_base": "",
+                                   "special_adapter": ""}
+            w.b_mark.invoke()
+            a.update()
+            self.assertFalse(w.verify_confirm.get())
+            self.assertEqual(known.read_bytes(), original)
+            self.assertIn("当前三项路径与勾选确认时不一致", w.pref_error.cget("text"))
+
+            # 专项基座、适配器任一实际路径改动也撤销确认。
+            self._set_inputs(str(model_a))
+            w.verify_confirm.set(True)
+            a.special_base.set(str(self.out / "p4fix-base"))
+            a.update()
+            self.assertFalse(w.verify_confirm.get())
+            a.special_base.set("")
+            w.verify_confirm.set(True)
+            a.special_adapter.set(str(self.out / "p4fix-adapter"))
+            a.update()
+            self.assertFalse(w.verify_confirm.get())
+            a.special_adapter.set("")
+            # 普通复核/主机范围开关与确认相互独立。
+            w.verify_confirm.set(True)
+            a.llm.set(True)
+            a.host_only.set(True)
+            a.update()
+            self.assertTrue(w.verify_confirm.get())
+
+            # 改到 B 并先保存，旧确认仍不适用于 B；保存后记录仍被拒绝。
+            self._set_inputs(str(model_a))
+            w.verify_confirm.set(True)
+            a.model.set(str(model_b))
+            a.update()
+            self.assertFalse(w.verify_confirm.get())
+            self.assertTrue(a._save_cfg())
+            a.update()
+            self.assertEqual(prefstore.load_preferences(prefs)[0]["model"], str(model_b))
+            w.b_mark.invoke()
+            a.update()
+            self.assertEqual(known.read_bytes(), original)
+            self.assertIn("请先勾选确认", w.pref_error.cget("text"))
+
+            # 针对 B 重新勾选后可以正常记录，并替换旧依据。
+            w.verify_confirm.set(True)
+            w.b_mark.invoke()
+            a.update()
+            snapshot, state = prefstore.load_known_good(known)
+            self.assertEqual(state, "")
+            self.assertEqual(snapshot["config"]["model"], str(model_b))
+            self.assertEqual(snapshot["basis"]["kind"], "user-confirmed")
+            self.assertNotEqual(known.read_bytes(), original)
+            self.assertEqual(prefstore.load_preferences(prefs)[0]["model"], str(model_b))
+
+    def test_p4_mark_failure_keeps_old_evidence(self):
+        a, w = self.a, self.w
+        model_a, model_b = self.out / "p4fail-a", self.out / "p4fail-b"
+        model_a.mkdir()
+        model_b.mkdir()
+        known = self.out / "preferences.known-good.json"
+        ok, error = prefstore.save_known_good(
+            known, {"model": str(model_a)}, basis_kind="user-confirmed",
+            basis_text="原有依据 A")
+        self.assertTrue(ok, error)
+        before = known.read_bytes()
+        with patch.object(app, "looks_like_model",
+                          side_effect=self._check_models([model_a, model_b])):
+            self._set_inputs(str(model_b))
+            w.verify_confirm.set(True)
+            with patch.object(Path, "replace", side_effect=OSError("模拟依据替换失败")):
+                w.b_mark.invoke()
+                a.update()
+            self.assertIn("回退依据保存失败", w.pref_error.cget("text"))
+            self.assertIn("模拟依据替换失败", w.pref_error.cget("text"))
+            self.assertEqual(known.read_bytes(), before)
+            self.assertEqual(list(self.out.glob("*.tmp")), [])
+            self.assertEqual(a.model.get(), str(model_b))
+            # 路径未变，确认仍有效，可直接重试；旧依据保持不变。
+            self.assertTrue(w.verify_confirm.get())
+            w.b_mark.invoke()
+            a.update()
+            self.assertEqual(prefstore.load_known_good(known)[0]["config"]["model"],
+                             str(model_b))
+            self.assertEqual(w.pref_error.cget("text"), "")
+
+    def test_p5_malformed_known_good_keeps_current_and_explains(self):
+        a, w = self.a, self.w
+        model_a, model_b = self.out / "p5fix-a", self.out / "p5fix-b"
+        model_a.mkdir()
+        model_b.mkdir()
+        prefs = self.out / "preferences.json"
+        known = self.out / "preferences.known-good.json"
+        ok, error = prefstore.save_known_good(
+            known, {"model": str(model_a)}, basis_kind="user-confirmed",
+            basis_text="测试：用户确认 A")
+        self.assertTrue(ok, error)
+        original = known.read_bytes()
+        base = json.loads(original.decode("utf-8"))
+        prefstore.save_preferences(prefs, {"model": str(model_b)})
+        before = prefs.read_bytes()
+        cases = [
+            ("no-schema", lambda d: d.pop("schema"), "缺少版本"),
+            ("wrong-schema", lambda d: d.update(schema=999), "版本不受支持"),
+            ("no-kind", lambda d: d["basis"].pop("kind"), "依据类型异常"),
+            ("unknown-kind", lambda d: d["basis"].update(kind="unknown-test"),
+             "依据类型异常"),
+            ("no-time", lambda d: d["basis"].pop("recorded_at"), "记录时间不完整"),
+            ("empty-time", lambda d: d["basis"].update(recorded_at="  "),
+             "记录时间不完整"),
+            ("missing-pair",
+             lambda d: (d["config"].pop("special_base"),
+                        d["config"].pop("special_adapter")),
+             "缺少字段：专项基座、专项适配器"),
+            ("missing-model", lambda d: d["config"].pop("model"), "缺少字段：普通模型"),
+            ("non-string", lambda d: d["config"].update(special_base=3),
+             "不是字符串"),
+            ("blank-text", lambda d: d["basis"].update(text=" "), "说明为空"),
+        ]
+        with patch.object(app, "looks_like_model",
+                          side_effect=self._check_models([model_a, model_b])):
+            self._set_inputs(str(model_b))
+            for name, change, expected in cases:
+                with self.subTest(variant=name):
+                    payload = deepcopy(base)
+                    change(payload)
+                    known.write_text(json.dumps(payload, ensure_ascii=False),
+                                     encoding="utf8")
+                    shown = known.read_bytes()
+                    w.preferences()
+                    a.update()
+                    self.assertIn("回退依据不可用", w.pref_verified.cget("text"))
+                    self.assertIn("不能回退", w.pref_verified.cget("text"))
+                    self.assertNotIn("可回退", w.pref_verified.cget("text"))
+                    w.b_rollback.invoke()
+                    a.update()
+                    self.assertIn(expected, w.pref_error.cget("text"))
+                    self.assertEqual(a.model.get(), str(model_b))
+                    self.assertEqual(prefs.read_bytes(), before)
+                    self.assertEqual(known.read_bytes(), shown)
+                    self.assertIn("不能回退", w.pref_verified.cget("text"))
+
+            # 拒绝后偏好文件未变，重开仍读回 B。
+            second = self._reopen_app()
+            self.assertEqual(second.model.get(), str(model_b))
+            self.assertIn("三项路径与已保存值一致",
+                          second.workspace.pref_plan.cget("text"))
+
+            # 三项都在、专项明确留空的 A 仍能正常回退。
+            known.write_bytes(original)
+            w.preferences()
+            w.b_rollback.invoke()
+            a.update()
+            self.assertEqual(a.model.get(), str(model_a))
+            self.assertEqual(prefstore.load_preferences(prefs)[0]["model"], str(model_a))
+            self.assertIn("用户确认", w.pref_verified.cget("text"))
+            self.assertEqual(w.pref_error.cget("text"), "")
+
+    def test_p5_rollback_hint_and_simulated_basis(self):
+        a, w = self.a, self.w
+        model_a, model_b = self.out / "p5hint-a", self.out / "p5hint-b"
+        model_a.mkdir()
+        model_b.mkdir()
+        prefs = self.out / "preferences.json"
+        known = self.out / "preferences.known-good.json"
+        prefstore.save_preferences(prefs, {"model": str(model_b)})
+        prefstore.save_known_good(known, {"model": str(model_a)},
+                                  basis_kind="simulated",
+                                  basis_text="模拟依据：A 曾可用")
+        before = prefs.read_bytes()
+
+        def check(path):
+            folder = Path(path)
+            valid = str(folder) in {str(model_a), str(model_b)} and folder.is_dir()
+            return valid, "目录可用" if valid else "这个目录不存在"
+
+        with patch.object(app, "looks_like_model", side_effect=check):
+            self._set_inputs(str(model_b))
+            w.preferences()
+            self.assertIn("已有回退记录，回退时检查", w.pref_verified.cget("text"))
+            self.assertIn("模拟依据", w.pref_verified.cget("text"))
+            self.assertNotIn("可回退", w.pref_verified.cget("text"))
+            # 目标目录不可用：回退拒绝，具体原因留在错误行。
+            model_a.rmdir()
+            w.b_rollback.invoke()
+            a.update()
+            self.assertIn("这个目录不存在", w.pref_error.cget("text"))
+            w.preferences()
+            a.update()
+            self.assertIn("这个目录不存在", w.pref_error.cget("text"))
+            self.assertIn("已有回退记录，回退时检查", w.pref_verified.cget("text"))
+            self.assertNotIn("可回退", w.pref_verified.cget("text"))
+            self.assertEqual(prefs.read_bytes(), before)
+            self.assertEqual(a.model.get(), str(model_b))
+            # 目标恢复后，模拟依据仍可执行回退，并标明类型。
+            model_a.mkdir()
+            w.b_rollback.invoke()
+            a.update()
+            self.assertEqual(a.model.get(), str(model_a))
+            self.assertIn("模拟依据", w.pref_verified.cget("text"))
+            self.assertIn("已回退到已验证可用配置", a.status.get())
+            self.assertIn("模拟依据", a.status.get())
 
     def test_same_path_dialog_reopen_updates_list_row_both_path_forms(self):
         a, w = self.a, self.w

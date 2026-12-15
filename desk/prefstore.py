@@ -3,6 +3,8 @@
 只处理 `desk/preferences.json` 与 `desk/preferences.known-good.json`：
 - 不读写原版 `config.json`，不加载模型或虚拟机；
 - “已保存”和“已验证可用”分开：只有记录了依据的配置才允许回退；
+- 回退依据按 schema 1 核对版本、三项路径键与类型、依据类型、说明和记录时间，
+  显式留空的路径合法，缺失字段不会补成空串；
 - 路径检查只写路径检查结果，不把保存成功或目录存在当成实际加载成功。
 """
 
@@ -18,6 +20,9 @@ PREFS_FILE = Path(__file__).with_name("preferences.json")
 KNOWN_GOOD_FILE = Path(__file__).with_name("preferences.known-good.json")
 CONFIG_KEYS = ("model", "special_base", "special_adapter")
 _BASIS_KINDS = ("user-confirmed", "simulated", "actual-run")
+KNOWN_GOOD_SCHEMA = 1
+_CONFIG_LABELS = {"model": "普通模型", "special_base": "专项基座",
+                  "special_adapter": "专项适配器"}
 
 
 def clean_config(value) -> dict:
@@ -199,44 +204,91 @@ def describe_warnings(result: dict) -> str:
     return "；".join(str(w) for w in (result.get("warnings") or []))
 
 
-def load_known_good(path) -> tuple[dict | None, str]:
-    """读取回退依据。错误原因为 missing / unreadable / invalid。"""
-    path = Path(path)
-    if not path.is_file():
-        return None, "missing"
-    raw = _read_json(path)
-    if raw is None:
-        return None, "unreadable"
+def _known_good_problem(raw) -> str:
+    """核对回退依据原始结构；返回空串表示可以继续做路径校验。
+
+    三项路径字段必须都存在且为字符串，明确留空的字段合法；不能用
+    clean_config 先把缺失字段补成空串，否则无法区分“关闭”与“文件缺字段”。
+    """
     if not isinstance(raw, dict):
-        return None, "invalid"
+        return "回退依据文件格式异常（顶层不是对象）"
+    if "schema" not in raw:
+        return "回退依据文件缺少版本（schema），格式不受支持"
+    schema = raw.get("schema")
+    if type(schema) is not int or schema != KNOWN_GOOD_SCHEMA:
+        return f"回退依据文件版本不受支持（需为 {KNOWN_GOOD_SCHEMA}）"
     config = raw.get("config")
+    if not isinstance(config, dict):
+        return "回退依据文件缺少配置对象"
+    missing = [_CONFIG_LABELS[key] for key in CONFIG_KEYS if key not in config]
+    if missing:
+        return "回退依据配置缺少字段：" + "、".join(missing)
+    invalid = [_CONFIG_LABELS[key] for key in CONFIG_KEYS
+               if not isinstance(config[key], str)]
+    if invalid:
+        return "回退依据配置字段不是字符串：" + "、".join(invalid)
     basis = raw.get("basis")
-    if not isinstance(config, dict) or not isinstance(basis, dict):
-        return None, "invalid"
+    if not isinstance(basis, dict):
+        return "回退依据文件缺少依据信息"
+    kind = basis.get("kind")
+    if not isinstance(kind, str) or kind.strip() not in _BASIS_KINDS:
+        return "回退依据类型异常（需为 user-confirmed、simulated 或 actual-run）"
     text = basis.get("text")
     if not isinstance(text, str) or not text.strip():
-        return None, "invalid"
+        return "回退依据说明为空"
+    recorded_at = basis.get("recorded_at")
+    if not isinstance(recorded_at, str) or not recorded_at.strip():
+        return "回退记录时间不完整"
+    return ""
+
+
+def load_known_good_detailed(path) -> tuple[dict | None, str, str]:
+    """读取并核对回退依据结构。
+
+    返回 (快照, 状态, 具体原因)。状态："" 成功、missing 尚无记录、
+    unreadable 文件无法解析、invalid 版本/字段/依据信息不完整。
+    只有结构核对通过才返回快照；缺失的路径字段不会补为空串。
+    """
+    path = Path(path)
+    if not path.is_file():
+        return None, "missing", "尚未记录已验证可用的配置"
+    raw = _read_json(path)
+    if raw is None:
+        return None, "unreadable", "回退依据文件无法读取（不是有效 JSON）"
+    problem = _known_good_problem(raw)
+    if problem:
+        return None, "invalid", problem
+    config = raw["config"]
+    basis = raw["basis"]
     return {
-        "schema": 1,
-        "config": clean_config(config),
+        "schema": KNOWN_GOOD_SCHEMA,
+        "config": {key: config[key].strip() for key in CONFIG_KEYS},
         "basis": {
-            "kind": str(basis.get("kind") or "未记录"),
-            "text": text.strip(),
-            "recorded_at": str(basis.get("recorded_at") or "未记录"),
+            "kind": basis["kind"].strip(),
+            "text": basis["text"].strip(),
+            "recorded_at": basis["recorded_at"].strip(),
         },
-    }, ""
+    }, "", ""
+
+
+def load_known_good(path) -> tuple[dict | None, str]:
+    """兼容接口：只返回 (快照, 状态)；具体原因见 load_known_good_detailed。"""
+    snapshot, state, _ = load_known_good_detailed(path)
+    return snapshot, state
 
 
 def save_known_good(path, config, *, basis_kind="user-confirmed",
                     basis_text="") -> tuple[bool, str]:
     """原子记录回退依据；失败保留旧依据。"""
+    if not isinstance(basis_kind, str) or basis_kind.strip() not in _BASIS_KINDS:
+        return False, "依据类型异常（需为 user-confirmed、simulated 或 actual-run）"
     if not isinstance(basis_text, str) or not basis_text.strip():
         return False, "缺少回退依据说明"
     payload = {
-        "schema": 1,
+        "schema": KNOWN_GOOD_SCHEMA,
         "config": clean_config(config),
         "basis": {
-            "kind": basis_kind if basis_kind in _BASIS_KINDS else "未记录",
+            "kind": basis_kind.strip(),
             "text": basis_text.strip(),
             "recorded_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         },

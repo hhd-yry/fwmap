@@ -4,6 +4,7 @@ import json
 import sys
 import tempfile
 import unittest
+from copy import deepcopy
 from pathlib import Path
 from unittest.mock import patch
 
@@ -183,6 +184,69 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(prefstore.load_known_good(self.kg), (None, "unreadable"))
         self.kg.write_text(json.dumps({"config": {}, "basis": {}}), encoding="utf-8")
         self.assertEqual(prefstore.load_known_good(self.kg), (None, "invalid"))
+
+    def test_known_good_requires_declared_structure(self):
+        base = {
+            "schema": 1,
+            "config": {"model": "/A", "special_base": "", "special_adapter": ""},
+            "basis": {"kind": "user-confirmed", "text": "用户确认 A",
+                      "recorded_at": "2026-12-15T10:00:00+0800"},
+        }
+        self.kg.write_text(json.dumps(base, ensure_ascii=False), encoding="utf-8")
+        snapshot, state, reason = prefstore.load_known_good_detailed(self.kg)
+        self.assertEqual((state, reason), ("", ""))
+        self.assertEqual(snapshot["config"], {"model": "/A", "special_base": "",
+                                              "special_adapter": ""})
+
+        cases = [
+            ("no-schema", lambda d: d.pop("schema"), "缺少版本"),
+            ("wrong-schema", lambda d: d.update(schema=999), "版本不受支持"),
+            ("bool-schema", lambda d: d.update(schema=True), "版本不受支持"),
+            ("missing-model", lambda d: d["config"].pop("model"), "缺少字段：普通模型"),
+            ("missing-pair",
+             lambda d: (d["config"].pop("special_base"),
+                        d["config"].pop("special_adapter")),
+             "缺少字段：专项基座、专项适配器"),
+            ("non-string", lambda d: d["config"].update(special_base=3),
+             "不是字符串"),
+            ("no-basis", lambda d: d.pop("basis"), "缺少依据信息"),
+            ("no-kind", lambda d: d["basis"].pop("kind"), "依据类型异常"),
+            ("unknown-kind", lambda d: d["basis"].update(kind="unknown-test"),
+             "依据类型异常"),
+            ("no-time", lambda d: d["basis"].pop("recorded_at"), "记录时间不完整"),
+            ("empty-time", lambda d: d["basis"].update(recorded_at="  "),
+             "记录时间不完整"),
+            ("no-text", lambda d: d["basis"].pop("text"), "说明为空"),
+            ("blank-text", lambda d: d["basis"].update(text=" "), "说明为空"),
+        ]
+        for name, change, expected in cases:
+            with self.subTest(case=name):
+                payload = deepcopy(base)
+                change(payload)
+                self.kg.write_text(json.dumps(payload, ensure_ascii=False),
+                                   encoding="utf-8")
+                self.assertEqual(prefstore.load_known_good(self.kg), (None, "invalid"))
+                _, _, reason = prefstore.load_known_good_detailed(self.kg)
+                self.assertIn(expected, reason)
+
+        self.kg.write_text(json.dumps([base]), encoding="utf-8")
+        self.assertEqual(prefstore.load_known_good(self.kg), (None, "invalid"))
+        _, _, reason = prefstore.load_known_good_detailed(self.kg)
+        self.assertIn("顶层不是对象", reason)
+
+    def test_save_known_good_rejects_unknown_basis_kind(self):
+        ok, error = prefstore.save_known_good(
+            self.kg, {"model": "/A"}, basis_kind="simulated",
+            basis_text="模拟依据：A 曾可用")
+        self.assertTrue(ok, error)
+        before = self.kg.read_bytes()
+        for kind in ("unknown-test", "", None):
+            with self.subTest(kind=kind):
+                ok, error = prefstore.save_known_good(
+                    self.kg, {"model": "/B"}, basis_kind=kind, basis_text="测试依据")
+                self.assertFalse(ok)
+                self.assertIn("依据类型异常", error)
+                self.assertEqual(before, self.kg.read_bytes())
 
     def test_mark_requires_basis_text(self):
         ok, error = prefstore.save_known_good(self.kg, {"model": "/A"}, basis_text="")
