@@ -1,0 +1,10 @@
+2026-12-15T17:31:50 | R14-M2 开工前准备 | DS
+command: C:\Users\23760\AppData\Local\Programs\Python\Python313\python.exe -B -X utf8 -m unittest desk.test_prefstore
+cwd: C:\deepseek\fwmap-tool
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 0.117s
+
+OK
+
+exit=0
