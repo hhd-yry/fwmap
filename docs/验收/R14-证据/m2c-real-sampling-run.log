@@ -1,0 +1,96 @@
+2026-12-16T14:24:07 | R14-M2 第三批实机只读采样 | DS
+command: C:\Users\23760\AppData\Local\Programs\Python\Python313\python.exe -B -X utf8 C:\deepseek\fwmap-协作\2026-12-14-R14\run_m2_real_sampling_2026-12-16.py
+cwd: C:\deepseek\fwmap-协作\2026-12-14-R14
+2026-12-16T14:23:52 | R14-M2 第三批实机只读采样 | DS
+边界：只读；不申请/释放显存；不启动模型/VM/任务；不关闭或影响外部程序。
+环境：Windows-11-10.0.26300-SP0；Python 3.13.0；采样间隔目标 5 秒；本机当前有桌面/外部 GPU 占用。
+
+## 1. 实机当前状态（已有外部占用，非空闲）
+### 实机样本 1（2026-12-16 14:23:52，耗时 1931 ms）
+- 系统可用内存：5.7 GB（可用；采样 2026-12-16 14:23:52；来源 GlobalMemoryStatusEx；归属 未知；总量 15.2 GB；整机可用物理内存）
+- 专用显存：547.0 MB（已用；采样 2026-12-16 14:23:52；来源 nvidia-smi；归属 未知；NVIDIA GeForce RTX 4060 Laptop GPU；总量 8.0 GB；空闲 7.2 GB；保留 232.0 MB；整机读数）
+- 共享显存：86.8 MB（已用；采样 2026-12-16 14:23:52；来源 Windows GPU Adapter Memory；归属 未知；整机该适配器共享显存用量；0x00018EE0）
+- 三项分列，不相加；未知不等于 0。
+- 来源：[('系统可用内存', True, 'GlobalMemoryStatusEx'), ('专用显存', True, 'nvidia-smi：NVIDIA GeForce RTX 4060 Laptop GPU 已用 547 MiB'), ('共享显存', True, '适配器 luid_0x00000000_0x00018EE0_phys_0：专用 552.5 MB，nvidia-smi 已用 547.0 MB，差 5.5 MB')]
+- 注：系统可用内存、专用显存、共享显存均为整机读数；本任务尚未据此获得归属证据，归属标“未知”。
+- 注：未测峰值；仅记录本次采样时刻的值，不计算节省比例，不把单次采样当作释放证据。
+- 注：进程级专用显存汇总与整机读数不一致，不能据此把整机占用归给某一进程或本任务。
+- NVIDIA 进程计数（36 行）：专用汇总 961.0 MB，共享汇总 86.8 MB；整机专用 552.5 MB；ownership_reliable=False
+  - pid=9056 dwm：专用 495.2 MB，共享 4.7 MB
+  - pid=25896 GameViewerServer：专用 204.5 MB，共享 14.1 MB
+  - pid=17748 csrss：专用 39.7 MB，共享 28.2 MB
+  - pid=12056 DeepSeek Harness：专用 35.3 MB，共享 27.5 MB
+  - pid=30532 explorer：专用 43.3 MB，共享 2.0 MB
+
+### 实机样本 2（2026-12-16 14:23:59，耗时 1155 ms）
+- 系统可用内存：5.7 GB（可用；采样 2026-12-16 14:23:59；来源 GlobalMemoryStatusEx；归属 未知；总量 15.2 GB；整机可用物理内存）
+- 专用显存：547.0 MB（已用；采样 2026-12-16 14:23:59；来源 nvidia-smi；归属 未知；NVIDIA GeForce RTX 4060 Laptop GPU；总量 8.0 GB；空闲 7.2 GB；保留 232.0 MB；整机读数）
+- 共享显存：86.8 MB（已用；采样 2026-12-16 14:23:59；来源 Windows GPU Adapter Memory；归属 未知；整机该适配器共享显存用量；0x00018EE0）
+- 三项分列，不相加；未知不等于 0。
+- 来源：[('系统可用内存', True, 'GlobalMemoryStatusEx'), ('专用显存', True, 'nvidia-smi：NVIDIA GeForce RTX 4060 Laptop GPU 已用 547 MiB'), ('共享显存', True, '适配器 luid_0x00000000_0x00018EE0_phys_0：专用 552.5 MB，nvidia-smi 已用 547.0 MB，差 5.5 MB')]
+- 注：系统可用内存、专用显存、共享显存均为整机读数；本任务尚未据此获得归属证据，归属标“未知”。
+- 注：未测峰值；仅记录本次采样时刻的值，不计算节省比例，不把单次采样当作释放证据。
+- 注：进程级专用显存汇总与整机读数不一致，不能据此把整机占用归给某一进程或本任务。
+- NVIDIA 进程计数（36 行）：专用汇总 961.0 MB，共享汇总 86.8 MB；整机专用 552.5 MB；ownership_reliable=False
+  - pid=9056 dwm：专用 495.2 MB，共享 4.7 MB
+  - pid=25896 GameViewerServer：专用 204.5 MB，共享 14.1 MB
+  - pid=17748 csrss：专用 39.7 MB，共享 28.2 MB
+  - pid=12056 DeepSeek Harness：专用 35.3 MB，共享 27.5 MB
+  - pid=30532 explorer：专用 43.3 MB，共享 2.0 MB
+
+### 实机样本 3（2026-12-16 14:24:05，耗时 1140 ms）
+- 系统可用内存：5.7 GB（可用；采样 2026-12-16 14:24:05；来源 GlobalMemoryStatusEx；归属 未知；总量 15.2 GB；整机可用物理内存）
+- 专用显存：547.0 MB（已用；采样 2026-12-16 14:24:05；来源 nvidia-smi；归属 未知；NVIDIA GeForce RTX 4060 Laptop GPU；总量 8.0 GB；空闲 7.2 GB；保留 232.0 MB；整机读数）
+- 共享显存：86.8 MB（已用；采样 2026-12-16 14:24:05；来源 Windows GPU Adapter Memory；归属 未知；整机该适配器共享显存用量；0x00018EE0）
+- 三项分列，不相加；未知不等于 0。
+- 来源：[('系统可用内存', True, 'GlobalMemoryStatusEx'), ('专用显存', True, 'nvidia-smi：NVIDIA GeForce RTX 4060 Laptop GPU 已用 547 MiB'), ('共享显存', True, '适配器 luid_0x00000000_0x00018EE0_phys_0：专用 552.5 MB，nvidia-smi 已用 547.0 MB，差 5.5 MB')]
+- 注：系统可用内存、专用显存、共享显存均为整机读数；本任务尚未据此获得归属证据，归属标“未知”。
+- 注：未测峰值；仅记录本次采样时刻的值，不计算节省比例，不把单次采样当作释放证据。
+- 注：进程级专用显存汇总与整机读数不一致，不能据此把整机占用归给某一进程或本任务。
+- NVIDIA 进程计数（36 行）：专用汇总 961.0 MB，共享汇总 86.8 MB；整机专用 552.5 MB；ownership_reliable=False
+  - pid=9056 dwm：专用 495.2 MB，共享 4.7 MB
+  - pid=25896 GameViewerServer：专用 204.5 MB，共享 14.1 MB
+  - pid=17748 csrss：专用 39.7 MB，共享 28.2 MB
+  - pid=12056 DeepSeek Harness：专用 35.3 MB，共享 27.5 MB
+  - pid=30532 explorer：专用 43.3 MB，共享 2.0 MB
+
+### 前后对照（只记录采样点，不推算峰值/节省比例）
+- 采样间隔目标 5 秒；3 个样本时间：['2026-12-16 14:23:52', '2026-12-16 14:23:59', '2026-12-16 14:24:05']
+- 系统可用内存：-48156672 B（5.7 GB vs 5.7 GB）
+- 专用显存已用：+0 B（547.0 MB vs 547.0 MB）
+- 共享显存已用：+0 B（86.8 MB vs 86.8 MB）
+- 未测峰值；未计算显存节省比例；单次/多次采样均不能证明真实回收。
+
+### 归属观察
+- 实机存在外部 GPU 占用（见上列进程）；本采样进程未启动任务，不能把整机占用归给本任务；进程级专用显存汇总与整机不一致，因此读数的归属写“未知”，不写“外部程序”或“本任务”。
+- `nvidia-smi --query-compute-apps` 在本机 WDDM 下 used_memory 多为 N/A；Windows GPU Process Memory 可读到 PID/LUID，但专用显存汇总偏大，不能作精确归属。
+
+## 2. 采样不可用（受控路径：禁用 nvidia-smi；系统内存仍可读）
+- 系统可用内存：5.7 GB（可用；采样 2026-12-16 14:24:06；来源 GlobalMemoryStatusEx；归属 未知；总量 15.2 GB；整机可用物理内存）
+- 专用显存：未知（已用；未采样；来源 nvidia-smi；归属 未知；采样失败：未找到 nvidia-smi：__missing_nvidia_smi__）
+- 共享显存：未知（已用；未采样；来源 Windows GPU Adapter Memory；归属 未知；采样失败：没有 NVIDIA GPU 数据，无法对应适配器）
+- 三项分列，不相加；未知不等于 0。
+- 来源：[('系统可用内存', True, 'GlobalMemoryStatusEx'), ('专用显存', False, '未找到 nvidia-smi：__missing_nvidia_smi__'), ('共享显存', False, '没有 NVIDIA GPU 数据，无法对应适配器')]
+- 注：系统可用内存、专用显存、共享显存均为整机读数；本任务尚未据此获得归属证据，归属标“未知”。
+- 注：未测峰值；仅记录本次采样时刻的值，不计算节省比例，不把单次采样当作释放证据。
+- 结论：采样不可用只把专用/共享显存写“未知”并保留原因；系统可用内存仍可读；不补 0。
+
+## 3. 空闲对照（合成，非实机；本机未制造空闲）
+- 原因：当前桌面/外部程序持续占用 GPU；不关闭外部程序来造空闲样本。
+- 系统可用内存：8.0 GB（可用；采样 2026-12-16 14:24:07；来源 合成内存读数；归属 未知；总量 16.0 GB；整机可用物理内存）
+- 专用显存：0 B（已用；实测为 0；采样 2026-12-16 14:24:07；来源 nvidia-smi；归属 未知；Synthetic Idle GPU (mock)；总量 8.0 GB；空闲 8.0 GB；整机读数）
+- 共享显存：0 B（已用；实测为 0；采样 2026-12-16 14:24:07；来源 Windows GPU Adapter Memory；归属 未知；整机该适配器共享显存用量；0x0000AAAA）
+- 三项分列，不相加；未知不等于 0。
+- 来源：[('系统可用内存', True, '合成内存读数'), ('专用显存', True, 'nvidia-smi：Synthetic Idle GPU (mock) 已用 0 MiB'), ('共享显存', True, '适配器 luid_0x00000000_0x0000AAAA_phys_0：专用 0 B，nvidia-smi 已用 0 B，差 0 B')]
+- 结论：实测为零显示 0 B；该样本是合成对照，不是实机空闲，不能证明真实回收。
+
+## 4. 环境、缺项与不能得出的结论
+- 环境：Windows Windows-11-10.0.26300-SP0；Python 3.13.0；GPU NVIDIA GeForce RTX 4060 Laptop GPU；驱动 617.14；GPU 数 1；另有 AMD Radeon 780M 与虚拟显示适配器（不参与 NVIDIA 读数）。
+- 来源：系统可用内存 GlobalMemoryStatusEx；专用显存 nvidia-smi；共享显存 Windows GPU Adapter Memory 计数器（按 nvidia-smi 已用量保守匹配 LUID）。
+- 缺项：共享显存为适配器整机读数，未取得每任务归属；Windows 进程级专用显存汇总与整机不一致；无自然空闲实机样本；未测峰值；未启动任务，因此没有任务退出/回收证据。
+- 不宣称：真实回收、真实模型加载、显存节省比例、整机已空闲、某进程归属。
+
+RESULT: OK（3 个实机当前样本 + 1 个实机采样不可用 + 1 个合成空闲对照）
+saved m2c-real-sampling.log m2c-real-samples.json
+
+exit=0

@@ -1,0 +1,32 @@
+2026-12-16T14:23:39 | R14-M2 第三批实机只读采样 | DS
+command: C:\Users\23760\AppData\Local\Programs\Python\Python313\python.exe -B -X utf8 -m unittest desk.test_resourcesample -v
+cwd: C:\deepseek\fwmap-tool
+test_match_picks_closest_adapter (desk.test_resourcesample.MatchTests.test_match_picks_closest_adapter) ... ok
+test_match_rejects_far_adapter_and_ties (desk.test_resourcesample.MatchTests.test_match_rejects_far_adapter_and_ties) ... ok
+test_match_unknown_used_amount (desk.test_resourcesample.MatchTests.test_match_unknown_used_amount) ... ok
+test_parse_adapter_counters_single_and_list (desk.test_resourcesample.ParseTests.test_parse_adapter_counters_single_and_list) ... ok
+test_parse_gpu_processes_normalizes_luid (desk.test_resourcesample.ParseTests.test_parse_gpu_processes_normalizes_luid) ... ok
+test_parse_nvidia_smi (desk.test_resourcesample.ParseTests.test_parse_nvidia_smi) ... ok
+test_parse_nvidia_smi_unknown_and_malformed (desk.test_resourcesample.ParseTests.test_parse_nvidia_smi_unknown_and_malformed) ... ok
+test_consistent_process_summary_is_still_only_diagnostic (desk.test_resourcesample.ProcessSummaryTests.test_consistent_process_summary_is_still_only_diagnostic) ... ok
+test_oversized_process_sum_is_reported_unreliable (desk.test_resourcesample.ProcessSummaryTests.test_oversized_process_sum_is_reported_unreliable) ... ok
+test_wrong_luid_rows_are_not_summed (desk.test_resourcesample.ProcessSummaryTests.test_wrong_luid_rows_are_not_summed) ... ok
+test_query_helpers_return_errors_instead_of_raising (desk.test_resourcesample.QueryErrorTests.test_query_helpers_return_errors_instead_of_raising) ... ok
+test_unknown_result_snapshot_is_resource_snapshot (desk.test_resourcesample.QueryErrorTests.test_unknown_result_snapshot_is_resource_snapshot) ... ok
+test_include_processes_reports_unreliable_sums (desk.test_resourcesample.SamplerTests.test_include_processes_reports_unreliable_sums) ... ok
+test_non_windows_marks_shared_unknown (desk.test_resourcesample.SamplerTests.test_non_windows_marks_shared_unknown) ... ok
+test_sample_adapter_counter_failure_keeps_dedicated_unknown_shared (desk.test_resourcesample.SamplerTests.test_sample_adapter_counter_failure_keeps_dedicated_unknown_shared) ... ok
+test_sample_adapter_mismatch_marks_shared_unknown (desk.test_resourcesample.SamplerTests.test_sample_adapter_mismatch_marks_shared_unknown) ... ok
+test_sample_disabled_nvidia_smi_still_reads_system (desk.test_resourcesample.SamplerTests.test_sample_disabled_nvidia_smi_still_reads_system) ... ok
+test_sample_missing_used_marks_unknown (desk.test_resourcesample.SamplerTests.test_sample_missing_used_marks_unknown) ... ok
+test_sample_multiple_gpus_uses_first_and_does_not_sum (desk.test_resourcesample.SamplerTests.test_sample_multiple_gpus_uses_first_and_does_not_sum) ... ok
+test_sample_success_and_integer_units (desk.test_resourcesample.SamplerTests.test_sample_success_and_integer_units) ... ok
+test_sample_timeout_and_memory_failure (desk.test_resourcesample.SamplerTests.test_sample_timeout_and_memory_failure) ... ok
+test_sample_unknown_on_nvidia_smi_failure_no_zero (desk.test_resourcesample.SamplerTests.test_sample_unknown_on_nvidia_smi_failure_no_zero) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 0.002s
+
+OK
+
+exit=0

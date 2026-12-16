@@ -1,0 +1,10 @@
+2026-12-16T14:23:51 | R14-M2 第三批实机只读采样 | DS
+command: C:\Users\23760\AppData\Local\Programs\Python\Python313\python.exe -B -X utf8 -m unittest desk.test_workspace desk.test_prefstore
+cwd: C:\deepseek\fwmap-tool
+.................................................................
+----------------------------------------------------------------------
+Ran 65 tests in 9.616s
+
+OK
+
+exit=0

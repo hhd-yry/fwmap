@@ -1,0 +1,10 @@
+2026-12-16T14:23:52 | R14-M2 第三批实机只读采样 | DS
+command: C:\Users\23760\AppData\Local\Programs\Python\Python313\python.exe -B -X utf8 tests/test_evidencefacts.py
+cwd: C:\deepseek\fwmap-tool
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.005s
+
+OK
+
+exit=0
