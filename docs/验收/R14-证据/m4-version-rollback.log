@@ -1,0 +1,32 @@
+2026-12-16T15:22:31 | R14-M4 升级/回退兼容性验证 | DS
+边界：只读旧归档/合成归档；用临时 git worktree 跑旧版本代码；不启动 GUI/任务/模型/VM。
+当前分支：feat/loop-study-r6；当前 HEAD：d5ba6d5；回退基线：7b01ced
+
+## 1. 升级兼容：当前代码读旧真实归档
+- 归档：`out/DIR-615C2.bin-auto-20261213-181907`；退出码：0
+- 读取结果：{"row": {"path": "C:\\deepseek\\fwmap-tool\\out\\DIR-615C2.bin-auto-20261213-181907", "label": "DIR-615C2.bin", "when": "2026-12-13 18:19", "kind": "分析报告", "status": "已完成", "model": "7B", "exchange": "已导入结果"}, "rows": 10}
+- 文件哈希前后一致：True
+
+## 2. 当前代码读当前格式合成归档（基线）
+- 退出码：0
+- 读取结果：{"row": {"path": "C:\\Users\\23760\\AppData\\Local\\Temp\\tmpdkvsllkk\\fixture\\archive-current", "label": "demo.bin", "when": "2026-12-16 15:20", "kind": "历史记录", "status": "部分完成", "model": "未记录", "exchange": "已导入结果"}, "rows": 1}
+- 文件哈希前后一致：True
+
+## 3. 回退兼容：旧版本 7b01ced 代码读当前格式合成归档
+- worktree add 退出码：0
+- 旧版本读取退出码：0
+- 读取结果：{"row": {"path": "C:\\Users\\23760\\AppData\\Local\\Temp\\tmpdkvsllkk\\fixture\\archive-current", "label": "demo.bin", "when": "2026-12-16 15:20", "kind": "历史记录", "status": "部分完成", "model": "未记录", "exchange": "已导入结果"}, "rows": 1}
+- 文件哈希前后一致：True
+- worktree remove 退出码：0
+
+## 4. 回退操作说明验证（不真正切换仓库）
+- 回退只需停止简洁版、恢复旧版本文件/提交；不删除 out/、config.json、desk/preferences*.json。
+- 当前 run.json 没有新增 schema 版本字段或必填字段；旧版本 one_record 能读取新格式归档，忽略不认识的扩展字段。
+- 从旧版本升级回当前版本：当前版本读旧真实归档成功；历史报告与 31 份归档原样保留。
+
+## 5. 完整性
+- 当前/合成归档均只读，哈希前后一致：True
+- git status 走查前：(clean)
+- git status 走查后：(clean)
+- worktree 已清理：True
+RESULT: OK
