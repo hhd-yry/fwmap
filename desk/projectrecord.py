@@ -306,6 +306,14 @@ def _stage_ok(stage: dict) -> bool:
     return bool(stage.get("ok")) if isinstance(stage, dict) else False
 
 
+def _candidate_state(unpack: object) -> tuple[int, bool]:
+    """候选目录只接受列表；异常形状按 0 候选，不把整份扫描拖垮。"""
+    if not isinstance(unpack, dict):
+        return 0, False
+    candidates = unpack.get("candidates")
+    return (len(candidates) if isinstance(candidates, list) else 0), bool(unpack.get("ok"))
+
+
 def _status_of(run: dict) -> tuple[str, str]:
     raw = run.get("status")
     raw = raw if isinstance(raw, str) else ""
@@ -367,12 +375,9 @@ def _build_run(folder: Path, run: dict, run_sha: str) -> RunRecord:
         if (folder / "unpack.json").is_file():
             unpack = json.loads((folder / "unpack.json").read_text(
                 encoding="utf-8-sig"))
-            if isinstance(unpack, dict):
-                candidates = len(unpack.get("candidates") or [])
-                unpack_ok = bool(unpack.get("ok"))
+            candidates, unpack_ok = _candidate_state(unpack)
         elif isinstance(run.get("unpack"), dict):
-            candidates = len(run["unpack"].get("candidates") or [])
-            unpack_ok = bool(run["unpack"].get("ok"))
+            candidates, unpack_ok = _candidate_state(run["unpack"])
     except (OSError, ValueError, RecursionError):
         candidates = 0
     external = _external(folder, run)

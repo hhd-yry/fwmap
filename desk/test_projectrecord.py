@@ -221,10 +221,30 @@ class ProjectRecordTests(unittest.TestCase):
         data = json.loads(run_path.read_text(encoding="utf-8"))
         data["stages"] = "not-a-list"
         run_path.write_text(json.dumps(data), encoding="utf-8")
-        record = self.scan()[0].latest
+        record = [r for r in self.scan()[0].runs
+                  if r.run_id == "run-weird-stages"][0]
         self.assertEqual(record.stages, [])
         self.assertEqual(record.last_stage, "未记录")
         self.assertEqual(record.unfinished, [])
+        # 异常候选形状（非列表/整数）按 0 候选，不抛 TypeError，也不提供恢复。
+        run_bad = self.make_run("weird-unpack-run", status="partial", stages=[
+            {"name": "unpack", "ok": False}])
+        run_path = run_bad / "run.json"
+        data = json.loads(run_path.read_text(encoding="utf-8"))
+        data["unpack"] = {"ok": False, "candidates": 5}
+        run_path.write_text(json.dumps(data), encoding="utf-8")
+        record = [r for r in self.scan()[0].runs
+                  if r.run_id == "run-weird-unpack-run"][0]
+        self.assertEqual(record.recovery_candidates, 0)
+        self.assertNotIn("recover", record.next_actions)
+        run_bad2 = self.make_run("weird-unpack-json", status="partial", stages=[
+            {"name": "unpack", "ok": False}])
+        (run_bad2 / "unpack.json").write_text(json.dumps({
+            "ok": False, "candidates": 5}), encoding="utf-8")
+        record = [r for r in self.scan()[0].runs
+                  if r.run_id == "run-weird-unpack-json"][0]
+        self.assertEqual(record.recovery_candidates, 0)
+        self.assertNotIn("recover", record.next_actions)
 
     def test_missing_input_disables_new_run_but_keeps_view(self):
         gone = self.root / "gone.bin"
