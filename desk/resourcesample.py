@@ -484,8 +484,10 @@ def match_nvidia_adapter(
     if best_diff > tolerance:
         return None, (f"最接近的适配器差 {format_bytes(best_diff)}（容差 "
                       f"{format_bytes(tolerance)}），不对应")
-    if len(ranked) > 1 and ranked[1][0] == best_diff:
-        return None, "有两个适配器与 nvidia-smi 已用量同样接近，无法唯一对应"
+    within = [adapter for diff, adapter in ranked if diff <= tolerance]
+    if len(within) != 1:
+        return None, ("有多个适配器都落在容差内，无法唯一对应；"
+                      "不猜共享显存来源")
     return best, (f"适配器 {best.name}：专用 {format_bytes(best.dedicated_bytes)}，"
                   f"nvidia-smi 已用 {format_bytes(target)}，差 {format_bytes(best_diff)}")
 
@@ -577,6 +579,7 @@ class ResourceSampler:
 
     def sample(self, *, include_processes: bool = False) -> ResourceSample:
         started = self.clock()
+        deadline = started + max(0.05, float(self.timeout))
         stamp = self._captured_at()
         sources: list[SourceStatus] = []
         raw: dict[str, Any] = {"captured_at": stamp}
@@ -609,9 +612,10 @@ class ResourceSampler:
         }
 
         # 2) NVIDIA 专用显存（nvidia-smi，只读）
+        nvidia_timeout = max(0.05, deadline - self.clock())
         gpus, gpu_error = query_nvidia_smi(
             self.nvidia_smi or "", runner=self.runner, which=self.which or (lambda _: None),
-            timeout=self.timeout)
+            timeout=nvidia_timeout)
         raw["gpus"] = [gpu.__dict__ for gpu in gpus]
         raw["nvidia_smi_error"] = gpu_error
         gpu = gpus[0] if gpus else None
@@ -646,8 +650,13 @@ class ResourceSampler:
         adapters: list[AdapterMemory] = []
         adapter_error: str | None = None
         if self.windows_counters:
-            adapters, adapter_error = query_windows_adapters(
-                runner=self.runner, timeout=self.timeout)
+            remaining = deadline - self.clock()
+            if remaining <= 0.01:
+                adapter_error = (f"采样总超时（{self.timeout:g} 秒），"
+                                 "未再查询 GPU 适配器计数器")
+            else:
+                adapters, adapter_error = query_windows_adapters(
+                    runner=self.runner, timeout=max(0.05, remaining))
         else:
             adapter_error = "非 Windows 环境，未读取 Windows GPU 适配器计数器"
         raw["adapters"] = [adapter.__dict__ for adapter in adapters]

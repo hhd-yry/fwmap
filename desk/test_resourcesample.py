@@ -3,6 +3,7 @@ from datetime import datetime
 from types import SimpleNamespace
 import json
 import sys
+import time
 import unittest
 from pathlib import Path
 
@@ -174,6 +175,10 @@ class MatchTests(unittest.TestCase):
         adapter, detail = match_nvidia_adapter(self.gpu, tie)
         self.assertIsNone(adapter)
         self.assertIn("无法唯一对应", detail)
+        near = [AdapterMemory("a", 570056704, 1), AdapterMemory("b", 598000000, 1)]
+        adapter, detail = match_nvidia_adapter(self.gpu, near)
+        self.assertIsNone(adapter)
+        self.assertIn("多个适配器", detail)
 
     def test_match_unknown_used_amount(self):
         gpu = GpuMemory(0, "RTX", "uuid", "617.14", None, None, None, None)
@@ -368,6 +373,28 @@ class QueryErrorTests(unittest.TestCase):
         self.assertIsInstance(result.snapshot, ResourceSnapshot)
         self.assertIsNone(result.snapshot.dedicated_vram.value)
         self.assertEqual(result.snapshot.dedicated_vram.owner, Owner.UNKNOWN)
+
+
+class SlowCommandTests(unittest.TestCase):
+    def test_total_timeout_skips_adapter_query(self):
+        class SlowSmiRunner(FakeRunner):
+            def __call__(self, command, **kwargs):
+                if command and command[0] == "nvidia-smi":
+                    time.sleep(0.08)
+                return super().__call__(command, **kwargs)
+
+        sampler_ = ResourceSampler(
+            platform_name="win32", nvidia_smi="nvidia-smi",
+            runner=SlowSmiRunner(), which=lambda name: name, timeout=0.05,
+            memory_reader=lambda: SystemMemory(5 * GIB, 16 * GIB,
+                                               "GlobalMemoryStatusEx"),
+            now=lambda: datetime(2026, 12, 16, 14, 20, 5),
+            clock=time.monotonic, windows_counters=True)
+        result = sampler_.sample()
+        self.assertEqual(result.snapshot.dedicated_vram.value, GPU_USED_MIB * MIB)
+        self.assertIsNone(result.snapshot.shared_vram.value)
+        self.assertIn("总超时", result.raw["adapter_error"])
+        self.assertIn("采样失败", result.snapshot.shared_vram.note)
 
 
 class WaitEvaluationTests(unittest.TestCase):

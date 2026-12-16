@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import math
 import tkinter as tk
 from tkinter import ttk
 
@@ -192,7 +193,7 @@ class M2Panel(tk.Toplevel):
         except ValueError:
             self.refresh()
             return
-        if value < 0 or value > 16:
+        if not math.isfinite(value) or value < 0 or value > 16:
             self.refresh()
             return
         if abs(value - self.app.m2.need_vram_gb) > 1e-9 or self.app.m2.need_override is None:

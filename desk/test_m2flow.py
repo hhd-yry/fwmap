@@ -103,8 +103,8 @@ class EstimateAndInspectTests(unittest.TestCase):
             report = out / "体检报告.html"
             report.write_text("<html>ok</html>", encoding="utf-8")
             state, path, _ = inspect_saved_result(str(out), str(report))
-            self.assertIs(state, rs.SaveState.CONFIRMED_READABLE)
-            self.assertEqual(path, str(report))
+            self.assertIs(state, rs.SaveState.CONFIRMED_UNREADABLE)
+            self.assertEqual(path, "")
             (out / "run.json").write_text(json.dumps({"status": "completed"}),
                                           encoding="utf-8")
             state, path, _ = inspect_saved_result(str(out), str(report))
@@ -130,7 +130,7 @@ class ReleaseTrackerTests(unittest.TestCase):
         t = self.tracker()
         t.finish(0, save_state=rs.SaveState.CONFIRMED_READABLE,
                  save_at="14:20:08", result_path=r"C:\out\体检报告.html",
-                 finished_at="14:20:08")
+                 finished_at="14:20:08", exit_confirmed=True)
         self.assertIs(t.status, rs.ResourceStatus.RECLAIM_UNVERIFIED)
         self.assertEqual(t.missing_evidence(), ["本次资源归属", "退出后资源回收确认"])
         self.assertTrue(t.view_available)
@@ -145,7 +145,8 @@ class ReleaseTrackerTests(unittest.TestCase):
         t = self.tracker()
         t.finish(0, save_state=rs.SaveState.CONFIRMED_READABLE,
                  result_path=r"C:\out\报告.html", ownership_ready=True,
-                 ownership_at="14:20:01", reclaim_ready=True, reclaim_at="14:20:09")
+                 ownership_at="14:20:01", reclaim_ready=True, reclaim_at="14:20:09",
+                 exit_confirmed=True)
         self.assertIs(t.status, rs.ResourceStatus.RELEASED)
         self.assertEqual(t.missing_evidence(), [])
         self.assertIn("本任务占用的资源已释放", t.state_text())
@@ -154,28 +155,39 @@ class ReleaseTrackerTests(unittest.TestCase):
     def test_ownership_without_reclaim_still_unverified(self):
         t = self.tracker()
         t.finish(0, save_state=rs.SaveState.CONFIRMED_READABLE,
-                 result_path="r", ownership_ready=True)
+                 result_path="r", ownership_ready=True, exit_confirmed=True)
         self.assertIs(t.status, rs.ResourceStatus.RECLAIM_UNVERIFIED)
         self.assertEqual(t.missing_evidence(), ["退出后资源回收确认"])
 
     def test_unreadable_or_unconfirmed_save(self):
         t = self.tracker()
-        t.finish(1, save_state=rs.SaveState.CONFIRMED_UNREADABLE)
+        t.finish(1, save_state=rs.SaveState.CONFIRMED_UNREADABLE,
+                 exit_confirmed=True)
         self.assertIs(t.status, rs.ResourceStatus.RECLAIM_UNVERIFIED)
         self.assertFalse(t.view_available)
         self.assertEqual(t.view_text, "已保存但暂不可读")
         self.assertIn("暂不可读", t.result_text())
         t2 = self.tracker()
-        t2.finish(1, save_state=rs.SaveState.UNCONFIRMED)
+        t2.finish(1, save_state=rs.SaveState.UNCONFIRMED, exit_confirmed=True)
         self.assertFalse(t2.view_available)
         self.assertEqual(t2.view_text, "尚无已保存结果")
         self.assertIn("保存未确认", t2.result_text())
 
     def test_failure_is_release_failed(self):
         t = self.tracker()
-        t.finish(1, save_state=rs.SaveState.UNCONFIRMED, failure="模拟失败")
+        t.finish(1, save_state=rs.SaveState.UNCONFIRMED, failure="模拟失败",
+                 exit_confirmed=True)
         self.assertIs(t.status, rs.ResourceStatus.RELEASE_FAILED)
         self.assertIn("释放失败", t.state_text())
+
+    def test_unconfirmed_exit_is_not_marked_as_exited(self):
+        t = self.tracker()
+        t.finish(-1, save_state=rs.SaveState.UNCONFIRMED,
+                 exit_confirmed=False)
+        self.assertIs(t.exit_state, rs.ExitState.NOT_REPORTED)
+        self.assertIn("退出 缺", t.evidence_text())
+        self.assertIn("未确认启动/退出", t.state_text())
+        self.assertIs(t.status, rs.ResourceStatus.UNKNOWN)
 
 
 class ControllerWaitTests(unittest.TestCase):
@@ -382,6 +394,43 @@ class ControllerWaitTests(unittest.TestCase):
         self.assertEqual(ctrl.need_vram_gb, 4.0)
         self.assertIn("默认试用值", ctrl.need_source)
 
+    def test_ready_but_start_blocked_cancels_without_claiming_start(self):
+        clock = FakeClock(100)
+        ctrl = M2FlowController(
+            sampler=FakeSampler([make_sample()]), clock=clock,
+            policy=rs.WaitPolicy(interval_seconds=5, max_checks=2,
+                                 max_auto_seconds=60, check_timeout_seconds=10),
+            need_vram_gb=4.0, can_start=lambda: False)
+        ctrl.begin_wait(task_mode="auto")
+        clock.advance(5)
+        result = ctrl.tick()
+        self.assertIn(result, ("blocked", "checked"))
+        if result == "checked":
+            clock.advance(5)
+            result = ctrl.tick()
+        self.assertEqual(result, "blocked")
+        self.assertTrue(ctrl.blocked_start)
+        self.assertFalse(ctrl.session.started_once)
+        self.assertIs(ctrl.session.action, rs.WaitAction.CANCELLED)
+        self.assertFalse(ctrl.in_wait)
+
+    def test_accept_sample_after_request_timeout_is_rejected(self):
+        clock = FakeClock(100)
+        ctrl = M2FlowController(
+            sampler=FakeSampler([make_sample()]), clock=clock,
+            policy=rs.WaitPolicy(interval_seconds=5, max_checks=2,
+                                 max_auto_seconds=60, check_timeout_seconds=10),
+            need_vram_gb=4.0)
+        ctrl.begin_wait(task_mode="auto")
+        self.assertIsNone(ctrl.poll_check())
+        clock.advance(5)
+        request = ctrl.poll_check()
+        self.assertIsNotNone(request)
+        clock.advance(11)                        # 已超过单次检查 10 秒
+        self.assertEqual(ctrl.accept_sample(request, make_sample()), "timeout")
+        self.assertTrue(ctrl.last_check_timed_out)
+        self.assertFalse(ctrl.session.started_once)
+
     def test_threshold_change_reevaluates_existing_reading(self):
         ctrl = controller([make_sample()])
         ctrl.refresh()
@@ -390,6 +439,14 @@ class ControllerWaitTests(unittest.TestCase):
         self.assertFalse(ctrl.last_eval.sufficient)
         self.assertEqual(ctrl.sampler.calls, 1)       # 不额外采样
         ctrl.set_need_override(None)
+        self.assertTrue(ctrl.last_eval.sufficient)
+
+    def test_nan_threshold_is_ignored(self):
+        ctrl = controller([make_sample()])
+        ctrl.refresh()
+        ctrl.set_need_override(4.0)
+        ctrl.set_need_override(float("nan"))
+        self.assertEqual(ctrl.need_vram_gb, 4.0)
         self.assertTrue(ctrl.last_eval.sufficient)
 
 
@@ -404,7 +461,8 @@ class ControllerReleaseTests(unittest.TestCase):
             ctrl = controller([])
             tracker = ctrl.record_finished_task(
                 task_label="demo.bin", task_id="run-1", pid=4321, exit_code=0,
-                started_at="14:20:00", outdir=str(out), report=str(report))
+                started_at="14:20:00", outdir=str(out), report=str(report),
+                exit_confirmed=True)
             self.assertIs(ctrl.release, tracker)
             self.assertIs(tracker.status, rs.ResourceStatus.RECLAIM_UNVERIFIED)
             self.assertTrue(ctrl.view_available)
@@ -415,7 +473,8 @@ class ControllerReleaseTests(unittest.TestCase):
         ctrl = controller([])
         ctrl.existing_result_path = r"C:\old\报告.html"
         tracker = ctrl.record_finished_task(
-            task_label="demo.bin", exit_code=1, outdir="", report="")
+            task_label="demo.bin", exit_code=1, outdir="", report="",
+            exit_confirmed=True)
         self.assertIs(tracker.save_state, rs.SaveState.UNCONFIRMED)
         self.assertTrue(ctrl.view_available)
         self.assertEqual(ctrl.view_path(), r"C:\old\报告.html")

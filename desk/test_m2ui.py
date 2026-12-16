@@ -7,6 +7,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,6 +34,19 @@ class FakeSampler:
         if isinstance(sample, Exception):
             raise sample
         return sample
+
+
+class SlowSampler(FakeSampler):
+    """第一次预检立即返回，后续检查慢返回，用于验证在途检查可被取消/暂停。"""
+
+    def __init__(self, samples, *, delay=0.25):
+        super().__init__(samples)
+        self.delay = delay
+
+    def sample(self):
+        if self.calls >= 1:
+            time.sleep(self.delay)
+        return super().sample()
 
 
 class M2UITests(unittest.TestCase):
@@ -123,6 +137,16 @@ class M2UITests(unittest.TestCase):
         self.addCleanup(patcher.stop)
         return calls
 
+    def _pump_check(self, timeout=2.0):
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            self.a.update()
+            if self.a._m2_check_thread is None:
+                self.a.update()
+                return
+            time.sleep(0.01)
+        self.fail("异步资源检查未在时限内完成")
+
     def test_new_page_has_trial_controls_off_by_default(self):
         a = self.a
         self.assertFalse(a.m2_enabled.get())
@@ -212,6 +236,7 @@ class M2UITests(unittest.TestCase):
             # 第 1 次自动检查仍不足
             clock.advance(5)
             a._m2_tick()
+            self._pump_check()
             self.assertEqual(sampler.calls, 2)
             self.assertTrue(a.m2.in_wait)
             self.assertEqual(calls, [])
@@ -220,6 +245,7 @@ class M2UITests(unittest.TestCase):
             # 第 2 次自动检查满足 -> 自动启动一次
             clock.advance(5)
             a._m2_tick()
+            self._pump_check()
             self.assertEqual(sampler.calls, 3)
             self.assertEqual(calls, ["auto"])
             self.assertFalse(a.m2.needs_timer)
@@ -288,7 +314,7 @@ class M2UITests(unittest.TestCase):
         a.m2.record_finished_task(
             task_label="demo.bin（auto）", task_id="run-1", pid=4321,
             exit_code=0, started_at="14:20:00", outdir=str(out),
-            report=str(report))
+            report=str(report), exit_confirmed=True)
         a.update_idletasks()
         self.assertIn("回收未核实", panel.vars["release_status"].get())
         self.assertIn("归属 缺", panel.vars["release_evidence"].get())
@@ -323,11 +349,13 @@ class M2UITests(unittest.TestCase):
         a._m2_stop_timer()
         clock.advance(5)
         a._m2_tick()
+        self._pump_check()
         self.assertEqual(sampler.calls, 1)
         self.assertTrue(a.m2.in_wait)
         a._m2_stop_timer()
         clock.advance(5)
         a._m2_tick()
+        self._pump_check()
         self.assertEqual(sampler.calls, 2)
         self.assertTrue(a.m2.drill_done)
         self.assertFalse(a.m2.in_wait)
@@ -354,6 +382,96 @@ class M2UITests(unittest.TestCase):
             self.assertEqual(a.m2.session.action.value, "已取消等待")
             self.assertIsNone(a._m2_timer)
 
+    def _slow_wait_started(self, delay=0.25):
+        self._enable()
+        a = self.a
+        sampler = SlowSampler([make_sample(used=7900, free=288),
+                               make_sample(used=551, free=7406)], delay=delay)
+        clock = FakeClock(100)
+        a.m2.sampler = sampler
+        a.m2.clock = clock
+        calls = self._patch_base_start()
+        with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
+            a.llm.set(True)
+            a._start("auto")
+        self.assertTrue(a.m2.in_wait)
+        a._m2_stop_timer()
+        clock.advance(5)
+        a._m2_tick()                             # 启动慢采样
+        self.assertIsNotNone(a._m2_check_thread)
+        return clock, sampler, calls
+
+    def test_cancel_during_slow_check_prevents_auto_start(self):
+        clock, sampler, calls = self._slow_wait_started()
+        time.sleep(0.02)
+        self.a._m2_cancel_wait()
+        self.assertEqual(calls, [])
+        self.assertFalse(self.a.m2.in_wait)
+        self.assertEqual(self.a.m2.session.action.value, "已取消等待")
+        self._pump_check()
+        self.assertEqual(calls, [])
+        self.assertIsNone(self.a.m2.release)
+        self.assertEqual(self.a._m2_form_states, {})
+
+    def test_pause_during_slow_check_prevents_auto_start_until_resume(self):
+        clock, sampler, calls = self._slow_wait_started()
+        time.sleep(0.02)
+        self.a._m2_pause()
+        self.assertEqual(calls, [])
+        self.assertEqual(self.a.m2.session.action.value, "已暂停")
+        self._pump_check()
+        self.assertEqual(calls, [])
+        self.assertTrue(self.a.m2.in_wait)
+        self.assertEqual(self.a.m2.session.action.value, "已暂停")
+        self.assertIsNone(self.a._m2_timer)
+        self.assertEqual(sampler.calls, 2)
+        self.assertEqual(calls, [])
+
+    def test_config_change_during_wait_prevents_auto_start(self):
+        a = self.a
+        self._enable()
+        clock, sampler = self._fake([
+            make_sample(used=7900, free=288),
+            make_sample(used=551, free=7406),
+        ])
+        calls = self._patch_base_start()
+        other = self.out / "other.bin"
+        other.write_bytes(b"other")
+        with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
+            a.llm.set(True)
+            a._start("auto")
+            self.assertTrue(a.m2.in_wait)
+            a.target.set(str(other))
+            a.llm.set(False)
+            a._m2_stop_timer()
+            clock.advance(5)
+            a._m2_tick()
+            self._pump_check()
+        self.assertEqual(calls, [])
+        self.assertFalse(a.m2.in_wait)
+        self.assertIn("配置已变化", a.status.get())
+        self.assertIsNone(a.m2.release)
+
+    def test_new_untracked_task_clears_previous_release_text(self):
+        a = self.a
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "old"
+            out.mkdir()
+            (out / "run.json").write_text("{}", encoding="utf-8")
+            (out / "体检报告.html").write_text("<html>ok</html>", encoding="utf-8")
+            a.m2.record_finished_task(
+                task_label="old", pid=4321, exit_code=0, outdir=str(out),
+                report=str(out / "体检报告.html"), exit_confirmed=True)
+        self.assertIsNotNone(a.m2.release)
+        a.m2_enabled.set(False)
+        a._m2_toggle()
+        calls = self._patch_base_start()
+        a._start("vm")
+        self.assertEqual(calls, ["vm"])
+        self.assertIsNone(a.m2.release)
+        self.assertNotIn("回收未核实", a.m2_compact.get())
+        a._m2_stop_timer()
+
     def test_finish_hook_records_unverified_real_release(self):
         a = self.a
         self._enable()
@@ -364,6 +482,7 @@ class M2UITests(unittest.TestCase):
         report = out / "体检报告.html"
         report.write_text("<html>ok</html>", encoding="utf-8")
         a.target.set(str(out / "demo.bin"))
+        a.proc = SimpleNamespace(pid=1234)
         a.last_outdir = str(out)
         a.last_mode = "auto"
         a.last_run_id = "run-9"

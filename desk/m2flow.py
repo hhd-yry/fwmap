@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 import glob
 import json
+import math
 import os
 import time
 from typing import Callable, Any
@@ -77,12 +78,14 @@ def inspect_saved_result(outdir: str, report: str) -> tuple[rs.SaveState, str, s
                 report_ok = bool(fh.read(1)) and os.path.getsize(report) > 0
         except OSError:
             report_ok = False
-    if report_ok:
-        note = "报告可读；run.json 可读" if manifest_ok else "报告可读；run.json 未确认"
-        return rs.SaveState.CONFIRMED_READABLE, report, note
-    if manifest_ok:
-        return (rs.SaveState.CONFIRMED_UNREADABLE, "",
-                "run.json 可读，但报告缺失或不可读")
+    if report_ok and manifest_ok:
+        return rs.SaveState.CONFIRMED_READABLE, report, "报告与 run.json 均可读"
+    if report_ok or manifest_ok:
+        if report_ok:
+            detail = "报告可读，但 run.json 不可读；不能确认本次归档"
+        else:
+            detail = "run.json 可读，但报告缺失或不可读"
+        return rs.SaveState.CONFIRMED_UNREADABLE, "", detail
     return rs.SaveState.UNCONFIRMED, "", "未找到可读报告或 run.json"
 
 
@@ -133,6 +136,7 @@ class M2ReleaseTracker:
         reclaim_ready: bool = False,
         reclaim_at: str = "",
         failure: str = "",
+        exit_confirmed: bool = False,
     ) -> None:
         now = finished_at or now_text()
         self.running = False
@@ -141,8 +145,9 @@ class M2ReleaseTracker:
         self.save_state = save_state
         self.save_at = save_at or now
         self.result_path = result_path if save_state is rs.SaveState.CONFIRMED_READABLE else ""
-        self.exit_state = rs.ExitState.CONFIRMED
-        self.exit_at = exit_at or now
+        self.exit_state = (rs.ExitState.CONFIRMED if exit_confirmed
+                           else rs.ExitState.NOT_REPORTED)
+        self.exit_at = (exit_at or now) if exit_confirmed else ""
         self.ownership_ready = bool(ownership_ready)
         self.ownership_at = (ownership_at or now) if ownership_ready else ""
         self.reclaim_ready = bool(reclaim_ready)
@@ -210,6 +215,8 @@ class M2ReleaseTracker:
         if self.status is rs.ResourceStatus.RECLAIM_UNVERIFIED:
             missing = "、".join(self.missing_evidence())
             return f"任务已退出；回收未核实（缺：{missing}）。"
+        if not self.exit_state is rs.ExitState.CONFIRMED:
+            return "任务未确认启动/退出；本次释放证据未核实。"
         return "释放证据不足；资源状态未核实。"
 
     def summary(self) -> str:
@@ -236,6 +243,7 @@ class M2FlowController:
         policy: rs.WaitPolicy | None = None,
         need_vram_gb: float = TRIAL_NEED_VRAM_GB,
         on_update: Callable[[], None] | None = None,
+        can_start: Callable[[], bool] | None = None,
     ) -> None:
         self.sampler = sampler if sampler is not None else ResourceSampler()
         self.clock = clock
@@ -245,9 +253,12 @@ class M2FlowController:
         self.need_override: float | None = None
         self.enabled = False
         self.on_update = on_update
+        self.can_start = can_start or (lambda: True)
         self.last_sample: ResourceSample | None = None
         self.last_eval: WaitEvaluation | None = None
         self.last_error = ""
+        self.last_check_timed_out = False
+        self.blocked_start = False
         self.session: rs.ResourceSession | None = None
         self.task_mode: str | None = None
         self.drill_done = False
@@ -281,7 +292,10 @@ class M2FlowController:
             self.need_override = None
             self.estimate_need(model_path)
         else:
-            self.need_override = max(0.0, float(value))
+            number = float(value)
+            if not math.isfinite(number):
+                return
+            self.need_override = max(0.0, number)
             self.need_vram_gb = self.need_override
             self.need_source = "手动设置（试用，未标定）"
             self._recompute_eval()
@@ -366,18 +380,55 @@ class M2FlowController:
         return self.begin_wait(task_mode=None, label="资源等待演练",
                                reason="演练：专用显存空闲未达到当前试用门槛；占用方未知。")
 
-    def _do_check(self, request: rs.CheckRequest) -> str:
-        sample = self.sample_now()
-        evaluation = self.last_eval
-        available = bool(sample is not None and evaluation is not None
-                         and evaluation.known and evaluation.sufficient)
+    def poll_check(self) -> rs.CheckRequest | None:
+        """UI 主线程调用：到点发出检查请求，实际采样可交给工作线程。"""
         session = self.session
-        if session is None:
+        if session is None or self.drill_done:
+            return None
+        if session.action not in (rs.WaitAction.WAIT, rs.WaitAction.CHECKING):
+            return None
+        request = session.poll(now=self.clock())
+        self.notify()
+        return request
+
+    def begin_manual_check(self) -> rs.CheckRequest | None:
+        session = self.session
+        if session is None or session.action is not rs.WaitAction.LIMIT:
+            return None
+        request = session.manual_check(now=self.clock())
+        self.notify()
+        return request
+
+    def accept_sample(self, request: rs.CheckRequest | None,
+                      sample: ResourceSample | None,
+                      *, error: str = "") -> str:
+        """工作线程采样完成后回到 UI 线程调用；先重新校验请求是否仍有效。"""
+        session = self.session
+        if session is None or request is None:
             return "idle"
-        accepted = session.accept_result(request, available, now=self.clock())
+        if session.active_request is None or request != session.active_request:
+            return "ignored"
+        now = self.clock()
+        if now > request.timeout_at + 1e-6:
+            self.last_check_timed_out = True
+            session.poll(now=now)
+            self.notify()
+            return "timeout"
+        if error or sample is None:
+            self.last_sample = None
+            self.last_eval = None
+            self.last_error = error or "资源采样失败"
+            available = False
+        else:
+            self.last_sample = sample
+            self.last_error = ""
+            self.last_eval = evaluate_wait(sample, need_vram_gb=self.need_vram_gb)
+            available = bool(self.last_eval.known and self.last_eval.sufficient)
+        accepted = session.accept_result(request, available, now=now)
         if not accepted:
             self.notify()
             return "ignored"
+        self.last_check_timed_out = False
         if session.ready_available:
             if self.task_mode is None:
                 # 演练：只证明当前满足门槛，不启动任务、不伪造归属证据。
@@ -385,6 +436,11 @@ class M2FlowController:
                 self._ready_fired = True
                 self.notify()
                 return "ready"
+            if not self.can_start():
+                session.cancel_wait(now=now)
+                self.blocked_start = True
+                self.notify()
+                return "blocked"
             started = session.start_once(now=self.clock())
             if started and not self._ready_fired:
                 self._ready_fired = True
@@ -399,6 +455,10 @@ class M2FlowController:
         if session.action is rs.WaitAction.LIMIT:
             return "limit"
         return "checked"
+
+    def _do_check(self, request: rs.CheckRequest) -> str:
+        sample = self.sample_now()
+        return self.accept_sample(request, sample, error=self.last_error)
 
     def tick(self) -> str | None:
         """UI 定时调用：到点才发起一次检查，同一时刻最多一个；到限后停止。"""
@@ -550,8 +610,10 @@ class M2FlowController:
         return bool(self.view_path())
 
     def view_text(self) -> str:
+        if self.release is not None and self.release.view_available:
+            return "查看本次结果"
         if self.view_available:
-            return "查看已保存结果"
+            return "查看已有结果（本次未确认）"
         if self.release is not None and self.release.save_state is rs.SaveState.CONFIRMED_UNREADABLE:
             return "已保存但暂不可读"
         return "尚无已保存结果"
@@ -568,6 +630,7 @@ class M2FlowController:
         outdir: str = "",
         report: str = "",
         finished_at: str | None = None,
+        exit_confirmed: bool = False,
         ownership_ready: bool = False,
         ownership_at: str = "",
         reclaim_ready: bool = False,
@@ -581,7 +644,7 @@ class M2FlowController:
             exit_code, save_state=save_state, result_path=result_path,
             finished_at=finished_at, ownership_ready=ownership_ready,
             ownership_at=ownership_at, reclaim_ready=reclaim_ready,
-            reclaim_at=reclaim_at)
+            reclaim_at=reclaim_at, exit_confirmed=exit_confirmed)
         if not tracker.view_available:
             # 本次没有可读结果时，之前可读的结果仍可由界面单独打开。
             pass

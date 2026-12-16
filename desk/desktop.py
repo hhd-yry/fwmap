@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import json
 import os
+import queue
 import sys
+import threading
 import time
 from pathlib import Path
 import tkinter as tk
@@ -39,10 +41,13 @@ class SimpleApp(app.App):
         height = min(round(880 * scale), self.winfo_screenheight() - 80)
         self.geometry(f"{width}x{height}")
         self.minsize(min(width, round(900 * scale)), min(height, round(620 * scale)))
+        self.protocol("WM_DELETE_WINDOW", self._on_close)
         self.workspace.preferences()
 
     def _build(self):
-        self.m2 = M2FlowController(on_update=self._m2_changed)
+        self.m2 = M2FlowController(
+            on_update=self._m2_changed,
+            can_start=self._m2_can_start)
         self.m2_enabled = tk.BooleanVar(self, False)
         self.m2_compact = tk.StringVar(
             self, "资源：未检查（实机只读；等待试用关闭）")
@@ -51,6 +56,14 @@ class SimpleApp(app.App):
         self._m2_skip_preflight = False
         self._m2_track_next = False
         self._m2_track_started_at = 0.0
+        self._m2_config_snapshot = {}
+        self._m2_form_states = {}
+        self._m2_check_queue = None
+        self._m2_check_request = None
+        self._m2_check_thread = None
+        self._m2_manual_async = False
+        self._m2_block_reason = ""
+        self._m2_closing = False
         self.project_panel = None
         self.workspace = Workspace(self, (app.OUT_DIR, Path.home() / "fwmap-out"))
 
@@ -73,6 +86,80 @@ class SimpleApp(app.App):
     def _current_prefs(self):
         return {key: getattr(self, key).get().strip()
                 for key in prefstore.CONFIG_KEYS}
+
+    def _m2_busy(self):
+        return bool(getattr(self, "proc", None)
+                    or getattr(getattr(self, "workspace", None), "running", False))
+
+    def _on_close(self):
+        """关闭主窗口前撤销等待/定时器，避免销毁后还自动启动任务。"""
+        self._m2_closing = True
+        try:
+            if self.m2.in_wait:
+                self.m2.cancel_wait()
+        except Exception:  # noqa: BLE001
+            pass
+        self._m2_stop_timer()
+        self.destroy()
+
+    def _m2_lock_form(self, locked):
+        workspace = getattr(self, "workspace", None)
+        if workspace is None:
+            return
+        if locked:
+            if not self._m2_form_states:
+                for field in workspace.inputs:
+                    try:
+                        self._m2_form_states[field] = str(field.cget("state"))
+                    except Exception:  # noqa: BLE001
+                        continue
+            for field in workspace.inputs:
+                try:
+                    field.configure(state="disabled")
+                except Exception:  # noqa: BLE001
+                    pass
+        else:
+            for field, state in self._m2_form_states.items():
+                try:
+                    field.configure(state=state)
+                except Exception:  # noqa: BLE001
+                    pass
+            self._m2_form_states = {}
+
+    def _m2_unlock_form(self):
+        self._m2_lock_form(False)
+
+    def _m2_snapshot_config(self, mode):
+        return {
+            "mode": mode,
+            "target": self.target.get().strip(),
+            "model": self.model.get().strip(),
+            "llm": bool(self.llm.get()),
+            "host_only": bool(self.host_only.get()),
+            "dyn": bool(self.dyn.get()),
+            "binary": self.binary.get().strip(),
+            "port": self.port.get(),
+        }
+
+    def _m2_config_matches(self, snapshot):
+        if not snapshot or snapshot.get("mode") != self.m2.task_mode:
+            return False
+        return snapshot == self._m2_snapshot_config(snapshot["mode"])
+
+    def _m2_can_start(self):
+        """控制器启动前最后一道检查：忙/配置变/目标模型失效都不启动。"""
+        if self._m2_busy():
+            self._m2_block_reason = "busy"
+            return False
+        snapshot = self._m2_config_snapshot
+        if not snapshot or not self._m2_config_matches(snapshot):
+            self._m2_block_reason = "config"
+            return False
+        if not self._m2_tracking_applicable(snapshot["mode"]):
+            self._m2_block_reason = "invalid"
+            return False
+        self._m2_block_reason = ""
+        return True
 
     def _save_cfg(self):
         values = self._current_prefs()
@@ -193,11 +280,17 @@ class SimpleApp(app.App):
             self._m2_track_next = True
             self._m2_track_started_at = time.time()
             self.m2.release = None
+            self.m2.existing_result_path = ""
         else:
             if self.m2.in_wait:
                 self._m2_open_panel()
-                self.status.set("正在等待资源；请先继续/取消等待，或点“直接开始任务”。")
+                if self.m2.task_mode is None:
+                    self.status.set("正在演练等待；请先取消等待后再启动任务。")
+                else:
+                    self.status.set("正在等待资源；请先继续/取消等待，或点“直接开始任务”。")
                 return
+            self.m2.release = None
+            self.m2.existing_result_path = ""
             if self._m2_should_gate(mode):
                 if self._m2_preflight(mode) == "wait":
                     return
@@ -212,8 +305,7 @@ class SimpleApp(app.App):
             self._before_doctor = (self.last_outdir, self.last_mode, self.last_run_id,
                                    self.started_at, self.recover_context)
         super()._start(mode)
-        if self._m2_track_next:
-            self._m2_changed()
+        self._m2_changed()
         if mode == "doctor" and not self.workspace.running:
             self._before_doctor = None
 
@@ -250,6 +342,7 @@ class SimpleApp(app.App):
         if code == 2 and "unrecognized arguments:" in self.log.get("1.0", "end"):
             self.status.set("界面和后台参数不兼容，任务未启动。详情见「运行日志」。")
         self._m2_finish_task(code, track_pid, track)
+        self._m2_changed()
 
     # ------------------------------------------------------------ 资源等待（M2）
     def _m2_changed(self):
@@ -274,7 +367,7 @@ class SimpleApp(app.App):
                     f"{s.time_left:.0f} 秒")
         elif c.drill_done:
             text = "资源演练：条件已满足（未启动任务）"
-        elif (self._m2_track_next or c.release is not None) and (
+        elif self._m2_track_next and (
                 self.proc is not None or self.workspace.running):
             text = "本地模型任务运行中；释放证据待核对"
         elif c.release is not None:
@@ -282,7 +375,12 @@ class SimpleApp(app.App):
             if rel.status is rs.ResourceStatus.RELEASED:
                 text = "本次任务：资源已释放（证据齐全）"
             elif rel.status is rs.ResourceStatus.RECLAIM_UNVERIFIED:
-                text = "本次任务：回收未核实（缺归属/回收）"
+                short = {"本次资源归属": "归属", "结果保存完成且可读": "保存",
+                         "对应进程退出确认": "退出", "退出后资源回收确认": "回收"}
+                missing = [short.get(item, item)
+                           for item in rel.missing_evidence()]
+                text = ("本次任务：回收未核实（缺："
+                        + "、".join(missing) + "）")
             elif rel.status is rs.ResourceStatus.RELEASE_FAILED:
                 text = "本次任务：释放失败（不自动重试）"
             else:
@@ -332,6 +430,8 @@ class SimpleApp(app.App):
         if not self.m2.enabled and self.m2.in_wait:
             self.m2.cancel_wait()
             self._m2_stop_timer()
+            self._m2_unlock_form()
+            self._m2_config_snapshot = {}
             self.status.set("已关闭等待试用；本次等待已取消，可随时手动开始。")
         self._m2_changed()
 
@@ -383,14 +483,78 @@ class SimpleApp(app.App):
         if not self.m2.needs_timer:
             self._m2_changed()
             return
+        if self._m2_check_thread is not None:
+            self.after(100, self._m2_poll_async_check)
+            return
+        request = self.m2.poll_check()
+        if request is None:
+            self._m2_changed()
+            if self.m2.needs_timer:
+                self._m2_start_timer()
+            return
+        self._m2_begin_async_check(request)
+
+    def _m2_begin_async_check(self, request, *, manual=False):
+        """采样放工作线程；主线程继续处理暂停/取消/关窗，结果回来再校验。"""
+        self._m2_check_request = request
+        self._m2_manual_async = bool(manual)
+        self._m2_check_queue = queue.Queue()
+
+        def work():
+            try:
+                sample = self.m2.sampler.sample()
+            except Exception as exc:  # noqa: BLE001
+                self._m2_check_queue.put(
+                    ("error", f"{type(exc).__name__}: {exc}"))
+                return
+            self._m2_check_queue.put(("sample", sample))
+
+        self._m2_check_thread = threading.Thread(target=work, daemon=True)
+        self._m2_check_thread.start()
+        self.status.set("正在检查资源（只读）…")
+        self.after(80, self._m2_poll_async_check)
+
+    def _m2_poll_async_check(self):
+        if self._m2_closing or not self.winfo_exists():
+            return
+        events = self._m2_check_queue
+        if events is None:
+            return
         try:
-            self.m2.tick()
-        except Exception as exc:  # noqa: BLE001
-            self._log(f"[!] 资源检查异常：{type(exc).__name__}: {exc}；已停止等待。\n", "err")
-            self.m2.cancel_wait()
-            self.status.set("资源检查异常，已停止等待；可手动开始或稍后重试。")
+            kind, payload = events.get_nowait()
+        except queue.Empty:
+            self.after(80, self._m2_poll_async_check)
+            return
+        request = self._m2_check_request
+        manual = self._m2_manual_async
+        self._m2_check_queue = None
+        self._m2_check_request = None
+        self._m2_check_thread = None
+        self._m2_manual_async = False
+        if request is None:
+            self._m2_changed()
+            return
+        if kind == "sample":
+            result = self.m2.accept_sample(request, payload)
+        else:
+            result = self.m2.accept_sample(request, None, error=str(payload))
+        if result == "blocked":
+            reason = getattr(self, "_m2_block_reason", "")
+            text = {
+                "busy": "其他任务正在运行；资源等待已停止，未自动启动。",
+                "config": "等待期间配置已变化；未自动启动，请重新发起任务。",
+                "invalid": "等待期间目标或模型失效；未自动启动，请重新发起任务。",
+            }.get(reason, "启动条件已变化；未自动启动。")
+            self._m2_stop_timer()
+            self._m2_unlock_form()
+            self._m2_config_snapshot = {}
+            self.status.set(text)
+        elif result == "timeout":
+            self.status.set("资源检查超时；结果已失效，未自动启动。可取消等待或直接开始。")
+        elif result == "limit" and manual:
+            self.status.set("手动检查未通过；自动检查已停止，可取消等待或直接开始。")
         self._m2_changed()
-        if self.m2.needs_timer:
+        if result not in ("started", "blocked") and self.m2.needs_timer:
             self._m2_start_timer()
 
     def _m2_preflight(self, mode):
@@ -415,15 +579,19 @@ class SimpleApp(app.App):
             report = ""
         self.m2.existing_result_path = report if report and os.path.isfile(report) else ""
         label = Path(self.target.get().strip()).name or "当前任务"
+        self._m2_config_snapshot = self._m2_snapshot_config(mode)
+        self._m2_block_reason = ""
         started = self.m2.begin_wait(
             task_mode=mode, label=label,
             reason=f"专用显存空闲未达到试用门槛：{evaluation.summary()}",
             existing_result_readable=bool(self.m2.existing_result_path),
             on_ready=self._m2_ready_to_start)
         if not started:
+            self._m2_config_snapshot = {}
             self._m2_open_panel()
             self.status.set("已有等待在进行；请先继续/取消等待或直接开始。")
             return "wait"
+        self._m2_lock_form(True)
         self._m2_open_panel()
         self._m2_start_timer()
         self.status.set("资源未达试用门槛，已开始等待（试用）；可暂停、取消或直接开始。")
@@ -435,6 +603,16 @@ class SimpleApp(app.App):
         if self.workspace.running or self.proc:
             self.status.set("任务已在运行；本次等待不会重复启动。")
             return
+        snapshot = self._m2_config_snapshot
+        if not snapshot or not self._m2_config_matches(snapshot):
+            self.status.set("等待期间配置已变化；未自动启动，请重新发起任务。")
+            self._m2_unlock_form()
+            self._m2_config_snapshot = {}
+            self._m2_changed()
+            return
+        self._m2_unlock_form()
+        self._m2_config_snapshot = {}
+        self._m2_block_reason = ""
         self._m2_skip_preflight = True
         self._m2_track_next = True
         self._m2_track_started_at = time.time()
@@ -473,16 +651,22 @@ class SimpleApp(app.App):
     def _m2_manual_check(self):
         if not self.m2.in_wait:
             return
-        result = self.m2.manual_check()
-        if result is None:
+        if self._m2_check_thread is not None:
+            self.status.set("资源检查进行中，请稍候。")
+            return
+        request = self.m2.begin_manual_check()
+        if request is None:
             self.status.set("当前不能手动检查（仅在自动检查到限后可用一次）。")
+            self._m2_changed()
+            return
+        self._m2_begin_async_check(request, manual=True)
         self._m2_changed()
-        if self.m2.needs_timer:
-            self._m2_start_timer()
 
     def _m2_cancel_wait(self):
         if self.m2.cancel_wait():
             self._m2_stop_timer()
+            self._m2_unlock_form()
+            self._m2_config_snapshot = {}
             self.status.set("已取消等待；不会自动开始，可随时手动开始。")
         self._m2_changed()
 
@@ -491,6 +675,15 @@ class SimpleApp(app.App):
             return
         if self.m2.task_mode is None:
             self.status.set("当前是等待演练，不启动任务；请取消演练后点任务按钮。")
+            return
+        snapshot = self._m2_config_snapshot
+        if not snapshot or not self._m2_config_matches(snapshot):
+            self.m2.cancel_wait()
+            self._m2_stop_timer()
+            self._m2_unlock_form()
+            self._m2_config_snapshot = {}
+            self.status.set("等待期间配置已变化；未启动，请重新发起任务。")
+            self._m2_changed()
             return
         self._m2_stop_timer()
         started = self.m2.direct_start()
@@ -524,11 +717,13 @@ class SimpleApp(app.App):
         if self._m2_track_started_at:
             started_text = time.strftime("%H:%M:%S",
                                          time.localtime(self._m2_track_started_at))
+        exit_confirmed = bool(pid is not None and code is not None and code != -1)
         try:
             tracker = self.m2.record_finished_task(
                 task_label=task_label, task_id=str(self.last_run_id or ""),
                 pid=pid, exit_code=code, started_at=started_text,
-                outdir=self.last_outdir or "", report=report)
+                outdir=self.last_outdir or "", report=report,
+                exit_confirmed=exit_confirmed)
         except Exception as exc:  # noqa: BLE001
             self._log(f"[!] 释放证据核对失败：{type(exc).__name__}: {exc}\n", "err")
             return
