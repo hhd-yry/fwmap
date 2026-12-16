@@ -1,0 +1,76 @@
+2026-12-16T15:16:00 | R14-M3 项目记录与中断恢复 | DS
+command: C:\Users\23760\AppData\Local\Programs\Python\Python313\python.exe -B -X utf8 C:\deepseek\fwmap-协作\2026-12-14-R14\run_m3_project_walkthrough_2026-12-16.py
+cwd: C:\deepseek\fwmap-协作\2026-12-14-R14
+2026-12-16T15:15:57 | R14-M3 项目记录与中断恢复走查 | DS
+边界：不启动 VM/模型/分析任务；项目界面使用临时合成归档；测试临时目录用后删除。
+
+## 1. 后端离线往返、重复导入、错误归属（tests/test_observation_offline.py）
+- ok   duplicate import is idempotent
+- ok   duplicate import does not add an execution
+- ok   second execution gets its own evidence
+- ok   first execution evidence is still there
+- ok   wrong bundle is rejected
+- ok   wrong bundle does not change run.json
+- ok   wrong bundle does not add evidence
+- 退出码：0；完整日志：`docs/验收/R14-证据/m3-offline-roundtrip.log`
+- 测试归档项目：rootfs（P-1F81DB52），3 次运行；最新外部材料：已收到外部结果（执行编号 exec-retry-0004，导入于 2026-12-16T15:15:58+0800；观察 1 条；执行收据 4 份）
+- 已删除测试临时目录 `out/_test_observation_offline`（不是真实归档）。
+
+## 2. 合成项目记录界面（同一输入 4 次运行；临时目录）
+- 项目数：1；运行数：4
+- 项目号：P-2EDAFEAF；项目记录列：project-demo.bin　·　P-2EDAFEAF　·　4 次运行
+- 运行列表：
+  - ('2026-12-16 14:30:00', 'run-received', '部分完成', '可读', '已收到')
+  - ('2026-12-16 14:20:00', 'run-waiting', '已完成', '可读', '等待导入')
+  - ('2026-12-16 14:10:00', 'run-partial', '部分完成', '可读', '未导出')
+  - ('2026-12-16 14:00:00', 'run-completed', '已完成', '可读', '未导出')
+- 当前详情：project-demo.bin　·　P-2EDAFEAF　·　4 次运行
+  运行号：run-received　状态：部分完成　类型：分析报告
+  开始：2026-12-16 14:30:00　结束：未记录
+  输入：project-demo.bin（仍可用）
+  
+  阶段：解包未完成 · 静态分析完成
+  最后确认完成：静态分析
+  已保存材料：运行清单、报告
+  未完成项：解包
+  外部材料：已收到外部结果（执行编号 exec-demo2，导入于 2026-12-16T14:40:00；观察 2 条；执行收据 1 份）
+  说明：外部材料已补充：初次阶段记录和后续观察应同时可见。
+  
+  可选下一步：查看本次记录、打开报告（只读）、另开一次任务
+- 截图：`docs/验收/R14-截图/24-M3-项目记录-初次失败与后续补充.png`（1678×1169）
+- 等待外部材料详情：
+  运行号：run-waiting　状态：已完成　类型：分析报告
+  开始：2026-12-16 14:20:00　结束：未记录
+  输入：project-demo.bin（仍可用）
+  
+  阶段：解包完成 · 静态分析完成 · 结论完成
+  最后确认完成：结论
+  已保存材料：运行清单、报告
+  未完成项：无记录
+  外部材料：等待外部结果（已导出观察包 obs-demo，导出于 2026-12-16T14:21:00；尚未导入回传件）
+  说明：等待外部材料：回传后导入，初始阶段结果保留。
+  
+  可选下一步：查看本次记录、打开报告（只读）、另开一次任务、导入外部结果…
+- 截图：`docs/验收/R14-截图/25-M3-项目记录-等待外部材料.png`（1678×1169）
+- 未完成/恢复详情：
+  运行号：run-partial　状态：部分完成　类型：分析报告
+  开始：2026-12-16 14:10:00　结束：未记录
+  输入：project-demo.bin（仍可用）
+  
+  阶段：解包未完成 · 静态分析未完成
+  最后确认完成：未记录
+  已保存材料：运行清单、报告、解包诊断
+  未完成项：解包、静态分析
+  外部材料：未导出外部材料
+  
+  可选下一步：查看本次记录、打开报告（只读）、继续主机分析（新归档）、另开一次任务
+- 按钮状态：open_report=normal；recover=normal；new_run=normal；view_record=normal
+- 截图：`docs/验收/R14-截图/26-M3-项目记录-未完成与恢复.png`（1678×1169）
+
+## 3. 只读与完整性
+- 合成归档文件数：10；打开/切换/截图前后哈希一致：True
+- 未启动任务/模型/VM；临时目录走查结束，不写真实 out/、偏好或归档。
+RESULT: OK（后端离线往返/重复/错误归属 + 合成项目记录只读界面）
+saved m3-project-walkthrough.log
+
+exit=0
