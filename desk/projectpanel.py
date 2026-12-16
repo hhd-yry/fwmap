@@ -66,8 +66,8 @@ class ProjectPanel(tk.Toplevel):
         tk.Label(header, text="同项目多次运行分开保留；查看/恢复/另开一次互不覆盖",
                  bg=LIGHT, fg=MUTED, font=(self.ui, 9)).pack(side="left", padx=(10, 0))
         ttk.Button(header, text="刷新", command=self.refresh).pack(side="right")
-        tk.Label(self, text="扫描输出目录与归档清单；不写 run.json、报告或历史。"
-                           "读不到的项目/阶段写“未记录”，不猜。",
+        tk.Label(self, text="扫描输出目录与归档清单（最多最近 200 次运行）；不写 run.json、报告或历史。"
+                           "缺失/损坏的 run.json 目录不列出；项目内读不到的阶段写“未记录”。",
                  bg=LIGHT, fg=MUTED, font=(self.ui, 9),
                  justify="left").pack(anchor="w", padx=20)
 
@@ -132,12 +132,12 @@ class ProjectPanel(tk.Toplevel):
     def refresh(self) -> None:
         old_project = self._selected_project()
         old_run_id = self._selected_run().run_id if self._selected_run() else ""
+        failed = None
         try:
             self.projects = scan_projects(self.roots, limit=200)
         except Exception as exc:  # noqa: BLE001
+            failed = exc
             self.projects = []
-            self.vars["head"].set("项目记录读取失败")
-            self.vars["sub"].set(f"{type(exc).__name__}: {exc}；未改动任何记录。")
         self.project_by_iid.clear()
         self.project_tree.delete(*self.project_tree.get_children())
         for index, project in enumerate(self.projects):
@@ -147,8 +147,15 @@ class ProjectPanel(tk.Toplevel):
                 project.label, project.status_text(), project.run_count))
         if not self.projects:
             self._shown_project_key = ""
-            self.vars["head"].set("没有可读项目记录")
-            self.vars["sub"].set("输出目录中未找到可读 run.json；未推断、未改动任何文件。")
+            if failed is not None:
+                self.vars["head"].set("项目记录读取失败")
+                self.vars["sub"].set(
+                    f"{type(failed).__name__}: {failed}；未改动任何记录。")
+            else:
+                self.vars["head"].set("没有可读项目记录")
+                self.vars["sub"].set(
+                    "输出目录中未找到可读 run.json（缺失、损坏、超大、符号链接或"
+                    "非归档目录不列出）；未推断、未改动任何文件。")
             self._clear_runs()
             self._set_detail("")
             self._update_buttons(None)
@@ -203,7 +210,9 @@ class ProjectPanel(tk.Toplevel):
             self.run_by_iid[run_iid] = run
             report = "可读" if run.report_readable else "未记录/不可读"
             external = {"none": "未导出", "waiting": "等待导入",
-                        "received": "已收到"}.get(run.external.status, "未记录")
+                        "received": "已收到",
+                        "publish_failed": "已接收/发布失败"}.get(
+                            run.external.status, "未记录")
             self.run_tree.insert("", "end", iid=run_iid, values=(
                 run.started_at or "未记录", run.run_id or "未记录",
                 run.status_text, report, external))
@@ -257,6 +266,12 @@ class ProjectPanel(tk.Toplevel):
         actions = set(run.next_actions) if run else set()
         for key, button in self.buttons.items():
             button.configure(state="normal" if key in actions else "disabled")
+        import_button = self.buttons.get("import_external")
+        if import_button is not None:
+            label = ("重试导入…" if run is not None
+                     and run.external.status == "publish_failed"
+                     else "导入外部结果…")
+            import_button.configure(text=label)
 
     # ------------------------------------------------------------------ 操作
     def _view_record(self) -> None:
@@ -311,7 +326,7 @@ class ProjectPanel(tk.Toplevel):
             self.app.status.set("任务运行中；先等结束再导入，原记录未改。")
             return
         run = self._selected_run()
-        if run is None or run.external.status != "waiting":
+        if run is None or run.external.status not in ("waiting", "publish_failed"):
             return
         try:
             self.app._use_archive(str(run.folder))

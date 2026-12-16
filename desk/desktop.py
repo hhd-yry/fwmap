@@ -776,10 +776,15 @@ class SimpleApp(app.App):
     def _import_observation(self):
         """记住本次导入开始时的日志位置，只用本次输出分类，避免旧提示串味。"""
         try:
-            self._offline_log_mark = int(self.log.index("end-1c"))
+            self._offline_log_mark = len(self.log.get("1.0", "end-1c"))
         except Exception:  # noqa: BLE001
             self._offline_log_mark = 0
         return super()._import_observation()
+
+    def _log_clear(self):
+        super()._log_clear()
+        # base `_run_offline` 会在导入前清空日志；清零后按本次完整输出分类。
+        self._offline_log_mark = 0
 
     def _busy(self, running):
         # Progress strip is now outside the log page; it stays visible on every tab.

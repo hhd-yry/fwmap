@@ -159,6 +159,28 @@ class ProjectRecordTests(unittest.TestCase):
         self.assertNotIn("import_external", record.next_actions)
         self.assertIn("外部材料已补充", " ".join(record.notes))
 
+    def test_publish_failed_is_not_claimed_as_received(self):
+        folder = self.make_run("publish-failed", offline_export={
+            "bundle_id": "obs-demo", "exported_at": "2026-12-16T14:10:00"})
+        (folder / "offline" / "executions").mkdir(parents=True)
+        (folder / "offline" / "executions" / "exec-1.json").write_text(
+            "{}", encoding="utf-8")
+        run_path = folder / "run.json"
+        run = json.loads(run_path.read_text(encoding="utf-8"))
+        run["offline_import"] = {
+            "execution_id": "exec-1", "bundle_id": "obs-demo",
+            "imported_at": "2026-12-16T14:20:00"}
+        run["offline_observations"] = [{"id": "H1"}]
+        run["observation_status"] = "publish_failed"
+        run_path.write_text(json.dumps(run, ensure_ascii=False), encoding="utf-8")
+        record = self.scan()[0].latest
+        self.assertEqual(record.external.status, "publish_failed")
+        self.assertIn("发布失败", record.external.status_text)
+        self.assertNotIn("已收到外部结果", record.external.status_text)
+        self.assertIn("import_external", record.next_actions)
+        self.assertNotIn("外部材料已补充", " ".join(record.notes))
+        self.assertIn("重试同一结果包续传", " ".join(record.notes))
+
     def test_stale_running_run_shows_unfinished(self):
         self.make_run("stale", status="running", stages=[
             {"name": "unpack", "ok": True},
@@ -182,6 +204,27 @@ class ProjectRecordTests(unittest.TestCase):
             encoding="utf-8")
         projects = self.scan()
         self.assertEqual(projects, [])
+
+    def test_unpack_ok_candidates_do_not_offer_recover(self):
+        folder = self.make_run("unpack-ok", status="partial", stages=[
+            {"name": "unpack", "ok": True}, {"name": "static", "ok": False}])
+        (folder / "unpack.json").write_text(json.dumps({
+            "ok": True, "candidates": [{"id": "1", "relpath": "a"}]}),
+            encoding="utf-8")
+        record = self.scan()[0].latest
+        self.assertEqual(record.recovery_candidates, 0)
+        self.assertNotIn("recover", record.next_actions)
+
+    def test_non_list_stages_are_treated_as_missing(self):
+        folder = self.make_run("weird-stages")
+        run_path = folder / "run.json"
+        data = json.loads(run_path.read_text(encoding="utf-8"))
+        data["stages"] = "not-a-list"
+        run_path.write_text(json.dumps(data), encoding="utf-8")
+        record = self.scan()[0].latest
+        self.assertEqual(record.stages, [])
+        self.assertEqual(record.last_stage, "未记录")
+        self.assertEqual(record.unfinished, [])
 
     def test_missing_input_disables_new_run_but_keeps_view(self):
         gone = self.root / "gone.bin"
@@ -220,6 +263,24 @@ class ImportMessageTests(unittest.TestCase):
         self.assertEqual(classify_import_text("Traceback ...", 1)["kind"],
                          "error")
         self.assertEqual(classify_import_text("普通输出", 0)["kind"], "unknown")
+        # 命令回显行里的路径词不算分类依据。
+        echo_dup = (
+            "$ C:\\Python313\\python.exe -m fwmap observation attach "
+            "C:\\out C:\\x\\duplicate-result.tar.gz\n"
+            "[+] 已导入离线观察结果：exec-1")
+        self.assertEqual(classify_import_text(echo_dup, 0)["kind"], "received")
+        echo_own = (
+            "$ python -m fwmap observation attach C:\\out\\另一次运行 "
+            "C:\\x\\bundle.tar.gz\n"
+            "[+] 已导入离线观察结果：exec-2")
+        self.assertEqual(classify_import_text(echo_own, 0)["kind"], "received")
+        publish_failed = classify_import_text(
+            "[!] 结果已接收，但首页发布失败：disk full", 2)
+        self.assertEqual(publish_failed["kind"], "publish_failed")
+        self.assertIn("续传", publish_failed["text"])
+        generic = classify_import_text("Traceback ...", 2)
+        self.assertEqual(generic["kind"], "error")
+        self.assertNotIn("当前结果未变", generic["text"])
         # 失败退出时即使日志里出现重复/收到字样，也不能报成功类提示。
         self.assertEqual(classify_import_text(
             "[i] 已经导入过；duplicate；未重复写入", 1)["kind"], "error")

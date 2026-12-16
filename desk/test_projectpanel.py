@@ -235,11 +235,34 @@ class ProjectPanelTests(unittest.TestCase):
             showinfo.reset_mock()
             a._log_clear()
             a._log("[i] 这次结果已经导入过，未重复写入\n", "info")
-            a._offline_log_mark = len(a.log.get("1.0", "end-1c"))
+            with patch.object(fwapp.App, "_import_observation", lambda self: None):
+                a._import_observation()      # 真实记录 mark，覆盖 index 解析问题
             a._log("导出清单属于另一次运行；当前结果未变\n", "err")
             a._finish_offline(1)
             self.assertIn("归属不符", a.status.get())
             self.assertFalse(showinfo.called)
+
+    def test_refresh_failure_is_not_overwritten_by_empty_state(self):
+        with patch("desk.projectpanel.scan_projects", side_effect=RuntimeError("boom")):
+            panel = self.open_panel()
+        self.assertIn("读取失败", panel.vars["head"].get())
+        self.assertIn("boom", panel.vars["sub"].get())
+        panel.destroy()
+
+    def test_publish_failed_run_offers_retry_not_received(self):
+        folder = self.make_run(
+            "publish-failed", offline_export={"bundle_id": "obs-demo"},
+            offline_import={"execution_id": "exec-1", "bundle_id": "obs-demo"},
+            observation_status="publish_failed")
+        panel = self.open_panel()
+        run = self.select_run(panel, "run-publish-failed")
+        self.assertEqual(run.external.status, "publish_failed")
+        values = panel.run_tree.item("r0", "values")
+        self.assertIn("发布失败", values[4])
+        self.assertEqual(str(panel.buttons["import_external"].cget("text")),
+                         "重试导入…")
+        self.assertEqual(str(panel.buttons["import_external"].cget("state")),
+                         "normal")
 
 
 if __name__ == "__main__":

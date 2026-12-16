@@ -45,7 +45,10 @@ def classify_import_text(text: str, code: int = 0) -> dict:
     只做提示分类，不改变导入结果；真正的归属/重复校验在导入层。
     识别不了时返回 unknown，不按猜测显示“成功/失败”。
     """
-    content = str(text or "")
+    # 跳过 `$ 命令…` 回显行：参数里可能带目录名/结果包名，不能当输出判断。
+    content = "\n".join(
+        line for line in str(text or "").splitlines()
+        if not line.lstrip().startswith("$ "))
     low = content.lower()
     duplicate_markers = ("已经导入过", "未重复写入", "duplicate",
                          "未重复计数")
@@ -53,6 +56,15 @@ def classify_import_text(text: str, code: int = 0) -> dict:
                          "摘要已变化", "不属于当前", "归属不符",
                          "导出清单属于", "执行编号对应了不同结果",
                          "目标程序摘要已变化")
+    publish_markers = ("结果已接收，但首页发布失败", "首页发布失败")
+    if any(marker in content for marker in publish_markers):
+        return {
+            "kind": "publish_failed",
+            "tag": "err",
+            "text": ("已接收外部结果，但首页发布失败：外部材料已写入当前运行，"
+                     "首页尚未更新；修复后重试同一结果包即可续传。不要当作"
+                     "重复导入或完全成功。"),
+        }
     if any(marker in content or marker in low for marker in ownership_markers):
         return {
             "kind": "ownership",
@@ -64,7 +76,8 @@ def classify_import_text(text: str, code: int = 0) -> dict:
         return {
             "kind": "error",
             "tag": "err",
-            "text": "导入失败：已拒绝，当前结果未变；详情见运行日志。",
+            "text": ("导入未完成（退出码非 0）：请查看运行日志；"
+                     "未自动替换已有结果。"),
         }
     if any(marker in content or marker in low for marker in duplicate_markers):
         return {
@@ -86,7 +99,7 @@ def classify_import_text(text: str, code: int = 0) -> dict:
 
 @dataclass(frozen=True)
 class ExternalMaterials:
-    status: str = "none"          # none / waiting / received
+    status: str = "none"          # none / waiting / received / publish_failed
     status_text: str = "未导出外部材料"
     bundle_id: str = ""
     exported_at: str = ""
@@ -257,6 +270,17 @@ def _external(folder: Path, run: dict) -> ExternalMaterials:
     if imported.get("execution_id"):
         observations = run.get("offline_observations")
         observations = len(observations) if isinstance(observations, list) else 0
+        if str(run.get("observation_status") or "") == "publish_failed":
+            detail = (f"已接收外部结果，但首页发布失败（执行编号 "
+                      f"{imported.get('execution_id')}；观察 {observations} 条；"
+                      f"执行收据 {exports} 份；修复后可重试同一结果包续传）")
+            return ExternalMaterials(
+                status="publish_failed", status_text=detail,
+                bundle_id=str(imported.get("bundle_id") or exported.get("bundle_id") or ""),
+                exported_at=str(exported.get("exported_at") or ""),
+                execution_id=str(imported.get("execution_id") or ""),
+                imported_at=str(imported.get("imported_at") or ""),
+                executions=exports, observations=observations)
         detail = (f"已收到外部结果（执行编号 {imported.get('execution_id')}，"
                   f"导入于 {imported.get('imported_at') or '未记录'}；"
                   f"观察 {observations} 条；执行收据 {exports} 份）")
@@ -295,7 +319,9 @@ def _is_unfinished_status(raw: str) -> bool:
 
 def _build_run(folder: Path, run: dict, run_sha: str) -> RunRecord:
     raw_status, status_text = _status_of(run)
-    stages = [s for s in run.get("stages") or [] if isinstance(s, dict)]
+    raw_stages = run.get("stages")
+    stages = ([s for s in raw_stages if isinstance(s, dict)]
+              if isinstance(raw_stages, list) else [])
     last_stage = "未记录"
     for stage in stages:
         if _stage_ok(stage):
@@ -307,8 +333,8 @@ def _build_run(folder: Path, run: dict, run_sha: str) -> RunRecord:
             unfinished.append(STAGE_TITLES.get(str(stage.get("name")),
                                                str(stage.get("name") or "未记录")))
     if raw_status == "running":
-        unfinished.append("上次运行未正常收尾（清单仍为运行中）")
-    elif raw_status in ("partial", "failed") and not unfinished:
+        unfinished.append("清单仍为运行中（可能仍在运行，或上次未正常收尾）")
+    elif _is_unfinished_status(raw_status) and not unfinished:
         unfinished.append(status_text)
     report, report_ok = _report_path(folder)
     materials: list[str] = []
@@ -335,15 +361,18 @@ def _build_run(folder: Path, run: dict, run_sha: str) -> RunRecord:
     reviews = folder / "reviews"
     if reviews.is_dir():
         materials.append("专项复核记录")
+    unpack_ok = False
     try:
         candidates = 0
         if (folder / "unpack.json").is_file():
             unpack = json.loads((folder / "unpack.json").read_text(
                 encoding="utf-8-sig"))
-            candidates = len(unpack.get("candidates") or []) \
-                if isinstance(unpack, dict) else 0
+            if isinstance(unpack, dict):
+                candidates = len(unpack.get("candidates") or [])
+                unpack_ok = bool(unpack.get("ok"))
         elif isinstance(run.get("unpack"), dict):
             candidates = len(run["unpack"].get("candidates") or [])
+            unpack_ok = bool(run["unpack"].get("ok"))
     except (OSError, ValueError, RecursionError):
         candidates = 0
     external = _external(folder, run)
@@ -352,11 +381,11 @@ def _build_run(folder: Path, run: dict, run_sha: str) -> RunRecord:
     next_actions = ["view_record"]
     if report_ok:
         next_actions.append("open_report")
-    if candidates:
+    if candidates and not unpack_ok:
         next_actions.append("recover")
     if input_available:
         next_actions.append("new_run")
-    if external.status == "waiting":
+    if external.status in ("waiting", "publish_failed"):
         next_actions.append("import_external")
     kind = "分析报告"
     if run.get("mode") == "rv64-reference":
@@ -372,6 +401,9 @@ def _build_run(folder: Path, run: dict, run_sha: str) -> RunRecord:
         notes.append("等待外部材料：回传后导入，初始阶段结果保留。")
     elif external.status == "received":
         notes.append("外部材料已补充：初次阶段记录和后续观察应同时可见。")
+    elif external.status == "publish_failed":
+        notes.append("外部结果已接收，但首页发布失败；修复后可重试同一结果包续传，"
+                     "初次阶段记录保留。")
     if not report_ok:
         notes.append("当前没有可读报告；可查看已有材料或另开一次任务。")
     return RunRecord(
@@ -384,7 +416,8 @@ def _build_run(folder: Path, run: dict, run_sha: str) -> RunRecord:
         stages=stages, last_stage=last_stage, unfinished=unfinished,
         report=report, report_readable=report_ok,
         materials=materials, missing_materials=missing,
-        recovery_candidates=candidates, external=external,
+        recovery_candidates=(candidates if not unpack_ok else 0),
+        external=external,
         next_actions=next_actions, run_sha256=run_sha, notes=notes)
 
 
