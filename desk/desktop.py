@@ -6,6 +6,7 @@ import os
 import sys
 import time
 from pathlib import Path
+import tkinter as tk
 from tkinter import filedialog, messagebox
 
 # 包内导入：从仓库根运行 `python -m desk.desktop`，直接执行脚本时也能定位。
@@ -13,7 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from desk import prefstore
+from desk import prefstore, resourcestate as rs
+from desk.m2flow import M2FlowController
 from desk.workspace_ui import Workspace, one_record  # noqa: E402
 from fwmap import app  # noqa: E402
 
@@ -39,6 +41,15 @@ class SimpleApp(app.App):
         self.workspace.preferences()
 
     def _build(self):
+        self.m2 = M2FlowController(on_update=self._m2_changed)
+        self.m2_enabled = tk.BooleanVar(self, False)
+        self.m2_compact = tk.StringVar(
+            self, "资源：未检查（实机只读；等待试用关闭）")
+        self.m2_panel = None
+        self._m2_timer = None
+        self._m2_skip_preflight = False
+        self._m2_track_next = False
+        self._m2_track_started_at = 0.0
         self.workspace = Workspace(self, (app.OUT_DIR, Path.home() / "fwmap-out"))
 
     def _tidy_out(self, hours=1):
@@ -169,7 +180,29 @@ class SimpleApp(app.App):
 
     def _start(self, mode):
         if self.workspace.running or self.proc:
+            if self._m2_skip_preflight:
+                self._m2_skip_preflight = False
+                self._m2_track_next = False
             return
+        if self._m2_skip_preflight:
+            # 等待/直接开始路径已经获准：不再二次预检，只启动一次。
+            self._m2_skip_preflight = False
+            self._m2_stop_timer()
+            self._m2_track_next = True
+            self._m2_track_started_at = time.time()
+            self.m2.release = None
+        else:
+            if self.m2.in_wait:
+                self._m2_open_panel()
+                self.status.set("正在等待资源；请先继续/取消等待，或点“直接开始任务”。")
+                return
+            if self._m2_should_gate(mode):
+                if self._m2_preflight(mode) == "wait":
+                    return
+            self._m2_track_next = bool(self._m2_tracking_applicable(mode))
+            if self._m2_track_next:
+                self._m2_track_started_at = time.time()
+                self.m2.release = None
         if mode in ("auto", "report", "vm", "doctor"):
             self.workspace.start_stages(mode)
         # Environment checks do not generate a report of their own.
@@ -177,6 +210,8 @@ class SimpleApp(app.App):
             self._before_doctor = (self.last_outdir, self.last_mode, self.last_run_id,
                                    self.started_at, self.recover_context)
         super()._start(mode)
+        if self._m2_track_next:
+            self._m2_changed()
         if mode == "doctor" and not self.workspace.running:
             self._before_doctor = None
 
@@ -187,6 +222,10 @@ class SimpleApp(app.App):
             workspace.on_log(text, tag)
 
     def _finish(self, code):
+        track = bool(getattr(self, "_m2_track_next", False))
+        track_pid = getattr(getattr(self, "proc", None), "pid", None)
+        if track:
+            self._m2_track_next = False
         workspace = getattr(self, "workspace", None)
         if workspace is not None and workspace.stage_mode:
             summary = workspace.finish_stages(code)
@@ -208,6 +247,292 @@ class SimpleApp(app.App):
         super()._finish(code)
         if code == 2 and "unrecognized arguments:" in self.log.get("1.0", "end"):
             self.status.set("界面和后台参数不兼容，任务未启动。详情见「运行日志」。")
+        self._m2_finish_task(code, track_pid, track)
+
+    # ------------------------------------------------------------ 资源等待（M2）
+    def _m2_changed(self):
+        if not hasattr(self, "m2"):
+            return
+        self._m2_update_compact()
+        panel = getattr(self, "m2_panel", None)
+        if panel is not None:
+            try:
+                if panel.winfo_exists():
+                    panel.refresh()
+            except tk.TclError:
+                pass
+
+    def _m2_update_compact(self):
+        if not hasattr(self, "m2_compact") or not hasattr(self, "m2"):
+            return
+        c = self.m2
+        if c.in_wait and c.session is not None:
+            s = c.session
+            text = (f"资源等待：{c.wait_stage_label} · 剩余 {s.checks_left} 次/"
+                    f"{s.time_left:.0f} 秒")
+        elif c.drill_done:
+            text = "资源演练：条件已满足（未启动任务）"
+        elif (self._m2_track_next or c.release is not None) and (
+                self.proc is not None or self.workspace.running):
+            text = "本地模型任务运行中；释放证据待核对"
+        elif c.release is not None:
+            rel = c.release
+            if rel.status is rs.ResourceStatus.RELEASED:
+                text = "本次任务：资源已释放（证据齐全）"
+            elif rel.status is rs.ResourceStatus.RECLAIM_UNVERIFIED:
+                text = "本次任务：回收未核实（缺归属/回收）"
+            elif rel.status is rs.ResourceStatus.RELEASE_FAILED:
+                text = "本次任务：释放失败（不自动重试）"
+            else:
+                text = f"本次任务：{rel.status.value}"
+        elif c.last_eval is not None:
+            ev = c.last_eval
+            mode = "等待试用开启" if c.enabled else "等待试用关闭"
+            if not ev.known:
+                text = f"资源：读数未知（{mode}）"
+            elif ev.sufficient:
+                text = (f"资源：满足试用门槛（空闲 "
+                        f"{rs.format_bytes(ev.free_vram_bytes)} ≥ "
+                        f"{c.need_vram_gb:.1f} GB；{mode}）")
+            else:
+                text = (f"资源：未达试用门槛（空闲 "
+                        f"{rs.format_bytes(ev.free_vram_bytes)} < "
+                        f"{c.need_vram_gb:.1f} GB；{mode}）")
+        elif c.last_error:
+            text = f"资源：读数失败（{c.last_error[:40]}）"
+        else:
+            text = "资源：未检查（实机只读；等待试用" + (
+                "开启" if c.enabled else "关闭") + "）"
+        self.m2_compact.set(text)
+
+    def _m2_model_ready(self):
+        model = self.model.get().strip()
+        if not model:
+            return False
+        try:
+            return bool(app.looks_like_model(model)[0])
+        except Exception:  # noqa: BLE001
+            return False
+
+    def _m2_tracking_applicable(self, mode):
+        return bool(
+            self.m2.enabled and mode in ("auto", "report")
+            and bool(self.llm.get())
+            and bool(self.target.get().strip())
+            and os.path.exists(self.target.get().strip())
+            and self._m2_model_ready())
+
+    def _m2_should_gate(self, mode):
+        return bool(self.m2.enabled and self._m2_tracking_applicable(mode))
+
+    def _m2_toggle(self):
+        self.m2.enabled = bool(self.m2_enabled.get())
+        if not self.m2.enabled and self.m2.in_wait:
+            self.m2.cancel_wait()
+            self._m2_stop_timer()
+            self.status.set("已关闭等待试用；本次等待已取消，可随时手动开始。")
+        self._m2_changed()
+
+    def _m2_set_need(self, value):
+        self.m2.set_need_override(value, model_path=self.model.get().strip())
+        self._m2_changed()
+
+    def _m2_recalc_need(self):
+        self.m2.set_need_override(None, model_path=self.model.get().strip())
+        self._m2_changed()
+        self.status.set("已按当前模型重算试用显存门槛：" + self.m2.need_source)
+
+    def _m2_refresh_sample(self):
+        self.m2.estimate_need(self.model.get().strip())
+        self.m2.refresh()
+        self._m2_changed()
+        if self.m2.last_eval is not None:
+            self.status.set("已刷新实机读数（只读）：" + self.m2.last_eval.summary())
+        elif self.m2.last_error:
+            self.status.set("实机读数失败：" + self.m2.last_error)
+
+    def _m2_open_panel(self):
+        if getattr(self, "m2_panel", None) is None:
+            from desk.m2panel import M2Panel
+            self.m2_panel = M2Panel(self)
+        else:
+            self.m2_panel.deiconify()
+            self.m2_panel.lift()
+        if self.m2.in_wait:
+            self.m2_panel.refresh()
+        else:
+            self.m2_panel.refresh_sample()
+        self._m2_update_compact()
+
+    def _m2_start_timer(self):
+        if self._m2_timer is None and self.m2.needs_timer:
+            self._m2_timer = self.after(200, self._m2_tick)
+
+    def _m2_stop_timer(self):
+        if getattr(self, "_m2_timer", None) is not None:
+            try:
+                self.after_cancel(self._m2_timer)
+            except Exception:  # noqa: BLE001
+                pass
+            self._m2_timer = None
+
+    def _m2_tick(self):
+        self._m2_timer = None
+        if not self.m2.needs_timer:
+            self._m2_changed()
+            return
+        try:
+            self.m2.tick()
+        except Exception as exc:  # noqa: BLE001
+            self._log(f"[!] 资源检查异常：{type(exc).__name__}: {exc}；已停止等待。\n", "err")
+            self.m2.cancel_wait()
+            self.status.set("资源检查异常，已停止等待；可手动开始或稍后重试。")
+        self._m2_changed()
+        if self.m2.needs_timer:
+            self._m2_start_timer()
+
+    def _m2_preflight(self, mode):
+        if self.m2.in_wait:
+            self._m2_open_panel()
+            return "wait"
+        self.m2.estimate_need(self.model.get().strip())
+        sample = self.m2.sample_now()
+        evaluation = self.m2.last_eval
+        self._m2_changed()
+        if sample is None or evaluation is None or not evaluation.known:
+            self._log("[i] 资源读数未知，未启用等待（试用）；按原手动路径开始。\n", "dim")
+            self.status.set("资源读数未知，未启用等待；按手动方式开始。")
+            return "proceed"
+        if evaluation.sufficient:
+            self._log(f"[i] 资源满足试用门槛（{evaluation.summary()}）；直接开始。\n", "dim")
+            return "proceed"
+        report = ""
+        try:
+            report = self._find_report() or ""
+        except Exception:  # noqa: BLE001
+            report = ""
+        self.m2.existing_result_path = report if report and os.path.isfile(report) else ""
+        label = Path(self.target.get().strip()).name or "当前任务"
+        started = self.m2.begin_wait(
+            task_mode=mode, label=label,
+            reason=f"专用显存空闲未达到试用门槛：{evaluation.summary()}",
+            existing_result_readable=bool(self.m2.existing_result_path),
+            on_ready=self._m2_ready_to_start)
+        if not started:
+            self._m2_open_panel()
+            self.status.set("已有等待在进行；请先继续/取消等待或直接开始。")
+            return "wait"
+        self._m2_open_panel()
+        self._m2_start_timer()
+        self.status.set("资源未达试用门槛，已开始等待（试用）；可暂停、取消或直接开始。")
+        self._log("[i] 资源未达试用门槛；已开始等待（试用，最多 12 次/60 秒），"
+                  "可暂停、取消或直接开始。\n", "dim")
+        return "wait"
+
+    def _m2_ready_to_start(self, mode):
+        if self.workspace.running or self.proc:
+            self.status.set("任务已在运行；本次等待不会重复启动。")
+            return
+        self._m2_skip_preflight = True
+        self._m2_track_next = True
+        self._m2_track_started_at = time.time()
+        self._m2_stop_timer()
+        self._start(mode)
+
+    def _m2_drill(self):
+        if self.workspace.running or self.proc:
+            self.status.set("任务运行中，不能开始等待演练。")
+            return
+        if self.m2.in_wait:
+            self._m2_open_panel()
+            self.status.set("已有等待在进行；请先继续/取消等待。")
+            return
+        self.m2.enabled = bool(self.m2_enabled.get())
+        self.m2.estimate_need(self.model.get().strip())
+        if not self.m2.drill_wait():
+            self.status.set("当前不能开始等待演练。")
+            return
+        self._m2_open_panel()
+        self._m2_start_timer()
+        self.status.set("等待演练已开始（不启动任务；试用 5 秒/次，最多 12 次/60 秒）。")
+
+    def _m2_pause(self):
+        if self.m2.pause():
+            self._m2_stop_timer()
+            self.status.set("已暂停检查；剩余次数与时间冻结，在途检查失效。")
+        self._m2_changed()
+
+    def _m2_resume(self):
+        if self.m2.resume():
+            self.status.set("已继续检查；剩余次数与时间不重置。")
+            self._m2_start_timer()
+        self._m2_changed()
+
+    def _m2_manual_check(self):
+        if not self.m2.in_wait:
+            return
+        result = self.m2.manual_check()
+        if result is None:
+            self.status.set("当前不能手动检查（仅在自动检查到限后可用一次）。")
+        self._m2_changed()
+        if self.m2.needs_timer:
+            self._m2_start_timer()
+
+    def _m2_cancel_wait(self):
+        if self.m2.cancel_wait():
+            self._m2_stop_timer()
+            self.status.set("已取消等待；不会自动开始，可随时手动开始。")
+        self._m2_changed()
+
+    def _m2_direct_start(self):
+        if not self.m2.in_wait:
+            return
+        if self.m2.task_mode is None:
+            self.status.set("当前是等待演练，不启动任务；请取消演练后点任务按钮。")
+            return
+        self._m2_stop_timer()
+        started = self.m2.direct_start()
+        if started:
+            self._log("[i] 用户在等待中选择了“直接开始任务”；取消等待，按手动路径启动一次。\n", "dim")
+        self._m2_changed()
+
+    def _m2_open_result(self):
+        path = self.m2.view_path()
+        if not path:
+            self.status.set("尚无可查看的已保存结果。")
+            return
+        if not os.path.isfile(path):
+            self.status.set("已保存结果当前不可读；未打开其它文件。")
+            return
+        self._open_path(path)
+
+    def _m2_finish_task(self, code, pid, track):
+        if not track:
+            return
+        report = ""
+        try:
+            report = self._find_report() or ""
+        except Exception:  # noqa: BLE001
+            report = ""
+        target = self.target.get().strip()
+        label = Path(target).name if target else "当前任务"
+        mode = self.last_mode or ""
+        task_label = f"{label}（{mode}）" if mode else label
+        started_text = ""
+        if self._m2_track_started_at:
+            started_text = time.strftime("%H:%M:%S",
+                                         time.localtime(self._m2_track_started_at))
+        try:
+            tracker = self.m2.record_finished_task(
+                task_label=task_label, task_id=str(self.last_run_id or ""),
+                pid=pid, exit_code=code, started_at=started_text,
+                outdir=self.last_outdir or "", report=report)
+        except Exception as exc:  # noqa: BLE001
+            self._log(f"[!] 释放证据核对失败：{type(exc).__name__}: {exc}\n", "err")
+            return
+        self._log(f"[i] 本次任务释放证据：{tracker.evidence_text()}；"
+                  f"状态：{tracker.status.value}。\n", "dim")
+        self._m2_changed()
 
     def _busy(self, running):
         # Progress strip is now outside the log page; it stays visible on every tab.

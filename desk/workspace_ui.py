@@ -578,6 +578,17 @@ class Workspace:
             option = ttk.Checkbutton(opts, text=caption, variable=var, style="Paper.TCheckbutton")
             option.pack(side="left", padx=(0, 25))
             self.inputs.append(option)
+        m2row = self.row(options, (7, 0))
+        m2check = ttk.Checkbutton(
+            m2row, text="资源不足时先等待（试用）", variable=a.m2_enabled,
+            style="Paper.TCheckbutton", command=a._m2_toggle)
+        m2check.pack(side="left")
+        self.inputs.append(m2check)
+        a.m2_button = ttk.Button(m2row, text="资源状态与等待…", command=a._m2_open_panel)
+        a.m2_button.pack(side="left", padx=(10, 0))
+        a.m2_status_label = self.label(
+            m2row, textvariable=a.m2_compact, color=TEAL, size=8)
+        a.m2_status_label.pack(side="left", padx=(12, 0), fill="x", expand=True)
         self.plan = self.note(options, color=TEAL)
         commands = self.row(options, (12, 0))
         a.b_auto = tk.Button(commands, text="一键分析", font=(self.ui, 11, "bold"),

@@ -1,0 +1,387 @@
+"""M2 第四批：简洁版接入测试（真实窗口隐藏运行；采样/任务启动均用假对象）。"""
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from desk import desktop, workspace_ui  # noqa: E402
+from desk.desktop import app as fwapp  # noqa: E402
+from desk.m2flow import M2FlowController  # noqa: E402
+from desk.m2panel import M2Panel  # noqa: E402
+from desk.test_m2flow import FakeClock, make_sample  # noqa: E402
+
+
+class FakeSampler:
+    def __init__(self, samples):
+        self.samples = list(samples)
+        self.calls = 0
+
+    def sample(self):
+        self.calls += 1
+        if not self.samples:
+            raise AssertionError("FakeSampler 样本用尽")
+        sample = self.samples.pop(0)
+        if isinstance(sample, Exception):
+            raise sample
+        return sample
+
+
+class M2UITests(unittest.TestCase):
+    """只测界面接线；不读本机 GPU、不启动真实任务。"""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.out = Path(tmp.name).resolve()
+        self.errors = []
+        for item in (
+            patch.object(desktop, "PREFS", self.out / "preferences.json"),
+            patch.object(desktop, "KNOWN_GOOD", self.out / "preferences.known-good.json"),
+            patch.object(workspace_ui, "PREFS_FILE", self.out / "preferences.json"),
+            patch.object(workspace_ui, "KNOWN_GOOD_FILE", self.out / "preferences.known-good.json"),
+            patch.object(fwapp, "OUT_DIR", self.out / "runs"),
+            patch.object(fwapp, "save_config", side_effect=AssertionError("写入原版配置")),
+            patch.object(fwapp.App, "_tidy_out"),
+            patch.object(fwapp.App, "_prefill_model"),
+            patch.object(fwapp, "load_config", return_value={}),
+            patch.object(Path, "home", return_value=self.out),
+            patch.object(fwapp.subprocess, "Popen",
+                         side_effect=AssertionError("意外启动子进程")),
+            patch("desk.m2flow.model_weight_gb", return_value=0.0),
+        ):
+            item.start()
+            self.addCleanup(item.stop)
+        try:
+            self.a = a = desktop.SimpleApp()
+        except Exception as exc:  # tk.TclError when headless
+            if "display" in str(exc).lower() or "tcl" in type(exc).__name__.lower():
+                self.skipTest(str(exc))
+            raise
+        a.withdraw()
+        a.report_callback_exception = self._unexpected
+        self.addCleanup(self._cleanup)
+        a.update_idletasks()
+        self.a.target.set(str(self.out / "demo.bin"))
+        (self.out / "demo.bin").write_bytes(b"demo")
+        model = self.out / "model"
+        model.mkdir()
+        (model / "config.json").write_text("{}", encoding="utf-8")
+        (model / "model.safetensors").write_bytes(b"0" * 4096)
+        self.model = model
+        a.model.set(str(model))
+
+    def _unexpected(self, exc, value, tb):
+        self.errors.append(value)
+
+    def _cleanup(self):
+        a = getattr(self, "a", None)
+        if a is None:
+            return
+        try:
+            a._m2_stop_timer()
+        except Exception:  # noqa: BLE001
+            pass
+        if getattr(a, "m2_panel", None) is not None:
+            try:
+                a.m2_panel.destroy()
+            except Exception:  # noqa: BLE001
+                pass
+        try:
+            a.destroy()
+        except Exception:  # noqa: BLE001
+            pass
+        self.assertEqual(self.errors, [])
+
+    def _fake(self, samples, *, clock=100.0):
+        clock = FakeClock(clock)
+        self.a.m2.sampler = FakeSampler(samples)
+        self.a.m2.clock = clock
+        return clock, self.a.m2.sampler
+
+    def _enable(self):
+        self.a.m2_enabled.set(True)
+        self.a._m2_toggle()
+        self.assertTrue(self.a.m2.enabled)
+
+    def _patch_base_start(self):
+        calls = []
+
+        def fake_start(app_self, mode):
+            calls.append(mode)
+
+        patcher = patch.object(fwapp.App, "_start", fake_start)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return calls
+
+    def test_new_page_has_trial_controls_off_by_default(self):
+        a = self.a
+        self.assertFalse(a.m2_enabled.get())
+        self.assertFalse(a.m2.enabled)
+        self.assertIn("未检查", a.m2_compact.get())
+        self.assertIn("关闭", a.m2_compact.get())
+        self.assertIsNotNone(a.m2_button)
+        self.assertEqual(str(a.m2_button.cget("text")), "资源状态与等待…")
+        self.assertFalse(a.m2.in_wait)
+
+    def test_disabled_trial_does_not_sample_or_wait(self):
+        a = self.a
+        clock, sampler = self._fake([make_sample()])
+        calls = self._patch_base_start()
+        with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
+            a.llm.set(True)
+            a._start("auto")
+        self.assertEqual(calls, ["auto"])
+        self.assertEqual(sampler.calls, 0)
+        self.assertFalse(a.m2.in_wait)
+        self.assertIsNone(a.m2_panel)
+        self.assertFalse(a._m2_track_next)
+
+    def test_unknown_reading_does_not_wait_and_starts_manual_path(self):
+        a = self.a
+        self._enable()
+        clock, sampler = self._fake([make_sample(smi_rc=1)])
+        calls = self._patch_base_start()
+        with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
+            a.llm.set(True)
+            a._start("auto")
+        self.assertEqual(calls, ["auto"])
+        self.assertEqual(sampler.calls, 1)
+        self.assertFalse(a.m2.in_wait)
+        self.assertIn("未知", a.m2_compact.get())
+        self.assertTrue(a._m2_track_next)
+        a._m2_stop_timer()
+
+    def test_sufficient_reading_starts_without_waiting(self):
+        a = self.a
+        self._enable()
+        clock, sampler = self._fake([make_sample()])
+        calls = self._patch_base_start()
+        with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
+            a.llm.set(True)
+            a._start("auto")
+        self.assertEqual(calls, ["auto"])
+        self.assertEqual(sampler.calls, 1)
+        self.assertFalse(a.m2.in_wait)
+        self.assertIn("满足试用门槛", a.m2_compact.get())
+        self.assertTrue(a._m2_track_next)
+        a._m2_stop_timer()
+
+    def test_insufficient_reading_waits_then_starts_once_with_controls(self):
+        a = self.a
+        self._enable()
+        clock, sampler = self._fake([
+            make_sample(used=7900, free=288),   # 预检不足
+            make_sample(used=7900, free=288),   # 第 1 次检查仍不足
+            make_sample(used=551, free=7406),   # 第 2 次检查满足
+        ])
+        calls = self._patch_base_start()
+        with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
+            a.llm.set(True)
+            a._start("auto")
+            self.assertEqual(calls, [])
+            self.assertTrue(a.m2.in_wait)
+            self.assertIsNotNone(a.m2_panel)
+            self.assertIsInstance(a.m2_panel, M2Panel)
+            self.assertIn("资源等待", a.m2_compact.get())
+            self.assertEqual(sampler.calls, 1)   # 面板打开不再额外采样
+            panel = a.m2_panel
+            self.assertEqual(str(panel.buttons["pause"].cget("state")), "normal")
+            self.assertEqual(str(panel.buttons["cancel"].cget("state")), "normal")
+            self.assertEqual(str(panel.buttons["direct"].cget("state")), "normal")
+            self.assertEqual(str(panel.buttons["manual"].cget("state")), "disabled")
+            self.assertTrue(a.m2_enabled.get())
+            # 暂停/继续
+            a._m2_stop_timer()
+            a._m2_pause()
+            self.assertEqual(a.m2.session.action.value, "已暂停")
+            a.update_idletasks()
+            self.assertEqual(str(panel.buttons["resume"].cget("state")), "normal")
+            a._m2_resume()
+            self.assertTrue(a.m2.needs_timer)
+            a._m2_stop_timer()
+            # 第 1 次自动检查仍不足
+            clock.advance(5)
+            a._m2_tick()
+            self.assertEqual(sampler.calls, 2)
+            self.assertTrue(a.m2.in_wait)
+            self.assertEqual(calls, [])
+            self.assertTrue(a.m2.needs_timer)
+            a._m2_stop_timer()
+            # 第 2 次自动检查满足 -> 自动启动一次
+            clock.advance(5)
+            a._m2_tick()
+            self.assertEqual(sampler.calls, 3)
+            self.assertEqual(calls, ["auto"])
+            self.assertFalse(a.m2.needs_timer)
+            self.assertTrue(a.m2.session.started_once)
+            self.assertFalse(a.m2.in_wait)
+            self.assertIsNone(a._m2_timer)
+            self.assertTrue(a._m2_track_next)
+            panel.refresh()
+            self.assertIn("任务已启动", panel.vars["wait_state"].get())
+            self.assertIn("尚无本次任务释放记录", panel.vars["release_status"].get())
+
+    def test_direct_start_from_wait_starts_once_and_cancels(self):
+        a = self.a
+        self._enable()
+        clock, sampler = self._fake([make_sample(used=7900, free=288)])
+        calls = self._patch_base_start()
+        with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
+            a.llm.set(True)
+            a._start("report")
+            self.assertTrue(a.m2.in_wait)
+            a._m2_stop_timer()
+            a._m2_direct_start()
+            self.assertEqual(calls, ["report"])
+            self.assertEqual(sampler.calls, 1)
+            self.assertFalse(a.m2.in_wait)
+            self.assertEqual(a.m2.session.action.value, "已取消等待")
+            self.assertIsNone(a._m2_timer)
+            self.assertEqual(calls, ["report"])
+
+    def test_panel_readings_need_controls_and_release_display(self):
+        a = self.a
+        _, sampler = self._fake([make_sample()])
+        calls = self._patch_base_start()
+        a._m2_open_panel()
+        self.assertEqual(sampler.calls, 1)
+        panel = a.m2_panel
+        a.update_idletasks()
+        self.assertIn("实机只读", panel.title())
+        self.assertIn("专用显存", panel.vars["reading"].get())
+        self.assertIn("归属", panel.vars["reading"].get())
+        self.assertIn("≥ 门槛", panel.vars["eval"].get())
+        self.assertIn("系统可用内存正常", panel.vars["source"].get())
+        self.assertIn("满足试用门槛", a.m2_compact.get())
+        self.assertFalse(a.m2_enabled.get())
+        self.assertEqual(str(panel.buttons["view"].cget("state")), "disabled")
+        self.assertEqual(str(panel.buttons["drill"].cget("state")), "normal")
+        # 开启试用 + 门槛调到 8 GB（空闲 7.2 GB -> 不足）
+        a.m2_enabled.set(True)
+        a._m2_toggle()
+        a._m2_set_need(8.0)
+        self.assertEqual(a.m2.need_vram_gb, 8.0)
+        self.assertIn("未达试用门槛", a.m2_compact.get())
+        self.assertIn("手动设置", panel.vars["need_source"].get())
+        self.assertEqual(panel.vars["need"].get(), "8.0")
+        a._m2_recalc_need()
+        self.assertEqual(a.m2.need_vram_gb, 4.0)
+        self.assertIn("默认试用值", panel.vars["need_source"].get())
+        # 真实任务释放证据：有报告可读 + 退出，但归属/回收缺 -> 回收未核实
+        out = self.out / "runs" / "demo-run"
+        out.mkdir(parents=True)
+        (out / "run.json").write_text(json.dumps({"status": "completed"}),
+                                      encoding="utf-8")
+        report = out / "体检报告.html"
+        report.write_text("<html>ok</html>", encoding="utf-8")
+        a.m2.existing_result_path = ""
+        a.m2.record_finished_task(
+            task_label="demo.bin（auto）", task_id="run-1", pid=4321,
+            exit_code=0, started_at="14:20:00", outdir=str(out),
+            report=str(report))
+        a.update_idletasks()
+        self.assertIn("回收未核实", panel.vars["release_status"].get())
+        self.assertIn("归属 缺", panel.vars["release_evidence"].get())
+        self.assertIn("回收 缺", panel.vars["release_evidence"].get())
+        self.assertIn("保存 有", panel.vars["release_evidence"].get())
+        self.assertIn("退出 有", panel.vars["release_evidence"].get())
+        self.assertEqual(str(panel.buttons["view"].cget("state")), "normal")
+        opened = []
+        with patch.object(a, "_open_path", side_effect=opened.append):
+            a._m2_open_result()
+        self.assertEqual(opened, [str(report)])
+        self.assertEqual(sampler.calls, 1)          # 查看结果不触发采样
+        # 关闭窗口不取消/不改变状态
+        panel.close()
+        self.assertTrue(panel.winfo_exists())
+        self.assertFalse(panel.winfo_ismapped())
+        a.m2_panel.deiconify()
+        panel.refresh()
+        self.assertIn("回收未核实", panel.vars["release_status"].get())
+
+    def test_drill_does_not_launch_task_or_claim_release(self):
+        a = self.a
+        clock, sampler = self._fake([
+            make_sample(used=7900, free=288),
+            make_sample(),
+        ])
+        calls = self._patch_base_start()
+        a._m2_drill()
+        self.assertTrue(a.m2.in_wait)
+        self.assertIsNotNone(a.m2_panel)
+        self.assertEqual(sampler.calls, 0)
+        a._m2_stop_timer()
+        clock.advance(5)
+        a._m2_tick()
+        self.assertEqual(sampler.calls, 1)
+        self.assertTrue(a.m2.in_wait)
+        a._m2_stop_timer()
+        clock.advance(5)
+        a._m2_tick()
+        self.assertEqual(sampler.calls, 2)
+        self.assertTrue(a.m2.drill_done)
+        self.assertFalse(a.m2.in_wait)
+        self.assertEqual(calls, [])
+        self.assertIsNone(a.m2.release)
+        self.assertIn("演练", a.m2_compact.get())
+        self.assertIn("未启动任务", a.m2_panel.vars["progress"].get())
+        self.assertIn("尚无本次任务释放记录", a.m2_panel.vars["release_status"].get())
+
+    def test_toggle_off_during_wait_cancels_trial_wait(self):
+        a = self.a
+        self._enable()
+        clock, sampler = self._fake([make_sample(used=7900, free=288)])
+        calls = self._patch_base_start()
+        with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
+            a.llm.set(True)
+            a._start("auto")
+            self.assertTrue(a.m2.in_wait)
+            a.m2_enabled.set(False)
+            a._m2_toggle()
+            self.assertFalse(a.m2.enabled)
+            self.assertFalse(a.m2.in_wait)
+            self.assertEqual(calls, [])
+            self.assertEqual(a.m2.session.action.value, "已取消等待")
+            self.assertIsNone(a._m2_timer)
+
+    def test_finish_hook_records_unverified_real_release(self):
+        a = self.a
+        self._enable()
+        out = self.out / "runs" / "auto-run"
+        out.mkdir(parents=True)
+        (out / "run.json").write_text(json.dumps({"status": "completed"}),
+                                      encoding="utf-8")
+        report = out / "体检报告.html"
+        report.write_text("<html>ok</html>", encoding="utf-8")
+        a.target.set(str(out / "demo.bin"))
+        a.last_outdir = str(out)
+        a.last_mode = "auto"
+        a.last_run_id = "run-9"
+        a.started_at = time.time() - 2
+        a._m2_track_next = True
+        a._m2_track_started_at = time.time() - 2
+        with patch.object(fwapp.App, "_finish", lambda app_self, code: None):
+            a._finish(0)
+        tracker = a.m2.release
+        self.assertIsNotNone(tracker)
+        self.assertEqual(tracker.exit_code, 0)
+        self.assertEqual(tracker.save_state.value, "已保存，可查看")
+        self.assertIn("回收未核实", tracker.state_text())
+        self.assertEqual(tracker.missing_evidence(),
+                         ["本次资源归属", "退出后资源回收确认"])
+        self.assertIn("回收未核实", a.m2_compact.get())
+        self.assertIn("释放证据", a.log.get("1.0", "end"))
+
+
+if __name__ == "__main__":
+    unittest.main()
