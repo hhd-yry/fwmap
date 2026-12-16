@@ -1,0 +1,22 @@
+2026-12-16T12:07:58 | R14-M2 第一/二批整改与独立模拟界面 | DS
+command: C:\Users\23760\AppData\Local\Programs\Python\Python313\python.exe -B -X utf8 -m unittest desk.test_resourcestate -v
+cwd: C:\deepseek\fwmap-tool
+test_snapshot_keeps_three_values_separate (desk.test_resourcestate.FormattingTests.test_snapshot_keeps_three_values_separate) ... ok
+test_stale_unknown_does_not_become_zero (desk.test_resourcestate.FormattingTests.test_stale_unknown_does_not_become_zero) ... ok
+test_unknown_zero_and_stale_are_distinct (desk.test_resourcestate.FormattingTests.test_unknown_zero_and_stale_are_distinct) ... ok
+test_session_does_not_switch_model (desk.test_resourcestate.VocabularyTests.test_session_does_not_switch_model) ... ok
+test_status_vocabulary_matches_review_table (desk.test_resourcestate.VocabularyTests.test_status_vocabulary_matches_review_table) ... ok
+test_pause_and_resume_require_new_request (desk.test_resourcestate.WaitTests.test_pause_and_resume_require_new_request) ... ok
+test_s1_external_ownership_and_cancel (desk.test_resourcestate.WaitTests.test_s1_external_ownership_and_cancel) ... ok
+test_s1_ready_starts_at_most_once (desk.test_resourcestate.WaitTests.test_s1_ready_starts_at_most_once) ... ok
+test_s2_release_failure_is_not_released (desk.test_resourcestate.WaitTests.test_s2_release_failure_is_not_released) ... ok
+test_s2_save_and_release_evidence_gate (desk.test_resourcestate.WaitTests.test_s2_save_and_release_evidence_gate) ... ok
+test_s3_sampling_failure_and_stale_events (desk.test_resourcestate.WaitTests.test_s3_sampling_failure_and_stale_events) ... ok
+test_wait_limit_stops_auto_then_manual_check_starts_once (desk.test_resourcestate.WaitTests.test_wait_limit_stops_auto_then_manual_check_starts_once) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.001s
+
+OK
+
+exit=0

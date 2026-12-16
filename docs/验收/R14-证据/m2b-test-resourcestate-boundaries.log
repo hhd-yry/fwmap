@@ -1,0 +1,36 @@
+2026-12-16T12:07:58 | R14-M2 第一/二批整改与独立模拟界面 | DS
+command: C:\Users\23760\AppData\Local\Programs\Python\Python313\python.exe -B -X utf8 -m unittest desk.test_resourcestate_boundaries -v
+cwd: C:\deepseek\fwmap-tool
+test_a_evidence_needs_same_task_round_and_resource (desk.test_resourcestate_boundaries.ABoundaryTests.test_a_evidence_needs_same_task_round_and_resource) ... ok
+test_a_waiting_owners_never_release_without_use (desk.test_resourcestate_boundaries.ABoundaryTests.test_a_waiting_owners_never_release_without_use) ... ok
+test_b_pause_freezes_remaining_budget (desk.test_resourcestate_boundaries.BBoundaryTests.test_b_pause_freezes_remaining_budget) ... ok
+test_b_pause_invalidates_inflight_and_resume_needs_new_check (desk.test_resourcestate_boundaries.BBoundaryTests.test_b_pause_invalidates_inflight_and_resume_needs_new_check) ... ok
+test_c_auto_requests_match_actual_count_at_limit_1_and_5 (desk.test_resourcestate_boundaries.CBoundaryTests.test_c_auto_requests_match_actual_count_at_limit_1_and_5) ... ok
+test_c_last_request_can_be_processed_normally (desk.test_resourcestate_boundaries.CBoundaryTests.test_c_last_request_can_be_processed_normally) ... ok
+test_c_limit_rejects_old_messages_and_allows_one_manual_check (desk.test_resourcestate_boundaries.CBoundaryTests.test_c_limit_rejects_old_messages_and_allows_one_manual_check) ... ok
+test_c_twelfth_check_at_deadline_and_timeout (desk.test_resourcestate_boundaries.CBoundaryTests.test_c_twelfth_check_at_deadline_and_timeout) ... ok
+test_cancel_and_pause_after_start_are_rejected (desk.test_resourcestate_boundaries.CheckValidityTests.test_cancel_and_pause_after_start_are_rejected) ... ok
+test_ready_requires_valid_check_and_is_consumed_once (desk.test_resourcestate_boundaries.CheckValidityTests.test_ready_requires_valid_check_and_is_consumed_once) ... ok
+test_timeout_consumes_request_and_does_not_allow_old_ready (desk.test_resourcestate_boundaries.CheckValidityTests.test_timeout_consumes_request_and_does_not_allow_old_ready) ... ok
+test_d_cancel_rejects_later_state_and_same_round_messages (desk.test_resourcestate_boundaries.DBoundaryTests.test_d_cancel_rejects_later_state_and_same_round_messages) ... ok
+test_d_close_page_rejects_late_notifications (desk.test_resourcestate_boundaries.DBoundaryTests.test_d_close_page_rejects_late_notifications) ... ok
+test_d_same_task_new_round_rejects_old_token_and_requests (desk.test_resourcestate_boundaries.DBoundaryTests.test_d_same_task_new_round_rejects_old_token_and_requests) ... ok
+test_e_failure_before_save_is_ignored_and_not_reported_as_saved (desk.test_resourcestate_boundaries.EBoundaryTests.test_e_failure_before_save_is_ignored_and_not_reported_as_saved) ... ok
+test_e_previous_result_remains_viewable_when_current_save_fails (desk.test_resourcestate_boundaries.EBoundaryTests.test_e_previous_result_remains_viewable_when_current_save_fails) ... ok
+test_e_save_states_and_view_button (desk.test_resourcestate_boundaries.EBoundaryTests.test_e_save_states_and_view_button) ... ok
+test_e_saved_but_unreadable_and_existing_result (desk.test_resourcestate_boundaries.EBoundaryTests.test_e_saved_but_unreadable_and_existing_result) ... ok
+test_evidence_records_carry_times_and_same_token (desk.test_resourcestate_boundaries.EvidenceGateTests.test_evidence_records_carry_times_and_same_token) ... ok
+test_evidence_times_clear_when_current_step_is_not_confirmed (desk.test_resourcestate_boundaries.EvidenceGateTests.test_evidence_times_clear_when_current_step_is_not_confirmed) ... ok
+test_four_evidence_items_missing_one_keeps_unverified (desk.test_resourcestate_boundaries.EvidenceGateTests.test_four_evidence_items_missing_one_keeps_unverified) ... ok
+test_reclaim_before_exit_is_rejected (desk.test_resourcestate_boundaries.EvidenceGateTests.test_reclaim_before_exit_is_rejected) ... ok
+test_save_missing_blocks_release_even_after_exit_and_reclaim (desk.test_resourcestate_boundaries.EvidenceGateTests.test_save_missing_blocks_release_even_after_exit_and_reclaim) ... ok
+test_f_release_failure_is_terminal_for_late_success (desk.test_resourcestate_boundaries.FBoundaryTests.test_f_release_failure_is_terminal_for_late_success) ... ok
+test_f_release_failure_requires_confirmed_readable_save (desk.test_resourcestate_boundaries.FBoundaryTests.test_f_release_failure_requires_confirmed_readable_save) ... ok
+test_late_messages_after_released_do_not_downgrade (desk.test_resourcestate_boundaries.FBoundaryTests.test_late_messages_after_released_do_not_downgrade) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 0.002s
+
+OK
+
+exit=0

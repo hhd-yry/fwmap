@@ -1,0 +1,18 @@
+2026-12-16T12:08:00 | R14-M2 第一/二批整改与独立模拟界面 | DS
+command: C:\Users\23760\AppData\Local\Programs\Python\Python313\python.exe -B -X utf8 -m unittest desk.test_m2sim -v
+cwd: C:\deepseek\fwmap-tool
+test_s1_cancel_blocks_late_ready (desk.test_m2sim.M2SimUITests.test_s1_cancel_blocks_late_ready) ... ok
+test_s1_limit_then_one_manual_check (desk.test_m2sim.M2SimUITests.test_s1_limit_then_one_manual_check) ... ok
+test_s1_wait_pause_resume_single_start (desk.test_m2sim.M2SimUITests.test_s1_wait_pause_resume_single_start) ... ok
+test_s2_release_sequence_only_final_step_is_released (desk.test_m2sim.M2SimUITests.test_s2_release_sequence_only_final_step_is_released) ... ok
+test_s2_unreadable_save_and_release_failure_late_success (desk.test_m2sim.M2SimUITests.test_s2_unreadable_save_and_release_failure_late_success) ... ok
+test_s3_readings_unknown_stale_zero_do_not_change_state (desk.test_m2sim.M2SimUITests.test_s3_readings_unknown_stale_zero_do_not_change_state) ... ok
+test_s3_switch_new_round_close_reject_late_notifications (desk.test_m2sim.M2SimUITests.test_s3_switch_new_round_close_reject_late_notifications) ... ok
+test_view_result_is_read_only_and_preserves_state (desk.test_m2sim.M2SimUITests.test_view_result_is_read_only_and_preserves_state) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 1.869s
+
+OK
+
+exit=0

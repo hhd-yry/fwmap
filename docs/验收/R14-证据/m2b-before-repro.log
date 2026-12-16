@@ -1,0 +1,12 @@
+2026-12-16T11:11:40 | R14-M2 第一批整改前复现 | DS
+基线代码：aadbee3（31ec653）
+
+A 未知 started=False status=已释放
+A 外部程序 started=False status=已释放
+A 外部与本任务 started=False status=已释放
+B auto_retry=False resource_ready=True start_once=True status=使用中
+C decisions=['CHECK', 'CHECK', 'CHECK', 'CHECK', 'STOP'] checks=5 start_once=True
+D accept_event=True start_once=False
+D cancelled=True status=已释放
+E saved=False actions=() summary=已保存本次结果。释放失败：模拟失败；可查看结果后按提示处理。
+F status=已释放 release_error=模拟失败

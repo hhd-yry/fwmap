@@ -1,0 +1,14 @@
+2026-12-16T12:09:48 | R14-M2 第一批整改后等价场景 | DS
+接口：desk/resourcestate.py（任务号/轮次/请求编号/可控时钟）
+
+A 未知 started=False status=等待 save=False exit=False reclaim=False ignored=3 started_once=False
+A 外部程序 started=False status=等待 save=False exit=False reclaim=False ignored=3 started_once=False
+A 外部与本任务 started=False status=等待 save=False exit=False reclaim=False ignored=3 started_once=False
+B paused=True old_ready=False start_before_resume=False resumed=True request_ids=[1, 2] new_ready=True first_start=True second_start=False status=使用中
+C max_checks=1 requests=1 kinds=['auto'] checks_left=0 limit_before_manual=已停止自动检查 old_ready=False start_before_manual=False manual_id=2 second_manual=None manual_ready=True start_once=True
+C max_checks=5 requests=5 kinds=['auto', 'auto', 'auto', 'auto', 'auto'] checks_left=0 limit_before_manual=已停止自动检查 old_ready=False start_before_manual=False manual_id=6 second_manual=None manual_ready=True start_once=True
+D cancelled=True accept_event=False old_ready=False start=False lates=[False, False, False] status=未使用 new_round=8 old_round=7 cross_round=False
+E failure_before_save=False saved=False actions=() summary=资源状态未知（缺采样或归属证据）。 尚无已保存结果。
+E saved_unreadable=True view=False button=已保存但暂不可读 result=当前步骤已保存，暂不可读；暂不可查看。
+E saved_readable=True view=True button=查看已保存结果 result=已保存本次结果，可以查看。
+F failure=True late_reclaim=False status=释放失败 release_error=模拟失败 summary=释放失败：模拟失败；保留已完成结果，不自动重试。 已保存本次结果，可以查看。

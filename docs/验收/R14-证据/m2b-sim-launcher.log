@@ -1,0 +1,6 @@
+2026-12-16T12:08:12 | R14-M2 第一/二批整改与独立模拟界面 | DS
+command: cmd.exe /c 开始M2模拟演示.cmd --check-ui
+cwd: C:\deepseek\fwmap-tool
+M2 SIM UI OK 4 scenarios 采样失败
+
+exit=0

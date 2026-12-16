@@ -1,0 +1,10 @@
+2026-12-16T12:08:09 | R14-M2 第一/二批整改与独立模拟界面 | DS
+command: C:\Users\23760\AppData\Local\Programs\Python\Python313\python.exe -B -X utf8 -m unittest desk.test_workspace
+cwd: C:\deepseek\fwmap-tool
+..................................................
+----------------------------------------------------------------------
+Ran 50 tests in 9.114s
+
+OK
+
+exit=0

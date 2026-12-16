@@ -1,0 +1,22 @@
+test_resourcestate_boundaries (unittest.loader._FailedTest.test_resourcestate_boundaries) ... ERROR
+
+======================================================================
+ERROR: test_resourcestate_boundaries (unittest.loader._FailedTest.test_resourcestate_boundaries)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_resourcestate_boundaries
+Traceback (most recent call last):
+  File "C:\Users\23760\AppData\Local\Programs\Python\Python313\Lib\unittest\loader.py", line 137, in loadTestsFromName
+    module = __import__(module_name)
+  File "C:\deepseek\fwmap-tool\desk\test_resourcestate_boundaries.py", line 13, in <module>
+    from desk.resourcestate import (  # noqa: E402
+    ...<2 lines>...
+    )
+ImportError: cannot import name 'EventToken' from 'desk.resourcestate' (C:\deepseek\fwmap-tool\desk\resourcestate.py)
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (errors=1)
+
+exit=1
