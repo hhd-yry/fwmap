@@ -1,10 +1,10 @@
-2026-12-16T15:56:14 | R14-M4 最终复跑 | DS
-HEAD: 5892f71
+2026-12-16T16:19:25 | R14-M4 最终复跑 | DS
+HEAD: dfa81b9
 command: C:\Users\23760\AppData\Local\Programs\Python\Python313\python.exe -B -X utf8 tests/test_model_identity.py
 cwd: C:\deepseek\fwmap-tool
 ....................
 ----------------------------------------------------------------------
-Ran 20 tests in 0.105s
+Ran 20 tests in 0.107s
 
 OK
 

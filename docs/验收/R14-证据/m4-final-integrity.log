@@ -1,10 +1,10 @@
-2026-12-16T15:56:18 | R14-M4 最终复跑 | DS
-HEAD: 5892f71
+2026-12-16T16:19:27 | R14-M4 最终复跑 | DS
+HEAD: dfa81b9
 command: C:\Users\23760\AppData\Local\Programs\Python\Python313\python.exe -B -X utf8 C:\deepseek\fwmap-协作\2026-12-14-R14\check_m2_fourth_integrity_2026-12-16.py
 cwd: C:\deepseek\fwmap-协作\2026-12-14-R14
 R14-M2 第一/二/三/四批只读完整性检查（2026-12-16）
 branch: feat/loop-study-r6
-HEAD: 5892f71
+HEAD: dfa81b9
 tags: backup-20261122-2217
 log-2026-11-25
 plan-2026-11-25-llm
