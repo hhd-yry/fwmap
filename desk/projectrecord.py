@@ -53,13 +53,6 @@ def classify_import_text(text: str, code: int = 0) -> dict:
                          "摘要已变化", "不属于当前", "归属不符",
                          "导出清单属于", "执行编号对应了不同结果",
                          "目标程序摘要已变化")
-    if any(marker in content or marker in low for marker in duplicate_markers):
-        return {
-            "kind": "duplicate",
-            "tag": "info",
-            "text": ("重复导入：这次结果已经导入过，未重复写入；"
-                     "执行收据与当前结果未变，原报告仍可打开。"),
-        }
     if any(marker in content or marker in low for marker in ownership_markers):
         return {
             "kind": "ownership",
@@ -67,19 +60,26 @@ def classify_import_text(text: str, code: int = 0) -> dict:
             "text": ("归属不符/执行记录冲突：导入层已拒绝；当前结果未变，"
                      "原报告仍可打开。请核对运行号/导出清单/结果包。"),
         }
-    received_markers = ("已导入离线观察结果", "已补发布", "已收到外部结果")
-    if code == 0 and any(marker in content for marker in received_markers):
-        return {
-            "kind": "received",
-            "tag": "ok",
-            "text": ("已收到外部材料：当前报告已补充；"
-                     "初次阶段记录与后续观察同时保留。"),
-        }
     if code != 0:
         return {
             "kind": "error",
             "tag": "err",
             "text": "导入失败：已拒绝，当前结果未变；详情见运行日志。",
+        }
+    if any(marker in content or marker in low for marker in duplicate_markers):
+        return {
+            "kind": "duplicate",
+            "tag": "info",
+            "text": ("重复导入：这次结果已经导入过，未重复写入；"
+                     "执行收据与当前结果未变，原报告仍可打开。"),
+        }
+    received_markers = ("已导入离线观察结果", "已补发布", "已收到外部结果")
+    if any(marker in content for marker in received_markers):
+        return {
+            "kind": "received",
+            "tag": "ok",
+            "text": ("已收到外部材料：当前报告已补充；"
+                     "初次阶段记录与后续观察同时保留。"),
         }
     return {"kind": "unknown", "tag": "dim", "text": ""}
 

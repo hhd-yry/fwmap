@@ -38,6 +38,7 @@ class ProjectPanel(tk.Toplevel):
         self.ui = "Microsoft YaHei UI" if app.tk.call("tk", "windowingsystem") == "win32" else "sans-serif"
         self.buttons: dict[str, ttk.Button] = {}
         self.vars: dict[str, tk.StringVar] = {}
+        self._shown_project_key = ""
         self._build()
         self.refresh()
 
@@ -88,7 +89,6 @@ class ProjectPanel(tk.Toplevel):
         self.project_tree.column("runs", width=round(50 * fit), stretch=False)
         self.project_tree.pack(fill="both", expand=True, pady=(5, 0))
         self.project_tree.bind("<<TreeviewSelect>>", self._project_selected)
-        self.project_tree.bind("<ButtonRelease-1>", self._project_selected)
 
         right = self._card(body)
         right.pack(side="left", fill="both", expand=True)
@@ -108,7 +108,6 @@ class ProjectPanel(tk.Toplevel):
             self.run_tree.column(col, width=round(width * fit), stretch=False)
         self.run_tree.pack(fill="x", pady=(7, 4))
         self.run_tree.bind("<<TreeviewSelect>>", self._run_selected)
-        self.run_tree.bind("<ButtonRelease-1>", self._run_selected)
 
         self.detail = tk.Text(right, height=15, wrap="word", bg=PAPER,
                               fg=INK, font=(self.ui, 9), relief="flat",
@@ -147,6 +146,7 @@ class ProjectPanel(tk.Toplevel):
             self.project_tree.insert("", "end", iid=iid, values=(
                 project.label, project.status_text(), project.run_count))
         if not self.projects:
+            self._shown_project_key = ""
             self.vars["head"].set("没有可读项目记录")
             self.vars["sub"].set("输出目录中未找到可读 run.json；未推断、未改动任何文件。")
             self._clear_runs()
@@ -183,13 +183,15 @@ class ProjectPanel(tk.Toplevel):
 
     def _project_selected(self, _event=None) -> None:
         project = self._selected_project()
-        if project is not None:
+        # 程序化 selection_set 也会触发事件；同一项目已显示时不要重置当前运行选择。
+        if project is not None and project.input_key != self._shown_project_key:
             self._show_project(project)
 
     def _show_project(self, project: ProjectRecord, iid: str | None = None,
                       prefer_run_id: str = "") -> None:
         if iid:
             self.project_tree.selection_set(iid)
+        self._shown_project_key = project.input_key
         self.vars["head"].set(f"{project.label}　·　{project.project_id}　·　"
                               f"{project.run_count} 次运行")
         self.vars["sub"].set(project.summary())
@@ -317,5 +319,3 @@ class ProjectPanel(tk.Toplevel):
         except Exception as exc:  # noqa: BLE001
             self.app.status.set(f"打开导入入口失败：{type(exc).__name__}: {exc}；原记录未改。")
             return
-        # 导入完成后再刷新；只读扫描，不写归档。
-        self.after(500, lambda: self.refresh() if self.winfo_exists() else None)

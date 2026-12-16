@@ -64,6 +64,7 @@ class SimpleApp(app.App):
         self._m2_manual_async = False
         self._m2_block_reason = ""
         self._m2_closing = False
+        self._offline_log_mark = 0
         self.project_panel = None
         self.workspace = Workspace(self, (app.OUT_DIR, Path.home() / "fwmap-out"))
 
@@ -757,13 +758,28 @@ class SimpleApp(app.App):
         super()._finish_offline(code)
         if label != "导入观察结果":
             return
-        outcome = classify_import_text(self.log.get("1.0", "end"), code)
+        content = self.log.get("1.0", "end")
+        mark = int(getattr(self, "_offline_log_mark", 0) or 0)
+        if 0 < mark <= len(content):
+            content = content[mark:]
+        outcome = classify_import_text(content, code)
         if not outcome.get("text"):
             return
         self.status.set(outcome["text"])
         self._log(f"\n[i] {outcome['text']}\n", outcome.get("tag", "dim"))
         if outcome.get("kind") == "duplicate":
             messagebox.showinfo("重复导入", outcome["text"])
+        panel = getattr(self, "project_panel", None)
+        if panel is not None and panel.winfo_exists():
+            self.after(80, lambda: panel.refresh() if panel.winfo_exists() else None)
+
+    def _import_observation(self):
+        """记住本次导入开始时的日志位置，只用本次输出分类，避免旧提示串味。"""
+        try:
+            self._offline_log_mark = int(self.log.index("end-1c"))
+        except Exception:  # noqa: BLE001
+            self._offline_log_mark = 0
+        return super()._import_observation()
 
     def _busy(self, running):
         # Progress strip is now outside the log page; it stays visible on every tab.

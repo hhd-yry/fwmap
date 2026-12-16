@@ -231,6 +231,15 @@ class ProjectPanelTests(unittest.TestCase):
             a._finish_offline(1)
             self.assertIn("归属不符", a.status.get())
             self.assertIn("当前结果未变", a.status.get())
+            # 上一次导入的“重复”日志不能把本次归属失败误判成重复。
+            showinfo.reset_mock()
+            a._log_clear()
+            a._log("[i] 这次结果已经导入过，未重复写入\n", "info")
+            a._offline_log_mark = len(a.log.get("1.0", "end-1c"))
+            a._log("导出清单属于另一次运行；当前结果未变\n", "err")
+            a._finish_offline(1)
+            self.assertIn("归属不符", a.status.get())
+            self.assertFalse(showinfo.called)
 
 
 if __name__ == "__main__":

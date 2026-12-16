@@ -220,6 +220,14 @@ class ImportMessageTests(unittest.TestCase):
         self.assertEqual(classify_import_text("Traceback ...", 1)["kind"],
                          "error")
         self.assertEqual(classify_import_text("普通输出", 0)["kind"], "unknown")
+        # 失败退出时即使日志里出现重复/收到字样，也不能报成功类提示。
+        self.assertEqual(classify_import_text(
+            "[i] 已经导入过；duplicate；未重复写入", 1)["kind"], "error")
+        self.assertEqual(classify_import_text(
+            "导出清单属于另一次运行；已导入离线观察结果", 1)["kind"],
+            "ownership")
+        self.assertEqual(classify_import_text(
+            "归属不符；未重复写入", 1)["kind"], "ownership")
 
 
 if __name__ == "__main__":
