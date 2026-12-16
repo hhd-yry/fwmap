@@ -1,10 +1,10 @@
-2026-12-16T16:19:15 | R14-M4 最终复跑 | DS
-HEAD: dfa81b9
+2026-12-16T17:36:11 | R14-M4 最终复跑 | DS
+HEAD: 413914d
 command: C:\Users\23760\AppData\Local\Programs\Python\Python313\python.exe -B -X utf8 -m unittest desk.test_resourcestate desk.test_resourcestate_boundaries desk.test_m2sim desk.test_resourcesample desk.test_m2flow desk.test_m2ui
 cwd: C:\deepseek\fwmap-tool
 ................................................................................................................
 ----------------------------------------------------------------------
-Ran 112 tests in 5.945s
+Ran 112 tests in 6.257s
 
 OK
 
