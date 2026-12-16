@@ -92,6 +92,83 @@ class ResourceSample:
         }
 
 
+@dataclass(frozen=True)
+class WaitEvaluation:
+    """按试用门槛评估“当前是否值得开始等待”。"""
+
+    sufficient: bool
+    known: bool
+    free_vram_bytes: int | None
+    available_ram_bytes: int | None
+    need_vram_bytes: int
+    need_ram_bytes: int
+    reasons: tuple[str, ...] = ()
+
+    def summary(self) -> str:
+        if not self.known:
+            return "；".join(self.reasons) or "资源读数未知，不能确认满足"
+        if self.sufficient:
+            ram = (f"；系统可用 {format_bytes(self.available_ram_bytes)}"
+                   if self.available_ram_bytes is not None else "")
+            return (f"专用显存空闲 {format_bytes(self.free_vram_bytes)} ≥ 门槛 "
+                    f"{self.need_vram_bytes / GIB:.1f} GB{ram}")
+        return "；".join(self.reasons) or "未达到试用门槛"
+
+
+def free_vram_bytes(sample: ResourceSample) -> int | None:
+    """从样本原始 GPU 数据取 nvidia-smi 的 memory.free（字节）；未知返回 None。"""
+    gpus = (sample.raw or {}).get("gpus") or []
+    if not gpus:
+        return None
+    free_mib = gpus[0].get("free_mib") if isinstance(gpus[0], dict) else None
+    if free_mib is None:
+        return None
+    try:
+        return int(round(float(free_mib) * MIB))
+    except (TypeError, ValueError):
+        return None
+
+
+def evaluate_wait(
+    sample: ResourceSample,
+    *,
+    need_vram_gb: float,
+    need_ram_gb: float = 0.0,
+) -> WaitEvaluation:
+    """试用门槛：专用显存空闲 ≥ 估算值；系统可用内存可选门槛。
+
+    读数未知时不能判定为满足；本函数不把整机或共享显存读数当成本任务占用。
+    """
+    need_vram = max(0.0, float(need_vram_gb))
+    need_ram = max(0.0, float(need_ram_gb))
+    need_vram_bytes = int(round(need_vram * GIB))
+    need_ram_bytes = int(round(need_ram * GIB))
+    free = free_vram_bytes(sample)
+    ram = sample.snapshot.system_available.value
+    known = free is not None
+    reasons: list[str] = []
+    if free is None:
+        reasons.append("专用显存空闲未知，不能判定资源已满足")
+    elif free < need_vram_bytes:
+        reasons.append(f"专用显存空闲 {format_bytes(free)} < 门槛 "
+                       f"{need_vram:.1f} GB")
+    if need_ram > 0:
+        if ram is None:
+            known = False
+            reasons.append("系统可用内存未知，不能判定资源已满足")
+        elif ram < need_ram_bytes:
+            reasons.append(f"系统可用内存 {format_bytes(ram)} < 门槛 "
+                           f"{need_ram:.1f} GB")
+    sufficient = bool(
+        known and free is not None and free >= need_vram_bytes
+        and (need_ram <= 0 or (ram is not None and ram >= need_ram_bytes)))
+    return WaitEvaluation(
+        sufficient=sufficient, known=known, free_vram_bytes=free,
+        available_ram_bytes=ram, need_vram_bytes=need_vram_bytes,
+        need_ram_bytes=need_ram_bytes, reasons=tuple(reasons),
+    )
+
+
 # ---------------------------------------------------------------------------
 # 系统内存
 # ---------------------------------------------------------------------------

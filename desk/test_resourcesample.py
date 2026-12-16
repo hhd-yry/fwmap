@@ -12,9 +12,10 @@ if str(ROOT) not in sys.path:
 
 from desk.resourcesample import (  # noqa: E402
     AdapterMemory, GpuMemory, ResourceSampler, SystemMemory, adapter_luid,
-    match_nvidia_adapter, parse_adapter_counters, parse_gpu_processes,
-    parse_nvidia_smi, query_nvidia_smi, query_windows_adapters,
-    query_windows_gpu_processes, summarize_processes,
+    evaluate_wait, free_vram_bytes, match_nvidia_adapter,
+    parse_adapter_counters, parse_gpu_processes, parse_nvidia_smi,
+    query_nvidia_smi, query_windows_adapters, query_windows_gpu_processes,
+    summarize_processes,
 )
 from desk.resourcestate import Measure, Owner, ResourceSnapshot  # noqa: E402
 
@@ -367,6 +368,54 @@ class QueryErrorTests(unittest.TestCase):
         self.assertIsInstance(result.snapshot, ResourceSnapshot)
         self.assertIsNone(result.snapshot.dedicated_vram.value)
         self.assertEqual(result.snapshot.dedicated_vram.owner, Owner.UNKNOWN)
+
+
+class WaitEvaluationTests(unittest.TestCase):
+    def test_free_vram_and_sufficient(self):
+        result = sampler(FakeRunner()).sample()
+        self.assertEqual(free_vram_bytes(result), GPU_FREE_MIB * MIB)
+        evaluation = evaluate_wait(result, need_vram_gb=4.0)
+        self.assertTrue(evaluation.known)
+        self.assertTrue(evaluation.sufficient)
+        self.assertEqual(evaluation.free_vram_bytes, GPU_FREE_MIB * MIB)
+        self.assertEqual(evaluation.available_ram_bytes, 5 * GIB)
+        self.assertIn("≥ 门槛", evaluation.summary())
+
+    def test_insufficient_and_exact_threshold(self):
+        result = sampler(FakeRunner()).sample()
+        too_much = evaluate_wait(result, need_vram_gb=8.0)
+        self.assertTrue(too_much.known)
+        self.assertFalse(too_much.sufficient)
+        self.assertTrue(any("专用显存空闲" in reason for reason in too_much.reasons))
+        exact = evaluate_wait(result, need_vram_gb=GPU_FREE_MIB * MIB / GIB)
+        self.assertTrue(exact.sufficient)
+
+    def test_unknown_gpu_is_not_ready(self):
+        result = sampler(FakeRunner(smi_rc=1, smi_err="failed")).sample()
+        evaluation = evaluate_wait(result, need_vram_gb=0.0)
+        self.assertFalse(evaluation.known)
+        self.assertFalse(evaluation.sufficient)
+        self.assertIsNone(evaluation.free_vram_bytes)
+        self.assertIn("未知", evaluation.summary())
+
+    def test_optional_ram_gate(self):
+        memory = SystemMemory(2 * GIB, 16 * GIB, "GlobalMemoryStatusEx")
+        result = sampler(FakeRunner(), memory=memory).sample()
+        self.assertFalse(evaluate_wait(result, need_vram_gb=4.0,
+                                       need_ram_gb=3.0).sufficient)
+        self.assertTrue(evaluate_wait(result, need_vram_gb=4.0,
+                                      need_ram_gb=2.0).sufficient)
+        self.assertFalse(evaluate_wait(result, need_vram_gb=4.0,
+                                       need_ram_gb=3.0).sufficient)
+
+    def test_unknown_ram_only_blocks_when_gated(self):
+        memory = SystemMemory(None, None, "GlobalMemoryStatusEx", "失败")
+        result = sampler(FakeRunner(), memory=memory).sample()
+        self.assertTrue(evaluate_wait(result, need_vram_gb=4.0).sufficient)
+        gated = evaluate_wait(result, need_vram_gb=4.0, need_ram_gb=1.0)
+        self.assertFalse(gated.known)
+        self.assertFalse(gated.sufficient)
+        self.assertTrue(any("内存未知" in reason for reason in gated.reasons))
 
 
 if __name__ == "__main__":
