@@ -1,0 +1,226 @@
+"""M3 项目记录只读聚合测试（临时目录，不启动任务、不写真实归档）。"""
+from pathlib import Path
+import hashlib
+import json
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from desk.projectrecord import classify_import_text, scan_projects  # noqa: E402
+
+
+class ProjectRecordTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.input = self.root / "demo.bin"
+        self.input.write_bytes(b"firmware-demo")
+
+    def make_run(self, name, *, input_path=None, status="completed", **extra):
+        folder = self.root / name
+        folder.mkdir(parents=True)
+        run = {
+            "run_id": f"run-{name}",
+            "input": str(input_path or self.input),
+            "input_kind": "image",
+            "status": status,
+            "started_at": "2026-12-16 14:00:00",
+            "stages": extra.pop("stages", [
+                {"name": "unpack", "ok": True, "detail": "ok"},
+                {"name": "static", "ok": True, "detail": "ok"},
+                {"name": "summary", "ok": True, "detail": ""},
+            ]),
+            "files": {},
+        }
+        run.update(extra)
+        (folder / "run.json").write_text(json.dumps(run, ensure_ascii=False),
+                                         encoding="utf-8")
+        return folder
+
+    def add_report(self, folder, name="体检报告.html", text="<html>report</html>"):
+        path = folder / name
+        path.write_text(text, encoding="utf-8")
+        run_path = folder / "run.json"
+        run = json.loads(run_path.read_text(encoding="utf-8"))
+        run.setdefault("files", {})["home_html"] = name
+        run_path.write_text(json.dumps(run, ensure_ascii=False), encoding="utf-8")
+        return path
+
+    def scan(self, limit=50):
+        return scan_projects([self.root], limit=limit)
+
+    def test_same_input_groups_runs_without_overwriting(self):
+        first = self.make_run("a-first")
+        self.add_report(first)
+        second = self.make_run("b-second", status="partial",
+                               started_at="2026-12-16 14:10:00", stages=[
+            {"name": "unpack", "ok": True},
+            {"name": "static", "ok": False, "detail": "缺工具"},
+        ])
+        before = {p.name: hashlib.sha256((p / "run.json").read_bytes()).hexdigest()
+                  for p in (first, second)}
+        projects = self.scan()
+        self.assertEqual(len(projects), 1)
+        project = projects[0]
+        self.assertEqual(project.run_count, 2)
+        self.assertEqual(project.label, "demo.bin")
+        self.assertEqual(project.latest.run_id, "run-b-second")
+        self.assertEqual([r.run_id for r in project.runs],
+                         ["run-b-second", "run-a-first"])
+        after = {p.name: hashlib.sha256((p / "run.json").read_bytes()).hexdigest()
+                 for p in (first, second)}
+        self.assertEqual(before, after)
+        self.assertEqual({r.run_id for r in project.runs},
+                         {"run-a-first", "run-b-second"})
+
+    def test_different_inputs_are_separate_projects(self):
+        other = self.root / "other.img"
+        other.write_bytes(b"other")
+        self.make_run("a", input_path=self.input)
+        self.make_run("b", input_path=other)
+        projects = self.scan()
+        self.assertEqual(len(projects), 2)
+        labels = sorted(p.label for p in projects)
+        self.assertEqual(labels, ["demo.bin", "other.img"])
+
+    def test_last_stage_materials_and_next_actions(self):
+        folder = self.make_run("completed")
+        report = self.add_report(folder)
+        (folder / "unpack.json").write_text(json.dumps({"ok": True}), encoding="utf-8")
+        record = self.scan()[0].latest
+        self.assertEqual(record.status_text, "已完成")
+        self.assertEqual(record.last_stage, "结论")
+        self.assertEqual(record.unfinished, [])
+        self.assertTrue(record.report_readable)
+        self.assertEqual(record.report, str(report))
+        self.assertIn("运行清单", record.material_text())
+        self.assertIn("报告", record.material_text())
+        self.assertIn("解包诊断", record.material_text())
+        self.assertNotIn("外部结果", record.material_text())
+        self.assertIn("view_record", record.next_actions)
+        self.assertIn("open_report", record.next_actions)
+        self.assertIn("new_run", record.next_actions)
+        self.assertNotIn("recover", record.next_actions)
+
+    def test_partial_recovery_and_external_waiting(self):
+        folder = self.make_run("partial", status="partial", stages=[
+            {"name": "unpack", "ok": False, "detail": "两个候选"},
+        ])
+        (folder / "unpack.json").write_text(json.dumps({
+            "ok": False, "status": "candidates",
+            "candidates": [{"id": "1", "relpath": "unpack-attempts/a"},
+                           {"id": "2", "relpath": "unpack-attempts/b"}],
+        }), encoding="utf-8")
+        self.add_report(folder, text="")  # 空报告不可读
+        record = self.scan()[0].latest
+        self.assertEqual(record.recovery_candidates, 2)
+        self.assertIn("recover", record.next_actions)
+        self.assertFalse(record.report_readable)
+        self.assertFalse(record.external.status == "received")
+        self.assertIn("报告（不可读）", record.materials)
+        self.assertNotIn("报告", record.missing_materials)
+        self.assertTrue(record.notes)
+        self.assertEqual(record.external.status, "none")
+
+    def test_waiting_external_materials(self):
+        folder = self.make_run("waiting", offline_export={
+            "bundle_id": "obs-demo", "exported_at": "2026-12-16T14:10:00"})
+        record = self.scan()[0].latest
+        self.assertEqual(record.external.status, "waiting")
+        self.assertIn("等待外部结果", record.external.status_text)
+        self.assertIn("obs-demo", record.external.status_text)
+        self.assertIn("import_external", record.next_actions)
+        self.assertIn("等待外部材料", " ".join(record.notes))
+
+    def test_received_external_materials_counts_executions(self):
+        folder = self.make_run("received", offline_export={
+            "bundle_id": "obs-demo", "exported_at": "2026-12-16T14:10:00"})
+        (folder / "offline" / "executions").mkdir(parents=True)
+        for index in (1, 2):
+            (folder / "offline" / "executions" / f"exec-{index}.json").write_text(
+                "{}", encoding="utf-8")
+        run_path = folder / "run.json"
+        run = json.loads(run_path.read_text(encoding="utf-8"))
+        run["offline_import"] = {
+            "execution_id": "exec-2", "bundle_id": "obs-demo",
+            "imported_at": "2026-12-16T14:20:00"}
+        run["offline_observations"] = [{"id": "H1"}, {"id": "S1"}]
+        run_path.write_text(json.dumps(run, ensure_ascii=False), encoding="utf-8")
+        record = self.scan()[0].latest
+        self.assertEqual(record.external.status, "received")
+        self.assertEqual(record.external.executions, 2)
+        self.assertEqual(record.external.observations, 2)
+        self.assertIn("已收到外部结果", record.external.status_text)
+        self.assertNotIn("import_external", record.next_actions)
+        self.assertIn("外部材料已补充", " ".join(record.notes))
+
+    def test_stale_running_run_shows_unfinished(self):
+        self.make_run("stale", status="running", stages=[
+            {"name": "unpack", "ok": True},
+            {"name": "static", "ok": False, "detail": "中断"},
+        ])
+        record = self.scan()[0].latest
+        self.assertEqual(record.status_text, "运行中")
+        self.assertIn("未正常收尾", " ".join(record.unfinished))
+        self.assertIn("静态分析", record.unfinished)
+        self.assertEqual(record.last_stage, "解包")
+        self.assertIn("new_run", record.next_actions)
+
+    def test_malformed_or_missing_runner_is_ignored(self):
+        bad = self.root / "bad"
+        bad.mkdir()
+        (bad / "run.json").write_text("{not-json", encoding="utf-8")
+        huge = self.root / "huge"
+        huge.mkdir()
+        (huge / "run.json").write_text(
+            json.dumps({"input": str(self.input), "status": "completed"}) + " " * 2100000,
+            encoding="utf-8")
+        projects = self.scan()
+        self.assertEqual(projects, [])
+
+    def test_missing_input_disables_new_run_but_keeps_view(self):
+        gone = self.root / "gone.bin"
+        gone.write_bytes(b"gone")
+        self.make_run("gone", input_path=gone)
+        gone.unlink()
+        record = self.scan()[0].latest
+        self.assertFalse(record.input_available)
+        self.assertIn("view_record", record.next_actions)
+        self.assertNotIn("new_run", record.next_actions)
+
+    def test_project_id_is_stable_and_not_a_path(self):
+        self.make_run("one")
+        self.make_run("two")
+        projects = self.scan()
+        self.assertEqual(len(projects), 1)
+        first = projects[0].project_id
+        self.assertTrue(first.startswith("P-"))
+        self.assertEqual(len(first), 10)
+        self.assertNotIn(str(self.root), first)
+        self.assertEqual(self.scan()[0].project_id, first)
+
+
+class ImportMessageTests(unittest.TestCase):
+    def test_duplicate_ownership_received_and_error(self):
+        duplicate = classify_import_text(
+            "[i] 这次结果已经导入过（执行编号 exec-1），未重复写入", 0)
+        self.assertEqual(duplicate["kind"], "duplicate")
+        self.assertIn("未重复", duplicate["text"])
+        ownership = classify_import_text(
+            "导出清单属于另一次运行；请对当前报告重新 observation pack", 1)
+        self.assertEqual(ownership["kind"], "ownership")
+        self.assertIn("当前结果未变", ownership["text"])
+        self.assertEqual(classify_import_text(
+            "已导入离线观察结果：exec-1", 0)["kind"], "received")
+        self.assertEqual(classify_import_text("Traceback ...", 1)["kind"],
+                         "error")
+        self.assertEqual(classify_import_text("普通输出", 0)["kind"], "unknown")
+
+
+if __name__ == "__main__":
+    unittest.main()

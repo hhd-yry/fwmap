@@ -1,0 +1,233 @@
+"""M3 项目记录窗口与导入提示测试（临时归档，不启动任务/模型/VM）。"""
+from __future__ import annotations
+
+import hashlib
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from desk import desktop, workspace_ui  # noqa: E402
+from desk.desktop import app as fwapp  # noqa: E402
+from desk.projectpanel import ProjectPanel  # noqa: E402
+
+
+class ProjectPanelTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.out = Path(tmp.name).resolve()
+        self.runs = self.out / "runs"
+        self.runs.mkdir()
+        self.errors = []
+        for item in (
+            patch.object(desktop, "PREFS", self.out / "preferences.json"),
+            patch.object(desktop, "KNOWN_GOOD", self.out / "preferences.known-good.json"),
+            patch.object(workspace_ui, "PREFS_FILE", self.out / "preferences.json"),
+            patch.object(workspace_ui, "KNOWN_GOOD_FILE", self.out / "preferences.known-good.json"),
+            patch.object(fwapp, "OUT_DIR", self.runs),
+            patch.object(fwapp, "save_config", side_effect=AssertionError("写入原版配置")),
+            patch.object(fwapp.App, "_tidy_out"),
+            patch.object(fwapp.App, "_prefill_model"),
+            patch.object(fwapp, "load_config", return_value={}),
+            patch.object(Path, "home", return_value=self.out),
+            patch.object(fwapp.subprocess, "Popen",
+                         side_effect=AssertionError("意外启动子进程")),
+        ):
+            item.start()
+            self.addCleanup(item.stop)
+        try:
+            self.a = a = desktop.SimpleApp()
+        except Exception as exc:  # headless Tk
+            if "display" in str(exc).lower() or "tcl" in type(exc).__name__.lower():
+                self.skipTest(str(exc))
+            raise
+        a.withdraw()
+        a.report_callback_exception = self._unexpected
+        self.addCleanup(self._cleanup)
+        self.input = self.out / "demo.bin"
+        self.input.write_bytes(b"demo-firmware")
+
+    def _unexpected(self, exc, value, tb):
+        self.errors.append(value)
+
+    def _cleanup(self):
+        a = getattr(self, "a", None)
+        if a is None:
+            return
+        try:
+            if getattr(a, "project_panel", None) is not None:
+                a.project_panel.destroy()
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            a.destroy()
+        except Exception:  # noqa: BLE001
+            pass
+        self.assertEqual(self.errors, [])
+
+    def make_run(self, name, *, status="completed", stages=None, **extra):
+        folder = self.runs / name
+        folder.mkdir()
+        run = {
+            "run_id": f"run-{name}", "input": str(self.input),
+            "input_kind": "image", "status": status,
+            "started_at": extra.pop("started_at", "2026-12-16 14:00:00"),
+            "stages": stages if stages is not None else [
+                {"name": "unpack", "ok": True},
+                {"name": "static", "ok": True},
+                {"name": "summary", "ok": True},
+            ],
+            "files": {},
+        }
+        run.update(extra)
+        (folder / "run.json").write_text(json.dumps(run, ensure_ascii=False),
+                                         encoding="utf-8")
+        return folder
+
+    def add_report(self, folder):
+        path = folder / "体检报告.html"
+        path.write_text("<html>ok</html>", encoding="utf-8")
+        return str(path)
+
+    def open_panel(self):
+        self.a._show_projects()
+        self.a.update_idletasks()
+        panel = self.a.project_panel
+        self.assertIsInstance(panel, ProjectPanel)
+        return panel
+
+    def select_run(self, panel, run_id):
+        for iid, run in panel.run_by_iid.items():
+            if run.run_id == run_id:
+                panel.run_tree.selection_set(iid)
+                panel.run_tree.focus(iid)
+                panel._run_selected()
+                panel.update_idletasks()
+                return run
+        self.fail(f"找不到运行 {run_id}")
+
+    def test_groups_runs_and_shows_details_without_writes(self):
+        first = self.make_run("completed", started_at="2026-12-16 14:00:00")
+        self.add_report(first)
+        partial = self.make_run(
+            "partial", status="partial", started_at="2026-12-16 14:10:00",
+            stages=[{"name": "unpack", "ok": False, "detail": "候选"}])
+        (partial / "unpack.json").write_text(json.dumps({
+            "ok": False, "candidates": [
+                {"id": "1", "relpath": "unpack-attempts/a"}]}), encoding="utf-8")
+        waiting = self.make_run(
+            "waiting", started_at="2026-12-16 14:20:00",
+            offline_export={"bundle_id": "obs-demo",
+                            "exported_at": "2026-12-16T14:21:00"})
+        hashes_before = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                         for p in list(first.glob("*")) + list(partial.glob("*"))
+                         + list(waiting.glob("*")) if p.is_file()}
+        panel = self.open_panel()
+        self.assertEqual(len(panel.project_tree.get_children()), 1)
+        self.assertEqual(len(panel.run_tree.get_children()), 3)
+        self.assertIn("P-", panel.vars["head"].get())
+        self.assertIn("3 次运行", panel.vars["head"].get())
+        detail = panel.detail.get("1.0", "end")
+        self.assertIn("最后确认完成", detail)
+        self.assertIn("已保存材料", detail)
+        self.assertIn("未完成项", detail)
+        self.assertIn("外部材料", detail)
+        self.assertIn("可选下一步", detail)
+        hashes_after = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                        for p in list(first.glob("*")) + list(partial.glob("*"))
+                        + list(waiting.glob("*")) if p.is_file()}
+        self.assertEqual(hashes_before, hashes_after)
+
+    def test_actions_are_separate_and_do_not_overwrite(self):
+        folder = self.make_run("completed")
+        report = self.add_report(folder)
+        before = hashlib.sha256((folder / "run.json").read_bytes()).hexdigest()
+        panel = self.open_panel()
+        run = self.select_run(panel, "run-completed")
+        self.assertEqual(str(panel.buttons["open_report"].cget("state")), "normal")
+        self.assertEqual(str(panel.buttons["recover"].cget("state")), "disabled")
+        opened = []
+        with patch.object(self.a, "_open_path", side_effect=opened.append):
+            panel._open_report()
+        self.assertEqual(opened, [report])
+        # 另开一次只填输入，不启动、不覆盖
+        panel._new_run()
+        self.assertEqual(self.a.target.get(), str(self.input))
+        self.assertEqual(hashlib.sha256((folder / "run.json").read_bytes()).hexdigest(),
+                         before)
+        self.assertIn("未自动开始", self.a.status.get())
+
+    def test_recover_and_view_record_actions(self):
+        folder = self.make_run(
+            "partial", status="partial", stages=[
+                {"name": "unpack", "ok": False}])
+        (folder / "unpack.json").write_text(json.dumps({
+            "ok": False, "candidates": [{"id": "1", "relpath": "a"}]}),
+            encoding="utf-8")
+        panel = self.open_panel()
+        run = self.select_run(panel, "run-partial")
+        self.assertEqual(str(panel.buttons["recover"].cget("state")), "normal")
+        calls = []
+        with patch.object(self.a, "_use_archive",
+                          side_effect=lambda path: calls.append(("use", path))), \
+                patch.object(self.a, "_recover",
+                             side_effect=lambda: calls.append(("recover", ""))):
+            panel._recover()
+        self.assertEqual(calls[0][0], "use")
+        self.assertEqual(calls[1][0], "recover")
+        # 另一个面板测“查看本次记录”
+        panel2 = ProjectPanel(self.a, self.a.workspace.roots)
+        self.addCleanup(panel2.destroy)
+        for iid, r in panel2.run_by_iid.items():
+            if r.run_id == "run-partial":
+                panel2.run_tree.selection_set(iid)
+                panel2._run_selected()
+                break
+        viewed = []
+        with patch.object(self.a, "_use_archive",
+                          side_effect=lambda path: viewed.append(path)):
+            panel2._view_record()
+        self.assertEqual(viewed, [str(folder)])
+
+    def test_waiting_external_import_action(self):
+        folder = self.make_run("waiting", offline_export={
+            "bundle_id": "obs-demo", "exported_at": "2026-12-16T14:21:00"})
+        panel = self.open_panel()
+        self.select_run(panel, "run-waiting")
+        self.assertEqual(str(panel.buttons["import_external"].cget("state")),
+                         "normal")
+        calls = []
+        with patch.object(self.a, "_use_archive",
+                          side_effect=lambda path: calls.append(("use", path))), \
+                patch.object(self.a, "_import_observation",
+                             side_effect=lambda: calls.append(("import", ""))):
+            panel._import_external()
+        self.assertEqual(calls[0][0], "use")
+        self.assertEqual(calls[1][0], "import")
+
+    def test_import_message_classification_in_simple_app(self):
+        a = self.a
+        with patch.object(fwapp.App, "_finish_offline", lambda self, code: None), \
+                patch("desk.desktop.messagebox.showinfo") as showinfo:
+            a.offline_label = "导入观察结果"
+            a._log_clear()
+            a._log("[i] 这次结果已经导入过（执行编号 exec-1），未重复写入\n", "info")
+            a._finish_offline(0)
+            self.assertIn("未重复", a.status.get())
+            self.assertTrue(showinfo.called)
+            a._log_clear()
+            a._log("导出清单属于另一次运行；请对当前报告重新 observation pack\n", "err")
+            a._finish_offline(1)
+            self.assertIn("归属不符", a.status.get())
+            self.assertIn("当前结果未变", a.status.get())
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -16,6 +16,7 @@ if str(ROOT) not in sys.path:
 
 from desk import prefstore, resourcestate as rs
 from desk.m2flow import M2FlowController
+from desk.projectrecord import classify_import_text
 from desk.workspace_ui import Workspace, one_record  # noqa: E402
 from fwmap import app  # noqa: E402
 
@@ -50,6 +51,7 @@ class SimpleApp(app.App):
         self._m2_skip_preflight = False
         self._m2_track_next = False
         self._m2_track_started_at = 0.0
+        self.project_panel = None
         self.workspace = Workspace(self, (app.OUT_DIR, Path.home() / "fwmap-out"))
 
     def _tidy_out(self, hours=1):
@@ -533,6 +535,40 @@ class SimpleApp(app.App):
         self._log(f"[i] 本次任务释放证据：{tracker.evidence_text()}；"
                   f"状态：{tracker.status.value}。\n", "dim")
         self._m2_changed()
+
+    # ------------------------------------------------------- 项目记录（M3）
+    def _show_projects(self):
+        if self.workspace.running or self.proc:
+            messagebox.showinfo("还在运行", "先等当前任务结束再查看项目记录。")
+            return
+        panel = getattr(self, "project_panel", None)
+        if panel is None:
+            from desk.projectpanel import ProjectPanel
+            self.project_panel = ProjectPanel(self, self.workspace.roots)
+        else:
+            try:
+                if panel.winfo_exists():
+                    panel.deiconify()
+                    panel.lift()
+                    panel.refresh()
+                else:
+                    raise tk.TclError("destroyed")
+            except tk.TclError:
+                from desk.projectpanel import ProjectPanel
+                self.project_panel = ProjectPanel(self, self.workspace.roots)
+
+    def _finish_offline(self, code):
+        label = str(getattr(self, "offline_label", "") or "")
+        super()._finish_offline(code)
+        if label != "导入观察结果":
+            return
+        outcome = classify_import_text(self.log.get("1.0", "end"), code)
+        if not outcome.get("text"):
+            return
+        self.status.set(outcome["text"])
+        self._log(f"\n[i] {outcome['text']}\n", outcome.get("tag", "dim"))
+        if outcome.get("kind") == "duplicate":
+            messagebox.showinfo("重复导入", outcome["text"])
 
     def _busy(self, running):
         # Progress strip is now outside the log page; it stays visible on every tab.

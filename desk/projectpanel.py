@@ -1,0 +1,321 @@
+"""R14-M3 项目记录窗口：按输入聚合运行、最后阶段、材料、未完成项与下一步。
+
+只读扫描；查看记录/恢复未完成/另开一次三项操作分开。恢复走现有“继续主机分析”
+新归档路径，旧记录不改；导入外部材料仍走现有校验。
+"""
+from __future__ import annotations
+
+import tkinter as tk
+from tkinter import ttk
+
+from desk.projectrecord import (
+    ACTION_LABELS, ProjectRecord, RunRecord, scan_projects,
+)
+
+INK = "#162b40"
+MUTED = "#52687b"
+TEAL = "#09695e"
+LIGHT = "#f0f4f7"
+PAPER = "#ffffff"
+LINE = "#d8e2e8"
+
+
+class ProjectPanel(tk.Toplevel):
+    def __init__(self, app, roots) -> None:
+        super().__init__(app)
+        self.app = app
+        self.roots = list(roots)
+        self.projects: list[ProjectRecord] = []
+        self.project_by_iid: dict[str, ProjectRecord] = {}
+        self.run_by_iid: dict[str, RunRecord] = {}
+        self.title("项目记录（只读）")
+        self.configure(bg=LIGHT)
+        self.scale = max(1.0, self.winfo_fpixels("1i") / 96.0)
+        width = min(round(1120 * self.scale), self.winfo_screenwidth() - 40)
+        height = min(round(780 * self.scale), self.winfo_screenheight() - 80)
+        self.geometry(f"{width}x{height}")
+        self.minsize(min(width, 900), min(height, 620))
+        self.ui = "Microsoft YaHei UI" if app.tk.call("tk", "windowingsystem") == "win32" else "sans-serif"
+        self.buttons: dict[str, ttk.Button] = {}
+        self.vars: dict[str, tk.StringVar] = {}
+        self._build()
+        self.refresh()
+
+    def _card(self, parent):
+        return tk.Frame(parent, bg=PAPER, highlightbackground=LINE,
+                        highlightthickness=1, padx=12, pady=10)
+
+    def _label(self, parent, text="", *, size=9, weight="normal", color=MUTED,
+               variable=None, wrap=False, width=None):
+        options = dict(bg=PAPER, fg=color, font=(self.ui, size, weight),
+                       anchor="w", justify="left")
+        if variable is not None:
+            options["textvariable"] = variable
+        if wrap:
+            options["wraplength"] = max(420, self.winfo_width() - 500)
+        if width:
+            options["width"] = width
+        return tk.Label(parent, text=text, **options)
+
+    def _build(self) -> None:
+        header = tk.Frame(self, bg=LIGHT)
+        header.pack(fill="x", padx=16, pady=(12, 4))
+        tk.Label(header, text="项目记录（只读）", bg=LIGHT, fg=INK,
+                 font=(self.ui, 14, "bold")).pack(side="left")
+        tk.Label(header, text="同项目多次运行分开保留；查看/恢复/另开一次互不覆盖",
+                 bg=LIGHT, fg=MUTED, font=(self.ui, 9)).pack(side="left", padx=(10, 0))
+        ttk.Button(header, text="刷新", command=self.refresh).pack(side="right")
+        tk.Label(self, text="扫描输出目录与归档清单；不写 run.json、报告或历史。"
+                           "读不到的项目/阶段写“未记录”，不猜。",
+                 bg=LIGHT, fg=MUTED, font=(self.ui, 9),
+                 justify="left").pack(anchor="w", padx=20)
+
+        body = tk.Frame(self, bg=LIGHT)
+        body.pack(fill="both", expand=True, padx=16, pady=(6, 8))
+
+        left = self._card(body)
+        left.pack(side="left", fill="y", padx=(0, 10))
+        tk.Label(left, text="项目", bg=PAPER, fg=INK,
+                 font=(self.ui, 11, "bold")).pack(anchor="w")
+        self.project_tree = ttk.Treeview(
+            left, columns=("project", "status", "runs"), show="headings", height=18)
+        self.project_tree.heading("project", text="项目/输入", anchor="w")
+        self.project_tree.heading("status", text="最新状态", anchor="w")
+        self.project_tree.heading("runs", text="次数", anchor="w")
+        fit = min(self.scale, 1.35)
+        self.project_tree.column("project", width=round(185 * fit), stretch=True)
+        self.project_tree.column("status", width=round(85 * fit), stretch=False)
+        self.project_tree.column("runs", width=round(50 * fit), stretch=False)
+        self.project_tree.pack(fill="both", expand=True, pady=(5, 0))
+        self.project_tree.bind("<<TreeviewSelect>>", self._project_selected)
+        self.project_tree.bind("<ButtonRelease-1>", self._project_selected)
+
+        right = self._card(body)
+        right.pack(side="left", fill="both", expand=True)
+        self.vars["head"] = tk.StringVar(self, "未选择项目")
+        self.vars["sub"] = tk.StringVar(self, "")
+        self._label(right, variable=self.vars["head"], size=11, weight="bold",
+                    color=INK, wrap=True).pack(fill="x")
+        self._label(right, variable=self.vars["sub"], size=8, wrap=True).pack(
+            fill="x", pady=(2, 0))
+        self.run_tree = ttk.Treeview(
+            right, columns=("when", "run", "status", "report", "external"),
+            show="headings", height=5)
+        for col, title, width in (("when", "开始", 150), ("run", "运行号", 165),
+                                  ("status", "状态", 95), ("report", "报告", 90),
+                                  ("external", "外部材料", 115)):
+            self.run_tree.heading(col, text=title, anchor="w")
+            self.run_tree.column(col, width=round(width * fit), stretch=False)
+        self.run_tree.pack(fill="x", pady=(7, 4))
+        self.run_tree.bind("<<TreeviewSelect>>", self._run_selected)
+        self.run_tree.bind("<ButtonRelease-1>", self._run_selected)
+
+        self.detail = tk.Text(right, height=15, wrap="word", bg=PAPER,
+                              fg=INK, font=(self.ui, 9), relief="flat",
+                              state="disabled", padx=2, pady=2)
+        self.detail.pack(fill="both", expand=True)
+        actions = tk.Frame(right, bg=PAPER)
+        actions.pack(fill="x", pady=(7, 0))
+        for key, label in (("view_record", ACTION_LABELS["view_record"]),
+                           ("open_report", ACTION_LABELS["open_report"]),
+                           ("recover", ACTION_LABELS["recover"]),
+                           ("new_run", ACTION_LABELS["new_run"]),
+                           ("import_external", ACTION_LABELS["import_external"])):
+            self.buttons[key] = ttk.Button(
+                actions, text=label, command=getattr(self, "_" + key))
+            self.buttons[key].pack(side="left", padx=(0, 6))
+        tk.Label(right, text="恢复操作会新建归档；旧记录与报告不改。错误归属/重复导入由导入层校验，"
+                             "不替换当前结果。",
+                 bg=PAPER, fg=MUTED, font=(self.ui, 8),
+                 justify="left").pack(anchor="w", pady=(6, 0))
+
+    # ------------------------------------------------------------------ 扫描/选择
+    def refresh(self) -> None:
+        old_project = self._selected_project()
+        old_run_id = self._selected_run().run_id if self._selected_run() else ""
+        try:
+            self.projects = scan_projects(self.roots, limit=200)
+        except Exception as exc:  # noqa: BLE001
+            self.projects = []
+            self.vars["head"].set("项目记录读取失败")
+            self.vars["sub"].set(f"{type(exc).__name__}: {exc}；未改动任何记录。")
+        self.project_by_iid.clear()
+        self.project_tree.delete(*self.project_tree.get_children())
+        for index, project in enumerate(self.projects):
+            iid = f"p{index}"
+            self.project_by_iid[iid] = project
+            self.project_tree.insert("", "end", iid=iid, values=(
+                project.label, project.status_text(), project.run_count))
+        if not self.projects:
+            self.vars["head"].set("没有可读项目记录")
+            self.vars["sub"].set("输出目录中未找到可读 run.json；未推断、未改动任何文件。")
+            self._clear_runs()
+            self._set_detail("")
+            self._update_buttons(None)
+            return
+        choose = None
+        if old_project is not None:
+            for iid, project in self.project_by_iid.items():
+                if project.input_key == old_project.input_key:
+                    choose = iid
+                    break
+        if choose is None:
+            choose = self.project_tree.get_children()[0]
+        self.project_tree.selection_set(choose)
+        self.project_tree.focus(choose)
+        self._show_project(self.project_by_iid[choose], choose, old_run_id)
+
+    def _selected_project(self):
+        if not hasattr(self, "project_tree"):
+            return None
+        selection = self.project_tree.selection()
+        return self.project_by_iid.get(selection[0]) if selection else None
+
+    def _selected_run(self):
+        if not hasattr(self, "run_tree"):
+            return None
+        selection = self.run_tree.selection()
+        return self.run_by_iid.get(selection[0]) if selection else None
+
+    def _busy(self) -> bool:
+        return bool(getattr(self.app, "proc", None)
+                    or getattr(getattr(self.app, "workspace", None), "running", False))
+
+    def _project_selected(self, _event=None) -> None:
+        project = self._selected_project()
+        if project is not None:
+            self._show_project(project)
+
+    def _show_project(self, project: ProjectRecord, iid: str | None = None,
+                      prefer_run_id: str = "") -> None:
+        if iid:
+            self.project_tree.selection_set(iid)
+        self.vars["head"].set(f"{project.label}　·　{project.project_id}　·　"
+                              f"{project.run_count} 次运行")
+        self.vars["sub"].set(project.summary())
+        self.run_tree.delete(*self.run_tree.get_children())
+        self.run_by_iid.clear()
+        choose = ""
+        for index, run in enumerate(project.runs):
+            run_iid = f"r{index}"
+            self.run_by_iid[run_iid] = run
+            report = "可读" if run.report_readable else "未记录/不可读"
+            external = {"none": "未导出", "waiting": "等待导入",
+                        "received": "已收到"}.get(run.external.status, "未记录")
+            self.run_tree.insert("", "end", iid=run_iid, values=(
+                run.started_at or "未记录", run.run_id or "未记录",
+                run.status_text, report, external))
+            if prefer_run_id and run.run_id == prefer_run_id:
+                choose = run_iid
+        if not choose and project.runs:
+            choose = "r0"
+        if choose:
+            self.run_tree.selection_set(choose)
+            self.run_tree.focus(choose)
+            self._show_run(self.run_by_iid[choose])
+        else:
+            self._set_detail("")
+            self._update_buttons(None)
+
+    def _run_selected(self, _event=None) -> None:
+        run = self._selected_run()
+        if run is not None:
+            self._show_run(run)
+
+    def _clear_runs(self) -> None:
+        self.run_tree.delete(*self.run_tree.get_children())
+        self.run_by_iid.clear()
+
+    def _set_detail(self, text: str) -> None:
+        self.detail.configure(state="normal")
+        self.detail.delete("1.0", "end")
+        if text:
+            self.detail.insert("1.0", text)
+        self.detail.configure(state="disabled")
+
+    def _show_run(self, run: RunRecord) -> None:
+        lines = [
+            f"运行号：{run.run_id or '未记录'}　状态：{run.status_text}　类型：{run.kind}",
+            f"开始：{run.started_at or '未记录'}　结束：{run.finished_at or '未记录'}",
+            f"输入：{run.input_label}（{'仍可用' if run.input_available else '已移动/不可用'}）",
+            "",
+            f"阶段：{run.stage_text()}",
+            f"最后确认完成：{run.last_stage or '未记录'}",
+            f"已保存材料：{run.material_text()}",
+            f"未完成项：{'、'.join(run.unfinished) if run.unfinished else '无记录'}",
+            f"外部材料：{run.external.status_text}",
+        ]
+        for note in run.notes:
+            lines.append(f"说明：{note}")
+        lines.extend(["", f"可选下一步：{run.next_action_text()}"])
+        self._set_detail("\n".join(lines))
+        self._update_buttons(run)
+
+    def _update_buttons(self, run: RunRecord | None) -> None:
+        actions = set(run.next_actions) if run else set()
+        for key, button in self.buttons.items():
+            button.configure(state="normal" if key in actions else "disabled")
+
+    # ------------------------------------------------------------------ 操作
+    def _view_record(self) -> None:
+        if self._busy():
+            self.app.status.set("任务运行中；先等结束再切换记录，原记录未改。")
+            return
+        run = self._selected_run()
+        if run is None:
+            return
+        try:
+            self.app._use_archive(str(run.folder))
+            self.app.workspace.show("history")
+        except Exception as exc:  # noqa: BLE001
+            self.app.status.set(f"打开记录失败：{type(exc).__name__}: {exc}；未改动归档。")
+            return
+        self.destroy()
+
+    def _open_report(self) -> None:
+        run = self._selected_run()
+        if run is None or not run.report_readable or not run.report:
+            return
+        self.app._open_path(run.report)
+
+    def _recover(self) -> None:
+        if self._busy():
+            self.app.status.set("任务运行中；先等结束再恢复，原记录未改。")
+            return
+        run = self._selected_run()
+        if run is None or not run.recovery_candidates:
+            return
+        try:
+            self.app._use_archive(str(run.folder))
+            self.destroy()
+            self.app._recover()
+        except Exception as exc:  # noqa: BLE001
+            self.app.status.set(f"恢复入口打开失败：{type(exc).__name__}: {exc}；原记录未改。")
+
+    def _new_run(self) -> None:
+        if self._busy():
+            self.app.status.set("任务运行中；先等结束再另开任务，原记录未改。")
+            return
+        run = self._selected_run()
+        if run is None or not run.input_available:
+            return
+        self.app.target.set(run.input)
+        self.app.workspace.show("new")
+        self.app.status.set(f"已填入项目输入：{run.input_label}；未自动开始。")
+        self.destroy()
+
+    def _import_external(self) -> None:
+        if self._busy():
+            self.app.status.set("任务运行中；先等结束再导入，原记录未改。")
+            return
+        run = self._selected_run()
+        if run is None or run.external.status != "waiting":
+            return
+        try:
+            self.app._use_archive(str(run.folder))
+            self.app._import_observation()
+        except Exception as exc:  # noqa: BLE001
+            self.app.status.set(f"打开导入入口失败：{type(exc).__name__}: {exc}；原记录未改。")
+            return
+        # 导入完成后再刷新；只读扫描，不写归档。
+        self.after(500, lambda: self.refresh() if self.winfo_exists() else None)

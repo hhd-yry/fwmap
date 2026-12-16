@@ -1,0 +1,425 @@
+"""R14-M3 项目记录与中断恢复：只读聚合输出目录，不写归档。
+
+- 按输入把同项目的多次运行分组；每次运行保留独立 run_id，旧记录不被覆盖。
+- 从 run.json 的 stages/status/files 与解包诊断推导“最后确认完成的阶段、已保存材料、
+  未完成项、可选下一步”；读不到就写“未记录”，不猜。
+- 外部材料状态来自 run.json 的 offline_export/offline_import 与 executions 收据：
+  等待导入、已收到、执行次数；重复导入不增加执行收据，错误归属由导入层拒绝。
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import hashlib
+import json
+import os
+from pathlib import Path
+import stat
+from typing import Iterable
+
+MAX_RUN_BYTES = 2 * 1024 * 1024
+MAX_REPORT_BYTES = 64 * 1024 * 1024
+
+STATUS_TEXT = {
+    "completed": "已完成", "partial": "部分完成", "failed": "失败",
+    "pending": "待处理", "running": "运行中", "cancelled": "已取消",
+    "canceled": "已取消", "stopped": "已停止",
+}
+STAGE_TITLES = {
+    "unpack": "解包", "static": "静态分析", "vm": "运行观察",
+    "web": "网页服务", "report": "报告", "model": "模型复核",
+    "summary": "结论", "doctor": "环境检查", "offline": "离线观察",
+}
+ACTION_LABELS = {
+    "view_record": "查看本次记录",
+    "open_report": "打开报告（只读）",
+    "recover": "继续主机分析（新归档）",
+    "new_run": "另开一次任务",
+    "import_external": "导入外部结果…",
+}
+REPORT_NAMES = ("体检报告.html", "report.html")
+
+
+def classify_import_text(text: str, code: int = 0) -> dict:
+    """把 observation attach 的控制台输出归成用户能行动的提示。
+
+    只做提示分类，不改变导入结果；真正的归属/重复校验在导入层。
+    识别不了时返回 unknown，不按猜测显示“成功/失败”。
+    """
+    content = str(text or "")
+    low = content.lower()
+    duplicate_markers = ("已经导入过", "未重复写入", "duplicate",
+                         "未重复计数")
+    ownership_markers = ("另一次运行", "拒绝覆盖", "执行记录冲突",
+                         "摘要已变化", "不属于当前", "归属不符",
+                         "导出清单属于", "执行编号对应了不同结果",
+                         "目标程序摘要已变化")
+    if any(marker in content or marker in low for marker in duplicate_markers):
+        return {
+            "kind": "duplicate",
+            "tag": "info",
+            "text": ("重复导入：这次结果已经导入过，未重复写入；"
+                     "执行收据与当前结果未变，原报告仍可打开。"),
+        }
+    if any(marker in content or marker in low for marker in ownership_markers):
+        return {
+            "kind": "ownership",
+            "tag": "err",
+            "text": ("归属不符/执行记录冲突：导入层已拒绝；当前结果未变，"
+                     "原报告仍可打开。请核对运行号/导出清单/结果包。"),
+        }
+    received_markers = ("已导入离线观察结果", "已补发布", "已收到外部结果")
+    if code == 0 and any(marker in content for marker in received_markers):
+        return {
+            "kind": "received",
+            "tag": "ok",
+            "text": ("已收到外部材料：当前报告已补充；"
+                     "初次阶段记录与后续观察同时保留。"),
+        }
+    if code != 0:
+        return {
+            "kind": "error",
+            "tag": "err",
+            "text": "导入失败：已拒绝，当前结果未变；详情见运行日志。",
+        }
+    return {"kind": "unknown", "tag": "dim", "text": ""}
+
+
+@dataclass(frozen=True)
+class ExternalMaterials:
+    status: str = "none"          # none / waiting / received
+    status_text: str = "未导出外部材料"
+    bundle_id: str = ""
+    exported_at: str = ""
+    execution_id: str = ""
+    imported_at: str = ""
+    executions: int = 0
+    observations: int = 0
+
+
+@dataclass
+class RunRecord:
+    folder: Path
+    run_id: str
+    input: str
+    input_label: str
+    input_available: bool
+    kind: str
+    started_at: str
+    finished_at: str
+    status: str
+    status_text: str
+    stages: list[dict] = field(default_factory=list)
+    last_stage: str = "未记录"
+    unfinished: list[str] = field(default_factory=list)
+    report: str = ""
+    report_readable: bool = False
+    materials: list[str] = field(default_factory=list)
+    missing_materials: list[str] = field(default_factory=list)
+    recovery_candidates: int = 0
+    external: ExternalMaterials = field(default_factory=ExternalMaterials)
+    next_actions: list[str] = field(default_factory=list)
+    run_sha256: str = ""
+    notes: list[str] = field(default_factory=list)
+
+    def stage_text(self) -> str:
+        return " · ".join(
+            f"{STAGE_TITLES.get(str(s.get('name')), str(s.get('name')))}"
+            f"{'完成' if s.get('ok') else '未完成'}"
+            for s in self.stages if isinstance(s, dict)
+        ) or "未记录"
+
+    def material_text(self) -> str:
+        if not self.materials and not self.missing_materials:
+            return "未记录"
+        present = "、".join(self.materials) if self.materials else "无"
+        if self.missing_materials:
+            return present + "；缺：" + "、".join(self.missing_materials)
+        return present
+
+    def external_text(self) -> str:
+        return self.external.status_text
+
+    def state_line(self) -> str:
+        return (f"运行号：{self.run_id or '未记录'}　状态：{self.status_text}　"
+                f"开始：{self.started_at or '未记录'}　最后完成阶段：{self.last_stage or '未记录'}")
+
+    def next_action_text(self) -> str:
+        return "、".join(ACTION_LABELS.get(key, key) for key in self.next_actions) or "无"
+
+
+@dataclass
+class ProjectRecord:
+    label: str
+    input_key: str
+    input: str
+    runs: list[RunRecord] = field(default_factory=list)
+
+    @property
+    def latest(self) -> RunRecord | None:
+        return self.runs[0] if self.runs else None
+
+    @property
+    def run_count(self) -> int:
+        return len(self.runs)
+
+    @property
+    def project_id(self) -> str:
+        """稳定、不可逆的项目号；不暴露本机绝对路径。"""
+        digest = hashlib.sha1(self.input_key.encode("utf-8")).hexdigest()[:8].upper()
+        return "P-" + digest
+
+    def status_text(self) -> str:
+        latest = self.latest
+        if latest is None:
+            return "未记录"
+        return latest.status_text
+
+    def summary(self) -> str:
+        latest = self.latest
+        if latest is None:
+            return "没有可读运行记录"
+        return (f"{self.run_count} 次运行 · 最新 {latest.started_at or '未记录'} · "
+                f"{latest.status_text} · 最后完成：{latest.last_stage}")
+
+
+def _plain_file(path: Path, limit: int) -> bool:
+    try:
+        info = path.lstat()
+    except OSError:
+        return False
+    if getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+        return False
+    return stat.S_ISREG(info.st_mode) and 0 < info.st_size <= limit
+
+
+def _read_run(folder: Path) -> tuple[dict, str]:
+    path = folder / "run.json"
+    if not _plain_file(path, MAX_RUN_BYTES):
+        return {}, ""
+    try:
+        data = path.read_bytes()
+        parsed = json.loads(data.decode("utf-8-sig"))
+    except (OSError, ValueError, RecursionError):
+        return {}, ""
+    if not isinstance(parsed, dict):
+        return {}, ""
+    return parsed, hashlib.sha256(data).hexdigest()
+
+
+def _report_path(folder: Path) -> tuple[str, bool]:
+    for name in REPORT_NAMES:
+        path = folder / name
+        if _plain_file(path, MAX_REPORT_BYTES):
+            try:
+                with open(path, "rb") as handle:
+                    return str(path), bool(handle.read(1))
+            except OSError:
+                continue
+    return "", False
+
+
+def _label(value: object) -> str:
+    text = str(value or "").strip()
+    if not text:
+        return "未命名"
+    tail = text.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
+    return "".join(ch for ch in tail if ch >= " ")[:120] or "未命名"
+
+
+def _canonical_input(value: object) -> str:
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    try:
+        return os.path.normcase(os.path.normpath(os.path.abspath(text)))
+    except (OSError, ValueError):
+        return text
+
+
+def _execution_count(folder: Path, imported: dict) -> int:
+    execution = folder / "offline" / "executions"
+    if not execution.is_dir():
+        return 1 if imported.get("execution_id") else 0
+    count = 0
+    try:
+        for path in execution.iterdir():
+            if path.name.endswith(".json") and _plain_file(path, MAX_RUN_BYTES):
+                count += 1
+    except OSError:
+        return 1 if imported.get("execution_id") else 0
+    return count or (1 if imported.get("execution_id") else 0)
+
+
+def _external(folder: Path, run: dict) -> ExternalMaterials:
+    exported = run.get("offline_export") if isinstance(run.get("offline_export"), dict) else {}
+    imported = run.get("offline_import") if isinstance(run.get("offline_import"), dict) else {}
+    exports = _execution_count(folder, imported)
+    if imported.get("execution_id"):
+        observations = run.get("offline_observations")
+        observations = len(observations) if isinstance(observations, list) else 0
+        detail = (f"已收到外部结果（执行编号 {imported.get('execution_id')}，"
+                  f"导入于 {imported.get('imported_at') or '未记录'}；"
+                  f"观察 {observations} 条；执行收据 {exports} 份）")
+        return ExternalMaterials(
+            status="received", status_text=detail,
+            bundle_id=str(imported.get("bundle_id") or exported.get("bundle_id") or ""),
+            exported_at=str(exported.get("exported_at") or ""),
+            execution_id=str(imported.get("execution_id") or ""),
+            imported_at=str(imported.get("imported_at") or ""),
+            executions=exports, observations=observations)
+    if exported.get("bundle_id"):
+        detail = (f"等待外部结果（已导出观察包 {exported.get('bundle_id')}，"
+                  f"导出于 {exported.get('exported_at') or '未记录'}；尚未导入回传件）")
+        return ExternalMaterials(
+            status="waiting", status_text=detail,
+            bundle_id=str(exported.get("bundle_id") or ""),
+            exported_at=str(exported.get("exported_at") or ""),
+            executions=0)
+    return ExternalMaterials()
+
+
+def _stage_ok(stage: dict) -> bool:
+    return bool(stage.get("ok")) if isinstance(stage, dict) else False
+
+
+def _status_of(run: dict) -> tuple[str, str]:
+    raw = run.get("status")
+    raw = raw if isinstance(raw, str) else ""
+    return raw, STATUS_TEXT.get(raw, raw or "未记录")
+
+
+def _is_unfinished_status(raw: str) -> bool:
+    return raw in ("running", "partial", "failed", "pending", "cancelled",
+                   "canceled", "stopped")
+
+
+def _build_run(folder: Path, run: dict, run_sha: str) -> RunRecord:
+    raw_status, status_text = _status_of(run)
+    stages = [s for s in run.get("stages") or [] if isinstance(s, dict)]
+    last_stage = "未记录"
+    for stage in stages:
+        if _stage_ok(stage):
+            last_stage = STAGE_TITLES.get(str(stage.get("name")),
+                                          str(stage.get("name") or "未记录"))
+    unfinished: list[str] = []
+    for stage in stages:
+        if not _stage_ok(stage):
+            unfinished.append(STAGE_TITLES.get(str(stage.get("name")),
+                                               str(stage.get("name") or "未记录")))
+    if raw_status == "running":
+        unfinished.append("上次运行未正常收尾（清单仍为运行中）")
+    elif raw_status in ("partial", "failed") and not unfinished:
+        unfinished.append(status_text)
+    report, report_ok = _report_path(folder)
+    materials: list[str] = []
+    missing: list[str] = []
+    optional = (
+        ("解包诊断", folder / "unpack.json"),
+        ("离线导出清单", folder / "offline" / "export.json"),
+        ("外部结果", folder / "offline" / "result.json"),
+    )
+    if (folder / "run.json").is_file():
+        materials.append("运行清单")
+    else:
+        missing.append("运行清单")
+    report_present = any((folder / name).is_file() for name in REPORT_NAMES)
+    if report_ok:
+        materials.append("报告")
+    elif report_present:
+        materials.append("报告（不可读）")
+    else:
+        missing.append("报告")
+    for name, path in optional:
+        if path.is_file():
+            materials.append(name)
+    reviews = folder / "reviews"
+    if reviews.is_dir():
+        materials.append("专项复核记录")
+    try:
+        candidates = 0
+        if (folder / "unpack.json").is_file():
+            unpack = json.loads((folder / "unpack.json").read_text(
+                encoding="utf-8-sig"))
+            candidates = len(unpack.get("candidates") or []) \
+                if isinstance(unpack, dict) else 0
+        elif isinstance(run.get("unpack"), dict):
+            candidates = len(run["unpack"].get("candidates") or [])
+    except (OSError, ValueError, RecursionError):
+        candidates = 0
+    external = _external(folder, run)
+    input_path = str(run.get("input") or "")
+    input_available = bool(input_path) and os.path.exists(input_path)
+    next_actions = ["view_record"]
+    if report_ok:
+        next_actions.append("open_report")
+    if candidates:
+        next_actions.append("recover")
+    if input_available:
+        next_actions.append("new_run")
+    if external.status == "waiting":
+        next_actions.append("import_external")
+    kind = "分析报告"
+    if run.get("mode") == "rv64-reference":
+        kind = "RV64 参考板"
+    elif run.get("mode") == "vm-only":
+        kind = "运行检查"
+    elif run.get("host_only") is True:
+        kind = "主机报告"
+    elif run.get("host_only") is False or run.get("mode") == "auto":
+        kind = "分析报告"
+    notes: list[str] = []
+    if external.status == "waiting":
+        notes.append("等待外部材料：回传后导入，初始阶段结果保留。")
+    elif external.status == "received":
+        notes.append("外部材料已补充：初次阶段记录和后续观察应同时可见。")
+    if not report_ok:
+        notes.append("当前没有可读报告；可查看已有材料或另开一次任务。")
+    return RunRecord(
+        folder=folder, run_id=str(run.get("run_id") or ""),
+        input=input_path, input_label=_label(run.get("input")),
+        input_available=input_available, kind=kind,
+        started_at=str(run.get("started_at") or ""),
+        finished_at=str(run.get("finished_at") or ""),
+        status=raw_status, status_text=status_text,
+        stages=stages, last_stage=last_stage, unfinished=unfinished,
+        report=report, report_readable=report_ok,
+        materials=materials, missing_materials=missing,
+        recovery_candidates=candidates, external=external,
+        next_actions=next_actions, run_sha256=run_sha, notes=notes)
+
+
+def scan_projects(roots: Iterable, *, limit: int = 200) -> list[ProjectRecord]:
+    """按输入聚合最近记录；只读，不写 run.json/报告/归档。"""
+    if limit <= 0:
+        return []
+    # 复用简洁版的已知层级扫描，避免进入解包目录或跨链接。
+    from desk.workspace_ui import recent_records
+    rows = recent_records(list(roots), limit=limit)
+    groups: dict[str, ProjectRecord] = {}
+    for row in rows:
+        folder = Path(row.get("path") or "")
+        try:
+            folder = folder.absolute()
+        except (OSError, ValueError):
+            continue
+        run, run_sha = _read_run(folder)
+        if not run:
+            continue
+        record = _build_run(folder, run, run_sha)
+        key = _canonical_input(record.input) or f"unknown:{folder}"
+        project = groups.get(key)
+        if project is None:
+            project = ProjectRecord(
+                label=record.input_label, input_key=key, input=record.input)
+            groups[key] = project
+        project.runs.append(record)
+        if record.input_label != "未命名" and project.label == "未命名":
+            project.label = record.input_label
+    projects = list(groups.values())
+    for project in projects:
+        project.runs.sort(key=lambda item: (
+            item.started_at or "", item.run_sha256 or "", item.run_id or ""),
+            reverse=True)
+    projects.sort(key=lambda item: (
+        item.latest.started_at if item.latest else "", item.label), reverse=True)
+    return projects[:limit]

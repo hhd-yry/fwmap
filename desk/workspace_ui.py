@@ -770,6 +770,8 @@ class Workspace:
         a.b_archive = ttk.Button(head, text="打开已有归档…", command=a._open_archive)
         a.b_archive.pack(side="right")
         ttk.Button(head, text="刷新列表", command=self.refresh).pack(side="right", padx=6)
+        a.b_projects = ttk.Button(head, text="项目记录…", command=a._show_projects)
+        a.b_projects.pack(side="right", padx=6)
         self.label(head, "选一行查看记录，双击打开报告").pack(side="left", padx=12)
         lower = tk.Frame(page, bg=LIGHT)
         lower.pack(side="top", fill="x", pady=(0, 8))
