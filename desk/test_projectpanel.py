@@ -145,6 +145,10 @@ class ProjectPanelTests(unittest.TestCase):
                         + list(waiting.glob("*")) if p.is_file()}
         self.assertEqual(hashes_before, hashes_after)
 
+    def test_new_page_also_has_project_record_entry(self):
+        self.assertIsNotNone(self.a.b_projects_new)
+        self.assertEqual(str(self.a.b_projects_new.cget("text")), "项目记录…")
+
     def test_actions_are_separate_and_do_not_overwrite(self):
         folder = self.make_run("completed")
         report = self.add_report(folder)

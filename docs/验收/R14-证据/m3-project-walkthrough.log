@@ -1,4 +1,4 @@
-2026-12-16T15:15:57 | R14-M3 项目记录与中断恢复走查 | DS
+2026-12-16T15:30:01 | R14-M3 项目记录与中断恢复走查 | DS
 边界：不启动 VM/模型/分析任务；项目界面使用临时合成归档；测试临时目录用后删除。
 
 ## 1. 后端离线往返、重复导入、错误归属（tests/test_observation_offline.py）
@@ -10,18 +10,18 @@
 - ok   wrong bundle does not change run.json
 - ok   wrong bundle does not add evidence
 - 退出码：0；完整日志：`docs/验收/R14-证据/m3-offline-roundtrip.log`
-- 测试归档项目：rootfs（P-1F81DB52），3 次运行；最新外部材料：已收到外部结果（执行编号 exec-retry-0004，导入于 2026-12-16T15:15:58+0800；观察 1 条；执行收据 4 份）
+- 测试归档项目：rootfs（P-1F81DB52），3 次运行；最新外部材料：未导出外部材料
 - 已删除测试临时目录 `out/_test_observation_offline`（不是真实归档）。
 
 ## 2. 合成项目记录界面（同一输入 4 次运行；临时目录）
 - 项目数：1；运行数：4
-- 项目号：P-2EDAFEAF；项目记录列：project-demo.bin　·　P-2EDAFEAF　·　4 次运行
+- 项目号：P-34F631D6；项目记录列：project-demo.bin　·　P-34F631D6　·　4 次运行
 - 运行列表：
   - ('2026-12-16 14:30:00', 'run-received', '部分完成', '可读', '已收到')
   - ('2026-12-16 14:20:00', 'run-waiting', '已完成', '可读', '等待导入')
   - ('2026-12-16 14:10:00', 'run-partial', '部分完成', '可读', '未导出')
   - ('2026-12-16 14:00:00', 'run-completed', '已完成', '可读', '未导出')
-- 当前详情：project-demo.bin　·　P-2EDAFEAF　·　4 次运行
+- 当前详情：project-demo.bin　·　P-34F631D6　·　4 次运行
   运行号：run-received　状态：部分完成　类型：分析报告
   开始：2026-12-16 14:30:00　结束：未记录
   输入：project-demo.bin（仍可用）

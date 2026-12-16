@@ -606,6 +606,8 @@ class Workspace:
         self.title(top, "最近记录")
         self.last_link = ttk.Button(top, text="查看全部", command=lambda: self.show("history"))
         self.last_link.pack(side="right")
+        a.b_projects_new = ttk.Button(top, text="项目记录…", command=a._show_projects)
+        a.b_projects_new.pack(side="right", padx=(0, 6))
         self.recent_list = tk.Frame(last, bg=PAPER)
         self.recent_list.pack(fill="x", pady=(4, 0))
         self.recent_rows = []
