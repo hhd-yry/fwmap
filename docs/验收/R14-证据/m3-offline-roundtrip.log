@@ -2,9 +2,9 @@ C:\deepseek\fwmap-tool\tests\test_observation_offline.py:220: DeprecationWarning
   archive.extractall(unpack)
 [i] rootfs 归档：0.0 MB
 [i] 观察包：0.0 MB，1 个观察 / 1 个档案
-[+] 离线观察包：C:\deepseek\fwmap-tool\out\_test_observation_offline\out\observation-bundle-obs-00589705280534-4cc6670e-2a3f06e9.tar.gz
-    bundle_id：obs-00589705280534-4cc6670e-2a3f06e9
-    SHA-256：0dcec964144f9cb968d7c9ae9196401af26c53f218cf8c7b83bb2575f1868fdf
+[+] 离线观察包：C:\deepseek\fwmap-tool\out\_test_observation_offline\out\observation-bundle-obs-67648138212178-4cc6670e-2a3f06e9.tar.gz
+    bundle_id：obs-67648138212178-4cc6670e-2a3f06e9
+    SHA-256：f909c810322ad02d8f30534f85474721b86261415c7c66d6503234ab040b8733
 ok   pack writes a bundle
 ok   bundle has manifest.json
 ok   bundle has run.sh

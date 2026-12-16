@@ -1,9 +1,9 @@
-2026-12-16T14:24:07 | R14-M2 第三批实机只读采样 | DS
-command: C:\Users\23760\AppData\Local\Programs\Python\Python313\python.exe -B -X utf8 C:\deepseek\fwmap-协作\2026-12-14-R14\check_m2_baseline_integrity_2026-12-16.py
+2026-12-16T15:52:45 | R14-M2 第三批实机只读采样 | DS
+command: C:\Users\23760\AppData\Local\Programs\Python\Python313\python.exe -B -X utf8 C:\deepseek\fwmap-协作\2026-12-14-R14\check_m2_fourth_integrity_2026-12-16.py
 cwd: C:\deepseek\fwmap-协作\2026-12-14-R14
-R14-M2 第一/二批只读完整性检查（2026-12-16）
+R14-M2 第一/二/三/四批只读完整性检查（2026-12-16）
 branch: feat/loop-study-r6
-HEAD: fef4861
+HEAD: 0707f8b
 tags: backup-20261122-2217
 log-2026-11-25
 plan-2026-11-25-llm
@@ -21,8 +21,13 @@ config.json sha256: 26ad765d26c0a3252f99535096454143b16820694c27f90b85aeed1b755c
 config expected: 26ad765d26c0a3252f99535096454143b16820694c27f90b85aeed1b755c08bf
 real desk/preferences.json exists: False
 real desk/preferences.known-good.json exists: False
-protected default-entry/model files changed since 31ec653: (none)
-protected diff check: OK
+hard-protected changed since 31ec653: (none)
+first/second-batch files changed since 7b01ced: (none)
+desk modified since 31ec653: ['desk/desktop.py', 'desk/resourcestate.py', 'desk/test_resourcestate.py', 'desk/workspace_ui.py']
+desk added since 31ec653: ['desk/m2flow.py', 'desk/m2panel.py', 'desk/m2sim.py', 'desk/projectpanel.py', 'desk/projectrecord.py', 'desk/resourcesample.py', 'desk/test_m2flow.py', 'desk/test_m2sim.py', 'desk/test_m2ui.py', 'desk/test_projectpanel.py', 'desk/test_projectrecord.py', 'desk/test_resourcesample.py', 'desk/test_resourcestate_boundaries.py']
+desk deleted since 31ec653: (none)
+desk unexpected modified: (none)
+tags expected unchanged: True
 RESULT: OK
 
 exit=0

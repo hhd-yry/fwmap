@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T14:23:52",
+  "generated_at": "2026-12-16T15:52:31",
   "note": "只读采样；real=false 为合成对照；不含任务/模型/VM 启动。",
   "environment": {
     "platform": "win32",
@@ -14,12 +14,12 @@
     {
       "case": "real_external_or_current",
       "real": true,
-      "captured_at": "2026-12-16 14:23:52",
-      "duration_ms": 1931.1,
+      "captured_at": "2026-12-16 15:52:31",
+      "duration_ms": 1014.8,
       "readings": {
         "system_available": {
-          "value": 6159720448,
-          "sampled_at": "2026-12-16 14:23:52",
+          "value": 6169616384,
+          "sampled_at": "2026-12-16 15:52:31",
           "source": "GlobalMemoryStatusEx",
           "owner": "未知",
           "measure": "可用",
@@ -27,17 +27,17 @@
           "note": "总量 15.2 GB；整机可用物理内存"
         },
         "dedicated_vram": {
-          "value": 573571072,
-          "sampled_at": "2026-12-16 14:23:52",
+          "value": 475004928,
+          "sampled_at": "2026-12-16 15:52:31",
           "source": "nvidia-smi",
           "owner": "未知",
           "measure": "已用",
           "stale": false,
-          "note": "NVIDIA GeForce RTX 4060 Laptop GPU；总量 8.0 GB；空闲 7.2 GB；保留 232.0 MB；整机读数"
+          "note": "NVIDIA GeForce RTX 4060 Laptop GPU；总量 8.0 GB；空闲 7.3 GB；保留 232.0 MB；整机读数"
         },
         "shared_vram": {
-          "value": 90980352,
-          "sampled_at": "2026-12-16 14:23:52",
+          "value": 48365568,
+          "sampled_at": "2026-12-16 15:52:31",
           "source": "Windows GPU Adapter Memory",
           "owner": "未知",
           "measure": "已用",
@@ -46,9 +46,9 @@
         }
       },
       "lines": [
-        "系统可用内存：5.7 GB（可用；采样 2026-12-16 14:23:52；来源 GlobalMemoryStatusEx；归属 未知；总量 15.2 GB；整机可用物理内存）",
-        "专用显存：547.0 MB（已用；采样 2026-12-16 14:23:52；来源 nvidia-smi；归属 未知；NVIDIA GeForce RTX 4060 Laptop GPU；总量 8.0 GB；空闲 7.2 GB；保留 232.0 MB；整机读数）",
-        "共享显存：86.8 MB（已用；采样 2026-12-16 14:23:52；来源 Windows GPU Adapter Memory；归属 未知；整机该适配器共享显存用量；0x00018EE0）",
+        "系统可用内存：5.7 GB（可用；采样 2026-12-16 15:52:31；来源 GlobalMemoryStatusEx；归属 未知；总量 15.2 GB；整机可用物理内存）",
+        "专用显存：453.0 MB（已用；采样 2026-12-16 15:52:31；来源 nvidia-smi；归属 未知；NVIDIA GeForce RTX 4060 Laptop GPU；总量 8.0 GB；空闲 7.3 GB；保留 232.0 MB；整机读数）",
+        "共享显存：46.1 MB（已用；采样 2026-12-16 15:52:31；来源 Windows GPU Adapter Memory；归属 未知；整机该适配器共享显存用量；0x00018EE0）",
         "三项分列，不相加；未知不等于 0。"
       ],
       "sources": [
@@ -60,12 +60,12 @@
         {
           "name": "专用显存",
           "ok": true,
-          "detail": "nvidia-smi：NVIDIA GeForce RTX 4060 Laptop GPU 已用 547 MiB"
+          "detail": "nvidia-smi：NVIDIA GeForce RTX 4060 Laptop GPU 已用 453 MiB"
         },
         {
           "name": "共享显存",
           "ok": true,
-          "detail": "适配器 luid_0x00000000_0x00018EE0_phys_0：专用 552.5 MB，nvidia-smi 已用 547.0 MB，差 5.5 MB"
+          "detail": "适配器 luid_0x00000000_0x00018EE0_phys_0：专用 458.6 MB，nvidia-smi 已用 453.0 MB，差 5.6 MB"
         }
       ],
       "notes": [
@@ -79,47 +79,40 @@
         "luid": "0x00018EE0",
         "adapter": {
           "name": "luid_0x00000000_0x00018EE0_phys_0",
-          "dedicated_bytes": 579309568,
-          "shared_bytes": 90980352
+          "dedicated_bytes": 480890880,
+          "shared_bytes": 48365568
         },
-        "process_rows": 36,
-        "sum_dedicated_bytes": 1007718400,
-        "sum_shared_bytes": 90980352,
+        "process_rows": 37,
+        "sum_dedicated_bytes": 943968256,
+        "sum_shared_bytes": 48365568,
         "top": [
           {
             "pid": 9056,
             "luid": "0x00018EE0",
             "process": "dwm",
-            "dedicated_bytes": 519204864,
-            "shared_bytes": 4878336
+            "dedicated_bytes": 554565632,
+            "shared_bytes": 3915776
           },
           {
             "pid": 25896,
             "luid": "0x00018EE0",
             "process": "GameViewerServer",
-            "dedicated_bytes": 214429696,
-            "shared_bytes": 14737408
+            "dedicated_bytes": 88473600,
+            "shared_bytes": 0
           },
           {
             "pid": 17748,
             "luid": "0x00018EE0",
             "process": "csrss",
-            "dedicated_bytes": 41648128,
+            "dedicated_bytes": 41652224,
             "shared_bytes": 29540352
-          },
-          {
-            "pid": 12056,
-            "luid": "0x00018EE0",
-            "process": "DeepSeek Harness",
-            "dedicated_bytes": 37064704,
-            "shared_bytes": 28880896
           },
           {
             "pid": 30532,
             "luid": "0x00018EE0",
             "process": "explorer",
-            "dedicated_bytes": 45395968,
-            "shared_bytes": 2060288
+            "dedicated_bytes": 52912128,
+            "shared_bytes": 2482176
           },
           {
             "pid": 7256,
@@ -136,24 +129,31 @@
             "shared_bytes": 364544
           },
           {
-            "pid": 19016,
+            "pid": 12056,
             "luid": "0x00018EE0",
-            "process": "StartMenuExperienceHost",
-            "dedicated_bytes": 18628608,
-            "shared_bytes": 319488
+            "process": "DeepSeek Harness",
+            "dedicated_bytes": 36999168,
+            "shared_bytes": 364544
+          },
+          {
+            "pid": 8776,
+            "luid": "0x00018EE0",
+            "process": "LogonUI",
+            "dedicated_bytes": 19402752,
+            "shared_bytes": 1032192
           }
         ],
         "ownership_reliable": false,
         "reasons": [
           "进程级共享显存汇总与适配器共享用量接近",
-          "进程级专用显存汇总与适配器相差 408.6 MB",
-          "适配器专用用量与 nvidia-smi 已用量相差 5.5 MB"
+          "进程级专用显存汇总与适配器相差 441.6 MB",
+          "适配器专用用量与 nvidia-smi 已用量相差 5.6 MB"
         ]
       },
-      "gpu_process_rows": 54,
+      "gpu_process_rows": 55,
       "to_dict": {
-        "captured_at": "2026-12-16 14:23:52",
-        "duration_ms": 1931.1,
+        "captured_at": "2026-12-16 15:52:31",
+        "duration_ms": 1014.8,
         "environment": {
           "platform": "win32",
           "python": "3.13.0",
@@ -172,18 +172,18 @@
           {
             "name": "专用显存",
             "ok": true,
-            "detail": "nvidia-smi：NVIDIA GeForce RTX 4060 Laptop GPU 已用 547 MiB"
+            "detail": "nvidia-smi：NVIDIA GeForce RTX 4060 Laptop GPU 已用 453 MiB"
           },
           {
             "name": "共享显存",
             "ok": true,
-            "detail": "适配器 luid_0x00000000_0x00018EE0_phys_0：专用 552.5 MB，nvidia-smi 已用 547.0 MB，差 5.5 MB"
+            "detail": "适配器 luid_0x00000000_0x00018EE0_phys_0：专用 458.6 MB，nvidia-smi 已用 453.0 MB，差 5.6 MB"
           }
         ],
         "raw": {
-          "captured_at": "2026-12-16 14:23:52",
+          "captured_at": "2026-12-16 15:52:31",
           "system_memory": {
-            "available_bytes": 6159720448,
+            "available_bytes": 6169616384,
             "total_bytes": 16342147072,
             "source": "GlobalMemoryStatusEx",
             "error": null
@@ -195,8 +195,8 @@
               "uuid": "GPU-89dedf5f-01dc-ee0b-beee-b96722d43cf7",
               "driver_version": "617.14",
               "total_mib": 8188.0,
-              "used_mib": 547.0,
-              "free_mib": 7410.0,
+              "used_mib": 453.0,
+              "free_mib": 7504.0,
               "reserved_mib": 232.0
             }
           ],
@@ -204,8 +204,8 @@
           "adapters": [
             {
               "name": "luid_0x00000000_0x00018EE0_phys_0",
-              "dedicated_bytes": 579309568,
-              "shared_bytes": 90980352
+              "dedicated_bytes": 480890880,
+              "shared_bytes": 48365568
             },
             {
               "name": "luid_0x00000000_0x00018E96_phys_0",
@@ -214,7 +214,7 @@
             },
             {
               "name": "luid_0x00000000_0x00017A06_phys_0",
-              "dedicated_bytes": 322686976,
+              "dedicated_bytes": 258002944,
               "shared_bytes": 106725376
             }
           ],
@@ -222,17 +222,24 @@
           "adapter_match": {
             "matched": {
               "name": "luid_0x00000000_0x00018EE0_phys_0",
-              "dedicated_bytes": 579309568,
-              "shared_bytes": 90980352
+              "dedicated_bytes": 480890880,
+              "shared_bytes": 48365568
             },
-            "detail": "适配器 luid_0x00000000_0x00018EE0_phys_0：专用 552.5 MB，nvidia-smi 已用 547.0 MB，差 5.5 MB"
+            "detail": "适配器 luid_0x00000000_0x00018EE0_phys_0：专用 458.6 MB，nvidia-smi 已用 453.0 MB，差 5.6 MB"
           },
           "gpu_processes": [
             {
-              "pid": 13300,
+              "pid": 8776,
+              "luid": "0x00018EE0",
+              "process": "LogonUI",
+              "dedicated_bytes": 19402752,
+              "shared_bytes": 1032192
+            },
+            {
+              "pid": 1088,
               "luid": "0x00017A06",
               "process": "msedge",
-              "dedicated_bytes": 10526720,
+              "dedicated_bytes": 9740288,
               "shared_bytes": 9400320
             },
             {
@@ -246,7 +253,7 @@
               "pid": 31840,
               "luid": "0x00017A06",
               "process": "codex-computer-use-swift",
-              "dedicated_bytes": 8257536,
+              "dedicated_bytes": 7864320,
               "shared_bytes": 1605632
             },
             {
@@ -260,7 +267,7 @@
               "pid": 13304,
               "luid": "0x00017A06",
               "process": "ChatGPT",
-              "dedicated_bytes": 36270080,
+              "dedicated_bytes": 33632256,
               "shared_bytes": 39718912
             },
             {
@@ -309,22 +316,22 @@
               "pid": 12056,
               "luid": "0x00018EE0",
               "process": "DeepSeek Harness",
-              "dedicated_bytes": 37064704,
-              "shared_bytes": 28880896
+              "dedicated_bytes": 36999168,
+              "shared_bytes": 364544
             },
             {
               "pid": 12056,
               "luid": "0x00017A06",
               "process": "DeepSeek Harness",
-              "dedicated_bytes": 257912832,
+              "dedicated_bytes": 203075584,
               "shared_bytes": 51056640
             },
             {
               "pid": 25896,
               "luid": "0x00018EE0",
               "process": "GameViewerServer",
-              "dedicated_bytes": 214429696,
-              "shared_bytes": 14737408
+              "dedicated_bytes": 88473600,
+              "shared_bytes": 0
             },
             {
               "pid": 15148,
@@ -379,8 +386,8 @@
               "pid": 19548,
               "luid": "0x00018EE0",
               "process": "GameViewer",
-              "dedicated_bytes": 36864,
-              "shared_bytes": 364544
+              "dedicated_bytes": 20480,
+              "shared_bytes": 0
             },
             {
               "pid": 17588,
@@ -414,8 +421,8 @@
               "pid": 14536,
               "luid": "0x00018EE0",
               "process": "TextInputHost",
-              "dedicated_bytes": 13201408,
-              "shared_bytes": 532480
+              "dedicated_bytes": 13205504,
+              "shared_bytes": 1363968
             },
             {
               "pid": 27668,
@@ -513,7 +520,7 @@
               "luid": "0x00018EE0",
               "process": "StartMenuExperienceHost",
               "dedicated_bytes": 18628608,
-              "shared_bytes": 319488
+              "shared_bytes": 0
             },
             {
               "pid": 4840,
@@ -526,8 +533,8 @@
               "pid": 30532,
               "luid": "0x00018EE0",
               "process": "explorer",
-              "dedicated_bytes": 45395968,
-              "shared_bytes": 2060288
+              "dedicated_bytes": 52912128,
+              "shared_bytes": 2482176
             },
             {
               "pid": 30876,
@@ -554,21 +561,21 @@
               "pid": 9056,
               "luid": "0x00018EE0",
               "process": "dwm",
-              "dedicated_bytes": 519204864,
-              "shared_bytes": 4878336
+              "dedicated_bytes": 554565632,
+              "shared_bytes": 3915776
             },
             {
               "pid": 17748,
               "luid": "0x00018EE0",
               "process": "csrss",
-              "dedicated_bytes": 41648128,
+              "dedicated_bytes": 41652224,
               "shared_bytes": 29540352
             },
             {
               "pid": 9056,
               "luid": "0x00017A06",
               "process": "dwm",
-              "dedicated_bytes": 8118272,
+              "dedicated_bytes": 7593984,
               "shared_bytes": 4419584
             },
             {
@@ -612,47 +619,40 @@
             "luid": "0x00018EE0",
             "adapter": {
               "name": "luid_0x00000000_0x00018EE0_phys_0",
-              "dedicated_bytes": 579309568,
-              "shared_bytes": 90980352
+              "dedicated_bytes": 480890880,
+              "shared_bytes": 48365568
             },
-            "process_rows": 36,
-            "sum_dedicated_bytes": 1007718400,
-            "sum_shared_bytes": 90980352,
+            "process_rows": 37,
+            "sum_dedicated_bytes": 943968256,
+            "sum_shared_bytes": 48365568,
             "top": [
               {
                 "pid": 9056,
                 "luid": "0x00018EE0",
                 "process": "dwm",
-                "dedicated_bytes": 519204864,
-                "shared_bytes": 4878336
+                "dedicated_bytes": 554565632,
+                "shared_bytes": 3915776
               },
               {
                 "pid": 25896,
                 "luid": "0x00018EE0",
                 "process": "GameViewerServer",
-                "dedicated_bytes": 214429696,
-                "shared_bytes": 14737408
+                "dedicated_bytes": 88473600,
+                "shared_bytes": 0
               },
               {
                 "pid": 17748,
                 "luid": "0x00018EE0",
                 "process": "csrss",
-                "dedicated_bytes": 41648128,
+                "dedicated_bytes": 41652224,
                 "shared_bytes": 29540352
-              },
-              {
-                "pid": 12056,
-                "luid": "0x00018EE0",
-                "process": "DeepSeek Harness",
-                "dedicated_bytes": 37064704,
-                "shared_bytes": 28880896
               },
               {
                 "pid": 30532,
                 "luid": "0x00018EE0",
                 "process": "explorer",
-                "dedicated_bytes": 45395968,
-                "shared_bytes": 2060288
+                "dedicated_bytes": 52912128,
+                "shared_bytes": 2482176
               },
               {
                 "pid": 7256,
@@ -669,18 +669,25 @@
                 "shared_bytes": 364544
               },
               {
-                "pid": 19016,
+                "pid": 12056,
                 "luid": "0x00018EE0",
-                "process": "StartMenuExperienceHost",
-                "dedicated_bytes": 18628608,
-                "shared_bytes": 319488
+                "process": "DeepSeek Harness",
+                "dedicated_bytes": 36999168,
+                "shared_bytes": 364544
+              },
+              {
+                "pid": 8776,
+                "luid": "0x00018EE0",
+                "process": "LogonUI",
+                "dedicated_bytes": 19402752,
+                "shared_bytes": 1032192
               }
             ],
             "ownership_reliable": false,
             "reasons": [
               "进程级共享显存汇总与适配器共享用量接近",
-              "进程级专用显存汇总与适配器相差 408.6 MB",
-              "适配器专用用量与 nvidia-smi 已用量相差 5.5 MB"
+              "进程级专用显存汇总与适配器相差 441.6 MB",
+              "适配器专用用量与 nvidia-smi 已用量相差 5.6 MB"
             ]
           }
         },
@@ -691,8 +698,8 @@
         ],
         "readings": {
           "system_available": {
-            "value": 6159720448,
-            "sampled_at": "2026-12-16 14:23:52",
+            "value": 6169616384,
+            "sampled_at": "2026-12-16 15:52:31",
             "source": "GlobalMemoryStatusEx",
             "owner": "未知",
             "measure": "可用",
@@ -700,17 +707,17 @@
             "note": "总量 15.2 GB；整机可用物理内存"
           },
           "dedicated_vram": {
-            "value": 573571072,
-            "sampled_at": "2026-12-16 14:23:52",
+            "value": 475004928,
+            "sampled_at": "2026-12-16 15:52:31",
             "source": "nvidia-smi",
             "owner": "未知",
             "measure": "已用",
             "stale": false,
-            "note": "NVIDIA GeForce RTX 4060 Laptop GPU；总量 8.0 GB；空闲 7.2 GB；保留 232.0 MB；整机读数"
+            "note": "NVIDIA GeForce RTX 4060 Laptop GPU；总量 8.0 GB；空闲 7.3 GB；保留 232.0 MB；整机读数"
           },
           "shared_vram": {
-            "value": 90980352,
-            "sampled_at": "2026-12-16 14:23:52",
+            "value": 48365568,
+            "sampled_at": "2026-12-16 15:52:31",
             "source": "Windows GPU Adapter Memory",
             "owner": "未知",
             "measure": "已用",
@@ -719,9 +726,9 @@
           }
         },
         "lines": [
-          "系统可用内存：5.7 GB（可用；采样 2026-12-16 14:23:52；来源 GlobalMemoryStatusEx；归属 未知；总量 15.2 GB；整机可用物理内存）",
-          "专用显存：547.0 MB（已用；采样 2026-12-16 14:23:52；来源 nvidia-smi；归属 未知；NVIDIA GeForce RTX 4060 Laptop GPU；总量 8.0 GB；空闲 7.2 GB；保留 232.0 MB；整机读数）",
-          "共享显存：86.8 MB（已用；采样 2026-12-16 14:23:52；来源 Windows GPU Adapter Memory；归属 未知；整机该适配器共享显存用量；0x00018EE0）",
+          "系统可用内存：5.7 GB（可用；采样 2026-12-16 15:52:31；来源 GlobalMemoryStatusEx；归属 未知；总量 15.2 GB；整机可用物理内存）",
+          "专用显存：453.0 MB（已用；采样 2026-12-16 15:52:31；来源 nvidia-smi；归属 未知；NVIDIA GeForce RTX 4060 Laptop GPU；总量 8.0 GB；空闲 7.3 GB；保留 232.0 MB；整机读数）",
+          "共享显存：46.1 MB（已用；采样 2026-12-16 15:52:31；来源 Windows GPU Adapter Memory；归属 未知；整机该适配器共享显存用量；0x00018EE0）",
           "三项分列，不相加；未知不等于 0。"
         ]
       }
@@ -729,12 +736,12 @@
     {
       "case": "real_external_or_current",
       "real": true,
-      "captured_at": "2026-12-16 14:23:59",
-      "duration_ms": 1155.1,
+      "captured_at": "2026-12-16 15:52:37",
+      "duration_ms": 978.9,
       "readings": {
         "system_available": {
-          "value": 6138159104,
-          "sampled_at": "2026-12-16 14:23:59",
+          "value": 6180909056,
+          "sampled_at": "2026-12-16 15:52:37",
           "source": "GlobalMemoryStatusEx",
           "owner": "未知",
           "measure": "可用",
@@ -742,17 +749,17 @@
           "note": "总量 15.2 GB；整机可用物理内存"
         },
         "dedicated_vram": {
-          "value": 573571072,
-          "sampled_at": "2026-12-16 14:23:59",
+          "value": 475004928,
+          "sampled_at": "2026-12-16 15:52:37",
           "source": "nvidia-smi",
           "owner": "未知",
           "measure": "已用",
           "stale": false,
-          "note": "NVIDIA GeForce RTX 4060 Laptop GPU；总量 8.0 GB；空闲 7.2 GB；保留 232.0 MB；整机读数"
+          "note": "NVIDIA GeForce RTX 4060 Laptop GPU；总量 8.0 GB；空闲 7.3 GB；保留 232.0 MB；整机读数"
         },
         "shared_vram": {
-          "value": 90980352,
-          "sampled_at": "2026-12-16 14:23:59",
+          "value": 48365568,
+          "sampled_at": "2026-12-16 15:52:37",
           "source": "Windows GPU Adapter Memory",
           "owner": "未知",
           "measure": "已用",
@@ -761,9 +768,9 @@
         }
       },
       "lines": [
-        "系统可用内存：5.7 GB（可用；采样 2026-12-16 14:23:59；来源 GlobalMemoryStatusEx；归属 未知；总量 15.2 GB；整机可用物理内存）",
-        "专用显存：547.0 MB（已用；采样 2026-12-16 14:23:59；来源 nvidia-smi；归属 未知；NVIDIA GeForce RTX 4060 Laptop GPU；总量 8.0 GB；空闲 7.2 GB；保留 232.0 MB；整机读数）",
-        "共享显存：86.8 MB（已用；采样 2026-12-16 14:23:59；来源 Windows GPU Adapter Memory；归属 未知；整机该适配器共享显存用量；0x00018EE0）",
+        "系统可用内存：5.8 GB（可用；采样 2026-12-16 15:52:37；来源 GlobalMemoryStatusEx；归属 未知；总量 15.2 GB；整机可用物理内存）",
+        "专用显存：453.0 MB（已用；采样 2026-12-16 15:52:37；来源 nvidia-smi；归属 未知；NVIDIA GeForce RTX 4060 Laptop GPU；总量 8.0 GB；空闲 7.3 GB；保留 232.0 MB；整机读数）",
+        "共享显存：46.1 MB（已用；采样 2026-12-16 15:52:37；来源 Windows GPU Adapter Memory；归属 未知；整机该适配器共享显存用量；0x00018EE0）",
         "三项分列，不相加；未知不等于 0。"
       ],
       "sources": [
@@ -775,12 +782,12 @@
         {
           "name": "专用显存",
           "ok": true,
-          "detail": "nvidia-smi：NVIDIA GeForce RTX 4060 Laptop GPU 已用 547 MiB"
+          "detail": "nvidia-smi：NVIDIA GeForce RTX 4060 Laptop GPU 已用 453 MiB"
         },
         {
           "name": "共享显存",
           "ok": true,
-          "detail": "适配器 luid_0x00000000_0x00018EE0_phys_0：专用 552.5 MB，nvidia-smi 已用 547.0 MB，差 5.5 MB"
+          "detail": "适配器 luid_0x00000000_0x00018EE0_phys_0：专用 458.6 MB，nvidia-smi 已用 453.0 MB，差 5.6 MB"
         }
       ],
       "notes": [
@@ -794,47 +801,40 @@
         "luid": "0x00018EE0",
         "adapter": {
           "name": "luid_0x00000000_0x00018EE0_phys_0",
-          "dedicated_bytes": 579309568,
-          "shared_bytes": 90980352
+          "dedicated_bytes": 480890880,
+          "shared_bytes": 48365568
         },
-        "process_rows": 36,
-        "sum_dedicated_bytes": 1007718400,
-        "sum_shared_bytes": 90980352,
+        "process_rows": 37,
+        "sum_dedicated_bytes": 943968256,
+        "sum_shared_bytes": 48365568,
         "top": [
           {
             "pid": 9056,
             "luid": "0x00018EE0",
             "process": "dwm",
-            "dedicated_bytes": 519204864,
-            "shared_bytes": 4878336
+            "dedicated_bytes": 554565632,
+            "shared_bytes": 3915776
           },
           {
             "pid": 25896,
             "luid": "0x00018EE0",
             "process": "GameViewerServer",
-            "dedicated_bytes": 214429696,
-            "shared_bytes": 14737408
+            "dedicated_bytes": 88473600,
+            "shared_bytes": 0
           },
           {
             "pid": 17748,
             "luid": "0x00018EE0",
             "process": "csrss",
-            "dedicated_bytes": 41648128,
+            "dedicated_bytes": 41652224,
             "shared_bytes": 29540352
-          },
-          {
-            "pid": 12056,
-            "luid": "0x00018EE0",
-            "process": "DeepSeek Harness",
-            "dedicated_bytes": 37064704,
-            "shared_bytes": 28880896
           },
           {
             "pid": 30532,
             "luid": "0x00018EE0",
             "process": "explorer",
-            "dedicated_bytes": 45395968,
-            "shared_bytes": 2060288
+            "dedicated_bytes": 52912128,
+            "shared_bytes": 2482176
           },
           {
             "pid": 7256,
@@ -851,24 +851,31 @@
             "shared_bytes": 364544
           },
           {
-            "pid": 19016,
+            "pid": 12056,
             "luid": "0x00018EE0",
-            "process": "StartMenuExperienceHost",
-            "dedicated_bytes": 18628608,
-            "shared_bytes": 319488
+            "process": "DeepSeek Harness",
+            "dedicated_bytes": 36999168,
+            "shared_bytes": 364544
+          },
+          {
+            "pid": 8776,
+            "luid": "0x00018EE0",
+            "process": "LogonUI",
+            "dedicated_bytes": 19402752,
+            "shared_bytes": 1032192
           }
         ],
         "ownership_reliable": false,
         "reasons": [
           "进程级共享显存汇总与适配器共享用量接近",
-          "进程级专用显存汇总与适配器相差 408.6 MB",
-          "适配器专用用量与 nvidia-smi 已用量相差 5.5 MB"
+          "进程级专用显存汇总与适配器相差 441.6 MB",
+          "适配器专用用量与 nvidia-smi 已用量相差 5.6 MB"
         ]
       },
-      "gpu_process_rows": 54,
+      "gpu_process_rows": 55,
       "to_dict": {
-        "captured_at": "2026-12-16 14:23:59",
-        "duration_ms": 1155.1,
+        "captured_at": "2026-12-16 15:52:37",
+        "duration_ms": 978.9,
         "environment": {
           "platform": "win32",
           "python": "3.13.0",
@@ -887,18 +894,18 @@
           {
             "name": "专用显存",
             "ok": true,
-            "detail": "nvidia-smi：NVIDIA GeForce RTX 4060 Laptop GPU 已用 547 MiB"
+            "detail": "nvidia-smi：NVIDIA GeForce RTX 4060 Laptop GPU 已用 453 MiB"
           },
           {
             "name": "共享显存",
             "ok": true,
-            "detail": "适配器 luid_0x00000000_0x00018EE0_phys_0：专用 552.5 MB，nvidia-smi 已用 547.0 MB，差 5.5 MB"
+            "detail": "适配器 luid_0x00000000_0x00018EE0_phys_0：专用 458.6 MB，nvidia-smi 已用 453.0 MB，差 5.6 MB"
           }
         ],
         "raw": {
-          "captured_at": "2026-12-16 14:23:59",
+          "captured_at": "2026-12-16 15:52:37",
           "system_memory": {
-            "available_bytes": 6138159104,
+            "available_bytes": 6180909056,
             "total_bytes": 16342147072,
             "source": "GlobalMemoryStatusEx",
             "error": null
@@ -910,8 +917,8 @@
               "uuid": "GPU-89dedf5f-01dc-ee0b-beee-b96722d43cf7",
               "driver_version": "617.14",
               "total_mib": 8188.0,
-              "used_mib": 547.0,
-              "free_mib": 7410.0,
+              "used_mib": 453.0,
+              "free_mib": 7504.0,
               "reserved_mib": 232.0
             }
           ],
@@ -919,8 +926,8 @@
           "adapters": [
             {
               "name": "luid_0x00000000_0x00018EE0_phys_0",
-              "dedicated_bytes": 579309568,
-              "shared_bytes": 90980352
+              "dedicated_bytes": 480890880,
+              "shared_bytes": 48365568
             },
             {
               "name": "luid_0x00000000_0x00018E96_phys_0",
@@ -929,7 +936,7 @@
             },
             {
               "name": "luid_0x00000000_0x00017A06_phys_0",
-              "dedicated_bytes": 276131840,
+              "dedicated_bytes": 258002944,
               "shared_bytes": 106725376
             }
           ],
@@ -937,17 +944,24 @@
           "adapter_match": {
             "matched": {
               "name": "luid_0x00000000_0x00018EE0_phys_0",
-              "dedicated_bytes": 579309568,
-              "shared_bytes": 90980352
+              "dedicated_bytes": 480890880,
+              "shared_bytes": 48365568
             },
-            "detail": "适配器 luid_0x00000000_0x00018EE0_phys_0：专用 552.5 MB，nvidia-smi 已用 547.0 MB，差 5.5 MB"
+            "detail": "适配器 luid_0x00000000_0x00018EE0_phys_0：专用 458.6 MB，nvidia-smi 已用 453.0 MB，差 5.6 MB"
           },
           "gpu_processes": [
             {
-              "pid": 13300,
+              "pid": 8776,
+              "luid": "0x00018EE0",
+              "process": "LogonUI",
+              "dedicated_bytes": 19402752,
+              "shared_bytes": 1032192
+            },
+            {
+              "pid": 1088,
               "luid": "0x00017A06",
               "process": "msedge",
-              "dedicated_bytes": 10526720,
+              "dedicated_bytes": 9740288,
               "shared_bytes": 9400320
             },
             {
@@ -961,7 +975,7 @@
               "pid": 31840,
               "luid": "0x00017A06",
               "process": "codex-computer-use-swift",
-              "dedicated_bytes": 8257536,
+              "dedicated_bytes": 7864320,
               "shared_bytes": 1605632
             },
             {
@@ -975,7 +989,7 @@
               "pid": 13304,
               "luid": "0x00017A06",
               "process": "ChatGPT",
-              "dedicated_bytes": 36270080,
+              "dedicated_bytes": 33632256,
               "shared_bytes": 39718912
             },
             {
@@ -1024,22 +1038,22 @@
               "pid": 12056,
               "luid": "0x00018EE0",
               "process": "DeepSeek Harness",
-              "dedicated_bytes": 37064704,
-              "shared_bytes": 28880896
+              "dedicated_bytes": 36999168,
+              "shared_bytes": 364544
             },
             {
               "pid": 12056,
               "luid": "0x00017A06",
               "process": "DeepSeek Harness",
-              "dedicated_bytes": 216862720,
+              "dedicated_bytes": 203075584,
               "shared_bytes": 51056640
             },
             {
               "pid": 25896,
               "luid": "0x00018EE0",
               "process": "GameViewerServer",
-              "dedicated_bytes": 214429696,
-              "shared_bytes": 14737408
+              "dedicated_bytes": 88473600,
+              "shared_bytes": 0
             },
             {
               "pid": 15148,
@@ -1094,8 +1108,8 @@
               "pid": 19548,
               "luid": "0x00018EE0",
               "process": "GameViewer",
-              "dedicated_bytes": 36864,
-              "shared_bytes": 364544
+              "dedicated_bytes": 20480,
+              "shared_bytes": 0
             },
             {
               "pid": 17588,
@@ -1129,8 +1143,8 @@
               "pid": 14536,
               "luid": "0x00018EE0",
               "process": "TextInputHost",
-              "dedicated_bytes": 13201408,
-              "shared_bytes": 532480
+              "dedicated_bytes": 13205504,
+              "shared_bytes": 1363968
             },
             {
               "pid": 27668,
@@ -1228,7 +1242,7 @@
               "luid": "0x00018EE0",
               "process": "StartMenuExperienceHost",
               "dedicated_bytes": 18628608,
-              "shared_bytes": 319488
+              "shared_bytes": 0
             },
             {
               "pid": 4840,
@@ -1241,8 +1255,8 @@
               "pid": 30532,
               "luid": "0x00018EE0",
               "process": "explorer",
-              "dedicated_bytes": 45395968,
-              "shared_bytes": 2060288
+              "dedicated_bytes": 52912128,
+              "shared_bytes": 2482176
             },
             {
               "pid": 30876,
@@ -1269,21 +1283,21 @@
               "pid": 9056,
               "luid": "0x00018EE0",
               "process": "dwm",
-              "dedicated_bytes": 519204864,
-              "shared_bytes": 4878336
+              "dedicated_bytes": 554565632,
+              "shared_bytes": 3915776
             },
             {
               "pid": 17748,
               "luid": "0x00018EE0",
               "process": "csrss",
-              "dedicated_bytes": 41648128,
+              "dedicated_bytes": 41652224,
               "shared_bytes": 29540352
             },
             {
               "pid": 9056,
               "luid": "0x00017A06",
               "process": "dwm",
-              "dedicated_bytes": 8118272,
+              "dedicated_bytes": 7593984,
               "shared_bytes": 4419584
             },
             {
@@ -1327,47 +1341,40 @@
             "luid": "0x00018EE0",
             "adapter": {
               "name": "luid_0x00000000_0x00018EE0_phys_0",
-              "dedicated_bytes": 579309568,
-              "shared_bytes": 90980352
+              "dedicated_bytes": 480890880,
+              "shared_bytes": 48365568
             },
-            "process_rows": 36,
-            "sum_dedicated_bytes": 1007718400,
-            "sum_shared_bytes": 90980352,
+            "process_rows": 37,
+            "sum_dedicated_bytes": 943968256,
+            "sum_shared_bytes": 48365568,
             "top": [
               {
                 "pid": 9056,
                 "luid": "0x00018EE0",
                 "process": "dwm",
-                "dedicated_bytes": 519204864,
-                "shared_bytes": 4878336
+                "dedicated_bytes": 554565632,
+                "shared_bytes": 3915776
               },
               {
                 "pid": 25896,
                 "luid": "0x00018EE0",
                 "process": "GameViewerServer",
-                "dedicated_bytes": 214429696,
-                "shared_bytes": 14737408
+                "dedicated_bytes": 88473600,
+                "shared_bytes": 0
               },
               {
                 "pid": 17748,
                 "luid": "0x00018EE0",
                 "process": "csrss",
-                "dedicated_bytes": 41648128,
+                "dedicated_bytes": 41652224,
                 "shared_bytes": 29540352
-              },
-              {
-                "pid": 12056,
-                "luid": "0x00018EE0",
-                "process": "DeepSeek Harness",
-                "dedicated_bytes": 37064704,
-                "shared_bytes": 28880896
               },
               {
                 "pid": 30532,
                 "luid": "0x00018EE0",
                 "process": "explorer",
-                "dedicated_bytes": 45395968,
-                "shared_bytes": 2060288
+                "dedicated_bytes": 52912128,
+                "shared_bytes": 2482176
               },
               {
                 "pid": 7256,
@@ -1384,18 +1391,25 @@
                 "shared_bytes": 364544
               },
               {
-                "pid": 19016,
+                "pid": 12056,
                 "luid": "0x00018EE0",
-                "process": "StartMenuExperienceHost",
-                "dedicated_bytes": 18628608,
-                "shared_bytes": 319488
+                "process": "DeepSeek Harness",
+                "dedicated_bytes": 36999168,
+                "shared_bytes": 364544
+              },
+              {
+                "pid": 8776,
+                "luid": "0x00018EE0",
+                "process": "LogonUI",
+                "dedicated_bytes": 19402752,
+                "shared_bytes": 1032192
               }
             ],
             "ownership_reliable": false,
             "reasons": [
               "进程级共享显存汇总与适配器共享用量接近",
-              "进程级专用显存汇总与适配器相差 408.6 MB",
-              "适配器专用用量与 nvidia-smi 已用量相差 5.5 MB"
+              "进程级专用显存汇总与适配器相差 441.6 MB",
+              "适配器专用用量与 nvidia-smi 已用量相差 5.6 MB"
             ]
           }
         },
@@ -1406,8 +1420,8 @@
         ],
         "readings": {
           "system_available": {
-            "value": 6138159104,
-            "sampled_at": "2026-12-16 14:23:59",
+            "value": 6180909056,
+            "sampled_at": "2026-12-16 15:52:37",
             "source": "GlobalMemoryStatusEx",
             "owner": "未知",
             "measure": "可用",
@@ -1415,17 +1429,17 @@
             "note": "总量 15.2 GB；整机可用物理内存"
           },
           "dedicated_vram": {
-            "value": 573571072,
-            "sampled_at": "2026-12-16 14:23:59",
+            "value": 475004928,
+            "sampled_at": "2026-12-16 15:52:37",
             "source": "nvidia-smi",
             "owner": "未知",
             "measure": "已用",
             "stale": false,
-            "note": "NVIDIA GeForce RTX 4060 Laptop GPU；总量 8.0 GB；空闲 7.2 GB；保留 232.0 MB；整机读数"
+            "note": "NVIDIA GeForce RTX 4060 Laptop GPU；总量 8.0 GB；空闲 7.3 GB；保留 232.0 MB；整机读数"
           },
           "shared_vram": {
-            "value": 90980352,
-            "sampled_at": "2026-12-16 14:23:59",
+            "value": 48365568,
+            "sampled_at": "2026-12-16 15:52:37",
             "source": "Windows GPU Adapter Memory",
             "owner": "未知",
             "measure": "已用",
@@ -1434,9 +1448,9 @@
           }
         },
         "lines": [
-          "系统可用内存：5.7 GB（可用；采样 2026-12-16 14:23:59；来源 GlobalMemoryStatusEx；归属 未知；总量 15.2 GB；整机可用物理内存）",
-          "专用显存：547.0 MB（已用；采样 2026-12-16 14:23:59；来源 nvidia-smi；归属 未知；NVIDIA GeForce RTX 4060 Laptop GPU；总量 8.0 GB；空闲 7.2 GB；保留 232.0 MB；整机读数）",
-          "共享显存：86.8 MB（已用；采样 2026-12-16 14:23:59；来源 Windows GPU Adapter Memory；归属 未知；整机该适配器共享显存用量；0x00018EE0）",
+          "系统可用内存：5.8 GB（可用；采样 2026-12-16 15:52:37；来源 GlobalMemoryStatusEx；归属 未知；总量 15.2 GB；整机可用物理内存）",
+          "专用显存：453.0 MB（已用；采样 2026-12-16 15:52:37；来源 nvidia-smi；归属 未知；NVIDIA GeForce RTX 4060 Laptop GPU；总量 8.0 GB；空闲 7.3 GB；保留 232.0 MB；整机读数）",
+          "共享显存：46.1 MB（已用；采样 2026-12-16 15:52:37；来源 Windows GPU Adapter Memory；归属 未知；整机该适配器共享显存用量；0x00018EE0）",
           "三项分列，不相加；未知不等于 0。"
         ]
       }
@@ -1444,12 +1458,12 @@
     {
       "case": "real_external_or_current",
       "real": true,
-      "captured_at": "2026-12-16 14:24:05",
-      "duration_ms": 1139.5,
+      "captured_at": "2026-12-16 15:52:43",
+      "duration_ms": 982.1,
       "readings": {
         "system_available": {
-          "value": 6111563776,
-          "sampled_at": "2026-12-16 14:24:05",
+          "value": 6329769984,
+          "sampled_at": "2026-12-16 15:52:43",
           "source": "GlobalMemoryStatusEx",
           "owner": "未知",
           "measure": "可用",
@@ -1457,17 +1471,17 @@
           "note": "总量 15.2 GB；整机可用物理内存"
         },
         "dedicated_vram": {
-          "value": 573571072,
-          "sampled_at": "2026-12-16 14:24:05",
+          "value": 475004928,
+          "sampled_at": "2026-12-16 15:52:43",
           "source": "nvidia-smi",
           "owner": "未知",
           "measure": "已用",
           "stale": false,
-          "note": "NVIDIA GeForce RTX 4060 Laptop GPU；总量 8.0 GB；空闲 7.2 GB；保留 232.0 MB；整机读数"
+          "note": "NVIDIA GeForce RTX 4060 Laptop GPU；总量 8.0 GB；空闲 7.3 GB；保留 232.0 MB；整机读数"
         },
         "shared_vram": {
-          "value": 90980352,
-          "sampled_at": "2026-12-16 14:24:05",
+          "value": 48365568,
+          "sampled_at": "2026-12-16 15:52:43",
           "source": "Windows GPU Adapter Memory",
           "owner": "未知",
           "measure": "已用",
@@ -1476,9 +1490,9 @@
         }
       },
       "lines": [
-        "系统可用内存：5.7 GB（可用；采样 2026-12-16 14:24:05；来源 GlobalMemoryStatusEx；归属 未知；总量 15.2 GB；整机可用物理内存）",
-        "专用显存：547.0 MB（已用；采样 2026-12-16 14:24:05；来源 nvidia-smi；归属 未知；NVIDIA GeForce RTX 4060 Laptop GPU；总量 8.0 GB；空闲 7.2 GB；保留 232.0 MB；整机读数）",
-        "共享显存：86.8 MB（已用；采样 2026-12-16 14:24:05；来源 Windows GPU Adapter Memory；归属 未知；整机该适配器共享显存用量；0x00018EE0）",
+        "系统可用内存：5.9 GB（可用；采样 2026-12-16 15:52:43；来源 GlobalMemoryStatusEx；归属 未知；总量 15.2 GB；整机可用物理内存）",
+        "专用显存：453.0 MB（已用；采样 2026-12-16 15:52:43；来源 nvidia-smi；归属 未知；NVIDIA GeForce RTX 4060 Laptop GPU；总量 8.0 GB；空闲 7.3 GB；保留 232.0 MB；整机读数）",
+        "共享显存：46.1 MB（已用；采样 2026-12-16 15:52:43；来源 Windows GPU Adapter Memory；归属 未知；整机该适配器共享显存用量；0x00018EE0）",
         "三项分列，不相加；未知不等于 0。"
       ],
       "sources": [
@@ -1490,12 +1504,12 @@
         {
           "name": "专用显存",
           "ok": true,
-          "detail": "nvidia-smi：NVIDIA GeForce RTX 4060 Laptop GPU 已用 547 MiB"
+          "detail": "nvidia-smi：NVIDIA GeForce RTX 4060 Laptop GPU 已用 453 MiB"
         },
         {
           "name": "共享显存",
           "ok": true,
-          "detail": "适配器 luid_0x00000000_0x00018EE0_phys_0：专用 552.5 MB，nvidia-smi 已用 547.0 MB，差 5.5 MB"
+          "detail": "适配器 luid_0x00000000_0x00018EE0_phys_0：专用 458.6 MB，nvidia-smi 已用 453.0 MB，差 5.6 MB"
         }
       ],
       "notes": [
@@ -1509,47 +1523,40 @@
         "luid": "0x00018EE0",
         "adapter": {
           "name": "luid_0x00000000_0x00018EE0_phys_0",
-          "dedicated_bytes": 579309568,
-          "shared_bytes": 90980352
+          "dedicated_bytes": 480890880,
+          "shared_bytes": 48365568
         },
-        "process_rows": 36,
-        "sum_dedicated_bytes": 1007718400,
-        "sum_shared_bytes": 90980352,
+        "process_rows": 37,
+        "sum_dedicated_bytes": 943968256,
+        "sum_shared_bytes": 48365568,
         "top": [
           {
             "pid": 9056,
             "luid": "0x00018EE0",
             "process": "dwm",
-            "dedicated_bytes": 519204864,
-            "shared_bytes": 4878336
+            "dedicated_bytes": 554565632,
+            "shared_bytes": 3915776
           },
           {
             "pid": 25896,
             "luid": "0x00018EE0",
             "process": "GameViewerServer",
-            "dedicated_bytes": 214429696,
-            "shared_bytes": 14737408
+            "dedicated_bytes": 88473600,
+            "shared_bytes": 0
           },
           {
             "pid": 17748,
             "luid": "0x00018EE0",
             "process": "csrss",
-            "dedicated_bytes": 41648128,
+            "dedicated_bytes": 41652224,
             "shared_bytes": 29540352
-          },
-          {
-            "pid": 12056,
-            "luid": "0x00018EE0",
-            "process": "DeepSeek Harness",
-            "dedicated_bytes": 37064704,
-            "shared_bytes": 28880896
           },
           {
             "pid": 30532,
             "luid": "0x00018EE0",
             "process": "explorer",
-            "dedicated_bytes": 45395968,
-            "shared_bytes": 2060288
+            "dedicated_bytes": 52912128,
+            "shared_bytes": 2482176
           },
           {
             "pid": 7256,
@@ -1566,24 +1573,31 @@
             "shared_bytes": 364544
           },
           {
-            "pid": 19016,
+            "pid": 12056,
             "luid": "0x00018EE0",
-            "process": "StartMenuExperienceHost",
-            "dedicated_bytes": 18628608,
-            "shared_bytes": 319488
+            "process": "DeepSeek Harness",
+            "dedicated_bytes": 36999168,
+            "shared_bytes": 364544
+          },
+          {
+            "pid": 8776,
+            "luid": "0x00018EE0",
+            "process": "LogonUI",
+            "dedicated_bytes": 19402752,
+            "shared_bytes": 1032192
           }
         ],
         "ownership_reliable": false,
         "reasons": [
           "进程级共享显存汇总与适配器共享用量接近",
-          "进程级专用显存汇总与适配器相差 408.6 MB",
-          "适配器专用用量与 nvidia-smi 已用量相差 5.5 MB"
+          "进程级专用显存汇总与适配器相差 441.6 MB",
+          "适配器专用用量与 nvidia-smi 已用量相差 5.6 MB"
         ]
       },
-      "gpu_process_rows": 54,
+      "gpu_process_rows": 55,
       "to_dict": {
-        "captured_at": "2026-12-16 14:24:05",
-        "duration_ms": 1139.5,
+        "captured_at": "2026-12-16 15:52:43",
+        "duration_ms": 982.1,
         "environment": {
           "platform": "win32",
           "python": "3.13.0",
@@ -1602,18 +1616,18 @@
           {
             "name": "专用显存",
             "ok": true,
-            "detail": "nvidia-smi：NVIDIA GeForce RTX 4060 Laptop GPU 已用 547 MiB"
+            "detail": "nvidia-smi：NVIDIA GeForce RTX 4060 Laptop GPU 已用 453 MiB"
           },
           {
             "name": "共享显存",
             "ok": true,
-            "detail": "适配器 luid_0x00000000_0x00018EE0_phys_0：专用 552.5 MB，nvidia-smi 已用 547.0 MB，差 5.5 MB"
+            "detail": "适配器 luid_0x00000000_0x00018EE0_phys_0：专用 458.6 MB，nvidia-smi 已用 453.0 MB，差 5.6 MB"
           }
         ],
         "raw": {
-          "captured_at": "2026-12-16 14:24:05",
+          "captured_at": "2026-12-16 15:52:43",
           "system_memory": {
-            "available_bytes": 6111563776,
+            "available_bytes": 6329769984,
             "total_bytes": 16342147072,
             "source": "GlobalMemoryStatusEx",
             "error": null
@@ -1625,8 +1639,8 @@
               "uuid": "GPU-89dedf5f-01dc-ee0b-beee-b96722d43cf7",
               "driver_version": "617.14",
               "total_mib": 8188.0,
-              "used_mib": 547.0,
-              "free_mib": 7410.0,
+              "used_mib": 453.0,
+              "free_mib": 7504.0,
               "reserved_mib": 232.0
             }
           ],
@@ -1634,8 +1648,8 @@
           "adapters": [
             {
               "name": "luid_0x00000000_0x00018EE0_phys_0",
-              "dedicated_bytes": 579309568,
-              "shared_bytes": 90980352
+              "dedicated_bytes": 480890880,
+              "shared_bytes": 48365568
             },
             {
               "name": "luid_0x00000000_0x00018E96_phys_0",
@@ -1644,7 +1658,7 @@
             },
             {
               "name": "luid_0x00000000_0x00017A06_phys_0",
-              "dedicated_bytes": 276131840,
+              "dedicated_bytes": 258002944,
               "shared_bytes": 106725376
             }
           ],
@@ -1652,17 +1666,24 @@
           "adapter_match": {
             "matched": {
               "name": "luid_0x00000000_0x00018EE0_phys_0",
-              "dedicated_bytes": 579309568,
-              "shared_bytes": 90980352
+              "dedicated_bytes": 480890880,
+              "shared_bytes": 48365568
             },
-            "detail": "适配器 luid_0x00000000_0x00018EE0_phys_0：专用 552.5 MB，nvidia-smi 已用 547.0 MB，差 5.5 MB"
+            "detail": "适配器 luid_0x00000000_0x00018EE0_phys_0：专用 458.6 MB，nvidia-smi 已用 453.0 MB，差 5.6 MB"
           },
           "gpu_processes": [
             {
-              "pid": 13300,
+              "pid": 8776,
+              "luid": "0x00018EE0",
+              "process": "LogonUI",
+              "dedicated_bytes": 19402752,
+              "shared_bytes": 1032192
+            },
+            {
+              "pid": 1088,
               "luid": "0x00017A06",
               "process": "msedge",
-              "dedicated_bytes": 10526720,
+              "dedicated_bytes": 9740288,
               "shared_bytes": 9400320
             },
             {
@@ -1676,7 +1697,7 @@
               "pid": 31840,
               "luid": "0x00017A06",
               "process": "codex-computer-use-swift",
-              "dedicated_bytes": 8257536,
+              "dedicated_bytes": 7864320,
               "shared_bytes": 1605632
             },
             {
@@ -1690,7 +1711,7 @@
               "pid": 13304,
               "luid": "0x00017A06",
               "process": "ChatGPT",
-              "dedicated_bytes": 36270080,
+              "dedicated_bytes": 33632256,
               "shared_bytes": 39718912
             },
             {
@@ -1739,22 +1760,22 @@
               "pid": 12056,
               "luid": "0x00018EE0",
               "process": "DeepSeek Harness",
-              "dedicated_bytes": 37064704,
-              "shared_bytes": 28880896
+              "dedicated_bytes": 36999168,
+              "shared_bytes": 364544
             },
             {
               "pid": 12056,
               "luid": "0x00017A06",
               "process": "DeepSeek Harness",
-              "dedicated_bytes": 216862720,
+              "dedicated_bytes": 203075584,
               "shared_bytes": 51056640
             },
             {
               "pid": 25896,
               "luid": "0x00018EE0",
               "process": "GameViewerServer",
-              "dedicated_bytes": 214429696,
-              "shared_bytes": 14737408
+              "dedicated_bytes": 88473600,
+              "shared_bytes": 0
             },
             {
               "pid": 15148,
@@ -1809,8 +1830,8 @@
               "pid": 19548,
               "luid": "0x00018EE0",
               "process": "GameViewer",
-              "dedicated_bytes": 36864,
-              "shared_bytes": 364544
+              "dedicated_bytes": 20480,
+              "shared_bytes": 0
             },
             {
               "pid": 17588,
@@ -1844,8 +1865,8 @@
               "pid": 14536,
               "luid": "0x00018EE0",
               "process": "TextInputHost",
-              "dedicated_bytes": 13201408,
-              "shared_bytes": 532480
+              "dedicated_bytes": 13205504,
+              "shared_bytes": 1363968
             },
             {
               "pid": 27668,
@@ -1943,7 +1964,7 @@
               "luid": "0x00018EE0",
               "process": "StartMenuExperienceHost",
               "dedicated_bytes": 18628608,
-              "shared_bytes": 319488
+              "shared_bytes": 0
             },
             {
               "pid": 4840,
@@ -1956,8 +1977,8 @@
               "pid": 30532,
               "luid": "0x00018EE0",
               "process": "explorer",
-              "dedicated_bytes": 45395968,
-              "shared_bytes": 2060288
+              "dedicated_bytes": 52912128,
+              "shared_bytes": 2482176
             },
             {
               "pid": 30876,
@@ -1984,21 +2005,21 @@
               "pid": 9056,
               "luid": "0x00018EE0",
               "process": "dwm",
-              "dedicated_bytes": 519204864,
-              "shared_bytes": 4878336
+              "dedicated_bytes": 554565632,
+              "shared_bytes": 3915776
             },
             {
               "pid": 17748,
               "luid": "0x00018EE0",
               "process": "csrss",
-              "dedicated_bytes": 41648128,
+              "dedicated_bytes": 41652224,
               "shared_bytes": 29540352
             },
             {
               "pid": 9056,
               "luid": "0x00017A06",
               "process": "dwm",
-              "dedicated_bytes": 8118272,
+              "dedicated_bytes": 7593984,
               "shared_bytes": 4419584
             },
             {
@@ -2042,47 +2063,40 @@
             "luid": "0x00018EE0",
             "adapter": {
               "name": "luid_0x00000000_0x00018EE0_phys_0",
-              "dedicated_bytes": 579309568,
-              "shared_bytes": 90980352
+              "dedicated_bytes": 480890880,
+              "shared_bytes": 48365568
             },
-            "process_rows": 36,
-            "sum_dedicated_bytes": 1007718400,
-            "sum_shared_bytes": 90980352,
+            "process_rows": 37,
+            "sum_dedicated_bytes": 943968256,
+            "sum_shared_bytes": 48365568,
             "top": [
               {
                 "pid": 9056,
                 "luid": "0x00018EE0",
                 "process": "dwm",
-                "dedicated_bytes": 519204864,
-                "shared_bytes": 4878336
+                "dedicated_bytes": 554565632,
+                "shared_bytes": 3915776
               },
               {
                 "pid": 25896,
                 "luid": "0x00018EE0",
                 "process": "GameViewerServer",
-                "dedicated_bytes": 214429696,
-                "shared_bytes": 14737408
+                "dedicated_bytes": 88473600,
+                "shared_bytes": 0
               },
               {
                 "pid": 17748,
                 "luid": "0x00018EE0",
                 "process": "csrss",
-                "dedicated_bytes": 41648128,
+                "dedicated_bytes": 41652224,
                 "shared_bytes": 29540352
-              },
-              {
-                "pid": 12056,
-                "luid": "0x00018EE0",
-                "process": "DeepSeek Harness",
-                "dedicated_bytes": 37064704,
-                "shared_bytes": 28880896
               },
               {
                 "pid": 30532,
                 "luid": "0x00018EE0",
                 "process": "explorer",
-                "dedicated_bytes": 45395968,
-                "shared_bytes": 2060288
+                "dedicated_bytes": 52912128,
+                "shared_bytes": 2482176
               },
               {
                 "pid": 7256,
@@ -2099,18 +2113,25 @@
                 "shared_bytes": 364544
               },
               {
-                "pid": 19016,
+                "pid": 12056,
                 "luid": "0x00018EE0",
-                "process": "StartMenuExperienceHost",
-                "dedicated_bytes": 18628608,
-                "shared_bytes": 319488
+                "process": "DeepSeek Harness",
+                "dedicated_bytes": 36999168,
+                "shared_bytes": 364544
+              },
+              {
+                "pid": 8776,
+                "luid": "0x00018EE0",
+                "process": "LogonUI",
+                "dedicated_bytes": 19402752,
+                "shared_bytes": 1032192
               }
             ],
             "ownership_reliable": false,
             "reasons": [
               "进程级共享显存汇总与适配器共享用量接近",
-              "进程级专用显存汇总与适配器相差 408.6 MB",
-              "适配器专用用量与 nvidia-smi 已用量相差 5.5 MB"
+              "进程级专用显存汇总与适配器相差 441.6 MB",
+              "适配器专用用量与 nvidia-smi 已用量相差 5.6 MB"
             ]
           }
         },
@@ -2121,8 +2142,8 @@
         ],
         "readings": {
           "system_available": {
-            "value": 6111563776,
-            "sampled_at": "2026-12-16 14:24:05",
+            "value": 6329769984,
+            "sampled_at": "2026-12-16 15:52:43",
             "source": "GlobalMemoryStatusEx",
             "owner": "未知",
             "measure": "可用",
@@ -2130,17 +2151,17 @@
             "note": "总量 15.2 GB；整机可用物理内存"
           },
           "dedicated_vram": {
-            "value": 573571072,
-            "sampled_at": "2026-12-16 14:24:05",
+            "value": 475004928,
+            "sampled_at": "2026-12-16 15:52:43",
             "source": "nvidia-smi",
             "owner": "未知",
             "measure": "已用",
             "stale": false,
-            "note": "NVIDIA GeForce RTX 4060 Laptop GPU；总量 8.0 GB；空闲 7.2 GB；保留 232.0 MB；整机读数"
+            "note": "NVIDIA GeForce RTX 4060 Laptop GPU；总量 8.0 GB；空闲 7.3 GB；保留 232.0 MB；整机读数"
           },
           "shared_vram": {
-            "value": 90980352,
-            "sampled_at": "2026-12-16 14:24:05",
+            "value": 48365568,
+            "sampled_at": "2026-12-16 15:52:43",
             "source": "Windows GPU Adapter Memory",
             "owner": "未知",
             "measure": "已用",
@@ -2149,9 +2170,9 @@
           }
         },
         "lines": [
-          "系统可用内存：5.7 GB（可用；采样 2026-12-16 14:24:05；来源 GlobalMemoryStatusEx；归属 未知；总量 15.2 GB；整机可用物理内存）",
-          "专用显存：547.0 MB（已用；采样 2026-12-16 14:24:05；来源 nvidia-smi；归属 未知；NVIDIA GeForce RTX 4060 Laptop GPU；总量 8.0 GB；空闲 7.2 GB；保留 232.0 MB；整机读数）",
-          "共享显存：86.8 MB（已用；采样 2026-12-16 14:24:05；来源 Windows GPU Adapter Memory；归属 未知；整机该适配器共享显存用量；0x00018EE0）",
+          "系统可用内存：5.9 GB（可用；采样 2026-12-16 15:52:43；来源 GlobalMemoryStatusEx；归属 未知；总量 15.2 GB；整机可用物理内存）",
+          "专用显存：453.0 MB（已用；采样 2026-12-16 15:52:43；来源 nvidia-smi；归属 未知；NVIDIA GeForce RTX 4060 Laptop GPU；总量 8.0 GB；空闲 7.3 GB；保留 232.0 MB；整机读数）",
+          "共享显存：46.1 MB（已用；采样 2026-12-16 15:52:43；来源 Windows GPU Adapter Memory；归属 未知；整机该适配器共享显存用量；0x00018EE0）",
           "三项分列，不相加；未知不等于 0。"
         ]
       }
@@ -2159,12 +2180,12 @@
     {
       "case": "sampling_unavailable_nvidia_smi",
       "real": true,
-      "captured_at": "2026-12-16 14:24:06",
-      "duration_ms": 378.4,
+      "captured_at": "2026-12-16 15:52:44",
+      "duration_ms": 326.1,
       "readings": {
         "system_available": {
-          "value": 6115053568,
-          "sampled_at": "2026-12-16 14:24:06",
+          "value": 6333599744,
+          "sampled_at": "2026-12-16 15:52:44",
           "source": "GlobalMemoryStatusEx",
           "owner": "未知",
           "measure": "可用",
@@ -2191,7 +2212,7 @@
         }
       },
       "lines": [
-        "系统可用内存：5.7 GB（可用；采样 2026-12-16 14:24:06；来源 GlobalMemoryStatusEx；归属 未知；总量 15.2 GB；整机可用物理内存）",
+        "系统可用内存：5.9 GB（可用；采样 2026-12-16 15:52:44；来源 GlobalMemoryStatusEx；归属 未知；总量 15.2 GB；整机可用物理内存）",
         "专用显存：未知（已用；未采样；来源 nvidia-smi；归属 未知；采样失败：未找到 nvidia-smi：__missing_nvidia_smi__）",
         "共享显存：未知（已用；未采样；来源 Windows GPU Adapter Memory；归属 未知；采样失败：没有 NVIDIA GPU 数据，无法对应适配器）",
         "三项分列，不相加；未知不等于 0。"
@@ -2222,8 +2243,8 @@
       "process_summary": {},
       "gpu_process_rows": 0,
       "to_dict": {
-        "captured_at": "2026-12-16 14:24:06",
-        "duration_ms": 378.4,
+        "captured_at": "2026-12-16 15:52:44",
+        "duration_ms": 326.1,
         "environment": {
           "platform": "win32",
           "python": "3.13.0",
@@ -2251,9 +2272,9 @@
           }
         ],
         "raw": {
-          "captured_at": "2026-12-16 14:24:06",
+          "captured_at": "2026-12-16 15:52:44",
           "system_memory": {
-            "available_bytes": 6115053568,
+            "available_bytes": 6333599744,
             "total_bytes": 16342147072,
             "source": "GlobalMemoryStatusEx",
             "error": null
@@ -2263,8 +2284,8 @@
           "adapters": [
             {
               "name": "luid_0x00000000_0x00018EE0_phys_0",
-              "dedicated_bytes": 579309568,
-              "shared_bytes": 90980352
+              "dedicated_bytes": 480890880,
+              "shared_bytes": 48365568
             },
             {
               "name": "luid_0x00000000_0x00018E96_phys_0",
@@ -2273,7 +2294,7 @@
             },
             {
               "name": "luid_0x00000000_0x00017A06_phys_0",
-              "dedicated_bytes": 276131840,
+              "dedicated_bytes": 258002944,
               "shared_bytes": 106725376
             }
           ],
@@ -2291,8 +2312,8 @@
         ],
         "readings": {
           "system_available": {
-            "value": 6115053568,
-            "sampled_at": "2026-12-16 14:24:06",
+            "value": 6333599744,
+            "sampled_at": "2026-12-16 15:52:44",
             "source": "GlobalMemoryStatusEx",
             "owner": "未知",
             "measure": "可用",
@@ -2319,7 +2340,7 @@
           }
         },
         "lines": [
-          "系统可用内存：5.7 GB（可用；采样 2026-12-16 14:24:06；来源 GlobalMemoryStatusEx；归属 未知；总量 15.2 GB；整机可用物理内存）",
+          "系统可用内存：5.9 GB（可用；采样 2026-12-16 15:52:44；来源 GlobalMemoryStatusEx；归属 未知；总量 15.2 GB；整机可用物理内存）",
           "专用显存：未知（已用；未采样；来源 nvidia-smi；归属 未知；采样失败：未找到 nvidia-smi：__missing_nvidia_smi__）",
           "共享显存：未知（已用；未采样；来源 Windows GPU Adapter Memory；归属 未知；采样失败：没有 NVIDIA GPU 数据，无法对应适配器）",
           "三项分列，不相加；未知不等于 0。"
@@ -2329,12 +2350,12 @@
     {
       "case": "synthetic_idle",
       "real": false,
-      "captured_at": "2026-12-16 14:24:07",
+      "captured_at": "2026-12-16 15:52:44",
       "duration_ms": 0.2,
       "readings": {
         "system_available": {
           "value": 8589934592,
-          "sampled_at": "2026-12-16 14:24:07",
+          "sampled_at": "2026-12-16 15:52:44",
           "source": "合成内存读数",
           "owner": "未知",
           "measure": "可用",
@@ -2343,7 +2364,7 @@
         },
         "dedicated_vram": {
           "value": 0,
-          "sampled_at": "2026-12-16 14:24:07",
+          "sampled_at": "2026-12-16 15:52:44",
           "source": "nvidia-smi",
           "owner": "未知",
           "measure": "已用",
@@ -2352,7 +2373,7 @@
         },
         "shared_vram": {
           "value": 0,
-          "sampled_at": "2026-12-16 14:24:07",
+          "sampled_at": "2026-12-16 15:52:44",
           "source": "Windows GPU Adapter Memory",
           "owner": "未知",
           "measure": "已用",
@@ -2361,9 +2382,9 @@
         }
       },
       "lines": [
-        "系统可用内存：8.0 GB（可用；采样 2026-12-16 14:24:07；来源 合成内存读数；归属 未知；总量 16.0 GB；整机可用物理内存）",
-        "专用显存：0 B（已用；实测为 0；采样 2026-12-16 14:24:07；来源 nvidia-smi；归属 未知；Synthetic Idle GPU (mock)；总量 8.0 GB；空闲 8.0 GB；整机读数）",
-        "共享显存：0 B（已用；实测为 0；采样 2026-12-16 14:24:07；来源 Windows GPU Adapter Memory；归属 未知；整机该适配器共享显存用量；0x0000AAAA）",
+        "系统可用内存：8.0 GB（可用；采样 2026-12-16 15:52:44；来源 合成内存读数；归属 未知；总量 16.0 GB；整机可用物理内存）",
+        "专用显存：0 B（已用；实测为 0；采样 2026-12-16 15:52:44；来源 nvidia-smi；归属 未知；Synthetic Idle GPU (mock)；总量 8.0 GB；空闲 8.0 GB；整机读数）",
+        "共享显存：0 B（已用；实测为 0；采样 2026-12-16 15:52:44；来源 Windows GPU Adapter Memory；归属 未知；整机该适配器共享显存用量；0x0000AAAA）",
         "三项分列，不相加；未知不等于 0。"
       ],
       "sources": [
@@ -2392,7 +2413,7 @@
       "process_summary": {},
       "gpu_process_rows": 0,
       "to_dict": {
-        "captured_at": "2026-12-16 14:24:07",
+        "captured_at": "2026-12-16 15:52:44",
         "duration_ms": 0.2,
         "environment": {
           "platform": "win32",
@@ -2421,7 +2442,7 @@
           }
         ],
         "raw": {
-          "captured_at": "2026-12-16 14:24:07",
+          "captured_at": "2026-12-16 15:52:44",
           "system_memory": {
             "available_bytes": 8589934592,
             "total_bytes": 17179869184,
@@ -2467,7 +2488,7 @@
         "readings": {
           "system_available": {
             "value": 8589934592,
-            "sampled_at": "2026-12-16 14:24:07",
+            "sampled_at": "2026-12-16 15:52:44",
             "source": "合成内存读数",
             "owner": "未知",
             "measure": "可用",
@@ -2476,7 +2497,7 @@
           },
           "dedicated_vram": {
             "value": 0,
-            "sampled_at": "2026-12-16 14:24:07",
+            "sampled_at": "2026-12-16 15:52:44",
             "source": "nvidia-smi",
             "owner": "未知",
             "measure": "已用",
@@ -2485,7 +2506,7 @@
           },
           "shared_vram": {
             "value": 0,
-            "sampled_at": "2026-12-16 14:24:07",
+            "sampled_at": "2026-12-16 15:52:44",
             "source": "Windows GPU Adapter Memory",
             "owner": "未知",
             "measure": "已用",
@@ -2494,9 +2515,9 @@
           }
         },
         "lines": [
-          "系统可用内存：8.0 GB（可用；采样 2026-12-16 14:24:07；来源 合成内存读数；归属 未知；总量 16.0 GB；整机可用物理内存）",
-          "专用显存：0 B（已用；实测为 0；采样 2026-12-16 14:24:07；来源 nvidia-smi；归属 未知；Synthetic Idle GPU (mock)；总量 8.0 GB；空闲 8.0 GB；整机读数）",
-          "共享显存：0 B（已用；实测为 0；采样 2026-12-16 14:24:07；来源 Windows GPU Adapter Memory；归属 未知；整机该适配器共享显存用量；0x0000AAAA）",
+          "系统可用内存：8.0 GB（可用；采样 2026-12-16 15:52:44；来源 合成内存读数；归属 未知；总量 16.0 GB；整机可用物理内存）",
+          "专用显存：0 B（已用；实测为 0；采样 2026-12-16 15:52:44；来源 nvidia-smi；归属 未知；Synthetic Idle GPU (mock)；总量 8.0 GB；空闲 8.0 GB；整机读数）",
+          "共享显存：0 B（已用；实测为 0；采样 2026-12-16 15:52:44；来源 Windows GPU Adapter Memory；归属 未知；整机该适配器共享显存用量；0x0000AAAA）",
           "三项分列，不相加；未知不等于 0。"
         ]
       }

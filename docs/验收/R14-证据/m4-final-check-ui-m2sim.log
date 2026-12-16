@@ -1,5 +1,5 @@
-2026-12-16T15:30:21 | R14-M4 最终复跑 | DS
-HEAD: 3053cc5
+2026-12-16T15:56:15 | R14-M4 最终复跑 | DS
+HEAD: 5892f71
 command: C:\Users\23760\AppData\Local\Programs\Python\Python313\python.exe -B -X utf8 -m desk.m2sim --check-ui
 cwd: C:\deepseek\fwmap-tool
 M2 SIM UI OK 4 scenarios 采样失败

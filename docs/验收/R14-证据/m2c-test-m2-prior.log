@@ -1,9 +1,9 @@
-2026-12-16T14:23:41 | R14-M2 第三批实机只读采样 | DS
+2026-12-16T15:52:23 | R14-M2 第三批实机只读采样 | DS
 command: C:\Users\23760\AppData\Local\Programs\Python\Python313\python.exe -B -X utf8 -m unittest desk.test_resourcestate desk.test_resourcestate_boundaries desk.test_m2sim
 cwd: C:\deepseek\fwmap-tool
 ..............................................
 ----------------------------------------------------------------------
-Ran 46 tests in 2.016s
+Ran 46 tests in 1.956s
 
 OK
 

@@ -1,10 +1,10 @@
-2026-12-16T15:30:19 | R14-M4 最终复跑 | DS
-HEAD: 3053cc5
+2026-12-16T15:56:14 | R14-M4 最终复跑 | DS
+HEAD: 5892f71
 command: C:\Users\23760\AppData\Local\Programs\Python\Python313\python.exe -B -X utf8 -m unittest desk.test_workspace desk.test_prefstore
 cwd: C:\deepseek\fwmap-tool
 .................................................................
 ----------------------------------------------------------------------
-Ran 65 tests in 7.894s
+Ran 65 tests in 7.121s
 
 OK
 
