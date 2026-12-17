@@ -1,0 +1,68 @@
+2026-12-17 R14 desktop follow-up | Codex 自测
+base 03d693b, M3 76a3cda, M2 245a54e, branch codex/r14-desktop-1217
+Python 3.13 -B -X utf8. No real model, VM, task, import or recovery.
+All checks below ran in the isolated checkout except the last baseline integrity check.
+
+[Final regression + two UI checks]
+--- -m unittest desk.test_resourcestate desk.test_resourcestate_boundaries desk.test_m2sim desk.test_resourcesample desk.test_m2flow desk.test_m2ui
+................................................................................................................................
+----------------------------------------------------------------------
+Ran 128 tests in 13.292s
+
+OK
+--- -m unittest desk.test_projectrecord desk.test_projectpanel
+................................
+----------------------------------------------------------------------
+Ran 32 tests in 6.695s
+
+OK
+--- -m unittest desk.test_workspace desk.test_prefstore
+.................................................................
+----------------------------------------------------------------------
+Ran 65 tests in 9.273s
+
+OK
+--- tests/test_model_identity.py
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 0.189s
+
+OK
+--- tests/test_evidencefacts.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.009s
+
+OK
+--- -m desk.desktop --check-ui
+fwmap UI OK ['new', 'history', 'files', 'settings', 'log'] 0
+--- -m desk.m2sim --check-ui
+M2 SIM UI OK 4 scenarios 采样失败
+
+[Mock UI walkthrough, held sample, simulated UI actions]
+UI before held read returned [('history', '资源预检中，隐藏后仍会继续', '取消预检')] return ms 1.4
+cancel: 已取消预检，不会自动开始。 mock starts: 0
+hidden: 资源等待中，隐藏后达标仍会自动开始 checks 12
+reopened sample count: 1
+refresh only: 12 checks remaining, mock starts: 0
+unknown reading default: cancel mock starts: 0
+199 已列出 1 个项目、199 条可读记录。不可读的清单不列出。
+200 已列出 1 个项目、200 条可读记录。不可读的清单不列出。
+201 已列出 1 个项目、200 条可读记录。仅取最近 200 条。更早记录请到「报告记录」→「打开已有归档…」。
+temporary UI walkthrough OK
+
+[Read-only, original history paths supplied explicitly to new listing code]
+explicit original roots via desktop follow-up: readable rows 60 projects 19 grouped 60 has_older False skipped 0
+all displayed run.json paths and SHA-256 before == project scan == after: True
+
+[Separate check of DS review checkout 03d693b only; identical output before and after]
+branch: feat/loop-study-r6
+HEAD: 03d693b
+r13-docs-20261214 -> 0b254eb1e04ba35d7c08cf16d0642d835618b6a4
+archives files: 31
+archives digest: 02a4dbd1110438c663834fb8d5c2ab2b9b04564e9b6349f3027d22d5207d3fd0
+config.json sha256: 26ad765d26c0a3252f99535096454143b16820694c27f90b85aeed1b755c08bf
+real desk/preferences.json exists: False
+real desk/preferences.known-good.json exists: False
+tags expected unchanged: True
+RESULT: OK
