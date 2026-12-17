@@ -1,0 +1,123 @@
+R14 | 2026-12-17 | Codex | Settings messages
+Reviewed by DS: 686a3a5f0f277b596befa1ac9e49c91ae31cb911
+Desktop checkpoint: b7bccb8452cae4b61f581060316a1830c007dc05
+Isolated settings. No real task, VM or model. PermissionError simulated.
+
+[Control: temporary export of the previous desktop with just the new test module]
+Control 686a3a5 with test file from b7bccb8
+FAIL test_oversized_basis_blocks_mark_and_rollback_with_repair_hint
+FAIL test_oversized_preference_explains_repair_and_preserves_input
+FAIL test_permission_denied_then_recovered
+PASS test_readable_invalid_json_does_not_require_manual_repair
+FAIL test_refresh_clears_both_old_basis_warnings_without_writing
+FAIL test_refresh_keeps_newer_status
+FAIL test_refresh_keeps_unrelated_error
+FAIL test_unreadable_refresh_cannot_confirm_new_basis
+Ran 8 failures 7 errors 0
+
+[Same eight methods on the fixed desktop, also included in the full suite]
+--- -m unittest desk.test_settings_concurrency.SettingsWindows.test_refresh_clears_both_old_basis_warnings_without_writing desk.test_settings_concurrency.SettingsWindows.test_refresh_keeps_newer_status desk.test_settings_concurrency.SettingsWindows.test_refresh_keeps_unrelated_error desk.test_settings_concurrency.SettingsWindows.test_unreadable_refresh_cannot_confirm_new_basis desk.test_settings_concurrency.SettingsWindows.test_oversized_preference_explains_repair_and_preserves_input desk.test_settings_concurrency.SettingsWindows.test_oversized_basis_blocks_mark_and_rollback_with_repair_hint desk.test_settings_concurrency.SettingsWindows.test_permission_denied_then_recovered desk.test_settings_concurrency.SettingsWindows.test_readable_invalid_json_does_not_require_manual_repair
+........
+----------------------------------------------------------------------
+Ran 8 tests in 4.297s
+
+OK
+
+[Full regression and two UI checks]
+--- -m unittest desk.test_settings_concurrency
+.......................................
+----------------------------------------------------------------------
+Ran 39 tests in 16.960s
+
+OK
+--- -m unittest desk.test_preferences_io
+...................
+----------------------------------------------------------------------
+Ran 19 tests in 3.871s
+
+OK
+--- -m unittest desk.test_reportreader
+............
+----------------------------------------------------------------------
+Ran 12 tests in 3.836s
+
+OK
+--- -m unittest desk.test_resourcestate desk.test_resourcestate_boundaries desk.test_m2sim desk.test_resourcesample desk.test_m2flow desk.test_m2ui
+..............................................................................................................................................................
+----------------------------------------------------------------------
+Ran 158 tests in 20.449s
+
+OK
+--- -m unittest desk.test_projectrecord desk.test_projectpanel
+..............................................
+----------------------------------------------------------------------
+Ran 46 tests in 12.076s
+
+OK
+--- -m unittest desk.test_workspace desk.test_prefstore
+.................................................................
+----------------------------------------------------------------------
+Ran 65 tests in 10.877s
+
+OK
+--- tests/test_model_identity.py
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 0.166s
+
+OK
+--- tests/test_evidencefacts.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.004s
+
+OK
+--- -m desk.desktop --check-ui
+fwmap UI OK ['new', 'history', 'files', 'settings', 'log'] 60
+--- -m desk.m2sim --check-ui
+M2 SIM UI OK 4 scenarios 采样失败
+
+[Separate Codex control and recovery checks on the fixed revision, excluded from test counts]
+revision b7bccb8452cae4b61f581060316a1830c007dc05 refresh fix expected
+refresh different refresh => None error= '' status= '回退依据已刷新。请核对摘要，如需回退请再点「回退到已验证配置」。' then retry applied D
+refresh same paths => paths error= '回退依据已变化或无法核对。请点击「核对回退路径」查看完整路径' status= '回退依据已变化或无法核对。请点击「核对回退路径」查看完整路径' then retry applied D/same after path review
+refresh other_error refresh => None error= '不能记录为已验证可用：请先勾选确认这份配置已在本机实际使用成功。' status= '不能记录为已验证可用：请先勾选确认这份配置已在本机实际使用成功。' then retry applied D
+refresh other_status refresh => None error= '' status= '另有状态' then retry applied D
+confirmed 2x guidance prefs oversize 当前偏好：普通复核 C；日志专项 尚未配齐基座和适配器；本次普通复核开关：未勾选（关闭）；偏好文件过大（超过 1 MiB）。不会覆盖 preferences.json。请记下输入并关闭简洁版，恢复访问或备份后修复，再重开。
+prefs 1048699 bytes 2x write + rollback blocked, moved aside => reopened OK, second write message= 偏好文件过大（超过 1 MiB）。不会覆盖 preferences.json。请记下输入并关闭简洁版，恢复访问或备份后修复，再重开
+confirmed 2x guidance prefs permission 当前偏好：普通复核 C；日志专项 尚未配齐基座和适配器；本次普通复核开关：未勾选（关闭）；偏好文件无法读取（请检查读取权限或文件占用）。不会覆盖 preferences.json。请记下输入并关闭简洁版，恢复访问或备份后修复，再重开。
+prefs mock PermissionError 2x write + rollback blocked, read restored => reopened OK, second write message= 偏好文件无法读取（请检查读取权限或文件占用）。不会覆盖 preferences.json。请记下输入并关闭简洁版，恢复访问或备份后修复，再重开
+confirmed 2x guidance prefs directory 当前偏好：普通复核 C；日志专项 尚未配齐基座和适配器；本次普通复核开关：未勾选（关闭）；偏好文件路径为目录或非常规文件。不会覆盖 preferences.json。请记下输入并关闭简洁版，恢复访问或备份后修复，再重开。
+prefs directory 2x write + rollback blocked, moved aside => reopened OK, second write message= 保存失败：无法写入偏好文件（目标位置是目录，请检查设置文件路径）；原已保存配置未改变。
+confirmed 2x guidance basis oversize 回退依据不可用：回退依据文件过大（超过 1 MiB）。不会覆盖 preferences.known-good.json。请记下输入并关闭简洁版，恢复访问或备份后修复，再重开；不能回退。保存成功、路径检查通过都不等于已验证可用。
+basis 1048699 bytes 2x write + rollback blocked, moved aside => reopened OK, second write message= 回退依据文件过大（超过 1 MiB）。不会覆盖 preferences.known-good.json。请记下输入并关闭简洁版，恢复访问或备份后修复，再重开，确认后重新勾选。
+confirmed 2x guidance basis permission 回退依据不可用：回退依据文件无法读取（请检查读取权限或文件占用）。不会覆盖 preferences.known-good.json。请记下输入并关闭简洁版，恢复访问或备份后修复，再重开；不能回退。保存成功、路径检查通过都不等于已验证可用。
+basis mock PermissionError 2x write + rollback blocked, read restored => reopened OK, second write message= 回退依据文件无法读取（请检查读取权限或文件占用）。不会覆盖 preferences.known-good.json。请记下输入并关闭简洁版，恢复访问或备份后修复，再重开，确认后重新勾选。
+confirmed 2x guidance basis directory 回退依据不可用：回退依据文件路径为目录或非常规文件。不会覆盖 preferences.known-good.json。请记下输入并关闭简洁版，恢复访问或备份后修复，再重开；不能回退。保存成功、路径检查通过都不等于已验证可用。
+basis directory 2x write + rollback blocked, moved aside => reopened OK, second write message= 回退依据保存失败：目标位置是目录，请检查设置文件路径；原依据未改变。
+OK 4 refresh + 6 recovery cases, no callback errors, archive changes, leftover *.tmp or blocked events
+
+[Read-only integrity check at code checkpoint]
+Shared HEAD b7bccb8
+OK shared directory
+OK clean checkout
+OK direct successor of reviewed version
+OK only desktop presentation and settings tests changed
+OK code checkpoint or six notes and evidence
+OK 31 previous test methods unchanged, 8 new cases
+OK settings storage and other checks unchanged
+OK original program and launchers unchanged
+OK earlier M2 files unchanged
+OK tag names and R13 reference unchanged
+OK configuration hash matches
+OK no preferences written
+OK 3 archives / 31 files unchanged
+R14 2026-12-17 settings messages integrity: OK
+
+[Read-only local manifest grouping before and after]
+Before
+records: 60 projects: 19 before/grouped/after equal: True skipped: 0
+manifest set hash (paths+content hashes): c994df8f5d54765906cc201dbfdbc3f9cf839f9d243192042abf507b4c30a464
+After
+records: 60 projects: 19 before/grouped/after equal: True skipped: 0
+manifest set hash (paths+content hashes): c994df8f5d54765906cc201dbfdbc3f9cf839f9d243192042abf507b4c30a464
