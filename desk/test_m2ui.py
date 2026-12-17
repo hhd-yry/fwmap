@@ -228,6 +228,160 @@ class M2UITests(unittest.TestCase):
             self.assertIsNone(a.m2.last_sample)
             self.assertIn("已取消预检", a.status.get())
 
+    def test_short_busy_period_invalidates_preflight_even_before_read_returns(self):
+        a = self.a
+        self._enable()
+        calls = self._patch_base_start()
+        held = self.hold_read()
+        with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
+            a.llm.set(True)
+            a._start("auto")
+            self.assertTrue(held.entered.wait(1))
+            a._busy(True)
+            self.assertTrue(a.workspace.running)
+            a._busy(False)
+            held.allow.set()
+            self.assertTrue(held.done.wait(1))
+            self._pump_check()
+        self.assertEqual(calls, [])
+        self.assertFalse(a._m2_prechecking)
+        self.assertIsNone(a.m2.last_sample)
+        self.assertFalse(a._m2_form_states)
+        self.assertFalse(a.workspace.wait_bar.winfo_manager())
+
+    def test_short_busy_period_cancels_pending_wait_and_ignores_late_result(self):
+        a = self.a
+        self._enable()
+        calls = self._patch_base_start()
+        clock, _ = self._fake([make_sample(used=7900, free=288)])
+        with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
+            a.llm.set(True)
+            a._start("auto")
+            self._pump_check()
+            a._m2_stop_timer()
+            held = self.hold_read()
+            clock.advance(5)
+            a._m2_tick()
+            self.assertTrue(held.entered.wait(1))
+            a._busy(True)
+            a._busy(False)
+            held.allow.set()
+            self.assertTrue(held.done.wait(1))
+            self._pump_check()
+        self.assertEqual(calls, [])
+        self.assertFalse(a.m2.in_wait)
+        self.assertIsNone(a._m2_timer)
+        self.assertFalse(a._m2_config_snapshot)
+        self.assertFalse(a._m2_form_states)
+        self.assertTrue(a.m2.session.cancelled)
+
+    def test_busy_keeps_form_locked_when_user_cancels_old_preflight(self):
+        a = self.a
+        self._enable()
+        held = self.hold_read()
+        calls = self._patch_base_start()
+        with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
+            a.llm.set(True)
+            a._start("auto")
+            self.assertTrue(held.entered.wait(1))
+            a.workspace.busy(True)
+            a._m2_cancel_wait()
+            held.allow.set()
+            self.assertTrue(held.done.wait(1))
+            self._pump_check()
+        self.assertTrue(a.workspace.running)
+        self.assertTrue(all(str(w.cget("state")) == "disabled" for w in a.workspace.inputs))
+        self.assertFalse(a._m2_form_states)
+        self.assertFalse(a._m2_prechecking)
+        self.assertFalse(calls)
+
+    def test_invalid_spinbox_stops_preflight_or_invalidates_pending_result(self):
+        a = self.a
+        self._enable()
+        calls = self._patch_base_start()
+        held = self.hold_read()
+        with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
+            a.llm.set(True)
+            for invalid in ("", "bad", "80.5", "0", "65536"):
+                a.port.set(invalid)
+                a._start("auto")
+                self.assertIn("端口", a.status.get())
+                self.assertFalse(a._m2_prechecking)
+                self.assertFalse(a._m2_form_states)
+                self.assertEqual(held.calls, 0)
+            a.port.set(80)
+            a._start("auto")
+            self.assertTrue(held.entered.wait(1))
+            a.port.set("")
+            held.allow.set()
+            self._pump_check()
+        self.assertFalse(calls)
+        self.assertFalse(a._m2_prechecking)
+        self.assertFalse(a._m2_form_states)
+        self.assertFalse(self.errors)
+
+    def _previous_result(self):
+        out = self.out / "example"
+        out.mkdir()
+        (out / "run.json").write_text('{"run_id":"A"}', encoding="utf-8")
+        report = out / "report.html"
+        report.write_text("A", encoding="utf-8")
+        self.a.last_outdir, self.a.last_run_id = str(out), "A"
+        return report
+
+    def test_preflight_cancel_keeps_prior_result_but_rechecks_on_click(self):
+        a = self.a
+        self._enable()
+        held = self.hold_read()
+        calls = self._patch_base_start()
+        report = self._previous_result()
+        a.m2.record_finished_task(task_label="demo", task_id="A", exit_code=0,
+                                  outdir=a.last_outdir, report=str(report))
+        with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
+            a.llm.set(True)
+            a._start("auto")
+            self.assertTrue(held.entered.wait(1))
+            a._m2_open_panel()
+            a._m2_cancel_wait()
+            self.assertEqual(a.m2.view_path(), str(report))
+            self.assertIn("上次", a.m2_panel.vars["release_status"].get())
+        with patch.object(a, "_open_path") as opened:
+            a._m2_open_result()
+            opened.assert_called_once_with(str(report))
+            report.unlink()
+            a._m2_open_result()
+            self.assertEqual(opened.call_count, 1)
+        self.assertFalse(a.m2.view_available)
+        self.assertFalse(calls)
+
+    def test_wait_rechecks_older_archive_without_release_tracker(self):
+        a = self.a
+        self._enable()
+        calls = self._patch_base_start()
+        self._fake([make_sample(used=7900, free=288)])
+        report = self._previous_result()
+        with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")), \
+                patch.object(a, "_find_report", return_value=str(report)):
+            a.llm.set(True)
+            a._start("auto")
+            self._pump_check()
+        a._m2_stop_timer()
+        self.assertTrue(a.m2.in_wait)
+        self.assertTrue(a.m2.view_available)
+        with patch.object(a, "_open_path") as opened:
+            a.m2_panel.buttons["view"].invoke()
+            opened.assert_called_once_with(str(report))
+            (report.parent / "run.json").write_text('{"run_id":"B"}', encoding="utf-8")
+            report.write_text("B", encoding="utf-8")
+            a.m2_panel.buttons["view"].invoke()
+            self.assertEqual(opened.call_count, 1)
+        self.assertFalse(a.m2.view_available)
+        self.assertTrue(a.m2_panel.buttons["view"].instate(["disabled"]))
+        self.assertTrue(a.m2.in_wait)
+        self.assertEqual(a.m2.session.checks_left, 12)
+        self.assertFalse(calls)
+        a._m2_cancel_wait()
+
     def test_preflight_change_and_toggle_off_both_stop(self):
         a = self.a
         self._enable()
@@ -569,7 +723,6 @@ class M2UITests(unittest.TestCase):
                                       encoding="utf-8")
         report = out / "体检报告.html"
         report.write_text("<html>ok</html>", encoding="utf-8")
-        a.m2.existing_result_path = ""
         a.m2.record_finished_task(
             task_label="demo.bin（auto）", task_id="run-1", pid=4321,
             exit_code=0, started_at="14:20:00", outdir=str(out),

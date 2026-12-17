@@ -126,6 +126,10 @@ class SimpleApp(app.App):
                 except Exception:  # noqa: BLE001
                     pass
         else:
+            # 忙态拥有输入框的控制权，不能用预检前的快照覆盖它。
+            if workspace.running:
+                self._m2_form_states.clear()
+                return
             for field, state in self._m2_form_states.items():
                 try:
                     field.configure(state=state)
@@ -137,6 +141,11 @@ class SimpleApp(app.App):
         self._m2_lock_form(False)
 
     def _m2_snapshot_config(self, mode):
+        # Spinbox 可以临时为空。直接读取原值，避免 IntVar 截断小数。
+        port = str(self.getvar(str(self.port))).strip()
+        if not (port.isascii() and port.isdecimal() and len(port) <= 5
+                and 1 <= int(port) <= 65535):
+            return None
         return {
             "mode": mode,
             "target": self.target.get().strip(),
@@ -145,7 +154,7 @@ class SimpleApp(app.App):
             "host_only": bool(self.host_only.get()),
             "dyn": bool(self.dyn.get()),
             "binary": self.binary.get().strip(),
-            "port": self.port.get(),
+            "port": int(port),
         }
 
     def _m2_config_matches(self, snapshot):
@@ -285,7 +294,7 @@ class SimpleApp(app.App):
         if self._m2_prechecking:
             self.status.set("预检正在进行，重复点击不会再次开始。")
             return
-        if self._m2_read_kind == "refresh":
+        if self._m2_read_kind == "refresh" and not self.m2.in_wait:
             self._m2_discard_sample()
         if self._m2_skip_preflight:
             # 等待/直接开始路径已经获准：不再二次预检，只启动一次。
@@ -293,8 +302,6 @@ class SimpleApp(app.App):
             self._m2_stop_timer()
             self._m2_track_next = True
             self._m2_track_started_at = time.time()
-            self.m2.release = None
-            self.m2.existing_result_path = ""
         else:
             if self.m2.in_wait:
                 self._m2_open_panel()
@@ -303,13 +310,13 @@ class SimpleApp(app.App):
                 else:
                     self.status.set("正在等待资源；请先继续/取消等待，或点“直接开始任务”。")
                 return
-            self.m2.release = None
-            self.m2.existing_result_path = ""
             self.m2.clear_finished_wait()
             self._m2_track_next = False
             if self._m2_should_gate(mode):
                 self._m2_preflight(mode)
                 return
+        # 预检和等待都可取消，保留上次结果直到真正走到启动入口。
+        self.m2.clear_results()
         if mode in ("auto", "report", "vm", "doctor"):
             self.workspace.start_stages(mode)
         # Environment checks do not generate a report of their own.
@@ -419,18 +426,18 @@ class SimpleApp(app.App):
         elif c.release is not None:
             rel = c.release
             if rel.status is rs.ResourceStatus.RELEASED:
-                text = "本次任务：资源已释放（证据齐全）"
+                text = "上次任务：资源已释放（证据齐全）"
             elif rel.status is rs.ResourceStatus.RECLAIM_UNVERIFIED:
                 short = {"本次资源归属": "归属", "结果保存完成且可读": "保存",
                          "对应进程退出确认": "退出", "退出后资源回收确认": "回收"}
                 missing = [short.get(item, item)
                            for item in rel.missing_evidence()]
-                text = ("本次任务：回收未核实（缺："
+                text = ("上次任务：回收未核实（缺："
                         + "、".join(missing) + "）")
             elif rel.status is rs.ResourceStatus.RELEASE_FAILED:
-                text = "本次任务：释放失败（不自动重试）"
+                text = "上次任务：释放失败（不自动重试）"
             else:
-                text = f"本次任务：{rel.status.value}"
+                text = f"上次任务：{rel.status.value}"
         elif c.last_eval is not None:
             ev = c.last_eval
             mode = "等待试用开启" if c.enabled else "等待试用关闭"
@@ -630,8 +637,11 @@ class SimpleApp(app.App):
             self._m2_start_timer()
 
     def _m2_preflight(self, mode):
-        self.m2.estimate_need(self.model.get().strip())
         self._m2_probe = self._m2_snapshot_config(mode)
+        if self._m2_probe is None:
+            self.status.set("端口需填写 1 到 65535 的整数，请在「模型与设置」中修改。")
+            return
+        self.m2.estimate_need(self.model.get().strip())
         self._m2_lock_form(True)
         self._m2_begin_async_check(kind="preflight")
 
@@ -678,19 +688,21 @@ class SimpleApp(app.App):
             self._m2_skip_preflight = True
             self._start(mode)
             return
-        report = ""
-        try:
-            report = self._find_report() or ""
-        except Exception:  # noqa: BLE001
-            report = ""
-        self.m2.existing_result_path = report if report and os.path.isfile(report) else ""
+        if self.m2.release is not None and self.m2.release.view_available:
+            self.m2.recheck_view()
+        else:
+            try:
+                report = self._find_report() or ""
+            except (OSError, TypeError, ValueError):
+                report = ""
+            self.m2.bind_existing_result(self.last_outdir, self.last_run_id, report)
         label = Path(self.target.get().strip()).name or "当前任务"
         self._m2_config_snapshot = snapshot
         self._m2_block_reason = ""
         started = self.m2.begin_wait(
             task_mode=mode, label=label,
             reason=f"专用显存空闲未达到试用门槛：{evaluation.summary()}",
-            existing_result_readable=bool(self.m2.existing_result_path),
+            existing_result_readable=self.m2.view_available,
             on_ready=self._m2_ready_to_start)
         if not started:
             self._m2_config_snapshot = {}
@@ -787,6 +799,10 @@ class SimpleApp(app.App):
 
     def _m2_direct_start(self):
         if not self.m2.in_wait:
+            return
+        if self._m2_busy():
+            self._m2_cancel_wait()
+            self.status.set("其他任务正在运行，已停止旧等待。")
             return
         if self.m2.task_mode is None:
             self.status.set("当前是等待演练，不启动任务；请取消演练后点任务按钮。")

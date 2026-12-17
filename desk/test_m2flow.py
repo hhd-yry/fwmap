@@ -503,15 +503,42 @@ class ControllerReleaseTests(unittest.TestCase):
             self.assertEqual(ctrl.view_path(), str(report))
             self.assertIn("回收未核实", tracker.summary())
 
+    def test_existing_result_requires_same_folder_number_and_registered_path(self):
+        ctrl = controller([])
+        with tempfile.TemporaryDirectory() as tmp:
+            first, other = Path(tmp) / "first", Path(tmp) / "other"
+            for out in (first, other):
+                out.mkdir()
+                (out / "run.json").write_text('{"run_id":"same"}', encoding="utf-8")
+                (out / "report.html").write_text("old", encoding="utf-8")
+            report = first / "report.html"
+            for folder, run_id in [(other, "same"), (first, ""), (first, "changed")]:
+                ctrl.bind_existing_result(str(folder), run_id, str(report))
+                self.assertFalse(ctrl.view_available)
+                self.assertFalse(ctrl.recheck_view())
+            ctrl.bind_existing_result(str(first), "same", str(report))
+            self.assertTrue(ctrl.recheck_view())
+            (first / "run.json").write_text(
+                '{"run_id":"same","files":{"report_html":"elsewhere.html"}}', encoding="utf-8")
+            self.assertFalse(ctrl.recheck_view())
+            self.assertFalse(ctrl.view_available)
+
     def test_existing_result_remains_viewable_when_new_save_unreadable(self):
         ctrl = controller([])
-        ctrl.existing_result_path = r"C:\old\报告.html"
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        out = Path(tmp.name)
+        (out / "run.json").write_text('{"run_id":"old"}', encoding="utf-8")
+        report = out / "report.html"
+        report.write_text("old", encoding="utf-8")
+        ctrl.bind_existing_result(str(out), "old", str(report))
         tracker = ctrl.record_finished_task(
             task_label="demo.bin", exit_code=1, outdir="", report="",
             exit_confirmed=True)
         self.assertIs(tracker.save_state, rs.SaveState.UNCONFIRMED)
         self.assertTrue(ctrl.view_available)
-        self.assertEqual(ctrl.view_path(), r"C:\old\报告.html")
+        self.assertEqual(ctrl.view_path(), str(report))
+        self.assertTrue(ctrl.recheck_view())
         self.assertIn("回收未核实", tracker.state_text())
 
 

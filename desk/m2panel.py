@@ -257,7 +257,7 @@ class M2Panel(tk.Toplevel):
             self.vars["release_result"].set("")
         else:
             self.vars["release_status"].set(
-                f"状态：{rel.status.value} · 任务：{rel.task_label or '当前任务'}"
+                f"上次任务：{rel.task_label or '未记录名称'} · 状态：{rel.status.value}"
                 + (f" · PID {rel.pid}" if rel.pid else ""))
             self.vars["release_state"].set(rel.state_text())
             self.vars["release_evidence"].set(rel.evidence_text())
@@ -283,7 +283,7 @@ class M2Panel(tk.Toplevel):
                                    and s.manual_offered and not s.manual_used
                                    and s.active_request is None and not sampling) else "disabled",
             "cancel": "normal" if (in_wait or preflight) else "disabled",
-            "direct": "normal" if (in_wait and ctrl.task_mode is not None) else "disabled",
+            "direct": "normal" if (in_wait and not busy and ctrl.task_mode is not None) else "disabled",
             "view": "normal" if ctrl.view_available else "disabled",
             "refresh": "disabled" if (sampling or preflight) else "normal",
             "recalc_need": "normal" if (not in_wait and not busy) else "disabled",

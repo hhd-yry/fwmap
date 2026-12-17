@@ -1490,7 +1490,11 @@ class Workspace:
 
     def busy(self, running):
         a = self.app
+        # 其他入口也会进入忙态。立即撤销旧请求，不能等慢读数返回后再检查。
+        if running and (a._m2_prechecking or a.m2.in_wait):
+            a._m2_cancel_wait()
         self.running = running
+        a._m2_changed()
         self.tree.configure(selectmode="none" if running else "browse")
         for _, _, _, action in self.recent_rows:
             action.configure(state="disabled" if running else "normal")

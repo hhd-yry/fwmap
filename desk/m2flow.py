@@ -286,7 +286,7 @@ class M2FlowController:
         self._ready_cb: Callable[[str], None] | None = None
         self._ready_fired = False
         self.release: M2ReleaseTracker | None = None
-        self.existing_result_path = ""
+        self._existing_result: tuple[str, str] | None = None  # 归档绝对路径下的报告、运行编号
         self.last_task_mode = ""
 
     # ---------------------------------------------------------------- 读数/门槛
@@ -635,25 +635,39 @@ class M2FlowController:
             return "试用门槛：尚无读数。"
         return f"试用门槛（{self.need_vram_gb:.1f} GB）：{self.last_eval.summary()}"
 
+    def clear_results(self) -> None:
+        self.release = None
+        self._existing_result = None
+
+    def bind_existing_result(self, folder: str, run_id: str, report: str) -> None:
+        """旧报告也必须与选中目录、运行编号和登记的文件相符。"""
+        state, path, _ = inspect_saved_result(folder, report, run_id)
+        self._existing_result = ((path, run_id)
+                                 if state is rs.SaveState.CONFIRMED_READABLE else None)
+
     def recheck_view(self) -> bool:
-        """打开前再次核对。失效时本次点击不能改开其它结果。"""
+        """旧结果与当前结果都按原身份复读，失败后不改开另一份报告。"""
         tracker = self.release
-        if tracker is None or not tracker.view_available:
-            return bool(self.existing_result_path)
-        path = tracker.result_path
-        state, _, note = inspect_saved_result(str(Path(path).parent), path, tracker.task_id)
-        if state is rs.SaveState.CONFIRMED_READABLE:
+        tracked = tracker is not None and tracker.view_available
+        if tracked:
+            path, run_id = tracker.result_path, tracker.task_id
+        elif self._existing_result:
+            path, run_id = self._existing_result
+        else:
+            return False
+        state, checked, note = inspect_saved_result(str(Path(path).parent), path, run_id)
+        if state is rs.SaveState.CONFIRMED_READABLE and checked == path:
             return True
-        tracker.save_state, tracker.result_path, tracker.save_note = state, "", note
-        if self.existing_result_path == path:
-            self.existing_result_path = ""
+        if tracked:
+            tracker.save_state, tracker.result_path, tracker.save_note = state, "", note
+        self._existing_result = None
         self.notify()
         return False
 
     def view_path(self) -> str:
         if self.release is not None and self.release.view_available:
             return self.release.result_path
-        return self.existing_result_path
+        return self._existing_result[0] if self._existing_result else ""
 
     @property
     def view_available(self) -> bool:
