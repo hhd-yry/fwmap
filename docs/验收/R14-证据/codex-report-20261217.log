@@ -1,0 +1,167 @@
+R14 / Windows / Python 3.13 / 2026-12-17
+Desktop report handling / 9a618f4 -> 10a64e0
+Only temporary reports and mocked open actions in report tests. No real report launched.
+No model/VM/workload. Counts are per checkout. Targeted checks and UI probes count separately.
+
+[First nine new tests before correction at 9a618f4; subtest failures included]
+Ran 9 tests in 2.890s
+FAILED (failures=13)
+[Six additional tests after first correction, before follow-up changes]
+Ran 6 tests in 1.236s
+FAILED (failures=4)
+
+[All 15 targeted tests after follow-up changes, before final cleanup]
+Targeted test methods
+  desk.test_m2flow.ControllerReleaseTests.test_same_path_same_timestamp_replacement_invalidates_both_results
+  desk.test_m2flow.ControllerReleaseTests.test_timestamp_only_or_identical_replacement_preserves_result
+  desk.test_m2flow.ControllerReleaseTests.test_changed_current_result_never_falls_back_to_readable_old_copy
+  desk.test_m2ui.M2UITests.test_body_changed_after_completion_disables_button_and_keeps_wait
+  desk.test_m2ui.M2UITests.test_preflight_cannot_adopt_rewritten_report_of_displayed_archive
+  desk.test_projectpanel.ProjectPanelTests.test_selected_project_report_body_is_bound_once_until_reselection
+  desk.test_projectpanel.ProjectPanelTests.test_footer_and_return_recheck_content_for_legacy_report
+  desk.test_projectpanel.ProjectPanelTests.test_return_does_not_refresh_and_open_changed_manifest_in_one_step
+  desk.test_projectpanel.ProjectPanelTests.test_footer_cannot_substitute_another_top_level_file
+  desk.test_m2flow.ControllerReleaseTests.test_result_rechecks_manifest_if_changed_during_body_read
+  desk.test_m2flow.ControllerReleaseTests.test_result_snapshot_rejects_empty_oversized_unreadable_or_growing_report
+  desk.test_projectpanel.ProjectPanelTests.test_footer_rejects_selection_change_before_event_dispatch
+  desk.test_projectpanel.ProjectPanelTests.test_unusable_optional_file_does_not_block_report_or_allow_recovery
+  desk.test_projectpanel.ProjectPanelTests.test_empty_home_can_select_valid_report_only_on_fresh_selection
+  desk.test_projectpanel.ProjectPanelTests.test_project_scan_hashes_only_the_displayed_report
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 3.471s
+
+OK
+
+[Final independent checkout]
+python -B -X utf8 -m unittest desk.test_resourcestate desk.test_resourcestate_boundaries desk.test_m2sim desk.test_resourcesample desk.test_m2flow desk.test_m2ui
+...........................................................................................................................................................
+----------------------------------------------------------------------
+Ran 155 tests in 18.379s
+
+OK
+python -B -X utf8 -m unittest desk.test_projectrecord desk.test_projectpanel
+..............................................
+----------------------------------------------------------------------
+Ran 46 tests in 10.654s
+
+OK
+python -B -X utf8 -m unittest desk.test_workspace desk.test_prefstore
+.................................................................
+----------------------------------------------------------------------
+Ran 65 tests in 8.697s
+
+OK
+python -B -X utf8 tests/test_model_identity.py
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 0.127s
+
+OK
+python -B -X utf8 tests/test_evidencefacts.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.003s
+
+OK
+python -B -X utf8 -m desk.desktop --check-ui
+fwmap UI OK ['new', 'history', 'files', 'settings', 'log'] 0
+python -B -X utf8 -m desk.m2sim --check-ui
+M2 SIM UI OK 4 scenarios 采样失败
+
+[Local integration 10a64e0]
+python -B -X utf8 -m unittest desk.test_resourcestate desk.test_resourcestate_boundaries desk.test_m2sim desk.test_resourcesample desk.test_m2flow desk.test_m2ui
+...........................................................................................................................................................
+----------------------------------------------------------------------
+Ran 155 tests in 25.733s
+
+OK
+python -B -X utf8 -m unittest desk.test_projectrecord desk.test_projectpanel
+..............................................
+----------------------------------------------------------------------
+Ran 46 tests in 18.997s
+
+OK
+python -B -X utf8 -m unittest desk.test_workspace desk.test_prefstore
+.................................................................
+----------------------------------------------------------------------
+Ran 65 tests in 14.628s
+
+OK
+python -B -X utf8 tests/test_model_identity.py
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 0.168s
+
+OK
+python -B -X utf8 tests/test_evidencefacts.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.004s
+
+OK
+python -B -X utf8 -m desk.desktop --check-ui
+fwmap UI OK ['new', 'history', 'files', 'settings', 'log'] 60
+python -B -X utf8 -m desk.m2sim --check-ui
+M2 SIM UI OK 4 scenarios 采样失败
+
+[Synthetic 64 MiB report probe / workspace modules already imported / one local observation]
+synthetic report 67108864 bytes OK; final byte replacement detected; limit+1 rejected
+one warm-cache read / ms 52.7 peak traced Python allocation / KiB 522.6
+Changing the last byte in place changed the digest. Adding a byte exceeded the size cap.
+This observation is not a timing guarantee or an end-to-end UI measurement.
+
+[check_r14_report_switch_20261217.py / 10a64e0 -> 7b01ced -> 10a64e0]
+current 6 records 7 opens 5 IDs + 1 missing 12 files unchanged 0 blocked 0 errors
+older 7b01ced 6 records 7 opens 5 IDs + 1 missing 12 files unchanged 0 blocked 0 errors
+return 6 records 7 opens 5 IDs + 1 missing 12 files unchanged 0 blocked 0 errors
+R14 synthetic new-old-new three passes read-only: OK
+Per pass: six temporary folders then first folder again. Opens refer to selecting records in Tk.
+The old and current versions agreed on availability. Only current windows checked content hashes.
+
+[Before / listed manifest hashes only]
+records: 60 projects: 19 before/grouped/after equal: True skipped: 0
+manifest set hash (paths+content hashes): c994df8f5d54765906cc201dbfdbc3f9cf839f9d243192042abf507b4c30a464
+
+[After / listed manifest hashes only]
+records: 60 projects: 19 before/grouped/after equal: True skipped: 0
+manifest set hash (paths+content hashes): c994df8f5d54765906cc201dbfdbc3f9cf839f9d243192042abf507b4c30a464
+
+[Previous check / check_r14_readings_integrity_20261217.py before integration]
+HEAD 9a618f4
+OK clean checkout
+OK contains reviewed desktop version
+OK desktop tree matches reviewed code
+OK exact 13 changed desktop files since 03d693b
+OK previous integration matches efb4d41
+OK exact five files in readings update
+OK original fixture is unique
+OK workspace test only adds a temporary directory and relpath; assertions unchanged
+OK original program and launchers unchanged
+OK earlier M2 files unchanged
+OK tag names and R13 reference unchanged
+OK configuration hash matches
+OK no preferences written
+OK 3 archives / 31 files unchanged
+R14 2026-12-17 readings integration: OK
+
+[Current check / check_r14_report_integrity_20261217.py]
+HEAD 10a64e0
+OK clean checkout
+OK contains reviewed desktop version
+OK desktop tree matches reviewed code
+OK exact 13 changed desktop files since 03d693b
+OK previous integration matches 29e008a
+OK only five desktop and three test files
+OK test_m2flow unchanged previous test bodies plus 5 new tests
+OK test_m2ui unchanged previous test bodies plus 2 new tests
+OK test_projectpanel unchanged previous test bodies plus 8 new tests
+OK original fixture is unique
+OK workspace test only adds a temporary directory and relpath; assertions unchanged
+OK original program and launchers unchanged
+OK earlier M2 files unchanged
+OK tag names and R13 reference unchanged
+OK configuration hash matches
+OK no preferences written
+OK 3 archives / 31 files unchanged
+R14 2026-12-17 report integration: OK
