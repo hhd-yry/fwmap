@@ -195,9 +195,19 @@ class SimpleApp(app.App):
         self._m2_block_reason = ""
         return True
 
+    def _check_settings(self, values):
+        """以本次校验的目录结果更新提示，旧后台检查即便路径相同也应失效。"""
+        result = prefstore.validate_config(values)
+        hint = result.get("model_hint")
+        if hint is not None and values["model"] == self.model.get().strip():
+            if self._path_hint is not None:
+                self._path_hint.cancel()
+            self._display_path_hint(values["model"], *hint)
+        return result
+
     def _save_cfg(self):
         values = self._current_prefs()
-        result = prefstore.validate_config(values)
+        result = self._check_settings(values)
         if not result["ok"]:
             msg = ("保存被拒绝：" + prefstore.describe(result)
                    + "；原已保存配置未改变。")
@@ -231,7 +241,7 @@ class SimpleApp(app.App):
         if self.proc:
             super()._special_review()
             return
-        result = prefstore.validate_config(self._current_prefs())
+        result = self._check_settings(self._current_prefs())
         if not result["ok"]:
             msg = ("专项复核未开始：" + prefstore.describe(result)
                    + "；设置未保存。")

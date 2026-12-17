@@ -128,6 +128,108 @@ class SettingsWindows(unittest.TestCase):
         self.left.workspace.b_rollback.invoke()
         self.assertEqual(self.disk(), (self.B, self.B))
 
+    def test_bom_replacement_and_repeated_rollback_require_review(self):
+        self.mark_other()
+        self.good.write_bytes(b"\xef\xbb\xbf" + self.good.read_bytes())
+        w = self.left.workspace
+        self.left.model.set(self.C)
+        before = self.pref.read_bytes(), self.good.read_bytes()
+        for _ in range(2):
+            w.b_rollback.invoke()
+            self.assertEqual((self.pref.read_bytes(), self.good.read_bytes()), before)
+            self.assertEqual(self.left.model.get(), self.C)
+            self.assertIn("核对", self.left.status.get())
+        w.b_backup_paths.invoke()
+        self.assertIn(self.D, w.backup_body.get("1.0", "end"))
+        w.b_rollback.invoke()
+        self.assertEqual(self.disk(), (self.D, self.D))
+
+    def test_matching_leaf_needs_full_paths_even_after_tab_switch(self):
+        w = self.left.workspace
+        one, two = (str(Path(folder) / "same") for folder in (self.B, self.D))
+        with patch.object(desktop.app, "looks_like_model", self.env._check_models([one, two])):
+            for path in (one, two):
+                self.assertTrue(prefstore.save_known_good(
+                    self.good, {"model": path}, basis_text="sample")[0])
+                w.show("settings")
+            for _ in range(2):
+                w.b_rollback.invoke()
+                self.assertEqual(self.disk(), (self.A, two))
+                self.assertIn("核对回退路径", self.left.status.get())
+                w.show("new")
+                w.show("settings")
+            w.b_backup_paths.invoke()
+            self.assertIn(two, w.backup_body.get("1.0", "end"))
+            w.b_rollback.invoke()
+            self.assertEqual(self.disk(), (two, two))
+
+    def test_own_new_confirmation_replaces_conflict(self):
+        self.mark_other()
+        w = self.left.workspace
+        w.b_rollback.invoke()
+        self.assertEqual(self.disk(), (self.A, self.D))
+        self.left.model.set(self.C)
+        w.verify_confirm.set(True)
+        w.b_mark.invoke()
+        self.assertEqual(self.disk(), (self.A, self.C))
+        self.left.model.set(self.A)
+        w.b_rollback.invoke()
+        self.assertEqual(self.disk(), (self.C, self.C))
+
+    def test_replaced_backup_offline_then_available_still_needs_review(self):
+        w = self.left.workspace
+        self.mark_other()
+        with patch.object(desktop.app, "looks_like_model", return_value=(False, "离线")):
+            w.b_rollback.invoke()
+            self.assertEqual(self.disk(), (self.A, self.D))
+        w.b_rollback.invoke()
+        self.assertEqual(self.disk(), (self.A, self.D))
+        self.assertIn("核对", self.left.status.get())
+        w.b_backup_paths.invoke()
+        w.b_rollback.invoke()
+        self.assertEqual(self.disk(), (self.D, self.D))
+
+    def test_matching_leaf_across_bad_read_cannot_bypass_review(self):
+        w = self.left.workspace
+        first, last = (str(Path(d) / "same") for d in (self.B, self.D))
+        for path in (first, None, last):
+            if path:
+                self.assertTrue(prefstore.save_known_good(
+                    self.good, {"model": path}, basis_text="sample")[0])
+            else:
+                self.good.write_bytes(b"{")
+            w.show("settings")
+        with patch.object(desktop.app, "looks_like_model", self.env._check_models([last])):
+            w.b_rollback.invoke()
+            self.assertEqual(self.disk(), (self.A, last))
+            w.b_backup_paths.invoke()
+            w.b_rollback.invoke()
+            self.assertEqual(self.disk(), (last, last))
+
+    def test_same_backup_retry_after_offline_is_not_blocked(self):
+        w = self.left.workspace
+        with patch.object(desktop.app, "looks_like_model", return_value=(False, "离线")):
+            w.b_rollback.invoke()
+            self.assertEqual(self.disk(), (self.A, self.B))
+        w.b_rollback.invoke()
+        self.assertEqual(self.disk(), (self.B, self.B))
+
+    def test_backup_replaced_during_flush_never_applies_old_config(self):
+        other = self.good.with_name("other.json")
+        self.assertTrue(prefstore.save_known_good(other, {"model": self.D}, basis_text="D")[0])
+        real_flush = os.fsync
+
+        def replace_after_flush(fd):
+            real_flush(fd)
+            other.replace(self.good)
+
+        with patch.object(os, "fsync", side_effect=replace_after_flush):
+            self.left.workspace.b_rollback.invoke()
+        self.assertEqual(self.disk(), (self.A, self.D))
+        self.assertEqual(self.left.model.get(), self.A)
+        self.assertIn("核对", self.left.status.get())
+        self.assertFalse(list(self.pref.parent.glob("*.tmp")))
+
     def test_new_backup_not_silently_applied(self):
         self.mark_other()
         self.left.workspace.b_rollback.invoke()
@@ -240,6 +342,43 @@ class DirectoryHints(unittest.TestCase):
 
     def hint(self):
         return self.a.model_hint.cget("text")
+
+    def check_after_edit(self, action, current_ok):
+        self.a.llm.set(True)
+        release, entered = self.release, self.entered
+
+        def check(path):
+            if threading.current_thread() is threading.main_thread():
+                return current_ok, "本次目录检查"
+            entered.set()
+            release.wait(4)
+            return not current_ok, "过期目录检查"
+
+        with patch.object(desktop.app, "looks_like_model", check):
+            self.a.model.set("unchanged")
+            self.until(entered.is_set)
+            if action == "mark":
+                self.a.workspace.verify_confirm.set(True)
+                self.a.workspace.b_mark.invoke()
+                saved = desktop.KNOWN_GOOD
+            else:
+                self.a.workspace.b_save.invoke()
+                saved = desktop.PREFS
+            self.assertEqual(saved.exists(), current_ok)
+            self.release.set()
+            self.until(lambda: not self.a._path_hint._active)
+            self.assertIn("本次目录检查", self.hint())
+            self.assertNotIn("过期目录检查", self.hint())
+            self.assertEqual("需要检查" in self.a.workspace.plan.cget("text"), not current_ok)
+
+    def test_successful_save_invalidates_older_negative_hint(self):
+        self.check_after_edit("save", True)
+
+    def test_rejected_save_invalidates_older_positive_hint(self):
+        self.check_after_edit("save", False)
+
+    def test_mark_invalidates_older_hint(self):
+        self.check_after_edit("mark", True)
 
     def test_burst_only_checks_last_path(self):
         for i in range(12):

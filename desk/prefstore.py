@@ -338,11 +338,13 @@ def validate_config(config, *, model_check=None, hash_func=None,
         ledger = modelidentity.LEDGER
 
     model = cfg["model"]
+    model_hint = None
     if model:
         try:
             ok, reason = model_check(model)
         except Exception as exc:                              # noqa: BLE001
             ok, reason = False, f"无法检查模型目录：{type(exc).__name__}: {exc}"
+        model_hint = (ok, reason)
         if not ok:
             errors.append({"field": "model", "message": f"普通复核模型：{reason}"})
     else:
@@ -368,7 +370,7 @@ def validate_config(config, *, model_check=None, hash_func=None,
         warnings.append("日志专项复核未配置：基座和适配器均为空")
 
     return {"ok": not errors, "errors": errors, "warnings": warnings,
-            "config": cfg}
+            "config": cfg, "model_hint": model_hint}
 
 
 def describe(result: dict, *, field: str | None = None) -> str:

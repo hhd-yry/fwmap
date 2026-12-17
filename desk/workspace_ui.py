@@ -486,6 +486,8 @@ class Workspace:
         self._history_path = None
         self._confirmed_config = None
         self._confirmed_revision = None
+        self._rollback_review = None
+        self._last_backup_config = None
         self.backup_window = self.backup_body = None
         self.model_detail_window = None
         self.model_detail_body = None
@@ -983,6 +985,9 @@ class Workspace:
             self.refresh()
         elif key == "settings":
             self.preferences()
+            # 用户主动刷新可核对不同的摘要。同名路径仍需展开全文。
+            if self._rollback_review == "refresh":
+                self._rollback_review = None
 
     def _current_config(self):
         a = self.app
@@ -1067,7 +1072,7 @@ class Workspace:
             self.show_pref_error(msg)
             self.app.status.set(msg)
             return
-        result = prefstore.validate_config(current)
+        result = self.app._check_settings(current)
         if not result["ok"]:
             msg = "不能记录为已验证可用：" + prefstore.describe(result) + "。"
             self.show_pref_error(msg)
@@ -1089,6 +1094,8 @@ class Workspace:
         self.verify_confirm.set(False)
         self.clear_pref_error()
         self.preferences()
+        if (self._pref_readings[1][0] or {}).get("config") == current:
+            self._rollback_review = None
         msg = "已记录回退依据（仅记录依据，不改变已保存偏好）；依据：用户勾选确认。"
         warnings = prefstore.describe_warnings(result)
         if warnings:
@@ -1107,6 +1114,12 @@ class Workspace:
             self.app.status.set(msg)
             self.preferences()
             return
+        if self._rollback_review:
+            # 失败后的自动刷新不等于用户已经看过新值。连点不能越过冲突。
+            self.preferences()
+            self.show_pref_error(prefstore.BASIS_CHANGED)
+            self.app.status.set(prefstore.BASIS_CHANGED)
+            return
         target = snapshot["config"]
         if not any(target.values()):
             msg = "无法回退：已验证配置没有模型路径；当前设置保持不变。"
@@ -1114,7 +1127,7 @@ class Workspace:
             self.app.status.set(msg)
             self.preferences()
             return
-        result = prefstore.validate_config(target)
+        result = self.app._check_settings(target)
         if not result["ok"]:
             msg = ("无法回退：已验证配置已不可用（" + prefstore.describe(result)
                    + "）；当前设置保持不变。")
@@ -1127,6 +1140,8 @@ class Workspace:
         ok, error = prefstore.save_preferences(
             PREFS_FILE, target, expected=self.app._prefs_revision, source=source)
         if not ok:
+            if error == prefstore.BASIS_CHANGED:
+                self._rollback_review = "refresh"
             msg = (error if error in (prefstore.BASIS_CHANGED, prefstore.PREF_CHANGED) else
                    f"回退失败：无法写入偏好文件（{error}）；当前已保存值保持不变。")
             self.show_pref_error(msg)
@@ -1142,6 +1157,21 @@ class Workspace:
                 "actual-run": "实际运行"}.get(basis["kind"], basis["kind"])
         self.app.status.set(
             f"已回退到已验证可用配置（{kind}：{basis['text']}）；原版配置未变。")
+
+    def _observe_backup(self, snapshot, version):
+        """保留上次可读的完整路径，错误读取不能消除待核对状态。"""
+        if self.backup_window is not None and self._good_revision != version:
+            self._close_window(self.backup_window)
+        self._good_revision = version
+        if snapshot is None:
+            return
+        before, after = self._last_backup_config, snapshot["config"]
+        if before and before != after:
+            if self._pref_label(before) == self._pref_label(after):
+                self._rollback_review = "paths"
+            elif not self._rollback_review:
+                self._rollback_review = "refresh"
+        self._last_backup_config = after
 
     def preferences(self, *, refresh=True):
         """更新偏好提示并返回同一次读取的已保存路径，供写入冲突时核对。"""
@@ -1177,9 +1207,7 @@ class Workspace:
             if refresh or not hasattr(self, "_pref_readings"):
                 prefs, self._disk_revision = prefstore.read_preferences(PREFS_FILE)
                 backup, version = prefstore.read_known_good(KNOWN_GOOD_FILE)
-                if self.backup_window is not None and self._good_revision != version:
-                    self._close_window(self.backup_window)
-                self._good_revision = version
+                self._observe_backup(backup[0], version)
                 self._pref_readings = prefs, backup
                 # 刷新只更新提示。只有表单已与磁盘一致才可更新保存基准。
                 if prefs[0] == current:
@@ -1238,6 +1266,10 @@ class Workspace:
             lines.extend(("", label, config[key] or "未填写"))
         self.backup_window, self.backup_body = self._make_readonly(
             "核对回退路径（只读）", "\n".join(lines))
+        self._rollback_review = None
+        if self.pref_error.cget("text") == prefstore.BASIS_CHANGED:
+            self.clear_pref_error()
+            self.app.status.set("请核对完整路径。如需回退，请再点「回退到已验证配置」。")
 
     def scope(self, kind):
         a = self.app
