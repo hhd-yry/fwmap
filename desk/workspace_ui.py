@@ -929,6 +929,16 @@ class Workspace:
             a.log.tag_configure(name, foreground=color)
 
     def footer(self, a):
+        # 等待状态放在各页签之外，不随表单一起锁定。
+        self.wait_bar = tk.Frame(a, bg="#e7f5f2", padx=18, pady=6)
+        self.wait_message = tk.StringVar(a, "")
+        self.cancel_wait = ttk.Button(self.wait_bar, text="取消等待",
+                                      command=a._m2_cancel_wait)
+        self.cancel_wait.pack(side="right")
+        ttk.Button(self.wait_bar, text="资源详情…", command=a._m2_open_panel).pack(
+            side="right", padx=8)
+        self.label(self.wait_bar, textvariable=self.wait_message, color=TEAL,
+                   width=1).pack(side="left", fill="x", expand=True)
         self.foot = self.row(a, bg=PAPER, padx=18, pady=10)
         a.pb = ttk.Progressbar(a, mode="indeterminate")
         a.b_report_open = ttk.Button(self.foot, text="打开报告", command=a._open_report, state="disabled")
@@ -937,6 +947,15 @@ class Workspace:
         a.b_stop.pack(side="right", padx=8)
         self.label(self.foot, textvariable=a.status, color=INK, width=1).pack(fill="x", expand=True)
         self.label(self.foot, textvariable=self.current, width=1).pack(fill="x", expand=True)
+
+    def wait_notice(self, text: str, *, preflight=False):
+        self.wait_message.set(text)
+        if not text:
+            self.wait_bar.pack_forget()
+            return
+        self.cancel_wait.configure(text="取消预检" if preflight else "取消等待")
+        if not self.wait_bar.winfo_manager():
+            self.wait_bar.pack(before=self.body, fill="x")
 
     def show(self, key):
         if self.page and self.page != key:

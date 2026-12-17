@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -49,6 +50,25 @@ class SlowSampler(FakeSampler):
         return super().sample()
 
 
+class HeldSampler:
+    """让测试精确控制旧读数返回的时间，不依赖机器速度。"""
+
+    def __init__(self, sample):
+        self.value = sample
+        self.entered = threading.Event()
+        self.allow = threading.Event()
+        self.done = threading.Event()
+        self.calls = 0
+
+    def sample(self):
+        self.calls += 1
+        self.entered.set()
+        if not self.allow.wait(3):
+            raise TimeoutError("测试未放行")
+        self.done.set()
+        return self.value
+
+
 class M2UITests(unittest.TestCase):
     """只测界面接线；不读本机 GPU、不启动真实任务。"""
 
@@ -57,6 +77,9 @@ class M2UITests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.out = Path(tmp.name).resolve()
         self.errors = []
+        confirm = patch.object(desktop.messagebox, "askokcancel", return_value=False)
+        self.confirm = confirm.start()
+        self.addCleanup(confirm.stop)
         for item in (
             patch.object(desktop, "PREFS", self.out / "preferences.json"),
             patch.object(desktop, "KNOWN_GOOD", self.out / "preferences.known-good.json"),
@@ -147,6 +170,202 @@ class M2UITests(unittest.TestCase):
             time.sleep(0.01)
         self.fail("异步资源检查未在时限内完成")
 
+    def hold_read(self):
+        sampler = HeldSampler(make_sample())
+        self.addCleanup(sampler.allow.set)
+        self.a.m2.sampler = sampler
+        return sampler
+
+    def test_refresh_is_responsive_single_and_cannot_replace_newer_reading(self):
+        a = self.a
+        held = self.hold_read()
+        a._m2_open_panel()
+        self.assertTrue(held.entered.wait(1))
+        panel = a.m2_panel
+        self.assertTrue(panel.buttons["refresh"].instate(["disabled"]))
+        panel.refresh_sample()
+        self.assertEqual(held.calls, 1)
+        a.after(0, panel.buttons["hide"].invoke)
+        a.update()
+        self.assertFalse(panel.winfo_ismapped())
+        self.assertFalse(held.done.is_set())
+        self.assertEqual(held.calls, 1)
+        self._fake([make_sample(used=7900, free=288)])
+        a._m2_drill()
+        a._m2_stop_timer()
+        a._m2_refresh_sample()
+        self._pump_check()
+        self.assertFalse(a.m2.last_eval.sufficient)
+        held.allow.set()
+        self.assertTrue(held.done.wait(1))
+        a.update()
+        self.assertFalse(a.m2.last_eval.sufficient)
+        a._m2_cancel_wait()
+
+    def test_preflight_can_be_cancelled_from_another_page_before_read_returns(self):
+        a = self.a
+        self._enable()
+        held = self.hold_read()
+        calls = self._patch_base_start()
+        with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
+            a.llm.set(True)
+            a._start("auto")
+            self.assertTrue(held.entered.wait(1))
+            a._start("auto")
+            self.assertEqual(held.calls, 1)
+            self.assertTrue(a._m2_prechecking)
+            a.workspace.show("history")
+            a.update()
+            self.assertEqual(a.workspace.wait_bar.winfo_manager(), "pack")
+            self.assertEqual(a.workspace.cancel_wait.cget("text"), "取消预检")
+            a.workspace.cancel_wait.invoke()
+            self.assertEqual(a._m2_form_states, {})
+            self.assertFalse(a.workspace.wait_bar.winfo_manager())
+            held.allow.set()
+            self.assertTrue(held.done.wait(1))
+            a.update()
+            self.assertEqual(calls, [])
+            self.assertIsNone(a.m2.last_sample)
+            self.assertIn("已取消预检", a.status.get())
+
+    def test_preflight_change_and_toggle_off_both_stop(self):
+        a = self.a
+        self._enable()
+        calls = self._patch_base_start()
+        with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
+            a.llm.set(True)
+            for source in ("config", "toggle"):
+                held = self.hold_read()
+                a._start("auto")
+                self.assertTrue(held.entered.wait(1))
+                if source == "config":
+                    a.host_only.set(not a.host_only.get())
+                else:
+                    a.m2_enabled.set(False)
+                    a._m2_toggle()
+                held.allow.set()
+                self.assertTrue(held.done.wait(1))
+                self._pump_check()
+                self.assertFalse(a._m2_prechecking)
+                self.assertEqual(a._m2_form_states, {})
+                self.assertEqual(calls, [])
+
+    def test_hidden_panel_retains_wait_and_global_cancel_across_tabs(self):
+        a = self.a
+        self._enable()
+        _, sampler = self._fake([make_sample(used=7900, free=288), make_sample()])
+        calls = self._patch_base_start()
+        with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
+            a.llm.set(True)
+            a._start("auto")
+            self._pump_check()
+        a._m2_stop_timer()
+        panel = a.m2_panel
+        before = a.m2.session.checks_left
+        panel.buttons["hide"].invoke()
+        self.assertTrue(a.m2.in_wait)
+        self.assertIn("自动开始", a.workspace.wait_message.get())
+        a._m2_open_panel()
+        self.assertEqual(sampler.calls, 1)
+        need = a.m2.need_vram_gb
+        panel.vars["need"].set("16")
+        panel._apply_need()
+        a._m2_set_need(16)
+        with patch.object(a.m2, "estimate_need", side_effect=AssertionError("等待中重估")):
+            a._m2_refresh_sample()
+            self._pump_check()
+        self.assertEqual(a.m2.need_vram_gb, need)
+        self.assertEqual(a.m2.session.checks_left, before)
+        self.assertTrue(a.m2.in_wait)
+        self.assertEqual(calls, [])
+        a._m2_pause()
+        panel.close()
+        self.assertIn("暂停", a.workspace.wait_message.get())
+        for key in ("log", "history", "settings", "files", "new"):
+            a.workspace.show(key)
+            self.assertEqual(a.workspace.wait_bar.winfo_manager(), "pack")
+            self.assertTrue(a.workspace.cancel_wait.instate(["!disabled"]))
+        a.workspace.cancel_wait.invoke()
+        self.assertFalse(a.m2.in_wait)
+        self.assertFalse(a.workspace.wait_bar.winfo_manager())
+        self.assertEqual(a._m2_form_states, {})
+        self.assertEqual(calls, [])
+
+    def test_drill_limit_and_hide_reopen_keep_cancel_accessible(self):
+        a = self.a
+        clock, sampler = self._fake([])
+        a._m2_drill()
+        a._m2_stop_timer()
+        self.assertIn("不会启动", a.workspace.wait_message.get())
+        a.m2_panel.close()
+        clock.advance(65)
+        a._m2_tick()
+        self.assertIn("已到上限", a.workspace.wait_message.get())
+        a._m2_open_panel()
+        self.assertEqual(sampler.calls, 0)
+        self.assertIn("已到上限", a.m2_panel.vars["hide_note"].get())
+        a.m2_panel.close()
+        a.workspace.cancel_wait.invoke()
+        self.assertFalse(a.m2.in_wait)
+        self.assertFalse(a.workspace.wait_bar.winfo_manager())
+
+    def test_late_read_only_refresh_does_not_consume_or_replace_due_check(self):
+        a = self.a
+        clock, _ = self._fake([])
+        a._m2_drill()
+        a._m2_stop_timer()
+        before = a.m2.session.checks_left
+        held = self.hold_read()
+        a._m2_refresh_sample()
+        self.assertTrue(held.entered.wait(1))
+        a.m2.sampler = FakeSampler([make_sample(used=7900, free=288)])
+        clock.advance(5)
+        a._m2_tick()
+        self._pump_check()
+        a._m2_stop_timer()
+        held.allow.set()
+        self.assertTrue(held.done.wait(1))
+        a.update()
+        self.assertEqual(a.m2.session.checks_left, before - 1)
+        self.assertTrue(a.m2.in_wait)
+        self.assertFalse(a.m2.last_eval.sufficient)
+        a._m2_cancel_wait()
+
+    def test_close_main_window_during_preflight_discards_pending_read(self):
+        a = self.a
+        self._enable()
+        held = self.hold_read()
+        calls = self._patch_base_start()
+        with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
+            a.llm.set(True)
+            a._start("auto")
+            self.assertTrue(held.entered.wait(1))
+            worker = a._m2_check_thread
+            a._on_close()
+            held.allow.set()
+            worker.join(timeout=2)
+        self.assertFalse(worker.is_alive())
+        self.assertEqual(calls, [])
+        self.assertIsNone(a.m2.last_sample)
+        self.assertIsNone(a._m2_poll_id)
+        self.assertFalse(a._m2_prechecking)
+
+    def test_background_refresh_timeout_is_display_only(self):
+        a = self.a
+        held = self.hold_read()
+        a._m2_open_panel()
+        self.assertTrue(held.entered.wait(1))
+        a._m2_deadline = 0
+        self._pump_check()
+        self.assertIn("超时", a.m2.last_error)
+        self.assertIsNone(a.m2.last_sample)
+        self.assertTrue(a.m2_panel.buttons["refresh"].instate(["!disabled"]))
+        self.confirm.assert_not_called()
+        held.allow.set()
+        self.assertTrue(held.done.wait(1))
+        a.update()
+        self.assertIsNone(a.m2.last_sample)
+
     def test_new_page_has_trial_controls_off_by_default(self):
         a = self.a
         self.assertFalse(a.m2_enabled.get())
@@ -170,7 +389,8 @@ class M2UITests(unittest.TestCase):
         self.assertIsNone(a.m2_panel)
         self.assertFalse(a._m2_track_next)
 
-    def test_unknown_reading_does_not_wait_and_starts_manual_path(self):
+    def test_unknown_reading_starts_manual_path_only_after_confirmation(self):
+        self.confirm.return_value = True
         a = self.a
         self._enable()
         clock, sampler = self._fake([make_sample(smi_rc=1)])
@@ -178,12 +398,47 @@ class M2UITests(unittest.TestCase):
         with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
             a.llm.set(True)
             a._start("auto")
+            self._pump_check()
         self.assertEqual(calls, ["auto"])
         self.assertEqual(sampler.calls, 1)
         self.assertFalse(a.m2.in_wait)
+        self.confirm.assert_called_once()
+        self.assertEqual(self.confirm.call_args.kwargs["default"], "cancel")
         self.assertIn("未知", a.m2_compact.get())
         self.assertTrue(a._m2_track_next)
         a._m2_stop_timer()
+
+    def test_unknown_or_failed_reading_cancel_never_starts(self):
+        a = self.a
+        self._enable()
+        self._fake([make_sample(smi_rc=1), RuntimeError("unavailable")])
+        calls = self._patch_base_start()
+        with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
+            a.llm.set(True)
+            for _ in range(2):
+                a._start("auto")
+                self._pump_check()
+                self.assertFalse(a._m2_prechecking)
+                self.assertEqual(a._m2_form_states, {})
+                self.assertFalse(a._m2_track_next)
+                self.assertFalse(a.m2.in_wait)
+                self.assertFalse(a.workspace.wait_bar.winfo_manager())
+        self.assertEqual(self.confirm.call_count, 2)
+        self.assertEqual(calls, [])
+
+    def test_cancel_while_confirming_unknown_reading_invalidates_confirmation(self):
+        a = self.a
+        self._enable()
+        self._fake([make_sample(smi_rc=1)])
+        calls = self._patch_base_start()
+        self.confirm.side_effect = lambda *args, **kw: a._m2_cancel_wait() or True
+        with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
+            a.llm.set(True)
+            a._start("auto")
+            self._pump_check()
+        self.assertEqual(calls, [])
+        self.assertFalse(a._m2_prechecking)
+        self.assertFalse(a._m2_track_next)
 
     def test_sufficient_reading_starts_without_waiting(self):
         a = self.a
@@ -193,6 +448,7 @@ class M2UITests(unittest.TestCase):
         with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
             a.llm.set(True)
             a._start("auto")
+            self._pump_check()
         self.assertEqual(calls, ["auto"])
         self.assertEqual(sampler.calls, 1)
         self.assertFalse(a.m2.in_wait)
@@ -212,6 +468,7 @@ class M2UITests(unittest.TestCase):
         with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
             a.llm.set(True)
             a._start("auto")
+            self._pump_check()
             self.assertEqual(calls, [])
             self.assertTrue(a.m2.in_wait)
             self.assertIsNotNone(a.m2_panel)
@@ -265,6 +522,7 @@ class M2UITests(unittest.TestCase):
         with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
             a.llm.set(True)
             a._start("report")
+            self._pump_check()
             self.assertTrue(a.m2.in_wait)
             a._m2_stop_timer()
             a._m2_direct_start()
@@ -280,6 +538,7 @@ class M2UITests(unittest.TestCase):
         _, sampler = self._fake([make_sample()])
         calls = self._patch_base_start()
         a._m2_open_panel()
+        self._pump_check()
         self.assertEqual(sampler.calls, 1)
         panel = a.m2_panel
         a.update_idletasks()
@@ -379,6 +638,7 @@ class M2UITests(unittest.TestCase):
         a.llm.set(True)
         with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
             a._start("auto")
+            self._pump_check()
         self.assertEqual(calls, ["auto"])
         self.assertEqual(sampler.calls, 2)
         self.assertFalse(a.m2.drill_done)
@@ -475,6 +735,7 @@ class M2UITests(unittest.TestCase):
         with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
             a.llm.set(True)
             a._start("auto")
+            self._pump_check()
             self.assertTrue(a.m2.in_wait)
             a.m2_enabled.set(False)
             a._m2_toggle()
@@ -496,6 +757,7 @@ class M2UITests(unittest.TestCase):
         with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
             a.llm.set(True)
             a._start("auto")
+            self._pump_check()
         self.assertTrue(a.m2.in_wait)
         a._m2_stop_timer()
         clock.advance(5)
@@ -505,8 +767,11 @@ class M2UITests(unittest.TestCase):
 
     def test_cancel_during_slow_check_prevents_auto_start(self):
         clock, sampler, calls = self._slow_wait_started()
-        time.sleep(0.02)
+        worker = self.a._m2_check_thread
         self.a._m2_cancel_wait()
+        worker.join(timeout=2)
+        self.assertFalse(worker.is_alive())
+        self.assertEqual(sampler.calls, 2)
         self.assertEqual(calls, [])
         self.assertFalse(self.a.m2.in_wait)
         self.assertEqual(self.a.m2.session.action.value, "已取消等待")
@@ -542,6 +807,7 @@ class M2UITests(unittest.TestCase):
         with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
             a.llm.set(True)
             a._start("auto")
+            self._pump_check()
             self.assertTrue(a.m2.in_wait)
             a.target.set(str(other))
             a.llm.set(False)

@@ -59,6 +59,9 @@ class SimpleApp(app.App):
         self._m2_output_at_start = None
         self._m2_config_snapshot = {}
         self._m2_form_states = {}
+        self._m2_probe = None
+        self._m2_read_kind = ""
+        self._m2_poll_id = None
         self._m2_check_queue = None
         self._m2_check_request = None
         self._m2_check_thread = None
@@ -96,6 +99,8 @@ class SimpleApp(app.App):
     def _on_close(self):
         """关闭主窗口前撤销等待/定时器，避免销毁后还自动启动任务。"""
         self._m2_closing = True
+        self._m2_discard_sample()
+        self._m2_probe = None
         try:
             if self.m2.in_wait:
                 self.m2.cancel_wait()
@@ -277,6 +282,11 @@ class SimpleApp(app.App):
                 self._m2_skip_preflight = False
                 self._m2_track_next = False
             return
+        if self._m2_prechecking:
+            self.status.set("预检正在进行，重复点击不会再次开始。")
+            return
+        if self._m2_read_kind == "refresh":
+            self._m2_discard_sample()
         if self._m2_skip_preflight:
             # 等待/直接开始路径已经获准：不再二次预检，只启动一次。
             self._m2_skip_preflight = False
@@ -296,13 +306,10 @@ class SimpleApp(app.App):
             self.m2.release = None
             self.m2.existing_result_path = ""
             self.m2.clear_finished_wait()
+            self._m2_track_next = False
             if self._m2_should_gate(mode):
-                if self._m2_preflight(mode) == "wait":
-                    return
-            self._m2_track_next = bool(self._m2_tracking_applicable(mode))
-            if self._m2_track_next:
-                self._m2_track_started_at = time.time()
-                self.m2.release = None
+                self._m2_preflight(mode)
+                return
         if mode in ("auto", "report", "vm", "doctor"):
             self.workspace.start_stages(mode)
         # Environment checks do not generate a report of their own.
@@ -362,10 +369,30 @@ class SimpleApp(app.App):
         self._m2_changed()
 
     # ------------------------------------------------------------ 资源等待（M2）
+    @property
+    def _m2_prechecking(self):
+        return self._m2_probe is not None
+
+    def _m2_notice(self):
+        if self._m2_prechecking:
+            return "资源预检中，隐藏后仍会继续"
+        ctrl = self.m2
+        if not ctrl.in_wait:
+            return ""
+        if ctrl.session.action is rs.WaitAction.PAUSED:
+            return "已暂停检查，隐藏不会恢复"
+        if ctrl.session.action is rs.WaitAction.LIMIT:
+            return "已到上限，自动检查已停止"
+        if ctrl.task_mode is None:
+            return "等待演练中，不会启动任务"
+        return "资源等待中，隐藏后达标仍会自动开始"
+
     def _m2_changed(self):
         if not hasattr(self, "m2"):
             return
         self._m2_update_compact()
+        if hasattr(self, "workspace"):
+            self.workspace.wait_notice(self._m2_notice(), preflight=self._m2_prechecking)
         panel = getattr(self, "m2_panel", None)
         if panel is not None:
             try:
@@ -378,7 +405,9 @@ class SimpleApp(app.App):
         if not hasattr(self, "m2_compact") or not hasattr(self, "m2"):
             return
         c = self.m2
-        if c.in_wait and c.session is not None:
+        if self._m2_prechecking:
+            text = "正在预检资源，可取消"
+        elif c.in_wait and c.session is not None:
             s = c.session
             text = (f"资源等待：{c.wait_stage_label} · 剩余 {s.checks_left} 次/"
                     f"{s.time_left:.0f} 秒")
@@ -444,7 +473,11 @@ class SimpleApp(app.App):
 
     def _m2_toggle(self):
         self.m2.enabled = bool(self.m2_enabled.get())
+        if not self.m2.enabled and self._m2_prechecking:
+            self._m2_abort_preflight("已关闭等待试用，预检已取消。")
+            return
         if not self.m2.enabled and self.m2.in_wait:
+            self._m2_discard_sample()
             self.m2.cancel_wait()
             self._m2_stop_timer()
             self._m2_unlock_form()
@@ -453,22 +486,24 @@ class SimpleApp(app.App):
         self._m2_changed()
 
     def _m2_set_need(self, value):
+        if self.m2.in_wait or self._m2_prechecking or self._m2_busy():
+            return
         self.m2.set_need_override(value, model_path=self.model.get().strip())
         self._m2_changed()
 
     def _m2_recalc_need(self):
+        if self.m2.in_wait or self._m2_prechecking or self._m2_busy():
+            return
         self.m2.set_need_override(None, model_path=self.model.get().strip())
         self._m2_changed()
         self.status.set("已按当前模型重算试用显存门槛：" + self.m2.need_source)
 
     def _m2_refresh_sample(self):
-        self.m2.estimate_need(self.model.get().strip())
-        self.m2.refresh()
-        self._m2_changed()
-        if self.m2.last_eval is not None:
-            self.status.set("已刷新实机读数（只读）：" + self.m2.last_eval.summary())
-        elif self.m2.last_error:
-            self.status.set("实机读数失败：" + self.m2.last_error)
+        if self._m2_check_thread is not None or self._m2_prechecking:
+            return
+        if not self.m2.in_wait and not self._m2_busy():
+            self.m2.estimate_need(self.model.get().strip())
+        self._m2_begin_async_check(kind="refresh")
 
     def _m2_open_panel(self):
         if getattr(self, "m2_panel", None) is None:
@@ -477,7 +512,7 @@ class SimpleApp(app.App):
         else:
             self.m2_panel.deiconify()
             self.m2_panel.lift()
-        if self.m2.in_wait:
+        if self.m2.in_wait or self._m2_prechecking or self._m2_check_thread is not None:
             self.m2_panel.refresh()
         else:
             self.m2_panel.refresh_sample()
@@ -500,8 +535,9 @@ class SimpleApp(app.App):
         if not self.m2.needs_timer:
             self._m2_changed()
             return
-        if self._m2_check_thread is not None:
-            self.after(100, self._m2_poll_async_check)
+        # 刷新仅供查看。达到检查时间时弃用旧刷新，避免手动刷新拖延计时。
+        if self._m2_read_kind == "wait":
+            self._m2_start_timer()
             return
         request = self.m2.poll_check()
         if request is None:
@@ -509,52 +545,71 @@ class SimpleApp(app.App):
             if self.m2.needs_timer:
                 self._m2_start_timer()
             return
+        if self._m2_read_kind == "refresh":
+            self._m2_discard_sample()
         self._m2_begin_async_check(request)
 
-    def _m2_begin_async_check(self, request, *, manual=False):
-        """采样放工作线程；主线程继续处理暂停/取消/关窗，结果回来再校验。"""
-        self._m2_check_request = request
-        self._m2_manual_async = bool(manual)
-        self._m2_check_queue = queue.Queue()
+    def _m2_discard_sample(self):
+        """只撤销 UI 接收端。后台只读操作可自行结束，旧结果不能写进新一轮队列。"""
+        if self._m2_poll_id is not None:
+            self.after_cancel(self._m2_poll_id)
+            self._m2_poll_id = None
+        self._m2_read_kind = ""
+        self._m2_check_queue = None
+        self._m2_check_thread = None
+        self._m2_check_request = None
+        self._m2_manual_async = False
+
+    def _m2_begin_async_check(self, request=None, *, manual=False, kind="wait"):
+        """每次读取使用独立队列。工作线程不访问窗口、配置或控制器。"""
+        if self._m2_closing or self._m2_check_thread is not None:
+            return
+        events = queue.Queue()
+        sampler = self.m2.sampler
 
         def work():
             try:
-                sample = self.m2.sampler.sample()
+                events.put((sampler.sample(), ""))
             except Exception as exc:  # noqa: BLE001
-                self._m2_check_queue.put(
-                    ("error", f"{type(exc).__name__}: {exc}"))
-                return
-            self._m2_check_queue.put(("sample", sample))
+                events.put((None, f"{type(exc).__name__}: {exc}"))
 
+        self._m2_read_kind = kind
+        self._m2_check_request = request
+        self._m2_manual_async = bool(manual)
+        self._m2_check_queue = events
+        self._m2_deadline = time.monotonic() + self.m2.policy.check_timeout_seconds
         self._m2_check_thread = threading.Thread(target=work, daemon=True)
-        self._m2_check_thread.start()
-        self.status.set("正在检查资源（只读）…")
-        self.after(80, self._m2_poll_async_check)
+        try:
+            self._m2_check_thread.start()
+        except RuntimeError as exc:
+            events.put((None, str(exc)))
+        if kind != "refresh":
+            self.status.set("正在预检资源，可取消。" if kind == "preflight" else "正在检查资源（只读）…")
+        self._m2_poll_id = self.after(60, self._m2_poll_async_check)
+        self._m2_changed()
 
     def _m2_poll_async_check(self):
-        if self._m2_closing or not self.winfo_exists():
+        self._m2_poll_id = None
+        if self._m2_closing or self._m2_check_queue is None:
             return
-        events = self._m2_check_queue
-        if events is None:
-            return
-        try:
-            kind, payload = events.get_nowait()
-        except queue.Empty:
-            self.after(80, self._m2_poll_async_check)
-            return
-        request = self._m2_check_request
-        manual = self._m2_manual_async
-        self._m2_check_queue = None
-        self._m2_check_request = None
-        self._m2_check_thread = None
-        self._m2_manual_async = False
-        if request is None:
-            self._m2_changed()
-            return
-        if kind == "sample":
-            result = self.m2.accept_sample(request, payload)
+        if time.monotonic() >= self._m2_deadline:
+            sample, error = None, "采样超时"
         else:
-            result = self.m2.accept_sample(request, None, error=str(payload))
+            try:
+                sample, error = self._m2_check_queue.get_nowait()
+            except queue.Empty:
+                self._m2_poll_id = self.after(60, self._m2_poll_async_check)
+                return
+        request, manual = self._m2_check_request, self._m2_manual_async
+        kind = self._m2_read_kind
+        self._m2_discard_sample()
+        if kind == "refresh":
+            self.m2.set_reading(sample, error=error)
+            return
+        if kind == "preflight":
+            self._m2_finish_preflight(sample, error)
+            return
+        result = self.m2.accept_sample(request, sample, error=error)
         if result == "blocked":
             reason = getattr(self, "_m2_block_reason", "")
             text = {
@@ -575,20 +630,54 @@ class SimpleApp(app.App):
             self._m2_start_timer()
 
     def _m2_preflight(self, mode):
-        if self.m2.in_wait:
-            self._m2_open_panel()
-            return "wait"
         self.m2.estimate_need(self.model.get().strip())
-        sample = self.m2.sample_now()
-        evaluation = self.m2.last_eval
+        self._m2_probe = self._m2_snapshot_config(mode)
+        self._m2_lock_form(True)
+        self._m2_begin_async_check(kind="preflight")
+
+    def _m2_abort_preflight(self, message):
+        self._m2_discard_sample()
+        self._m2_probe = None
+        self._m2_unlock_form()
+        self.status.set(message)
         self._m2_changed()
-        if sample is None or evaluation is None or not evaluation.known:
-            self._log("[i] 资源读数未知，未启用等待（试用）；按原手动路径开始。\n", "dim")
-            self.status.set("资源读数未知，未启用等待；按手动方式开始。")
-            return "proceed"
-        if evaluation.sufficient:
-            self._log(f"[i] 资源满足试用门槛（{evaluation.summary()}）；直接开始。\n", "dim")
-            return "proceed"
+
+    def _m2_valid_probe(self, snapshot):
+        if snapshot is None or snapshot is not self._m2_probe or self._m2_closing:
+            return False
+        mode = snapshot["mode"]
+        if (self._m2_busy() or not self.m2_enabled.get()
+                or snapshot != self._m2_snapshot_config(mode)
+                or not self._m2_should_gate(mode)):
+            self._m2_abort_preflight("配置或任务状态已变化，预检已取消。请重新发起。")
+            return False
+        return True
+
+    def _m2_finish_preflight(self, sample, error):
+        snapshot = self._m2_probe
+        if not self._m2_valid_probe(snapshot):
+            return
+        self.m2.set_reading(sample, error=error)
+        evaluation = self.m2.last_eval
+        if evaluation is None or not evaluation.known:
+            proceed = messagebox.askokcancel(
+                "无法确认空闲显存",
+                "未取得可靠读数，无法判断是否达到试用门槛。\n"
+                "确定会跳过本次等待并手动开始，取消则保留当前设置。",
+                parent=self, default=messagebox.CANCEL)
+            # 模态窗口仍会处理其他窗口事件，返回后必须再次核对。
+            if not self._m2_valid_probe(snapshot):
+                return
+            if not proceed:
+                self._m2_abort_preflight("资源读数未知，已取消预检，未启动任务。")
+                return
+        mode = snapshot["mode"]
+        self._m2_probe = None
+        if evaluation is None or not evaluation.known or evaluation.sufficient:
+            self._m2_unlock_form()
+            self._m2_skip_preflight = True
+            self._start(mode)
+            return
         report = ""
         try:
             report = self._find_report() or ""
@@ -596,7 +685,7 @@ class SimpleApp(app.App):
             report = ""
         self.m2.existing_result_path = report if report and os.path.isfile(report) else ""
         label = Path(self.target.get().strip()).name or "当前任务"
-        self._m2_config_snapshot = self._m2_snapshot_config(mode)
+        self._m2_config_snapshot = snapshot
         self._m2_block_reason = ""
         started = self.m2.begin_wait(
             task_mode=mode, label=label,
@@ -605,16 +694,14 @@ class SimpleApp(app.App):
             on_ready=self._m2_ready_to_start)
         if not started:
             self._m2_config_snapshot = {}
-            self._m2_open_panel()
-            self.status.set("已有等待在进行；请先继续/取消等待或直接开始。")
-            return "wait"
-        self._m2_lock_form(True)
+            self._m2_unlock_form()
+            self._m2_changed()
+            return
         self._m2_open_panel()
         self._m2_start_timer()
         self.status.set("资源未达试用门槛，已开始等待（试用）；可暂停、取消或直接开始。")
         self._log("[i] 资源未达试用门槛；已开始等待（试用，最多 12 次/60 秒），"
                   "可暂停、取消或直接开始。\n", "dim")
-        return "wait"
 
     def _m2_ready_to_start(self, mode):
         if self.workspace.running or self.proc:
@@ -637,6 +724,10 @@ class SimpleApp(app.App):
         self._start(mode)
 
     def _m2_drill(self):
+        if self._m2_prechecking:
+            return
+        if self._m2_read_kind == "refresh":
+            self._m2_discard_sample()
         if self.workspace.running or self.proc:
             self.status.set("任务运行中，不能开始等待演练。")
             return
@@ -655,6 +746,9 @@ class SimpleApp(app.App):
 
     def _m2_pause(self):
         if self.m2.pause():
+            # 会话已使在途检查失效，保留其接收端直至返回，避免恢复时重复采样。
+            if self._m2_read_kind == "refresh":
+                self._m2_discard_sample()
             self._m2_stop_timer()
             self.status.set("已暂停检查；剩余次数与时间冻结，在途检查失效。")
         self._m2_changed()
@@ -680,7 +774,11 @@ class SimpleApp(app.App):
         self._m2_changed()
 
     def _m2_cancel_wait(self):
+        if self._m2_prechecking:
+            self._m2_abort_preflight("已取消预检，不会自动开始。")
+            return
         if self.m2.cancel_wait():
+            self._m2_discard_sample()
             self._m2_stop_timer()
             self._m2_unlock_form()
             self._m2_config_snapshot = {}
@@ -695,6 +793,7 @@ class SimpleApp(app.App):
             return
         snapshot = self._m2_config_snapshot
         if not snapshot or not self._m2_config_matches(snapshot):
+            self._m2_discard_sample()
             self.m2.cancel_wait()
             self._m2_stop_timer()
             self._m2_unlock_form()
@@ -703,6 +802,7 @@ class SimpleApp(app.App):
             self._m2_changed()
             return
         self._m2_stop_timer()
+        self._m2_discard_sample()
         started = self.m2.direct_start()
         if started:
             self._log("[i] 用户在等待中选择了“直接开始任务”；取消等待，按手动路径启动一次。\n", "dim")

@@ -327,16 +327,18 @@ class M2FlowController:
         try:
             sample = self.sampler.sample()
         except Exception as exc:  # noqa: BLE001
-            self.last_sample = None
-            self.last_eval = None
-            self.last_error = f"{type(exc).__name__}: {exc}"
-            self.notify()
+            self.set_reading(None, error=f"{type(exc).__name__}: {exc}")
             return None
-        self.last_sample = sample
-        self.last_error = ""
-        self.last_eval = evaluate_wait(sample, need_vram_gb=self.need_vram_gb)
-        self.notify()
+        self.set_reading(sample)
         return sample
+
+    def set_reading(self, sample: ResourceSample | None, *, error: str = "") -> None:
+        """主线程更新显示，不消费等待机会，不改变任务状态。"""
+        self.last_sample = sample
+        self.last_error = error if sample is None else ""
+        self.last_eval = None
+        self._recompute_eval()
+        self.notify()
 
     def refresh(self) -> WaitEvaluation | None:
         """手动刷新读数；不当作等待检查结果，不启动任务。"""

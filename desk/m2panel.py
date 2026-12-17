@@ -83,8 +83,10 @@ class M2Panel(tk.Toplevel):
                  font=(self.ui, 14, "bold")).pack(side="left")
         tk.Label(header, text="实机只读 · 试用", bg="#e7f5f2", fg=TEAL,
                  font=(self.ui, 9, "bold"), padx=8, pady=2).pack(side="left", padx=(10, 0))
-        tk.Label(header, text="不改默认入口/模型；关闭本窗口不取消等待",
-                 bg=LIGHT, fg=MUTED, font=(self.ui, 9)).pack(side="right")
+        self._button(header, "hide", "隐藏面板", self.close).pack(side="right")
+        self.vars["hide_note"] = tk.StringVar(self, "")
+        tk.Label(header, textvariable=self.vars["hide_note"], bg=LIGHT, fg=MUTED,
+                 font=(self.ui, 9)).pack(side="right", padx=8)
 
         # 1) 实机读数
         _, body, bar = self._card(self, "实机读数（整机，只读）")
@@ -187,6 +189,9 @@ class M2Panel(tk.Toplevel):
 
     # ------------------------------------------------------------------ 动作
     def _apply_need(self) -> None:
+        if self.controller.in_wait or self.app._m2_prechecking or self.app._m2_busy():
+            self.vars["need"].set(f"{self.controller.need_vram_gb:.1f}")
+            return
         raw = self.vars["need"].get().strip()
         try:
             value = float(raw)
@@ -259,19 +264,28 @@ class M2Panel(tk.Toplevel):
             self.vars["release_result"].set(rel.result_text())
 
         in_wait = ctrl.in_wait
-        busy = bool(getattr(self.app, "proc", None)
-                    or getattr(getattr(self.app, "workspace", None), "running", False))
+        preflight = self.app._m2_prechecking
+        sampling = self.app._m2_check_thread is not None
+        busy = self.app._m2_busy() or preflight
+        self.vars["hide_note"].set(self.app._m2_notice() or "隐藏后可从新任务页重开")
+        if preflight:
+            self.vars["wait_state"].set("正在预检资源，可取消。")
+            self.vars["progress"].set("预检尚未结束，任务未启动。")
+        if sampling:
+            self.vars["source"].set("正在读取资源。上方已有读数仅供参考。")
+        self.buttons["cancel"].configure(text="取消预检" if preflight else "取消等待")
+        self.buttons["refresh"].configure(text="读取中…" if sampling else "刷新读数（只读）")
         states = {
             "drill": "normal" if (not in_wait and not busy and not ctrl.needs_timer) else "disabled",
             "pause": "normal" if action in (rs.WaitAction.WAIT, rs.WaitAction.CHECKING) else "disabled",
             "resume": "normal" if action is rs.WaitAction.PAUSED else "disabled",
             "manual": "normal" if (action is rs.WaitAction.LIMIT and s is not None
                                    and s.manual_offered and not s.manual_used
-                                   and s.active_request is None) else "disabled",
-            "cancel": "normal" if in_wait else "disabled",
+                                   and s.active_request is None and not sampling) else "disabled",
+            "cancel": "normal" if (in_wait or preflight) else "disabled",
             "direct": "normal" if (in_wait and ctrl.task_mode is not None) else "disabled",
             "view": "normal" if ctrl.view_available else "disabled",
-            "refresh": "normal",
+            "refresh": "disabled" if (sampling or preflight) else "normal",
             "recalc_need": "normal" if (not in_wait and not busy) else "disabled",
         }
         for key, state in states.items():
