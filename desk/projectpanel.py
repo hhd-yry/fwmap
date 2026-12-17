@@ -40,6 +40,8 @@ class ProjectPanel(tk.Toplevel):
         self.buttons: dict[str, ttk.Button] = {}
         self.vars: dict[str, tk.StringVar] = {}
         self._shown_project_key = ""
+        # 只在第一次列出项目时默认选首行，列表暂时为空也不重置该选择历史。
+        self._last_project_key = None
         self._build()
         self.refresh()
 
@@ -132,7 +134,7 @@ class ProjectPanel(tk.Toplevel):
     def refresh(self) -> None:
         old_project = self._selected_project()
         old_run = self._selected_run()
-        had_rows = bool(self.project_by_iid)
+        previous_key = old_project.input_key if old_project is not None else self._last_project_key
         failed = None
         try:
             window = scan_project_window(self.roots)
@@ -172,23 +174,21 @@ class ProjectPanel(tk.Toplevel):
             self._set_detail("")
             self._update_buttons(None)
             return
-        choose = None
-        if old_project is not None:
-            for iid, project in self.project_by_iid.items():
-                if project.input_key == old_project.input_key:
-                    choose = iid
-                    break
-        if choose is None:
-            if had_rows:
+        if previous_key is None:
+            choose = self.project_tree.get_children()[0]
+        else:
+            choose = next((iid for iid, item in self.project_by_iid.items()
+                           if item.input_key == previous_key), None)
+            if choose is None:
                 self._shown_project_key = ""
                 self._clear_runs()
                 self.vars["head"].set("请重新选择项目")
                 self._invalidate_selection()
                 return
-            choose = self.project_tree.get_children()[0]
         self.project_tree.selection_set(choose)
         self.project_tree.focus(choose)
-        self._show_project(self.project_by_iid[choose], old_run, refreshing=had_rows)
+        self._show_project(self.project_by_iid[choose], old_run,
+                           refreshing=previous_key is not None)
 
     def _selected_project(self):
         if not hasattr(self, "project_tree"):
@@ -215,6 +215,7 @@ class ProjectPanel(tk.Toplevel):
     def _show_project(self, project: ProjectRecord, previous: RunRecord | None = None,
                       *, refreshing: bool = False) -> None:
         self._shown_project_key = project.input_key
+        self._last_project_key = project.input_key
         self.vars["head"].set(f"{project.label}　·　{project.project_id}　·　"
                               f"{project.run_count} 次运行")
         self.vars["sub"].set(project.summary())

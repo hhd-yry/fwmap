@@ -220,20 +220,27 @@ def record_signature(path):
         return None
 
 
-def current_recover_context(folder):
-    """按当前目录重新核对恢复信息；旧上下文不能只凭同目录沿用。"""
+def checked_recover_context(folder):
+    """列表与详情使用同一套只读校验。返回上下文和可单独显示的警告。"""
+    from desk.projectrecord import INVALID_DIRECTORIES, _read_run, directory_list
     try:
+        folder = Path(folder).absolute()
+        if not _safe_dir(folder):
+            return None, INVALID_DIRECTORIES
+        run, _ = _read_run(folder)
+        if not run:
+            return None, INVALID_DIRECTORIES
+        entries, _, warning = directory_list(folder, run)
+        if not entries:
+            return None, warning
         from fwmap import recover
-        diag = recover.load_diagnosis(str(Path(folder)))
-    except Exception:                                        # noqa: BLE001
-        return None
-    candidates = diag.get("candidates") or []
-    unpack = diag.get("unpack") or {}
-    if not candidates or unpack.get("ok"):
-        return None
-    return {"parent": str(Path(folder)),
-            "run_id": str(diag.get("run_id") or ""),
-            "candidates": candidates, "diag": diag}
+        diag = recover.load_diagnosis(str(folder))
+        if diag.get("candidates") != entries or diag.get("run") != run:
+            return None, INVALID_DIRECTORIES
+    except (OSError, ValueError, TypeError, AttributeError, OverflowError, RecursionError):
+        return None, INVALID_DIRECTORIES
+    return {"parent": str(folder), "run_id": str(run.get("run_id") or ""),
+            "candidates": entries, "diag": diag}, ""
 
 
 def _children(parent, prefix=""):
@@ -1322,12 +1329,13 @@ class Workspace:
                 active = one_record(Path(d))
             except Exception as exc:                          # noqa: BLE001
                 error = f"读取记录失败：{type(exc).__name__}: {exc}"
+        warning = ""
         if not self.running:
             if active:
                 # 同路径内容可能已被替换：运行编号与恢复信息都按当前目录重新核对，
                 # 不能只凭路径相同沿用上一条的编号或恢复入口。
                 rid = record_run_id(Path(d))
-                ctx = current_recover_context(Path(d))
+                ctx, warning = checked_recover_context(Path(d))
                 a.recover_context = ctx
                 a.last_run_id = rid or (ctx.get("run_id") if ctx else "") or ""
             elif d:
@@ -1341,7 +1349,10 @@ class Workspace:
             self.detail.set(f"历史记录 · 普通模型加载    {active['model']}       离线文件    {active['exchange']}"
                             f"       目录    {Path(d).name}")
             try:
-                self.summary.set("\n".join(record_lines(Path(d))))
+                lines = list(record_lines(Path(d)))
+                if warning:
+                    lines.insert(0, warning)
+                self.summary.set("\n".join(lines))
             except Exception as exc:                          # noqa: BLE001
                 self.summary.set(f"无法读取该记录的摘要：{type(exc).__name__}: {exc}")
         elif d:

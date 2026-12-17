@@ -19,7 +19,7 @@ if str(ROOT) not in sys.path:
 from desk import prefstore, resourcestate as rs
 from desk.m2flow import M2FlowController, result_manifest
 from desk.projectrecord import classify_import_text
-from desk.workspace_ui import Workspace, one_record  # noqa: E402
+from desk.workspace_ui import Workspace, checked_recover_context, one_record, record_signature  # noqa: E402
 from fwmap import app  # noqa: E402
 
 PREFS = Path(__file__).resolve().with_name("preferences.json")
@@ -275,10 +275,30 @@ class SimpleApp(app.App):
         except Exception:                                     # noqa: BLE001
             report = ""
         self.status.set("记录已打开" if report else "已选择记录，这一份没有可打开的报告。")
-        self._refresh_recover_state()
         self.workspace.archive_changed(str(folder))
         return (self.last_outdir == str(folder) and self.last_run_id == run_id
                 and one_record(Path(folder)) is not None)
+
+    def _refresh_recover_state(self):
+        """简洁版仅允许整份清单通过核对后显示目录选择入口。"""
+        ctx, warning = (checked_recover_context(self.last_outdir)
+                        if self.last_outdir else (None, ""))
+        self.recover_context = ctx
+        self.b_recover.configure(state="normal" if ctx and not self._m2_busy() else "disabled")
+        if warning:
+            self.status.set(warning)
+        return ctx or {}
+
+    def _recover(self):
+        if self._m2_busy() or not self.last_outdir:
+            return
+        signature = record_signature(self.last_outdir)
+        if not signature or signature != self.workspace._record_signature:
+            self.recover_context = None
+            self.b_recover.configure(state="disabled")
+            self.status.set("目录清单已变化或无法读取，请刷新后重新选择记录。")
+            return
+        super()._recover()
 
     def _find_report(self):
         if self.last_mode == "special":

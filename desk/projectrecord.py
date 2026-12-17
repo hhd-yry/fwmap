@@ -132,6 +132,7 @@ class RunRecord:
     external: ExternalMaterials = field(default_factory=ExternalMaterials)
     next_actions: list[str] = field(default_factory=list)
     run_sha256: str = ""
+    unpack_sha256: str = ""
     notes: list[str] = field(default_factory=list)
 
     def stage_text(self) -> str:
@@ -309,18 +310,64 @@ def _stage_result(stage: dict) -> str:
     return "完成" if ok else "未完成"
 
 
-def _candidate_state(unpack: object) -> tuple[int, bool]:
-    """候选目录只接受列表；异常形状按 0 候选，不把整份扫描拖垮。"""
-    if not isinstance(unpack, dict):
-        return 0, False
-    candidates = unpack.get("candidates")
-    if not isinstance(candidates, list) or unpack.get("ok") is not False:
-        return 0, unpack.get("ok") is True
-    valid = sum(1 for item in candidates
-                if isinstance(item, dict)
-                and all(isinstance(item.get(k), str) and item[k].strip()
-                        for k in ("id", "relpath")))
-    return valid, False
+INVALID_DIRECTORIES = "候选目录清单不完整或目录不可用，已停用恢复。仍可查看记录。"
+
+
+def _valid_directory_list(folder: Path, items: object) -> bool:
+    """整份清单须可显示且能定位到归档内实际存在的目录。"""
+    from desk.workspace_ui import _safe_dir
+    if not isinstance(items, list):
+        return False
+    seen = set()
+    for item in items:
+        if not isinstance(item, dict):
+            return False
+        key, rel = item.get("id"), item.get("relpath")
+        if type(key) not in (str, int) or not isinstance(rel, str):
+            return False
+        key = str(key)
+        if (not key or key != key.strip() or not key.isprintable() or key in seen
+                or not rel or rel != rel.strip() or not rel.isprintable()):
+            return False
+        seen.add(key)
+        count = item.get("file_count", 0)
+        if type(count) is not int or count < 0:
+            return False
+        if any(not isinstance(item.get(k) or "", str) for k in ("tool", "reason")):
+            return False
+        parts = rel.replace("\\", "/").split("/")
+        if any(p in ("", ".", "..") or ":" in p for p in parts):
+            return False
+        if not _safe_dir(folder.joinpath(*parts)):
+            return False
+    return True
+
+
+def directory_list(folder: Path, run: dict) -> tuple[list, str, str]:
+    """返回可用列表、独立清单摘要和提示。独立清单损坏时禁止退回过期内嵌值。"""
+    sidecar = folder / "unpack.json"
+    digest = ""
+    try:
+        try:
+            sidecar.lstat()
+        except FileNotFoundError:
+            unpack = run.get("unpack", {})
+        else:
+            if not _plain_file(sidecar, MAX_RUN_BYTES):
+                return [], "", INVALID_DIRECTORIES
+            raw = sidecar.read_bytes()
+            digest = hashlib.sha256(raw).hexdigest()
+            unpack = json.loads(raw.decode("utf-8-sig"))
+        if not isinstance(unpack, dict):
+            return [], digest, INVALID_DIRECTORIES
+        if unpack.get("ok") is True or "candidates" not in unpack:
+            return [], digest, ""
+        items = unpack["candidates"]
+        if unpack.get("ok") is False and _valid_directory_list(folder, items):
+            return items, digest, ""
+    except (OSError, ValueError, RecursionError, OverflowError):
+        pass
+    return [], digest, INVALID_DIRECTORIES
 
 
 def _status_of(run: dict) -> tuple[str, str]:
@@ -378,24 +425,14 @@ def _build_run(folder: Path, run: dict, run_sha: str) -> RunRecord:
     reviews = folder / "reviews"
     if reviews.is_dir():
         materials.append("专项复核记录")
-    unpack_ok = False
-    try:
-        candidates = 0
-        if _plain_file(folder / "unpack.json", MAX_RUN_BYTES):
-            unpack = json.loads((folder / "unpack.json").read_text(
-                encoding="utf-8-sig"))
-            candidates, unpack_ok = _candidate_state(unpack)
-        elif not (folder / "unpack.json").exists() and isinstance(run.get("unpack"), dict):
-            candidates, unpack_ok = _candidate_state(run["unpack"])
-    except (OSError, ValueError, RecursionError):
-        candidates = 0
+    entries, unpack_sha, warning = directory_list(folder, run)
     external = _external(folder, run)
     input_path = str(run.get("input") or "")
     input_available = bool(input_path) and os.path.exists(input_path)
     next_actions = ["view_record"]
     if report_ok:
         next_actions.append("open_report")
-    if candidates and not unpack_ok:
+    if entries:
         next_actions.append("recover")
     if input_available:
         next_actions.append("new_run")
@@ -410,7 +447,7 @@ def _build_run(folder: Path, run: dict, run_sha: str) -> RunRecord:
         kind = "主机报告"
     elif run.get("host_only") is False or run.get("mode") == "auto":
         kind = "分析报告"
-    notes: list[str] = []
+    notes: list[str] = [warning] if warning else []
     if external.status == "waiting":
         notes.append("等待外部材料：回传后导入，初始阶段结果保留。")
     elif external.status == "received":
@@ -430,7 +467,7 @@ def _build_run(folder: Path, run: dict, run_sha: str) -> RunRecord:
         stages=stages, last_stage=last_stage, unfinished=unfinished,
         report=report, report_readable=report_ok,
         materials=materials, missing_materials=missing,
-        recovery_candidates=(candidates if not unpack_ok else 0),
+        recovery_candidates=len(entries), unpack_sha256=unpack_sha,
         external=external,
         next_actions=next_actions, run_sha256=run_sha, notes=notes)
 

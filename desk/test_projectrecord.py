@@ -156,6 +156,29 @@ class ProjectRecordTests(unittest.TestCase):
         self.assertIn("new_run", record.next_actions)
         self.assertNotIn("recover", record.next_actions)
 
+    def test_directory_list_must_be_complete_unique_and_local(self):
+        good = {"id": "1", "relpath": "a"}
+        (self.root / "outside").mkdir()
+        cases = ([good, None], [good, {}], [good, dict(good, relpath="b")],
+                 [good, {"id": 1, "relpath": "b"}],
+                 [good, dict(good, id="2", relpath="missing")],
+                 [dict(good, relpath="../outside")], [dict(good, relpath=".")],
+                 [dict(good, relpath="a/../b")], [dict(good, relpath="run.json")],
+                 [dict(good, relpath=str(self.root / "outside"))],
+                 [dict(good, id="")], [dict(good, id="x\0y")],
+                 [dict(good, file_count=[])], [dict(good, file_count=-1)])
+        from desk.projectrecord import read_run_record
+        for i, entries in enumerate(cases):
+            with self.subTest(example=i):
+                folder = self.make_run(f"group-{i}", unpack={"ok": False, "candidates": entries})
+                (folder / "a").mkdir()
+                (folder / "b").mkdir()
+                record = read_run_record(folder)
+                self.assertEqual(record.recovery_candidates, 0)
+                self.assertNotIn("recover", record.next_actions)
+                self.assertIn("view_record", record.next_actions)
+                self.assertIn("候选目录", " ".join(record.notes))
+
     def test_partial_recovery_and_external_waiting(self):
         folder = self.make_run("partial", status="partial", stages=[
             {"name": "unpack", "ok": False, "detail": "两个候选"},
@@ -165,6 +188,8 @@ class ProjectRecordTests(unittest.TestCase):
             "candidates": [{"id": "1", "relpath": "unpack-attempts/a"},
                            {"id": "2", "relpath": "unpack-attempts/b"}],
         }), encoding="utf-8")
+        for name in ("a", "b"):
+            (folder / "unpack-attempts" / name).mkdir(parents=True)
         self.add_report(folder, text="")  # 空报告不可读
         record = self.scan()[0].latest
         self.assertEqual(record.recovery_candidates, 2)

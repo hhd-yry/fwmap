@@ -134,6 +134,38 @@ class ProjectPanelTests(unittest.TestCase):
         self.assertTrue(all(b.instate(["disabled"]) for b in panel.buttons.values()))
         self.assertIn("重新选择", panel.vars["sub"].get())
 
+    def test_refresh_gap_never_selects_an_unrelated_project(self):
+        selected = self.make_run("first")
+        panel = self.open_panel()
+        self.assertEqual(panel._selected_run().folder, selected)
+        (selected / "run.json").write_text("[]", encoding="utf-8")
+        panel.refresh()
+        self.a.update()
+        self.assertIsNone(panel._selected_run())
+        self.make_run("next", input="other")
+        for _ in range(2):
+            panel.refresh()
+            self.assert_stopped(panel)
+            self.assertIsNone(panel._selected_project())
+        panel.project_tree.selection_set(panel.project_tree.get_children()[0])
+        self.a.update()
+        self.assertEqual(panel._selected_run().run_id, "run-next")
+
+    def test_scan_failure_then_reappearance_requires_explicit_run_selection(self):
+        self.make_run("first")
+        panel = self.open_panel()
+        with patch("desk.projectpanel.scan_project_window", side_effect=OSError("模拟")):
+            panel.refresh()
+        self.a.update()
+        self.assertIsNone(panel._selected_run())
+        self.make_run("next", started_at="2026-12-17 00:00:00")
+        panel.refresh()
+        self.assert_stopped(panel)
+        self.select_run(panel, "run-first")
+        panel.refresh()
+        self.a.update()
+        self.assertEqual(panel._selected_run().run_id, "run-first")
+
     def test_deleted_selection_never_falls_through_to_other_run_or_project(self):
         self.make_run("other", input="other")
         self.make_run("same", run_id="dup")
@@ -152,6 +184,7 @@ class ProjectPanelTests(unittest.TestCase):
     def test_change_or_invalid_manifest_stops_all_actions_until_reselection(self):
         folder = self.make_run("demo", offline_export={"bundle_id": "demo"},
                                unpack={"ok": False, "candidates": [{"id": "1", "relpath": "a"}]})
+        (folder / "a").mkdir()
         path = folder / "run.json"
         original = json.loads(path.read_text(encoding="utf-8"))
         report = Path(self.add_report(folder))
@@ -212,6 +245,7 @@ class ProjectPanelTests(unittest.TestCase):
         partial = self.make_run(
             "partial", status="partial", started_at="2026-12-16 14:10:00",
             stages=[{"name": "unpack", "ok": False, "detail": "候选"}])
+        (partial / "unpack-attempts" / "a").mkdir(parents=True)
         (partial / "unpack.json").write_text(json.dumps({
             "ok": False, "candidates": [
                 {"id": "1", "relpath": "unpack-attempts/a"}]}), encoding="utf-8")
@@ -261,6 +295,79 @@ class ProjectPanelTests(unittest.TestCase):
                          before)
         self.assertIn("未自动开始", self.a.status.get())
 
+    def test_invalid_directory_list_keeps_record_viewable_and_blocks_actions(self):
+        a = self.a
+        good = {"id": "1", "relpath": "a"}
+        with patch.object(a, "_show_candidate_dialog") as chooser, \
+                patch.object(fwapp.messagebox, "showinfo"), \
+                patch.object(fwapp.messagebox, "showwarning"):
+            for i, entries in enumerate(([None, good], [good, dict(good, relpath="b")],
+                                         [dict(good, relpath="missing")],
+                                         [dict(good, relpath="../other")],
+                                         [dict(good, file_count="bad")])):
+                with self.subTest(example=i):
+                    folder = self.make_run(f"bad-{i}")
+                    (folder / "a").mkdir()
+                    (folder / "b").mkdir()
+                    source = folder / "unpack.json"
+                    source.write_text(json.dumps({"ok": False, "candidates": entries}),
+                                      encoding="utf-8")
+                    before = source.read_bytes()
+                    with patch.object(desktop.filedialog, "askdirectory", return_value=str(folder)):
+                        a._open_archive()
+                    self.assertEqual(a.last_run_id, f"run-bad-{i}")
+                    self.assertIsNone(a.recover_context)
+                    self.assertTrue(a.b_recover.instate(["disabled"]))
+                    self.assertIn("候选目录", a.workspace.summary.get())
+                    a._recover()
+                    chooser.assert_not_called()
+                    panel = self.open_panel()
+                    self.select_run(panel, f"run-bad-{i}")
+                    self.assertTrue(panel.buttons["recover"].instate(["disabled"]))
+                    panel._view_record()
+                    a.update()
+                    self.assertFalse(panel.winfo_exists())
+                    self.assertIn(f"run-bad-{i}", a.last_run_id)
+                    self.assertTrue(a.b_recover.instate(["disabled"]))
+                    self.assertEqual(source.read_bytes(), before)
+
+    def test_switch_of_candidate_list_with_same_count_invalidates_selection(self):
+        folder = self.make_run("same-count")
+        for name in ("a", "b"):
+            (folder / name).mkdir()
+        source = folder / "unpack.json"
+
+        def write(name):
+            source.write_text(json.dumps({"ok": False, "candidates": [
+                {"id": "1", "relpath": name}]}), encoding="utf-8")
+
+        write("a")
+        panel = self.open_panel()
+        self.assertTrue(panel.buttons["recover"].instate(["!disabled"]))
+        write("b")
+        with patch.object(self.a, "_use_archive") as used, patch.object(self.a, "_recover") as invoked:
+            panel._recover()
+            used.assert_not_called()
+            invoked.assert_not_called()
+        self.assert_stopped(panel)
+
+    def test_sidecar_damage_after_view_cannot_open_dialog(self):
+        a = self.a
+        folder = self.make_run("archive", unpack={"ok": False, "candidates": [
+            {"id": "1", "relpath": "a"}]})
+        (folder / "a").mkdir()
+        self.assertTrue(a._use_archive(str(folder)))
+        self.assertTrue(a.b_recover.instate(["!disabled"]))
+        (folder / "unpack.json").write_text("[]", encoding="utf-8")
+        with patch.object(a, "_show_candidate_dialog") as chooser, \
+                patch.object(fwapp.messagebox, "showinfo"):
+            a._recover()
+            chooser.assert_not_called()
+        self.assertIsNone(a.recover_context)
+        self.assertTrue(a.b_recover.instate(["disabled"]))
+        self.assertTrue(a._use_archive(str(folder)))
+        self.assertTrue(a.b_recover.instate(["disabled"]))
+
     def test_recover_and_view_record_actions(self):
         folder = self.make_run(
             "partial", status="partial", stages=[
@@ -268,6 +375,7 @@ class ProjectPanelTests(unittest.TestCase):
         (folder / "unpack.json").write_text(json.dumps({
             "ok": False, "candidates": [{"id": "1", "relpath": "a"}]}),
             encoding="utf-8")
+        (folder / "a").mkdir()
         panel = self.open_panel()
         run = self.select_run(panel, "run-partial")
         self.assertEqual(str(panel.buttons["recover"].cget("state")), "normal")

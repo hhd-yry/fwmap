@@ -869,8 +869,9 @@ class WorkspaceTests(unittest.TestCase):
             if run_id is not None:
                 data["run_id"] = run_id
             if recover:
+                (folder / "a").mkdir(exist_ok=True)
                 data["unpack"] = {"ok": False,
-                                  "candidates": [{"id": 1, "file_count": 1}]}
+                                  "candidates": [{"id": 1, "file_count": 1, "relpath": "a"}]}
             (folder / "run.json").write_text(json.dumps(data), encoding="utf8")
 
         def pick(folder):
