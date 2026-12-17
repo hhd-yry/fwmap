@@ -18,7 +18,8 @@ if str(ROOT) not in sys.path:
 
 from desk import prefstore, resourcestate as rs
 from desk.m2flow import M2FlowController, result_manifest
-from desk.projectrecord import classify_import_text, readable_report, report_snapshot
+from desk.projectrecord import classify_import_text, readable_report
+from desk.reportreader import ReportReader, small_snapshot
 from desk.workspace_ui import Workspace, checked_recover_context, one_record, record_signature  # noqa: E402
 from fwmap import app  # noqa: E402
 
@@ -52,6 +53,9 @@ class SimpleApp(app.App):
         self.m2_compact = tk.StringVar(
             self, "资源：未检查（实机只读；等待试用关闭）")
         self.m2_panel = None
+        # 保存证据与用户点击查看分开，隐藏面板仅撤回尚未执行的打开请求。
+        self._m2_result_reader = ReportReader(self)
+        self._m2_view_reader = ReportReader(self)
         self._m2_timer = None
         self._m2_skip_preflight = False
         self._m2_track_next = False
@@ -313,19 +317,39 @@ class SimpleApp(app.App):
         """只打开选中时核对过的报告，不重新寻找替代文件。"""
         if self._m2_busy() or not self.last_outdir:
             return
+        w = self.workspace
+        if w.report_reader.pending:
+            return
         folder = Path(self.last_outdir)
-        original = self.workspace.selected_report
-        selection = self.workspace.tree.selection()
+        original = w.selected_report
+
+        def row_matches():
+            selection = w.tree.selection()
+            return not selection or Path(w.records.get(selection[0], "")) == folder
+
+        def checked(current):
+            if self._m2_busy() or w.selected_report is not original or not self.last_outdir:
+                return
+            self.b_report_open.configure(text="打开报告")
+            if (original is None or current != original or Path(self.last_outdir) != folder
+                    or not row_matches() or self._find_report() != original.path):
+                w.selected_report = None
+                self.b_report_open.configure(state="disabled")
+                self.status.set("报告或记录已变化，未打开文件。请刷新「报告记录」后重新核对。")
+                return
+            self.b_report_open.configure(state="normal")
+            self._open_path(original.path)
+
         # 点击按钮可能早于行选中回调。手动打开的外部目录可以不在最近列表中。
-        if selection and Path(self.workspace.records.get(selection[0], "")) != folder:
+        if not row_matches():
             self.status.set("所选行已改变，请核对当前记录后再打开报告。")
             return
-        if original is None or report_snapshot(folder, self._find_report()) != original:
-            self.workspace.selected_report = None
-            self.b_report_open.configure(state="disabled")
-            self.status.set("报告或记录已变化，未打开文件。请刷新「报告记录」后重新核对。")
+        if original is None:
+            checked(None)
             return
-        self._open_path(original.path)
+        w.report_reader.read(folder, self._find_report(), checked)
+        if w.report_reader.pending:
+            self.b_report_open.configure(state="disabled", text="核对报告中…")
 
     def _start(self, mode):
         if self.workspace.running or self.proc:
@@ -358,6 +382,8 @@ class SimpleApp(app.App):
                 self._m2_preflight(mode)
                 return
         # 预检和等待都可取消，保留上次结果直到真正走到启动入口。
+        self._m2_result_reader.cancel()
+        self._m2_view_reader.cancel()
         self.m2.clear_results()
         if mode in ("auto", "report", "vm", "doctor"):
             self.workspace.start_stages(mode)
@@ -678,11 +704,12 @@ class SimpleApp(app.App):
         if self._m2_probe is None:
             self.status.set("端口需填写 1 到 65535 的整数，请在「模型与设置」中修改。")
             return
+        self._m2_view_reader.cancel()
         self._m2_probe_report = self.workspace.selected_report
         # 上一个任务的结果可能还没显示在记录页。也须在异步预检之前固定正文。
         if (self._m2_probe_report is None and self.last_outdir and self.last_run_id
                 and self.last_mode != "archive" and not self.workspace._record_signature):
-            self._m2_probe_report = report_snapshot(Path(self.last_outdir), self._find_report())
+            self._m2_probe_report = small_snapshot(Path(self.last_outdir), self._find_report())
         self.m2.estimate_need(self.model.get().strip())
         self._m2_lock_form(True)
         self._m2_begin_async_check(kind="preflight")
@@ -730,18 +757,7 @@ class SimpleApp(app.App):
             self._m2_skip_preflight = True
             self._start(mode)
             return
-        if self.m2.release is not None and self.m2.release.view_available:
-            self.m2.recheck_view()
-        else:
-            try:
-                report = self._find_report() or ""
-            except (OSError, TypeError, ValueError):
-                report = ""
-            # 异步读取期间，即便界面也刷新过，仍以发起预检时的报告为准。
-            if self._m2_probe_report is None:
-                report = ""
-            self.m2.bind_existing_result(self.last_outdir, self.last_run_id, report,
-                                         expected=self._m2_probe_report)
+        self._m2_prepare_result()
         label = Path(self.target.get().strip()).name or "当前任务"
         self._m2_config_snapshot = snapshot
         self._m2_block_reason = ""
@@ -760,6 +776,37 @@ class SimpleApp(app.App):
         self.status.set("资源未达试用门槛，已开始等待（试用）；可暂停、取消或直接开始。")
         self._log("[i] 资源未达试用门槛；已开始等待（试用，最多 12 次/60 秒），"
                   "可暂停、取消或直接开始。\n", "dim")
+
+    def _m2_prepare_result(self):
+        """等待不依赖报告读取。已有任务仍在核对保存结果时，优先保留该请求。"""
+        if self._m2_result_reader.pending:
+            return
+        self._m2_view_reader.cancel()
+        tracker = self.m2.release
+        if tracker is not None and tracker.view_available:
+            path = self.m2.view_path()
+
+            def rechecked(current):
+                if self.m2.release is tracker and self.m2.view_path() == path:
+                    self.m2.recheck_view(prepared=current)
+                self._m2_changed()
+
+            self._m2_result_reader.read(Path(path).parent, path, rechecked)
+        else:
+            expected = self._m2_probe_report
+            folder, run_id = self.last_outdir, self.last_run_id
+            try:
+                report = (self._find_report() or "") if expected else ""
+            except (OSError, TypeError, ValueError):
+                report = ""
+
+            def bound(current):
+                if self.m2.release is tracker:
+                    self.m2.bind_existing_result(folder, run_id, report,
+                                                 expected=expected, prepared=current)
+                self._m2_changed()
+
+            self._m2_result_reader.read(folder, report, bound)
 
     def _m2_ready_to_start(self, mode):
         if self.workspace.running or self.proc:
@@ -832,6 +879,7 @@ class SimpleApp(app.App):
         self._m2_changed()
 
     def _m2_cancel_wait(self):
+        self._m2_view_reader.cancel()
         if self._m2_prechecking:
             self._m2_abort_preflight("已取消预检，不会自动开始。")
             return
@@ -871,14 +919,25 @@ class SimpleApp(app.App):
         self._m2_changed()
 
     def _m2_open_result(self):
-        path = self.m2.view_path()
+        if self._m2_view_reader.pending or self._m2_result_reader.pending:
+            return
+        path, tracker = self.m2.view_path(), self.m2.release
         if not path:
             self.status.set("尚无可查看的已保存结果。")
             return
-        if not self.m2.recheck_view() or not os.path.isfile(path):
-            self.status.set("结果已变化或无法核对，未打开其它文件。")
-            return
-        self._open_path(path)
+
+        def checked(current):
+            self._m2_changed()
+            if self.m2.release is not tracker or self.m2.view_path() != path:
+                return
+            if not self.m2.recheck_view(prepared=current) or not os.path.isfile(path):
+                self.status.set("结果已变化或无法核对，未打开其它文件。")
+                return
+            self._open_path(path)
+
+        self._m2_view_reader.read(Path(path).parent, path, checked)
+        if self._m2_view_reader.pending:
+            self._m2_changed()
 
     def _m2_finish_task(self, code, pid, track, *, task_id=None):
         if not track:
@@ -899,18 +958,27 @@ class SimpleApp(app.App):
             started_text = time.strftime("%H:%M:%S",
                                          time.localtime(self._m2_track_started_at))
         exit_confirmed = bool(pid is not None and code is not None and code != -1)
-        try:
-            tracker = self.m2.record_finished_task(
-                task_label=task_label, task_id=task_id or "",
-                pid=pid, exit_code=code, started_at=started_text,
-                outdir=self.last_outdir or "", report=report,
-                exit_confirmed=exit_confirmed)
-        except Exception as exc:  # noqa: BLE001
-            self._log(f"[!] 释放证据核对失败：{type(exc).__name__}: {exc}\n", "err")
-            return
-        self._log(f"[i] 本次任务释放证据：{tracker.evidence_text()}；"
-                  f"状态：{tracker.status.value}。\n", "dim")
-        self._m2_changed()
+        folder = self.last_outdir or ""
+        self._m2_view_reader.cancel()
+
+        def finished(current):
+            try:
+                tracker = self.m2.record_finished_task(
+                    task_label=task_label, task_id=task_id or "",
+                    pid=pid, exit_code=code, started_at=started_text,
+                    outdir=folder, report=report, prepared=current,
+                    exit_confirmed=exit_confirmed)
+            except Exception as exc:  # noqa: BLE001
+                self._log(f"[!] 释放证据核对失败：{type(exc).__name__}: {exc}\n", "err")
+                self._m2_changed()
+                return
+            self._log(f"[i] 本次任务释放证据：{tracker.evidence_text()}；"
+                      f"状态：{tracker.status.value}。\n", "dim")
+            self._m2_changed()
+
+        self._m2_result_reader.read(folder, report, finished)
+        if self._m2_result_reader.pending:
+            self._m2_changed()
 
     # ------------------------------------------------------- 项目记录（M3）
     def _show_projects(self):

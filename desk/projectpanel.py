@@ -8,6 +8,7 @@ from __future__ import annotations
 import tkinter as tk
 from tkinter import ttk
 
+from desk.reportreader import ReportReader
 from desk.projectrecord import (
     ACTION_LABELS, ProjectRecord, RunRecord, read_run_record,
     PROJECT_LIMIT, report_snapshot, scan_project_window,
@@ -42,6 +43,7 @@ class ProjectPanel(tk.Toplevel):
         self._shown_project_key = ""
         # 只在第一次列出项目时默认选首行，列表暂时为空也不重置该选择历史。
         self._last_project_key = None
+        self._report_reader = ReportReader(self)
         self._displayed_run = None
         self._report_snapshot = None
         self._build()
@@ -277,8 +279,15 @@ class ProjectPanel(tk.Toplevel):
         # 只给选中的行计算摘要。程序化的重复选中事件不能重新认可已替换的正文。
         if self._displayed_run is not run:
             self._displayed_run = run
-            current = report_snapshot(run.folder, run.report)
-            self._report_snapshot = current if current and current.run_sha256 == run.run_sha256 else None
+            self._report_snapshot = None
+
+            def selected(current):
+                if self._displayed_run is run and self._selected_run() is run:
+                    if current and current.run_sha256 == run.run_sha256:
+                        self._report_snapshot = current
+                    self._update_buttons(run)
+
+            self._report_reader.read(run.folder, run.report, selected, small=report_snapshot)
         lines = [
             f"运行号：{run.run_id or '未记录'}　状态：{run.status_text}　类型：{run.kind}",
             f"记录目录：{run.folder.name}",
@@ -299,11 +308,14 @@ class ProjectPanel(tk.Toplevel):
 
     def _update_buttons(self, run: RunRecord | None) -> None:
         if run is None:
+            self._report_reader.cancel()
             self._displayed_run = None
             self._report_snapshot = None
         actions = set(run.next_actions) if run else set()
-        if not self._report_snapshot:
+        if not self._report_snapshot or self._report_reader.pending:
             actions.discard("open_report")
+        self.buttons["open_report"].configure(
+            text="核对报告中…" if self._report_reader.pending else ACTION_LABELS["open_report"])
         for key, button in self.buttons.items():
             button.configure(state="normal" if key in actions else "disabled")
         import_button = self.buttons.get("import_external")
@@ -363,11 +375,26 @@ class ProjectPanel(tk.Toplevel):
         run = self._checked_run("open_report")
         if run is None or not run.report_readable or not run.report:
             return
-        if (run is not self._displayed_run or self._report_snapshot is None
-                or report_snapshot(run.folder, run.report) != self._report_snapshot):
+        if self._report_reader.pending:
+            return
+        original = self._report_snapshot
+        if run is not self._displayed_run or original is None:
             self._invalidate_selection()
             return
-        self.app._open_path(run.report)
+
+        def checked(current):
+            if self._displayed_run is not run or self._selected_run() is not run:
+                return
+            if current != original:
+                self._invalidate_selection()
+                return
+            if self._checked_run("open_report") is run:
+                self._update_buttons(run)
+                self.app._open_path(run.report)
+
+        self._report_reader.read(run.folder, run.report, checked, small=report_snapshot)
+        if self._report_reader.pending:
+            self._update_buttons(run)
 
     def _recover(self) -> None:
         if self._busy():

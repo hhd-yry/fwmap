@@ -213,6 +213,7 @@ class M2Panel(tk.Toplevel):
 
     def close(self) -> None:
         # 关闭窗口只隐藏；等待/暂停/到限状态与检查循环保持不变。
+        self.app._m2_view_reader.cancel()
         self.withdraw()
 
     # ------------------------------------------------------------------ 刷新
@@ -287,6 +288,8 @@ class M2Panel(tk.Toplevel):
             self.vars["source"].set("正在读取资源。上方已有读数仅供参考。")
         self.buttons["cancel"].configure(text="取消预检" if preflight else "取消等待")
         self.buttons["refresh"].configure(text="读取中…" if sampling else "刷新读数（只读）")
+        checking = self.app._m2_view_reader.pending or self.app._m2_result_reader.pending
+        self.buttons["view"].configure(text="核对报告中…" if checking else "查看已保存结果（只读）")
         states = {
             "drill": "normal" if (not in_wait and not busy and not ctrl.needs_timer) else "disabled",
             "pause": "normal" if action in (rs.WaitAction.WAIT, rs.WaitAction.CHECKING) else "disabled",
@@ -296,7 +299,7 @@ class M2Panel(tk.Toplevel):
                                    and s.active_request is None and not sampling) else "disabled",
             "cancel": "normal" if (in_wait or preflight) else "disabled",
             "direct": "normal" if (in_wait and not busy and ctrl.task_mode is not None) else "disabled",
-            "view": "normal" if ctrl.view_available else "disabled",
+            "view": "normal" if ctrl.view_available and not checking else "disabled",
             "refresh": "disabled" if (sampling or preflight) else "normal",
             "recalc_need": "normal" if (not in_wait and not busy) else "disabled",
         }

@@ -229,7 +229,7 @@ class ReportSnapshot:
     run_sha256: str
 
 
-def report_snapshot(folder: Path, report: str) -> ReportSnapshot | None:
+def report_snapshot(folder: Path, report: str, *, cancelled=None) -> ReportSnapshot | None:
     """分块读取选中的顶层文件，读取后再核对文件状态和运行清单。"""
     from desk.workspace_ui import _safe_dir
     if not report or not folder:
@@ -247,6 +247,8 @@ def report_snapshot(folder: Path, report: str) -> ReportSnapshot | None:
             if not stat.S_ISREG(before.st_mode) or not 0 < remaining <= MAX_REPORT_BYTES:
                 return None
             while remaining:
+                if cancelled is not None and cancelled():
+                    return None
                 block = handle.read(min(remaining, 256 * 1024))
                 if not block:
                     return None

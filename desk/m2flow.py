@@ -88,8 +88,12 @@ def inspect_saved_result(
     return state, current.path if current else "", note
 
 
+# 未提供快照时由同步调用者读取。后台明确返回 None 代表失败，不能在窗口中重试。
+_FROM_DISK = object()
+
+
 def _inspect_saved_result(
-    outdir: str, report: str, task_id: str,
+    outdir: str, report: str, task_id: str, *, prepared=_FROM_DISK,
 ) -> tuple[rs.SaveState, ReportSnapshot | None, str]:
     """先核对运行编号，再检查同一目录内登记的顶层报告。"""
     run, run_sha = _manifest_with_digest(outdir)
@@ -111,8 +115,10 @@ def _inspect_saved_result(
                 saved = files[key]
                 if not isinstance(saved, str) or folder / saved != path:
                     return rs.SaveState.UNCONFIRMED, None, "报告路径与清单登记不一致"
-            current = report_snapshot(folder, report)
+            current = report_snapshot(folder, report) if prepared is _FROM_DISK else prepared
             if current is not None:
+                if Path(current.path) != path:
+                    return rs.SaveState.UNCONFIRMED, None, "核对的路径与报告不一致"
                 if current.run_sha256 != run_sha:
                     return rs.SaveState.UNCONFIRMED, None, "读取报告期间清单已变化"
                 return rs.SaveState.CONFIRMED_READABLE, current, "本次清单和报告可读"
@@ -653,13 +659,14 @@ class M2FlowController:
         self._existing_result = None
 
     def bind_existing_result(self, folder: str, run_id: str, report: str,
-                             *, expected: ReportSnapshot | None = None) -> None:
+                             *, expected: ReportSnapshot | None = None,
+                             prepared=_FROM_DISK) -> None:
         """如预检前已显示报告，还要与当时的内容一致。"""
-        _, current, _ = _inspect_saved_result(folder, report, run_id)
+        _, current, _ = _inspect_saved_result(folder, report, run_id, prepared=prepared)
         self._existing_result = ((current, run_id)
                                  if current and (expected is None or current == expected) else None)
 
-    def recheck_view(self) -> bool:
+    def recheck_view(self, *, prepared=_FROM_DISK) -> bool:
         """在用户打开前复读原文件。当前结果失效时也不能改开旧报告。"""
         tracker = self.release
         tracked = tracker is not None and tracker.view_available
@@ -671,7 +678,8 @@ class M2FlowController:
             path = original.path
         else:
             return False
-        state, current, note = _inspect_saved_result(str(Path(path).parent), path, run_id)
+        state, current, note = _inspect_saved_result(
+            str(Path(path).parent), path, run_id, prepared=prepared)
         if original is not None and current == original:
             return True
         if current is not None:
@@ -718,8 +726,9 @@ class M2FlowController:
         ownership_at: str = "",
         reclaim_ready: bool = False,
         reclaim_at: str = "",
+        prepared=_FROM_DISK,
     ) -> M2ReleaseTracker:
-        save_state, current, note = _inspect_saved_result(outdir, report, task_id)
+        save_state, current, note = _inspect_saved_result(outdir, report, task_id, prepared=prepared)
         tracker = M2ReleaseTracker(
             task_label=task_label, task_id=task_id, pid=pid, report_snapshot=current,
             exit_code=exit_code, started_at=started_at)

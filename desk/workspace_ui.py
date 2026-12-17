@@ -13,7 +13,7 @@ from pathlib import Path
 from tkinter import ttk
 
 from desk import prefstore
-from desk.projectrecord import report_snapshot
+from desk.reportreader import ReportReader
 from fwmap import evidencefacts, modelidentity, timing
 
 _MAX_RUN_BYTES = 2 * 1024 * 1024
@@ -489,6 +489,7 @@ class Workspace:
         self.model_detail_body = None
         self.model_detail_for = ""
         self._record_signature = None
+        self.report_reader = ReportReader(self.app)
         self.selected_report = None
         self.ledger_window = None
         self.ledger_body = None
@@ -1316,7 +1317,9 @@ class Workspace:
         self.ledger_window, self.ledger_body = top, body
 
     def display_record(self):
+        self.report_reader.cancel()
         self.selected_report = None
+        self.app.b_report_open.configure(state="disabled", text="打开报告")
         a = self.app
         d = a.last_outdir
         if self.model_detail_window is not None:
@@ -1371,12 +1374,19 @@ class Workspace:
             a.b_open.configure(
                 state="normal" if active and d and Path(d).is_dir() else "disabled")
             if active:
-                # 即使可选的目录清单损坏，仍允许查看能单独核对的报告。
-                current = report_snapshot(Path(d), a._find_report())
-                if current and (not self._record_signature
-                                or dict(self._record_signature)["run.json"] == current.run_sha256):
-                    self.selected_report = current
-            a.b_report_open.configure(state="normal" if self.selected_report else "disabled")
+                # 独立核对报告，可选目录清单损坏时仍可查看有效报告。
+                def selected(current):
+                    if self.running or a.last_outdir != d:
+                        return
+                    if current and (not self._record_signature
+                                    or dict(self._record_signature)["run.json"] == current.run_sha256):
+                        self.selected_report = current
+                    a.b_report_open.configure(state="normal" if self.selected_report else "disabled",
+                                              text="打开报告")
+
+                self.report_reader.read(Path(d), a._find_report(), selected)
+                if self.report_reader.pending:
+                    a.b_report_open.configure(text="核对报告中…")
             a.b_recover.configure(
                 state="normal" if active and a.recover_context else "disabled")
             self.b_model_detail.configure(state="normal" if active else "disabled")
