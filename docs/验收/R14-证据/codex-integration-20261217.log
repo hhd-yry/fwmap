@@ -1,0 +1,175 @@
+R14 desktop integration   2026-12-17   local code efb4d41
+Python 3.13 -B -X utf8. Unittest groups below are disjoint. Subsets, UI checks and independent probes are not added to 269.
+Temporary records and stubs only for actions. No live model, VM, import, resume or analysis.
+
+[Added regression tests before fixes, summaries only]
+2473c86 / selection across missing rows and short busy periods
+Ran 4 tests in 1.735s
+FAILED (failures=4)
+2473c86 / form locking, malformed input, prior result and changed archive
+Ran 4 tests in 1.234s
+FAILED (failures=3, errors=1)
+Before M3 directory guard / mixed invalid records, path checks, changed sidecar
+Ran 4 tests in 1.062s
+FAILED (failures=19, errors=2)
+Failures include subtests; the directory suite has 4 test methods.
+
+[Targeted checks after fixes]
+python -B -X utf8 -m unittest desk.test_projectpanel.ProjectPanelTests.test_refresh_gap_never_selects_an_unrelated_project desk.test_projectpanel.ProjectPanelTests.test_scan_failure_then_reappearance_requires_explicit_run_selection desk.test_m2ui.M2UITests.test_short_busy_period_invalidates_preflight_even_before_read_returns desk.test_m2ui.M2UITests.test_short_busy_period_cancels_pending_wait_and_ignores_late_result desk.test_m2ui.M2UITests.test_busy_keeps_form_locked_when_user_cancels_old_preflight desk.test_m2ui.M2UITests.test_invalid_spinbox_stops_preflight_or_invalidates_pending_result desk.test_m2ui.M2UITests.test_preflight_cancel_keeps_prior_result_but_rechecks_on_click desk.test_m2ui.M2UITests.test_wait_rechecks_older_archive_without_release_tracker desk.test_m2flow.ControllerReleaseTests.test_existing_result_requires_same_folder_number_and_registered_path
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 2.639s
+
+OK
+python -B -X utf8 -m unittest desk.test_projectpanel.ProjectPanelTests.test_invalid_directory_list_keeps_record_viewable_and_blocks_actions desk.test_projectpanel.ProjectPanelTests.test_switch_of_candidate_list_with_same_count_invalidates_selection desk.test_projectpanel.ProjectPanelTests.test_sidecar_damage_after_view_cannot_open_dialog desk.test_projectrecord.ProjectRecordTests.test_directory_list_must_be_complete_unique_and_local
+....
+----------------------------------------------------------------------
+Ran 4 tests in 1.429s
+
+OK
+
+[Independent review notes, separate from unittest counts]
+Independent reviewer reran 9 M2 checks with stubs and reported 9/9 OK.
+Six malformed directory lists stayed viewable with disabled actions.
+After disappearance, a different project with the same ID was not selected in three refreshes.
+
+[Isolated working copy after edits]
+python -B -X utf8 -m unittest desk.test_resourcestate desk.test_resourcestate_boundaries desk.test_m2sim desk.test_resourcesample desk.test_m2flow desk.test_m2ui
+.......................................................................................................................................
+----------------------------------------------------------------------
+Ran 135 tests in 15.266s
+
+OK
+python -B -X utf8 -m unittest desk.test_projectrecord desk.test_projectpanel
+......................................
+----------------------------------------------------------------------
+Ran 38 tests in 8.806s
+
+OK
+python -B -X utf8 -m unittest desk.test_workspace desk.test_prefstore
+.................................................................
+----------------------------------------------------------------------
+Ran 65 tests in 9.048s
+
+OK
+python -B -X utf8 tests/test_model_identity.py
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 0.155s
+
+OK
+python -B -X utf8 tests/test_evidencefacts.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.003s
+
+OK
+python -B -X utf8 -m desk.desktop --check-ui
+fwmap UI OK ['new', 'history', 'files', 'settings', 'log'] 0
+python -B -X utf8 -m desk.m2sim --check-ui
+M2 SIM UI OK 4 scenarios 采样失败
+
+[Shared local development branch after fast-forward]
+python -B -X utf8 -m unittest desk.test_resourcestate desk.test_resourcestate_boundaries desk.test_m2sim desk.test_resourcesample desk.test_m2flow desk.test_m2ui
+.......................................................................................................................................
+----------------------------------------------------------------------
+Ran 135 tests in 14.979s
+
+OK
+python -B -X utf8 -m unittest desk.test_projectrecord desk.test_projectpanel
+......................................
+----------------------------------------------------------------------
+Ran 38 tests in 8.772s
+
+OK
+python -B -X utf8 -m unittest desk.test_workspace desk.test_prefstore
+.................................................................
+----------------------------------------------------------------------
+Ran 65 tests in 8.949s
+
+OK
+python -B -X utf8 tests/test_model_identity.py
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 0.122s
+
+OK
+python -B -X utf8 tests/test_evidencefacts.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.003s
+
+OK
+python -B -X utf8 -m desk.desktop --check-ui
+fwmap UI OK ['new', 'history', 'files', 'settings', 'log'] 60
+python -B -X utf8 -m desk.m2sim --check-ui
+M2 SIM UI OK 4 scenarios 采样失败
+
+[Shared desktop walkthrough and independent old-version read, temporary files]
+UI before held read returned [('history', '资源预检中，隐藏后仍会继续', '取消预检')] return ms 0.8
+cancel: 已取消预检，不会自动开始。 mock starts: 0
+hidden: 资源等待中，隐藏后达标仍会自动开始 checks 12
+reopened sample count: 1
+refresh only: 12 checks remaining, mock starts: 0
+unknown reading default: cancel mock starts: 0
+199 已列出 1 个项目、199 条可读记录。不可读的清单不列出。
+200 已列出 1 个项目、200 条可读记录。不可读的清单不列出。
+201 已列出 1 个项目、200 条可读记录。仅取最近 200 条。更早记录请到「报告记录」→「打开已有归档…」。
+temporary UI walkthrough OK
+current auto found = True  manual open = demo-original  page = history
+7b01ced auto found = False  manual open = demo-original  page = history
+return auto found = True  manual open = demo-original  page = history
+2 synthetic files unchanged, current -> separate old -> return: OK
+Single return time is for a held mock sample only.
+
+[Read-only project list before merge]
+records: 60 projects: 19 before/grouped/after equal: True skipped: 0
+manifest set hash (paths+content hashes): c994df8f5d54765906cc201dbfdbc3f9cf839f9d243192042abf507b4c30a464
+[Read-only project list after merge]
+records: 60 projects: 19 before/grouped/after equal: True skipped: 0
+manifest set hash (paths+content hashes): c994df8f5d54765906cc201dbfdbc3f9cf839f9d243192042abf507b4c30a464
+
+[Legacy check, before merge, selected lines, exit 0]
+HEAD: 03d693b
+archives files: 31
+archives digest: 02a4dbd1110438c663834fb8d5c2ab2b9b04564e9b6349f3027d22d5207d3fd0
+config.json sha256: 26ad765d26c0a3252f99535096454143b16820694c27f90b85aeed1b755c08bf
+real desk/preferences.json exists: False
+real desk/preferences.known-good.json exists: False
+hard-protected changed since 31ec653: (none)
+first/second-batch files changed since 7b01ced: (none)
+desk unexpected modified: (none)
+tags expected unchanged: True
+RESULT: OK
+
+[Legacy check, after merge, selected lines, exit 1]
+HEAD: efb4d41
+archives files: 31
+archives digest: 02a4dbd1110438c663834fb8d5c2ab2b9b04564e9b6349f3027d22d5207d3fd0
+config.json sha256: 26ad765d26c0a3252f99535096454143b16820694c27f90b85aeed1b755c08bf
+real desk/preferences.json exists: False
+real desk/preferences.known-good.json exists: False
+hard-protected changed since 31ec653: (none)
+first/second-batch files changed since 7b01ced: (none)
+desk unexpected modified: ['desk/test_workspace.py']
+tags expected unchanged: True
+RESULT: FAIL unexpected desk changes
+The original December 16 scope check flags desk/test_workspace.py. It is unchanged as a checker.
+Fixture diff against 03d693b creates folder / "a" and supplies relpath "a".
+The added integration check compares the entire test file and pinned Git blob, not just its name.
+
+[check_r14_integration_20261217.py after tests, exit 0]
+HEAD efb4d41
+OK clean checkout
+OK contains reviewed desktop version
+OK desktop tree matches reviewed code
+OK exact 11 changed desktop files since 03d693b
+OK original fixture is unique
+OK workspace test only adds a temporary directory and relpath; assertions unchanged
+OK original program and launchers unchanged
+OK earlier M2 files unchanged
+OK tag names and R13 reference unchanged
+OK configuration hash matches
+OK no preferences written
+OK 3 archives / 31 files unchanged
+R14 2026-12-17 local integration: OK
