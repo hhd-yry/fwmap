@@ -131,7 +131,7 @@ class M2Panel(tk.Toplevel):
         self._label(
             body, text="试用参数：5 秒/次，最多 12 次或累计 60 秒，单次检查超时 10 秒；"
                        "暂停冻结；到限后只可手动检查一次；满足后最多自动启动一次。"
-                       "门槛可填 0 到 16 GB，最多一位小数。模型估算值未经标定。系统可用内存只供查看。",
+                       "手动门槛可填 0 到 16 GB，最多一位小数。自动估算可超过 16 GB，未经标定。系统可用内存只供查看。",
             size=8, wrap=True).pack(fill="x", pady=(3, 0))
 
         self.vars["wait_state"] = tk.StringVar(self, "")
@@ -189,17 +189,20 @@ class M2Panel(tk.Toplevel):
 
     # ------------------------------------------------------------------ 动作
     def _apply_need(self) -> None:
-        if self.controller.in_wait or self.app._m2_prechecking or self.app._m2_busy():
-            self.vars["need"].set(f"{self.controller.need_vram_gb:.1f}")
-            return
+        current = f"{self.controller.need_vram_gb:.1f}"
         raw = self.vars["need"].get().strip()
+        # 仅校验用户修改的值。自动估算可能高于手动上限。
+        if (raw == current or self.controller.in_wait or self.app._m2_prechecking
+                or self.app._m2_busy()):
+            self.vars["need"].set(current)
+            return
         try:
             value = float(raw)
         except ValueError:
             value = math.nan
         if not (math.isfinite(value) and 0 <= value <= 16 and value == round(value, 1)):
-            self.vars["need"].set(f"{self.controller.need_vram_gb:.1f}")
-            self.app.status.set("显存门槛应为 0 到 16 GB，最多一位小数。已保留原值。")
+            self.vars["need"].set(current)
+            self.app.status.set("手动显存门槛应为 0 到 16 GB，最多一位小数。已保留原值。")
             return
         if value != self.controller.need_vram_gb:
             self.app._m2_set_need(value)
@@ -223,8 +226,14 @@ class M2Panel(tk.Toplevel):
         if now is not None:
             labels = []
             for status in now.sources:
-                partial = status.name == "专用显存" and now.snapshot.dedicated_vram.value is not None
-                state = "正常" if status.ok else ("部分缺失" if partial else "未知")
+                state = "正常" if status.ok else "未知"
+                if (not status.ok and status.name == "专用显存"
+                        and now.snapshot.dedicated_vram.value is not None):
+                    # 与门槛判定共用校验结果。保留量异常不等于空闲量不可用。
+                    if ctrl.last_eval is not None and ctrl.last_eval.free_vram_bytes is not None:
+                        state = "按空闲量判断，保留量不参与"
+                    else:
+                        state = "部分缺失，无法判断门槛"
                 labels.append(status.name + state)
             sources = " · ".join(labels)
             self.vars["source"].set(

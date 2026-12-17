@@ -577,6 +577,80 @@ class M2UITests(unittest.TestCase):
         a._m2_recalc_need()
         self.assertIsNone(a.m2.need_override)
 
+    def test_unedited_estimate_above_manual_limit_does_not_warn(self):
+        a = self.a
+        self._fake([make_sample()])
+        with patch("desk.m2flow.model_weight_gb", return_value=80.0):
+            a._m2_open_panel()
+            self._pump_check()
+        panel = a.m2_panel
+        self.assertEqual(panel.vars["need"].get(), "21.0")
+        before = a.m2.need_source
+        a.status.set("保持自动估算")
+        panel.need_spin.event_generate("<FocusOut>")
+        a.update()
+        self.assertEqual(a.status.get(), "保持自动估算")
+        self.assertIsNone(a.m2.need_override)
+        self.assertEqual(a.m2.need_source, before)
+        self.assertEqual(a.m2.need_vram_gb, 21.0)
+        self.assertFalse(a.m2.last_eval.sufficient)
+        panel.vars["need"].set("20.0")
+        panel._apply_need()
+        self.assertIn("0 到 16 GB", a.status.get())
+        self.assertEqual(panel.vars["need"].get(), "21.0")
+        self.assertIsNone(a.m2.need_override)
+        panel.vars["need"].set("16.0")
+        panel._apply_need()
+        self.assertEqual(a.m2.need_override, 16.0)
+
+    def test_reserved_warning_keeps_verified_free_memory_for_preflight(self):
+        from desk.test_resourcesample import FakeRunner, sampler, smi_csv
+        a = self.a
+        self._enable()
+        result = sampler(FakeRunner(smi_out=smi_csv(reserved=4999))).sample()
+        self._fake([result, result])
+        calls = self._patch_base_start()
+        a._m2_open_panel()
+        self._pump_check()
+        panel = a.m2_panel
+        with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
+            a.llm.set(True)
+            a._start("auto")
+            self._pump_check()
+        self.assertEqual(calls, ["auto"])
+        self.assertFalse(a.m2.in_wait)
+        self.confirm.assert_not_called()
+        self.assertIn("保留量无法核对", panel.vars["reading"].get())
+        self.assertIn("满足试用门槛", a.m2_compact.get())
+        self.assertIn("≥ 门槛", panel.vars["eval"].get())
+        self.assertIn("按空闲量判断，保留量不参与", panel.vars["source"].get())
+        self.assertNotIn("专用显存部分缺失", panel.vars["source"].get())
+        a._m2_set_need(8.0)
+        self.assertIn("未达试用门槛", a.m2_compact.get())
+        self.assertIn("< 门槛", panel.vars["eval"].get())
+
+    def test_broken_source_takes_precedence_over_optional_reserved_warning(self):
+        from desk.test_resourcesample import FakeRunner, sampler, smi_csv
+        a = self.a
+        self._enable()
+        broken = smi_csv(reserved=4999, extra_rows="broken,row")
+        result = sampler(FakeRunner(smi_out=broken)).sample()
+        self._fake([result, result])
+        calls = self._patch_base_start()
+        a._m2_open_panel()
+        self._pump_check()
+        with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
+            a.llm.set(True)
+            a._start("auto")
+            self._pump_check()
+        self.assertEqual(calls, [])
+        self.confirm.assert_called_once()
+        self.assertIn("未知", a.m2_compact.get())
+        self.assertIn("未知", a.m2_panel.vars["eval"].get())
+        sources = a.m2_panel.vars["source"].get()
+        self.assertIn("部分缺失，无法判断门槛", sources)
+        self.assertNotIn("按空闲量判断", sources)
+
     def test_invalid_need_restores_visible_estimate_even_when_focused(self):
         a = self.a
         self._fake([make_sample()])
