@@ -1,0 +1,203 @@
+[R14 / 2026-12-17 / Windows / Python 3.13.0]
+baseline 5a4a289832ab29eb9586c27510611e6126b7c984
+DS feedback integration 58a42a8
+desktop 001aefb5bb17d35383a9bb95649e96863b4067ba
+Synthetic data only for UI actions. External viewer replaced with a recorder. No actual tasks, VMs or model loads.
+Tk interval 10 ms. Delay applies to first block. Gap includes action start and end.
+Separate close test: 450 ms added delay. Close checks every 5 ms. Measured from first block entry, not process lifetime.
+Exit 73 is intentional inside a disposable child after a 256 KiB read. All other children must exit 0.
+
+[Shared tree / before / check_r14_responsiveness_20261217.py --before]
+measure exit 0
+select injected_ms 0 on_ui True handler_ms 66.6 total_ms 66.6 max_gap_ms 66.6 ticks_during_read 0
+verify injected_ms 0 on_ui True handler_ms 41.0 total_ms 41.0 max_gap_ms 41.0 ticks_during_read 0
+select injected_ms 0 on_ui True handler_ms 47.0 total_ms 47.0 max_gap_ms 47.0 ticks_during_read 0
+verify injected_ms 0 on_ui True handler_ms 38.8 total_ms 38.8 max_gap_ms 38.8 ticks_during_read 0
+select injected_ms 0 on_ui True handler_ms 47.4 total_ms 47.4 max_gap_ms 47.4 ticks_during_read 0
+verify injected_ms 0 on_ui True handler_ms 38.7 total_ms 38.7 max_gap_ms 38.7 ticks_during_read 0
+select injected_ms 350 on_ui True handler_ms 396.6 total_ms 396.6 max_gap_ms 396.6 ticks_during_read 0
+verify injected_ms 350 on_ui True handler_ms 389.4 total_ms 389.4 max_gap_ms 389.4 ticks_during_read 0
+mocked opens 4 callback_errors 0 forbidden_calls 0
+close exit 0
+close: dispatched_before_read_return False dispatch_after_first_read_ms 503.9
+mocked opens 0 callback_errors 0 forbidden_calls 0
+restart exit 0
+fresh window: no stale selection, wait or open; sample reselected OK
+mocked opens 0 callback_errors 0 forbidden_calls 0
+abrupt exit 73
+abrupt: inside first 256 KiB of temporary report
+restart exit 0
+fresh window: no stale selection, wait or open; sample reselected OK
+mocked opens 0 callback_errors 0 forbidden_calls 0
+all 4 files unchanged after each of 5 windows
+baseline observed
+
+[Shared tree / after / check_r14_responsiveness_20261217.py]
+measure exit 0
+select injected_ms 0 on_ui False handler_ms 37.1 total_ms 76.1 max_gap_ms 39.6 ticks_during_read 3
+verify injected_ms 0 on_ui False handler_ms 1.7 total_ms 49.4 max_gap_ms 12.2 ticks_during_read 3
+select injected_ms 0 on_ui False handler_ms 8.6 total_ms 54.3 max_gap_ms 12.2 ticks_during_read 4
+verify injected_ms 0 on_ui False handler_ms 1.7 total_ms 49.7 max_gap_ms 11.8 ticks_during_read 3
+select injected_ms 0 on_ui False handler_ms 8.9 total_ms 55.0 max_gap_ms 12.4 ticks_during_read 4
+verify injected_ms 0 on_ui False handler_ms 1.6 total_ms 50.5 max_gap_ms 12.4 ticks_during_read 3
+select injected_ms 350 on_ui False handler_ms 8.9 total_ms 401.5 max_gap_ms 12.7 ticks_during_read 34
+verify injected_ms 350 on_ui False handler_ms 2.1 total_ms 398.2 max_gap_ms 12.6 ticks_during_read 33
+mocked opens 4 callback_errors 0 forbidden_calls 0
+close exit 0
+close: dispatched_before_read_return True dispatch_after_first_read_ms 10.8
+mocked opens 0 callback_errors 0 forbidden_calls 0
+restart exit 0
+fresh window: no stale selection, wait or open; sample reselected OK
+mocked opens 0 callback_errors 0 forbidden_calls 0
+abrupt exit 73
+abrupt: inside first 256 KiB of temporary report
+restart exit 0
+fresh window: no stale selection, wait or open; sample reselected OK
+mocked opens 0 callback_errors 0 forbidden_calls 0
+all 4 files unchanged after each of 5 windows
+R14 response and close: OK
+
+[Shared tree / check_r14_rollback_20261217.py]
+R14 isolated desktop rollback / Python 3.13.0
+Git archive: current 001aefb prior 9a618f4 legacy 7b01ced
+Baseline SHA-256 inventory: 320 files including 9 settings and 13 synthetic archive files
+Pass 1 001aefb auto-listed 3 manual 7 invalid cleared 3 config/prefs/backup 3 blocked 0 callback errors 0 all file hashes unchanged
+Pass 2 9a618f4 auto-listed 2 manual 7 invalid cleared 3 config/prefs/backup 3 blocked 0 callback errors 0 all file hashes unchanged
+Pass 3 001aefb auto-listed 3 manual 7 invalid cleared 3 config/prefs/backup 3 blocked 0 callback errors 0 all file hashes unchanged
+Pass 4 7b01ced auto-listed 2 manual 7 invalid cleared 3 config/prefs/backup 3 blocked 0 callback errors 0 all file hashes unchanged
+Pass 5 001aefb auto-listed 3 manual 7 invalid cleared 3 config/prefs/backup 3 blocked 0 callback errors 0 all file hashes unchanged
+PASS: 5 isolated Tk windows, 50 manual selections (35 valid, 15 invalid).
+Temporary settings only. No in-place rollback, real workloads or external report opens.
+
+[Independent checkout / 312 tests + two UI checks]
+--- -m unittest desk.test_reportreader
+............
+----------------------------------------------------------------------
+Ran 12 tests in 3.752s
+
+OK
+--- -m unittest desk.test_resourcestate desk.test_resourcestate_boundaries desk.test_m2sim desk.test_resourcesample desk.test_m2flow desk.test_m2ui
+..............................................................................................................................................................
+----------------------------------------------------------------------
+Ran 158 tests in 18.730s
+
+OK
+--- -m unittest desk.test_projectrecord desk.test_projectpanel
+..............................................
+----------------------------------------------------------------------
+Ran 46 tests in 11.322s
+
+OK
+--- -m unittest desk.test_workspace desk.test_prefstore
+.................................................................
+----------------------------------------------------------------------
+Ran 65 tests in 9.336s
+
+OK
+--- tests/test_model_identity.py
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 0.143s
+
+OK
+--- tests/test_evidencefacts.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.003s
+
+OK
+--- -m desk.desktop --check-ui
+fwmap UI OK ['new', 'history', 'files', 'settings', 'log'] 0
+--- -m desk.m2sim --check-ui
+M2 SIM UI OK 4 scenarios 采样失败
+
+[Shared checkout / 312 tests + two UI checks]
+--- -m unittest desk.test_reportreader
+............
+----------------------------------------------------------------------
+Ran 12 tests in 3.866s
+
+OK
+--- -m unittest desk.test_resourcestate desk.test_resourcestate_boundaries desk.test_m2sim desk.test_resourcesample desk.test_m2flow desk.test_m2ui
+..............................................................................................................................................................
+----------------------------------------------------------------------
+Ran 158 tests in 18.444s
+
+OK
+--- -m unittest desk.test_projectrecord desk.test_projectpanel
+..............................................
+----------------------------------------------------------------------
+Ran 46 tests in 11.041s
+
+OK
+--- -m unittest desk.test_workspace desk.test_prefstore
+.................................................................
+----------------------------------------------------------------------
+Ran 65 tests in 9.253s
+
+OK
+--- tests/test_model_identity.py
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 0.118s
+
+OK
+--- tests/test_evidencefacts.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.003s
+
+OK
+--- -m desk.desktop --check-ui
+fwmap UI OK ['new', 'history', 'files', 'settings', 'log'] 60
+--- -m desk.m2sim --check-ui
+M2 SIM UI OK 4 scenarios 采样失败
+
+[Manifest inventory / before]
+records: 60 projects: 19 before/grouped/after equal: True skipped: 0
+manifest set hash (paths+content hashes): c994df8f5d54765906cc201dbfdbc3f9cf839f9d243192042abf507b4c30a464
+
+[Manifest inventory / after]
+records: 60 projects: 19 before/grouped/after equal: True skipped: 0
+manifest set hash (paths+content hashes): c994df8f5d54765906cc201dbfdbc3f9cf839f9d243192042abf507b4c30a464
+
+[Integrity / before / check_r14_report_integrity_20261217.py]
+HEAD 5a4a289
+OK clean checkout
+OK contains reviewed desktop version
+OK desktop tree matches reviewed code
+OK exact 13 changed desktop files since 03d693b
+OK previous integration matches 29e008a
+OK only five desktop and three test files
+OK test_m2flow unchanged previous test bodies plus 5 new tests
+OK test_m2ui unchanged previous test bodies plus 2 new tests
+OK test_projectpanel unchanged previous test bodies plus 8 new tests
+OK original fixture is unique
+OK workspace test only adds a temporary directory and relpath; assertions unchanged
+OK original program and launchers unchanged
+OK earlier M2 files unchanged
+OK tag names and R13 reference unchanged
+OK configuration hash matches
+OK no preferences written
+OK 3 archives / 31 files unchanged
+R14 2026-12-17 report integration: OK
+
+[Integrity / after / check_r14_responsiveness_integrity_20261217.py]
+HEAD 001aefb
+OK clean checkout
+OK contains reviewed desktop version
+OK desktop tree matches reviewed code
+OK exact desktop scope since 03d693b: 13 modified, 2 new
+OK previous integration matches 10a64e0
+OK exact two desktop commits; seven modified and two new files
+OK previous M2 UI tests unchanged, 3 new
+OK 12 new desktop reader tests
+OK original fixture is unique
+OK workspace test only adds a temporary directory and relpath; assertions unchanged
+OK original program and launchers unchanged
+OK earlier M2 files unchanged
+OK tag names and R13 reference unchanged
+OK configuration hash matches
+OK no preferences written
+OK 3 archives / 31 files unchanged
+R14 2026-12-17 response and rollback integrity: OK
