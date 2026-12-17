@@ -22,6 +22,11 @@ class WindowLifecycle(unittest.TestCase):
         self.destroy = self.enterContext(patch.object(self.a, "destroy"))
         self.enterContext(patch.object(desktop.app.App, "_poll"))
 
+    def tearDown(self):
+        # 测试替身拦下了 destroy，销毁 Tk 前先结束进度动画和待刷新的记录。
+        self.a.pb.stop()
+        self.a.update_idletasks()
+
     def test_close_defaults_to_keep_window_while_starting(self):
         self.a._on_close()
         self.ask.assert_called_once()
