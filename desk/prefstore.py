@@ -17,6 +17,7 @@ import os
 import stat
 import time
 import uuid
+from contextlib import contextmanager
 from pathlib import Path
 
 PREFS_FILE = Path(__file__).with_name("preferences.json")
@@ -52,7 +53,7 @@ def _unique_fields(pairs):
     return obj
 
 
-def _settings_json(path, label):
+def _read_bytes(path, label):
     path = Path(path)
     try:
         info = path.stat()
@@ -64,16 +65,40 @@ def _settings_json(path, label):
             data = handle.read(_MAX_SETTINGS_BYTES + 1)
         if len(data) > _MAX_SETTINGS_BYTES:
             return None, "invalid", f"{label}过大（超过 1 MiB）"
-        raw = json.loads(data.decode("utf-8-sig"), object_pairs_hook=_unique_fields)
+        return data, "", ""
     except FileNotFoundError:
         return None, "missing", f"{label}不存在"
     except PermissionError:
         return None, "unreadable", f"{label}无法读取（请检查读取权限或文件占用）"
     except OSError:
         return None, "unreadable", f"{label}无法读取（请检查目录和存储设备）"
+
+
+def _revision(data, state):
+    if state == "missing":
+        return "missing"
+    return hashlib.sha256(data).hexdigest() if data is not None else None
+
+
+def revision(path):
+    """比较文件内容。无法读取和文件不存在是两种情况。"""
+    data, state, _ = _read_bytes(path, "设置文件")
+    return _revision(data, state)
+
+
+def _read_versioned(path, label, parse, *, missing=None):
+    # 解析值与版本必须来自同一份字节，不能分两次打开文件。
+    data, state, reason = _read_bytes(path, label)
+    token = _revision(data, state)
+    if state:
+        if state == "missing" and missing:
+            reason = missing
+        return (None, state, reason), token
+    try:
+        raw = json.loads(data.decode("utf-8-sig"), object_pairs_hook=_unique_fields)
     except (ValueError, RecursionError):
-        return None, "unreadable", f"{label}无法读取（不是有效 JSON、字段重复或嵌套过深）"
-    return raw, "", ""
+        return (None, "unreadable", f"{label}无法读取（不是有效 JSON、字段重复或嵌套过深）"), token
+    return parse(raw), token
 
 
 def _valid_text(text):
@@ -101,9 +126,14 @@ def _config_problem(config, label):
 
 def load_preferences_detailed(path) -> tuple[dict | None, str, str]:
     """启动、取消编辑和设置提示共用，整份有效才应用，显式空串合法。"""
-    raw, state, reason = _settings_json(path, "偏好文件")
-    if state:
-        return None, state, reason
+    return read_preferences(path)[0]
+
+
+def read_preferences(path):
+    return _read_versioned(path, "偏好文件", _parse_preferences)
+
+
+def _parse_preferences(raw):
     problem = _config_problem(raw, "偏好文件")
     if problem:
         return None, "invalid", problem
@@ -116,6 +146,8 @@ def load_preferences(path) -> tuple[dict | None, str]:
 
 
 def _write_problem(exc):
+    if isinstance(exc, BlockingIOError):
+        return "另一个窗口正在保存设置，请稍后重试"
     if isinstance(exc, PermissionError) or exc.errno == errno.EROFS:
         return "请检查文件或目录是否只读、无写入权限或被其他程序占用"
     if exc.errno == errno.ENOSPC:
@@ -125,7 +157,61 @@ def _write_problem(exc):
     return f"{type(exc).__name__}: {exc}"
 
 
-def _atomic_write(path, text: str) -> tuple[bool, str]:
+# 兼容不带版本的单次写入。简洁版的全部写入口都必须传入版本。
+_UNCHECKED = object()
+PREF_CHANGED = "偏好文件已变化或无法核对。请先记下输入，点「取消编辑」重读后再修改"
+BASIS_CHANGED = "回退依据已变化或无法核对。请点击「核对回退路径」查看完整路径"
+
+
+@contextmanager
+def _settings_lock(folder):
+    """同目录的偏好与回退依据共用一把锁。只尝试一次，不阻塞窗口等锁。"""
+    if os.name != "nt":
+        import fcntl
+        fd = os.open(folder, os.O_RDONLY)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            yield
+        finally:
+            os.close(fd)
+        return
+
+    import ctypes
+    from ctypes import wintypes as wt
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateMutexW.argtypes = [wt.LPVOID, wt.BOOL, wt.LPCWSTR]
+    kernel.CreateMutexW.restype = wt.HANDLE
+    kernel.WaitForSingleObject.argtypes = [wt.HANDLE, wt.DWORD]
+    kernel.WaitForSingleObject.restype = wt.DWORD
+    kernel.ReleaseMutex.argtypes = kernel.CloseHandle.argtypes = [wt.HANDLE]
+    name = os.path.normcase(os.path.realpath(folder)).encode("utf-8")
+    handle = kernel.CreateMutexW(None, False, "Local\\fwmap-prefs-" + hashlib.sha256(name).hexdigest())
+    if not handle:
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        result = kernel.WaitForSingleObject(handle, 0)
+        if result == 258:  # WAIT_TIMEOUT
+            raise BlockingIOError(errno.EBUSY, "设置正被写入")
+        if result not in (0, 0x80):  # 正常取得，或原持有者异常退出
+            raise ctypes.WinError(ctypes.get_last_error())
+        try:
+            yield
+        finally:
+            kernel.ReleaseMutex(handle)
+    finally:
+        kernel.CloseHandle(handle)
+
+
+def _check_versions(path, expected, conflict, source):
+    if expected is not _UNCHECKED and (expected is None or revision(path) != expected):
+        raise ValueError(conflict)
+    if source is not None:
+        backup, seen = source
+        if seen is None or Path(backup).parent != path.parent or revision(backup) != seen:
+            raise ValueError(BASIS_CHANGED)
+
+
+def _atomic_write(path, text: str, *, expected, conflict, source=None) -> tuple[bool, str]:
     path = Path(path)
     created = False
     try:
@@ -134,17 +220,23 @@ def _atomic_write(path, text: str) -> tuple[bool, str]:
         path.parent.mkdir(parents=True, exist_ok=True)
         if path.is_dir():
             return False, "目标位置是目录，请检查设置文件路径"
-        # 中断重开可能复用旧进程号。独占创建，失败时仅清理本次新建的文件。
-        tmp = path.with_name(f"{path.name}.{uuid.uuid4().hex}.tmp")
-        with open(tmp, "x", encoding="utf-8", newline="\n") as fh:
-            created = True
-            fh.write(text)
-            fh.flush()
-            os.fsync(fh.fileno())
-        tmp.replace(path)
+        with _settings_lock(path.parent):
+            if os.name == "nt" and path.exists() and not (path.stat().st_mode & stat.S_IWRITE):
+                raise PermissionError(errno.EACCES, "目标文件只读")
+            _check_versions(path, expected, conflict, source)
+            # 中断重开可能复用旧进程号。独占创建，失败时仅清理本次新建的文件。
+            tmp = path.with_name(f"{path.name}.{uuid.uuid4().hex}.tmp")
+            with open(tmp, "x", encoding="utf-8", newline="\n") as fh:
+                created = True
+                fh.write(text)
+                fh.flush()
+                os.fsync(fh.fileno())
+            # 外部编辑器可能未参与加锁。落盘期间发生的修改同样不能覆盖。
+            _check_versions(path, expected, conflict, source)
+            tmp.replace(path)
         return True, ""
-    except OSError as exc:
-        why = _write_problem(exc)
+    except (OSError, ValueError) as exc:
+        why = _write_problem(exc) if isinstance(exc, OSError) else str(exc)
         if created:
             try:
                 tmp.unlink(missing_ok=True)
@@ -153,14 +245,14 @@ def _atomic_write(path, text: str) -> tuple[bool, str]:
         return False, why
 
 
-def save_preferences(path, config) -> tuple[bool, str]:
+def save_preferences(path, config, *, expected=_UNCHECKED, source=None) -> tuple[bool, str]:
     """原子写入三条路径；失败时旧文件保持完整并清理临时文件。"""
     values = clean_config(config)
     problem = _config_problem(values, "偏好文件")
     if problem:
         return False, problem
     payload = json.dumps(values, ensure_ascii=False, indent=2) + "\n"
-    return _atomic_write(path, payload)
+    return _atomic_write(path, payload, expected=expected, conflict=PREF_CHANGED, source=source)
 
 
 def _same_path(left: str, right: str) -> bool:
@@ -332,11 +424,15 @@ def load_known_good_detailed(path) -> tuple[dict | None, str, str]:
     unreadable 文件无法解析、invalid 版本/字段/依据信息不完整。
     只有结构核对通过才返回快照；缺失的路径字段不会补为空串。
     """
-    raw, state, reason = _settings_json(path, "回退依据文件")
-    if state == "missing":
-        return None, state, "尚未记录已验证可用的配置"
-    if state:
-        return None, state, reason
+    return read_known_good(path)[0]
+
+
+def read_known_good(path):
+    return _read_versioned(path, "回退依据文件", _parse_known_good,
+                           missing="尚未记录已验证可用的配置")
+
+
+def _parse_known_good(raw):
     problem = _known_good_problem(raw)
     if problem:
         return None, "invalid", problem
@@ -360,7 +456,7 @@ def load_known_good(path) -> tuple[dict | None, str]:
 
 
 def save_known_good(path, config, *, basis_kind="user-confirmed",
-                    basis_text="") -> tuple[bool, str]:
+                    basis_text="", expected=_UNCHECKED) -> tuple[bool, str]:
     """原子记录回退依据；失败保留旧依据。"""
     if not isinstance(basis_kind, str) or basis_kind.strip() not in _BASIS_KINDS:
         return False, "依据类型异常（需为 user-confirmed、simulated 或 actual-run）"
@@ -378,4 +474,5 @@ def save_known_good(path, config, *, basis_kind="user-confirmed",
     problem = _known_good_problem(payload)
     if problem:
         return False, problem
-    return _atomic_write(path, json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
+    return _atomic_write(path, json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+                         expected=expected, conflict=BASIS_CHANGED)

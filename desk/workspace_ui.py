@@ -485,6 +485,8 @@ class Workspace:
         self.log_title = tk.StringVar(a, "还没有任务日志")
         self._history_path = None
         self._confirmed_config = None
+        self._confirmed_revision = None
+        self.backup_window = self.backup_body = None
         self.model_detail_window = None
         self.model_detail_body = None
         self.model_detail_for = ""
@@ -877,6 +879,8 @@ class Workspace:
         self.title(bar, "当前偏好、回退依据与适用任务")
         self.b_ledger = ttk.Button(bar, text="查看模型台账…", command=self.show_ledger)
         self.b_ledger.pack(side="right")
+        self.b_backup_paths = ttk.Button(bar, text="核对回退路径…", command=self.show_backup_paths)
+        self.b_backup_paths.pack(side="right", padx=6)
         self.pref_source = self.note(pref, color=TEAL)
         self.pref_plan = self.note(pref, color=INK)
         self.pref_verified = self.note(pref, color=INK)
@@ -1007,8 +1011,9 @@ class Workspace:
 
     def _confirmation_changed(self, *_):
         """勾选时记住当时三项路径；取消勾选时清空确认基准。"""
-        self._confirmed_config = (self._current_config()
-                                  if self.verify_confirm.get() else None)
+        checked = self.verify_confirm.get()
+        self._confirmed_config = self._current_config() if checked else None
+        self._confirmed_revision = self._good_revision if checked else None
 
     def _paths_changed(self, *_):
         """任一实际路径改动后撤销旧确认，必须针对新路径重新勾选。"""
@@ -1025,7 +1030,7 @@ class Workspace:
         """恢复已保存值；文件不变，普通复核开关不随取消改变。"""
         if self.running:
             return
-        saved, state, reason = prefstore.load_preferences_detailed(PREFS_FILE)
+        (saved, state, reason), self.app._prefs_revision = prefstore.read_preferences(PREFS_FILE)
         if saved is None:
             saved = prefstore.clean_config(getattr(self.app, "_saved_prefs", {}))
             note = "恢复本次会话内存中的设置"
@@ -1069,11 +1074,15 @@ class Workspace:
             self.app.status.set(msg)
             return
         ok, error = prefstore.save_known_good(
-            KNOWN_GOOD_FILE, current, basis_kind="user-confirmed",
+            KNOWN_GOOD_FILE, current, basis_kind="user-confirmed", expected=self._confirmed_revision,
             basis_text="用户勾选确认：该配置已在本机实际加载/使用成功（工具未在此步加载模型）")
         if not ok:
             self.preferences()
-            msg = f"回退依据保存失败：{error}；原依据未改变。"
+            if error == prefstore.BASIS_CHANGED:
+                self.verify_confirm.set(False)
+                msg = f"{error}，确认后重新勾选。"
+            else:
+                msg = f"回退依据保存失败：{error}；原依据未改变。"
             self.show_pref_error(msg)
             self.app.status.set(msg)
             return
@@ -1090,7 +1099,8 @@ class Workspace:
         """回退到有依据的已验证配置；无依据或目标不可用时保留当前值。"""
         if self.running:
             return
-        snapshot, _, reason = prefstore.load_known_good_detailed(KNOWN_GOOD_FILE)
+        displayed = self._good_revision
+        (snapshot, _, reason), version = prefstore.read_known_good(KNOWN_GOOD_FILE)
         if snapshot is None:
             msg = f"无法回退：{reason}；当前设置保持不变。"
             self.show_pref_error(msg)
@@ -1112,9 +1122,13 @@ class Workspace:
             self.app.status.set(msg)
             self.preferences()
             return
-        ok, error = prefstore.save_preferences(PREFS_FILE, target)
+        # 显示、校验与最终写入必须基于同一份回退记录，同时保护偏好文件。
+        source = (KNOWN_GOOD_FILE, version if displayed == version else None)
+        ok, error = prefstore.save_preferences(
+            PREFS_FILE, target, expected=self.app._prefs_revision, source=source)
         if not ok:
-            msg = f"回退失败：无法写入偏好文件（{error}）；当前已保存值保持不变。"
+            msg = (error if error in (prefstore.BASIS_CHANGED, prefstore.PREF_CHANGED) else
+                   f"回退失败：无法写入偏好文件（{error}）；当前已保存值保持不变。")
             self.show_pref_error(msg)
             self.app.status.set(msg)
             self.preferences()
@@ -1130,6 +1144,7 @@ class Workspace:
             f"已回退到已验证可用配置（{kind}：{basis['text']}）；原版配置未变。")
 
     def preferences(self, *, refresh=True):
+        """更新偏好提示并返回同一次读取的已保存路径，供写入冲突时核对。"""
         a = self.app
         m, base, adapter = [x.get().strip() for x in (a.model, a.special_base, a.special_adapter)]
         model = "普通复核关闭"
@@ -1160,8 +1175,16 @@ class Workspace:
                        "special_adapter": adapter}
             # 仅输入变化时复用上次读数。打开设置页、取消、保存、记录或回退均重读。
             if refresh or not hasattr(self, "_pref_readings"):
-                self._pref_readings = (prefstore.load_preferences_detailed(PREFS_FILE),
-                                       prefstore.load_known_good_detailed(KNOWN_GOOD_FILE))
+                prefs, self._disk_revision = prefstore.read_preferences(PREFS_FILE)
+                backup, version = prefstore.read_known_good(KNOWN_GOOD_FILE)
+                if self.backup_window is not None and self._good_revision != version:
+                    self._close_window(self.backup_window)
+                self._good_revision = version
+                self._pref_readings = prefs, backup
+                # 刷新只更新提示。只有表单已与磁盘一致才可更新保存基准。
+                if prefs[0] == current:
+                    a._prefs_revision = self._disk_revision
+                    a._saved_prefs = prefs[0]
             (saved, saved_state, saved_reason), (snapshot, _, reason) = self._pref_readings
             if saved_state == "missing":
                 saved_note = "尚无已保存的简洁版偏好；当前输入来自原版配置或界面输入"
@@ -1171,6 +1194,8 @@ class Workspace:
                 saved_note = "三项路径与已保存值一致"
             else:
                 saved_note = "三项路径与已保存值不同（尚未保存，仅本次界面有效）"
+            if getattr(a, "_prefs_revision", self._disk_revision) != self._disk_revision:
+                saved_note += "。偏好文件已变化，请先记下输入，再点「取消编辑」重读"
             self.pref_source.configure(
                 text="数据来源：本机设置（当前输入与上次读取的偏好），不是历史记录；"
                      "历史记录请在「报告记录」展开当次模型详情。")
@@ -1194,6 +1219,25 @@ class Workspace:
             self.pref_tasks.configure(
                 text="适用任务：普通复核 → 普通复核模型；日志专项复核 → 专项基座 + R5 适配器；"
                      "归档选读候选 R9 不接日志专项复核。")
+
+            return saved
+
+    def show_backup_paths(self):
+        """在独立只读窗口中显示完整路径，区分末级文件夹同名的记录。"""
+        self.preferences()
+        if self.backup_window is not None:
+            self._close_window(self.backup_window)
+        snapshot, _, reason = self._pref_readings[1]
+        if snapshot is None:
+            self.app.status.set(f"无法核对回退路径，{reason}。")
+            return
+        config = snapshot["config"]
+        lines = ["下列路径来自本机上次记录的回退依据。查看不会保存或回退。",
+                 "记录时间  " + snapshot["basis"]["recorded_at"]]
+        for label, key in zip(("普通模型", "专项基座", "专项适配器"), prefstore.CONFIG_KEYS):
+            lines.extend(("", label, config[key] or "未填写"))
+        self.backup_window, self.backup_body = self._make_readonly(
+            "核对回退路径（只读）", "\n".join(lines))
 
     def scope(self, kind):
         a = self.app
@@ -1264,6 +1308,8 @@ class Workspace:
         if top is self.model_detail_window:
             self.model_detail_window = self.model_detail_body = None
             self.model_detail_for = ""
+        if top is self.backup_window:
+            self.backup_window = self.backup_body = None
         if top is self.ledger_window:
             self.ledger_window = self.ledger_body = None
 

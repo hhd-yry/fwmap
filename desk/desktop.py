@@ -18,6 +18,7 @@ if str(ROOT) not in sys.path:
 
 from desk import prefstore, resourcestate as rs
 from desk.m2flow import M2FlowController, result_manifest
+from desk.pathhint import PathHint
 from desk.projectrecord import classify_import_text, readable_report
 from desk.reportreader import ReportReader, small_snapshot
 from desk.workspace_ui import Workspace, checked_recover_context, one_record, record_signature  # noqa: E402
@@ -34,6 +35,7 @@ class SimpleApp(app.App):
 
     def __init__(self):
         self._before_doctor = None
+        self._path_hint = None
         super().__init__()
         self._saved_prefs = self._current_prefs()
         self.title("fwmap  ·  简洁版")
@@ -83,7 +85,7 @@ class SimpleApp(app.App):
 
     def _prefill_special(self):
         super()._prefill_special()
-        values, _ = prefstore.load_preferences(PREFS)
+        (values, _, _), self._prefs_revision = prefstore.read_preferences(PREFS)
         if values is not None:
             for key, value in values.items():
                 getattr(self, key).set(value)
@@ -202,12 +204,16 @@ class SimpleApp(app.App):
             self.workspace.show_pref_error(msg)
             self.status.set(msg)
             return False
-        ok, error = prefstore.save_preferences(PREFS, values)
+        ok, error = prefstore.save_preferences(PREFS, values, expected=self._prefs_revision)
         if not ok:
-            msg = (f"保存失败：无法写入偏好文件（{error}）；"
-                   "原已保存配置未改变。")
+            saved = self.workspace.preferences()
+            if error == prefstore.PREF_CHANGED and saved == values:
+                self.workspace.clear_pref_error()
+                self.status.set("磁盘已保存相同的三项路径，未重复写入。")
+                return True
+            msg = (error if error == prefstore.PREF_CHANGED else
+                   f"保存失败：无法写入偏好文件（{error}）；原已保存配置未改变。")
             self.workspace.show_pref_error(msg)
-            self.workspace.preferences()
             self.status.set(msg)
             return False
         self._saved_prefs = values
@@ -234,15 +240,21 @@ class SimpleApp(app.App):
             return
         super()._special_review()
 
+    def _display_path_hint(self, path, ok, reason):
+        if self.model.get().strip() != path:
+            return
+        self.model_hint.configure(text=("目录可用    " if path and ok else "") + reason,
+                                  foreground="#ac3529" if ok is False else "#52687b")
+        self.workspace.preferences(refresh=False)
+
     def _validate_model(self, quiet=False):
-        # Reading history and editing a path should not initialise torch or query the GPU.
         if quiet:
-            path = self.model.get().strip()
-            ok, reason = app.looks_like_model(path) if path else (True, "未填写普通模型路径")
-            self.model_hint.configure(text=("目录可用    " if path and ok else "") + reason,
-                                      foreground="#52687b" if ok else "#ac3529")
-            self.workspace.preferences(refresh=False)
-            return ok
+            if self._path_hint is None:
+                self._path_hint = PathHint(self, self._display_path_hint)
+            self._path_hint.request(self.model.get().strip(), app.looks_like_model)
+            return
+        if self._path_hint is not None:
+            self._path_hint.cancel()
         ok = super()._validate_model(quiet)
         text = self.model_hint.cget("text").split(" · 要用就勾上")[0]
         text = text.replace("可以：", "目录可用    ").replace(
