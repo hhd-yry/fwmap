@@ -472,6 +472,14 @@ PAPER = "#ffffff"
 LINE = "#d8e2e8"
 
 
+def _read_setting(reader, path):
+    """读不到原始字节时没有可比对的版本，重读不能代替修复。"""
+    (value, state, reason), version = reader(path)
+    if version is None:
+        reason += f"。不会覆盖 {path.name}。请记下输入并关闭简洁版，恢复访问或备份后修复，再重开"
+    return (value, state, reason), version
+
+
 class Workspace:
     def __init__(self, app, roots):
         self.app = a = app
@@ -986,8 +994,8 @@ class Workspace:
         elif key == "settings":
             self.preferences()
             # 用户主动刷新可核对不同的摘要。同名路径仍需展开全文。
-            if self._rollback_review == "refresh":
-                self._rollback_review = None
+            if self._rollback_review == "refresh" and self._pref_readings[1][0] is not None:
+                self._finish_backup_review("回退依据已刷新。请核对摘要，如需回退请再点「回退到已验证配置」。")
 
     def _current_config(self):
         a = self.app
@@ -1031,11 +1039,19 @@ class Workspace:
     def clear_pref_error(self) -> None:
         self.pref_error.configure(text="")
 
+    def settings_conflict(self, error):
+        """沿用失败后刷新得到的原因，普通版本冲突仍提示用户重读。"""
+        if error == prefstore.PREF_CHANGED and self._disk_revision is None:
+            return self._pref_readings[0][2]
+        if error == prefstore.BASIS_CHANGED and self._good_revision is None:
+            return self._pref_readings[1][2]
+        return error
+
     def cancel_edit(self):
         """恢复已保存值；文件不变，普通复核开关不随取消改变。"""
         if self.running:
             return
-        (saved, state, reason), self.app._prefs_revision = prefstore.read_preferences(PREFS_FILE)
+        (saved, state, reason), self.app._prefs_revision = _read_setting(prefstore.read_preferences, PREFS_FILE)
         if saved is None:
             saved = prefstore.clean_config(getattr(self.app, "_saved_prefs", {}))
             note = "恢复本次会话内存中的设置"
@@ -1085,7 +1101,7 @@ class Workspace:
             self.preferences()
             if error == prefstore.BASIS_CHANGED:
                 self.verify_confirm.set(False)
-                msg = f"{error}，确认后重新勾选。"
+                msg = f"{self.settings_conflict(error)}，确认后重新勾选。"
             else:
                 msg = f"回退依据保存失败：{error}；原依据未改变。"
             self.show_pref_error(msg)
@@ -1107,7 +1123,7 @@ class Workspace:
         if self.running:
             return
         displayed = self._good_revision
-        (snapshot, _, reason), version = prefstore.read_known_good(KNOWN_GOOD_FILE)
+        (snapshot, _, reason), version = _read_setting(prefstore.read_known_good, KNOWN_GOOD_FILE)
         if snapshot is None:
             msg = f"无法回退：{reason}；当前设置保持不变。"
             self.show_pref_error(msg)
@@ -1142,11 +1158,13 @@ class Workspace:
         if not ok:
             if error == prefstore.BASIS_CHANGED:
                 self._rollback_review = "refresh"
-            msg = (error if error in (prefstore.BASIS_CHANGED, prefstore.PREF_CHANGED) else
-                   f"回退失败：无法写入偏好文件（{error}）；当前已保存值保持不变。")
+            self.preferences()
+            if error in (prefstore.BASIS_CHANGED, prefstore.PREF_CHANGED):
+                msg = self.settings_conflict(error)
+            else:
+                msg = f"回退失败：无法写入偏好文件（{error}）；当前已保存值保持不变。"
             self.show_pref_error(msg)
             self.app.status.set(msg)
-            self.preferences()
             return
         self.app._saved_prefs = target
         self._apply_config(target)
@@ -1205,8 +1223,8 @@ class Workspace:
                        "special_adapter": adapter}
             # 仅输入变化时复用上次读数。打开设置页、取消、保存、记录或回退均重读。
             if refresh or not hasattr(self, "_pref_readings"):
-                prefs, self._disk_revision = prefstore.read_preferences(PREFS_FILE)
-                backup, version = prefstore.read_known_good(KNOWN_GOOD_FILE)
+                prefs, self._disk_revision = _read_setting(prefstore.read_preferences, PREFS_FILE)
+                backup, version = _read_setting(prefstore.read_known_good, KNOWN_GOOD_FILE)
                 self._observe_backup(backup[0], version)
                 self._pref_readings = prefs, backup
                 # 刷新只更新提示。只有表单已与磁盘一致才可更新保存基准。
@@ -1216,13 +1234,16 @@ class Workspace:
             (saved, saved_state, saved_reason), (snapshot, _, reason) = self._pref_readings
             if saved_state == "missing":
                 saved_note = "尚无已保存的简洁版偏好；当前输入来自原版配置或界面输入"
+            elif self._disk_revision is None:
+                saved_note = saved_reason
             elif saved is None:
                 saved_note = f"已保存偏好无法读取（{saved_reason}），当前输入仅本次界面有效"
             elif saved == current:
                 saved_note = "三项路径与已保存值一致"
             else:
                 saved_note = "三项路径与已保存值不同（尚未保存，仅本次界面有效）"
-            if getattr(a, "_prefs_revision", self._disk_revision) != self._disk_revision:
+            if (self._disk_revision is not None
+                    and getattr(a, "_prefs_revision", self._disk_revision) != self._disk_revision):
                 saved_note += "。偏好文件已变化，请先记下输入，再点「取消编辑」重读"
             self.pref_source.configure(
                 text="数据来源：本机设置（当前输入与上次读取的偏好），不是历史记录；"
@@ -1266,10 +1287,15 @@ class Workspace:
             lines.extend(("", label, config[key] or "未填写"))
         self.backup_window, self.backup_body = self._make_readonly(
             "核对回退路径（只读）", "\n".join(lines))
+        self._finish_backup_review("请核对完整路径。如需回退，请再点「回退到已验证配置」。")
+
+    def _finish_backup_review(self, message):
         self._rollback_review = None
+        # 两处提示可能已分别被其他操作更新。
         if self.pref_error.cget("text") == prefstore.BASIS_CHANGED:
             self.clear_pref_error()
-            self.app.status.set("请核对完整路径。如需回退，请再点「回退到已验证配置」。")
+        if self.app.status.get() == prefstore.BASIS_CHANGED:
+            self.app.status.set(message)
 
     def scope(self, kind):
         a = self.app

@@ -221,7 +221,7 @@ class SimpleApp(app.App):
                 self.workspace.clear_pref_error()
                 self.status.set("磁盘已保存相同的三项路径，未重复写入。")
                 return True
-            msg = (error if error == prefstore.PREF_CHANGED else
+            msg = (self.workspace.settings_conflict(error) if error == prefstore.PREF_CHANGED else
                    f"保存失败：无法写入偏好文件（{error}）；原已保存配置未改变。")
             self.workspace.show_pref_error(msg)
             self.status.set(msg)

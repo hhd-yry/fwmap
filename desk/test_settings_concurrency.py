@@ -230,6 +230,117 @@ class SettingsWindows(unittest.TestCase):
         self.assertIn("核对", self.left.status.get())
         self.assertFalse(list(self.pref.parent.glob("*.tmp")))
 
+    def test_refresh_clears_both_old_basis_warnings_without_writing(self):
+        w = self.left.workspace
+        self.mark_other()
+        w.b_rollback.invoke()
+        self.assertEqual(w.pref_error.cget("text"), prefstore.BASIS_CHANGED)
+        self.assertEqual(self.left.status.get(), prefstore.BASIS_CHANGED)
+        w.tabs["settings"].invoke()
+        self.assertEqual(w.pref_error.cget("text"), "")
+        self.assertIn("已刷新", self.left.status.get())
+        self.assertIn("普通 D", w.pref_verified.cget("text"))
+        self.assertEqual(self.disk(), (self.A, self.D))
+        w.b_rollback.invoke()
+        self.assertEqual(self.disk(), (self.D, self.D))
+
+    def test_refresh_keeps_newer_status(self):
+        w = self.left.workspace
+        self.mark_other()
+        w.b_rollback.invoke()
+        self.left.status.set("另有状态")
+        w.show("settings")
+        self.assertEqual(self.left.status.get(), "另有状态")
+        self.assertEqual(w.pref_error.cget("text"), "")
+
+    def test_refresh_keeps_unrelated_error(self):
+        w = self.left.workspace
+        self.mark_other()
+        w.b_rollback.invoke()
+        w.show_pref_error("另一项检查未通过")
+        w.show("settings")
+        self.assertEqual(w.pref_error.cget("text"), "另一项检查未通过")
+        self.assertNotEqual(self.left.status.get(), prefstore.BASIS_CHANGED)
+
+    def test_unreadable_refresh_cannot_confirm_new_basis(self):
+        w = self.left.workspace
+        self.mark_other()
+        w.b_rollback.invoke()
+        latest = self.good.read_bytes()
+        self.good.write_bytes(b"{}")
+        w.show("settings")
+        self.assertNotIn("已刷新", self.left.status.get())
+        self.assertEqual(w._rollback_review, "refresh")
+        self.good.write_bytes(latest)
+        w.b_rollback.invoke()
+        self.assertEqual(self.disk(), (self.A, self.D))
+
+    def test_oversized_preference_explains_repair_and_preserves_input(self):
+        w = self.left.workspace
+        data = b"x" * 1_048_699
+        self.pref.write_bytes(data)
+        for action in (w.b_save, w.b_rollback):
+            self.left.model.set(self.C)
+            action.invoke()
+            self.assertEqual(self.left.model.get(), self.C)
+            for msg in (w.pref_error.cget("text"), self.left.status.get(), w.pref_plan.cget("text")):
+                self.assertIn("过大", msg)
+                self.assertIn("备份", msg)
+                self.assertNotIn("取消编辑", msg)
+            w.b_cancel.invoke()
+            self.assertIn("重开", self.left.status.get())
+            self.assertEqual(self.pref.read_bytes(), data)
+        moved = self.pref.rename(self.pref.with_suffix(".bak"))
+        reopened = self.env._reopen_app()
+        reopened.model.set(self.D)
+        reopened.workspace.b_save.invoke()
+        self.assertEqual(self.disk(), (self.D, self.B))
+        self.assertEqual(moved.read_bytes(), data)
+
+    def test_oversized_basis_blocks_mark_and_rollback_with_repair_hint(self):
+        w = self.left.workspace
+        self.good.write_bytes(b"x" * 1_048_699)
+        before = self.pref.read_bytes(), self.good.read_bytes()
+        w.verify_confirm.set(True)
+        for action in (w.b_mark, w.b_rollback):
+            action.invoke()
+            self.assertFalse(w.verify_confirm.get())
+            for msg in (w.pref_error.cget("text"), self.left.status.get(), w.pref_verified.cget("text")):
+                self.assertIn("过大", msg)
+                self.assertIn("重开", msg)
+                self.assertIn(self.good.name, msg)
+            self.assertEqual((self.pref.read_bytes(), self.good.read_bytes()), before)
+
+    def test_permission_denied_then_recovered(self):
+        original = Path.open
+
+        def deny(path, *args, **kwargs):
+            if path == self.pref:
+                raise PermissionError
+            return original(path, *args, **kwargs)
+
+        w = self.left.workspace
+        self.left.model.set(self.C)
+        with patch.object(Path, "open", deny):
+            w.b_save.invoke()
+            self.assertIn("读取权限", self.left.status.get())
+            self.assertIn("重开", w.pref_error.cget("text"))
+        self.assertEqual(self.disk(), (self.A, self.B))
+        w.b_cancel.invoke()
+        self.left.model.set(self.C)
+        w.b_save.invoke()
+        self.assertEqual(self.disk(), (self.C, self.B))
+
+    def test_readable_invalid_json_does_not_require_manual_repair(self):
+        self.pref.write_bytes(b"{")
+        w = self.left.workspace
+        w.b_cancel.invoke()
+        self.assertIn("JSON", w.pref_error.cget("text"))
+        self.assertNotIn("重开", w.pref_error.cget("text"))
+        self.left.model.set(self.C)
+        w.b_save.invoke()
+        self.assertEqual(self.disk(), (self.C, self.B))
+
     def test_new_backup_not_silently_applied(self):
         self.mark_other()
         self.left.workspace.b_rollback.invoke()
