@@ -105,8 +105,8 @@ class ExternalMaterials:
     exported_at: str = ""
     execution_id: str = ""
     imported_at: str = ""
-    executions: int = 0
-    observations: int = 0
+    executions: int | None = None
+    observations: int | None = None
 
 
 @dataclass
@@ -137,7 +137,7 @@ class RunRecord:
     def stage_text(self) -> str:
         return " · ".join(
             f"{STAGE_TITLES.get(str(s.get('name')), str(s.get('name')))}"
-            f"{'完成' if s.get('ok') else '未完成'}"
+            f"{_stage_result(s)}"
             for s in self.stages if isinstance(s, dict)
         ) or "未记录"
 
@@ -249,31 +249,31 @@ def _canonical_input(value: object) -> str:
         return text
 
 
-def _execution_count(folder: Path, imported: dict) -> int:
+def _execution_count(folder: Path) -> int | None:
+    from desk.workspace_ui import _safe_dir
     execution = folder / "offline" / "executions"
-    if not execution.is_dir():
-        return 1 if imported.get("execution_id") else 0
-    count = 0
     try:
-        for path in execution.iterdir():
-            if path.name.endswith(".json") and _plain_file(path, MAX_RUN_BYTES):
-                count += 1
+        if not _safe_dir(execution):
+            return None
+        return sum(1 for path in execution.iterdir()
+                   if path.suffix == ".json" and _plain_file(path, MAX_RUN_BYTES))
     except OSError:
-        return 1 if imported.get("execution_id") else 0
-    return count or (1 if imported.get("execution_id") else 0)
+        return None
 
 
 def _external(folder: Path, run: dict) -> ExternalMaterials:
     exported = run.get("offline_export") if isinstance(run.get("offline_export"), dict) else {}
     imported = run.get("offline_import") if isinstance(run.get("offline_import"), dict) else {}
-    exports = _execution_count(folder, imported)
+    exports = _execution_count(folder)
     if imported.get("execution_id"):
         observations = run.get("offline_observations")
-        observations = len(observations) if isinstance(observations, list) else 0
+        observations = len(observations) if isinstance(observations, list) else None
+        obs_text = f"{observations} 条" if observations is not None else "未记录"
+        receipt_text = f"{exports} 份" if exports is not None else "无法核对"
         if str(run.get("observation_status") or "") == "publish_failed":
             detail = (f"已接收外部结果，但首页发布失败（执行编号 "
-                      f"{imported.get('execution_id')}；观察 {observations} 条；"
-                      f"执行收据 {exports} 份；修复后可重试同一结果包续传）")
+                      f"{imported.get('execution_id')}；观察 {obs_text}；"
+                      f"执行收据 {receipt_text}；修复后可重试同一结果包续传）")
             return ExternalMaterials(
                 status="publish_failed", status_text=detail,
                 bundle_id=str(imported.get("bundle_id") or exported.get("bundle_id") or ""),
@@ -283,7 +283,7 @@ def _external(folder: Path, run: dict) -> ExternalMaterials:
                 executions=exports, observations=observations)
         detail = (f"已收到外部结果（执行编号 {imported.get('execution_id')}，"
                   f"导入于 {imported.get('imported_at') or '未记录'}；"
-                  f"观察 {observations} 条；执行收据 {exports} 份）")
+                  f"观察 {obs_text}；执行收据 {receipt_text}）")
         return ExternalMaterials(
             status="received", status_text=detail,
             bundle_id=str(imported.get("bundle_id") or exported.get("bundle_id") or ""),
@@ -298,12 +298,15 @@ def _external(folder: Path, run: dict) -> ExternalMaterials:
             status="waiting", status_text=detail,
             bundle_id=str(exported.get("bundle_id") or ""),
             exported_at=str(exported.get("exported_at") or ""),
-            executions=0)
+            executions=exports)
     return ExternalMaterials()
 
 
-def _stage_ok(stage: dict) -> bool:
-    return bool(stage.get("ok")) if isinstance(stage, dict) else False
+def _stage_result(stage: dict) -> str:
+    ok = stage.get("ok")
+    if not isinstance(ok, bool):
+        return "无法核对"
+    return "完成" if ok else "未完成"
 
 
 def _candidate_state(unpack: object) -> tuple[int, bool]:
@@ -311,7 +314,13 @@ def _candidate_state(unpack: object) -> tuple[int, bool]:
     if not isinstance(unpack, dict):
         return 0, False
     candidates = unpack.get("candidates")
-    return (len(candidates) if isinstance(candidates, list) else 0), bool(unpack.get("ok"))
+    if not isinstance(candidates, list) or unpack.get("ok") is not False:
+        return 0, unpack.get("ok") is True
+    valid = sum(1 for item in candidates
+                if isinstance(item, dict)
+                and all(isinstance(item.get(k), str) and item[k].strip()
+                        for k in ("id", "relpath")))
+    return valid, False
 
 
 def _status_of(run: dict) -> tuple[str, str]:
@@ -332,12 +341,12 @@ def _build_run(folder: Path, run: dict, run_sha: str) -> RunRecord:
               if isinstance(raw_stages, list) else [])
     last_stage = "未记录"
     for stage in stages:
-        if _stage_ok(stage):
+        if stage.get("ok") is True:
             last_stage = STAGE_TITLES.get(str(stage.get("name")),
                                           str(stage.get("name") or "未记录"))
     unfinished: list[str] = []
     for stage in stages:
-        if not _stage_ok(stage):
+        if stage.get("ok") is False:
             unfinished.append(STAGE_TITLES.get(str(stage.get("name")),
                                                str(stage.get("name") or "未记录")))
     if raw_status == "running":
@@ -372,11 +381,11 @@ def _build_run(folder: Path, run: dict, run_sha: str) -> RunRecord:
     unpack_ok = False
     try:
         candidates = 0
-        if (folder / "unpack.json").is_file():
+        if _plain_file(folder / "unpack.json", MAX_RUN_BYTES):
             unpack = json.loads((folder / "unpack.json").read_text(
                 encoding="utf-8-sig"))
             candidates, unpack_ok = _candidate_state(unpack)
-        elif isinstance(run.get("unpack"), dict):
+        elif not (folder / "unpack.json").exists() and isinstance(run.get("unpack"), dict):
             candidates, unpack_ok = _candidate_state(run["unpack"])
     except (OSError, ValueError, RecursionError):
         candidates = 0
@@ -426,6 +435,19 @@ def _build_run(folder: Path, run: dict, run_sha: str) -> RunRecord:
         next_actions=next_actions, run_sha256=run_sha, notes=notes)
 
 
+def read_run_record(folder: Path) -> RunRecord | None:
+    """重新核对所选目录，不用可能重复或缺失的运行号反查目录。"""
+    from desk.workspace_ui import _safe_dir
+    try:
+        folder = folder.absolute()
+        if not _safe_dir(folder):
+            return None
+        run, digest = _read_run(folder)
+        return _build_run(folder, run, digest) if run else None
+    except (OSError, ValueError, RecursionError):
+        return None
+
+
 def scan_projects(roots: Iterable, *, limit: int = 200) -> list[ProjectRecord]:
     """按输入聚合最近记录；只读，不写 run.json/报告/归档。"""
     if limit <= 0:
@@ -435,15 +457,10 @@ def scan_projects(roots: Iterable, *, limit: int = 200) -> list[ProjectRecord]:
     rows = recent_records(list(roots), limit=limit)
     groups: dict[str, ProjectRecord] = {}
     for row in rows:
-        folder = Path(row.get("path") or "")
-        try:
-            folder = folder.absolute()
-        except (OSError, ValueError):
+        record = read_run_record(Path(row["path"]))
+        if record is None:
             continue
-        run, run_sha = _read_run(folder)
-        if not run:
-            continue
-        record = _build_run(folder, run, run_sha)
+        folder = record.folder
         key = _canonical_input(record.input) or f"unknown:{folder}"
         project = groups.get(key)
         if project is None:
@@ -453,11 +470,6 @@ def scan_projects(roots: Iterable, *, limit: int = 200) -> list[ProjectRecord]:
         project.runs.append(record)
         if record.input_label != "未命名" and project.label == "未命名":
             project.label = record.input_label
-    projects = list(groups.values())
-    for project in projects:
-        project.runs.sort(key=lambda item: (
-            item.started_at or "", item.run_sha256 or "", item.run_id or ""),
-            reverse=True)
-    projects.sort(key=lambda item: (
-        item.latest.started_at if item.latest else "", item.label), reverse=True)
-    return projects[:limit]
+    # recent_records 已按实际时间戳降序排列，保留首次出现的项目顺序。
+    # 再按带时区的原始字符串排序会改变最新一次运行。
+    return list(groups.values())

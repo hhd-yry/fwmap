@@ -54,6 +54,39 @@ class ProjectRecordTests(unittest.TestCase):
     def scan(self, limit=50):
         return scan_projects([self.root], limit=limit)
 
+    def test_stage_requires_boolean_and_candidate_requires_valid_shape(self):
+        self.make_run("bad", stages=[{"name": "report", "ok": True},
+                                     {"name": "summary", "ok": "false"}],
+                      unpack={"ok": False, "candidates": [None, {}, "x", {"id": "1"},
+                              {"id": " ", "relpath": "a"}]})
+        row = self.scan()[0].latest
+        self.assertEqual(row.last_stage, "报告")
+        self.assertIn("结论无法核对", row.stage_text())
+        self.assertNotIn("recover", row.next_actions)
+
+    def test_missing_counts_are_not_inferred_from_import_id(self):
+        folder = self.make_run("meta", offline_import={"execution_id": "registered"})
+        meta = self.scan()[0].latest.external
+        self.assertIsNone(meta.executions)
+        self.assertIsNone(meta.observations)
+        self.assertIn("执行收据 无法核对", meta.status_text)
+        self.assertIn("观察 未记录", meta.status_text)
+        (folder / "offline" / "executions").mkdir(parents=True)
+        path = folder / "run.json"
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+        manifest["offline_observations"] = []
+        path.write_text(json.dumps(manifest), encoding="utf-8")
+        meta = self.scan()[0].latest.external
+        self.assertEqual((meta.executions, meta.observations), (0, 0))
+
+    def test_timezone_order_is_preserved_across_and_within_groups(self):
+        self.make_run("early", started_at="2026-12-16T17:30:00+08:00")
+        self.make_run("late", started_at="2026-12-16T10:30:00+00:00")
+        self.make_run("mid", input_path="other.bin", started_at="2026-12-16T18:00:00+08:00")
+        first, second = self.scan()
+        self.assertEqual([r.run_id for r in first.runs], ["run-late", "run-early"])
+        self.assertEqual(second.latest.run_id, "run-mid")
+
     def test_same_input_groups_runs_without_overwriting(self):
         first = self.make_run("a-first")
         self.add_report(first)

@@ -9,7 +9,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from desk.projectrecord import (
-    ACTION_LABELS, ProjectRecord, RunRecord, scan_projects,
+    ACTION_LABELS, ProjectRecord, RunRecord, read_run_record, scan_projects,
 )
 
 INK = "#162b40"
@@ -131,7 +131,8 @@ class ProjectPanel(tk.Toplevel):
     # ------------------------------------------------------------------ 扫描/选择
     def refresh(self) -> None:
         old_project = self._selected_project()
-        old_run_id = self._selected_run().run_id if self._selected_run() else ""
+        old_run = self._selected_run()
+        had_rows = bool(self.project_by_iid)
         failed = None
         try:
             self.projects = scan_projects(self.roots, limit=200)
@@ -167,10 +168,16 @@ class ProjectPanel(tk.Toplevel):
                     choose = iid
                     break
         if choose is None:
+            if had_rows:
+                self._shown_project_key = ""
+                self._clear_runs()
+                self.vars["head"].set("请重新选择项目")
+                self._invalidate_selection()
+                return
             choose = self.project_tree.get_children()[0]
         self.project_tree.selection_set(choose)
         self.project_tree.focus(choose)
-        self._show_project(self.project_by_iid[choose], choose, old_run_id)
+        self._show_project(self.project_by_iid[choose], old_run, refreshing=had_rows)
 
     def _selected_project(self):
         if not hasattr(self, "project_tree"):
@@ -194,10 +201,8 @@ class ProjectPanel(tk.Toplevel):
         if project is not None and project.input_key != self._shown_project_key:
             self._show_project(project)
 
-    def _show_project(self, project: ProjectRecord, iid: str | None = None,
-                      prefer_run_id: str = "") -> None:
-        if iid:
-            self.project_tree.selection_set(iid)
+    def _show_project(self, project: ProjectRecord, previous: RunRecord | None = None,
+                      *, refreshing: bool = False) -> None:
         self._shown_project_key = project.input_key
         self.vars["head"].set(f"{project.label}　·　{project.project_id}　·　"
                               f"{project.run_count} 次运行")
@@ -216,8 +221,12 @@ class ProjectPanel(tk.Toplevel):
             self.run_tree.insert("", "end", iid=run_iid, values=(
                 run.started_at or "未记录", run.run_id or "未记录",
                 run.status_text, report, external))
-            if prefer_run_id and run.run_id == prefer_run_id:
+            # 目录、编号、清单摘要和可用材料均须与显示时一致。
+            if run == previous:
                 choose = run_iid
+        if refreshing and not choose:
+            self._invalidate_selection()
+            return
         if not choose and project.runs:
             choose = "r0"
         if choose:
@@ -231,7 +240,13 @@ class ProjectPanel(tk.Toplevel):
     def _run_selected(self, _event=None) -> None:
         run = self._selected_run()
         if run is not None:
+            project = self._selected_project()
+            if project is not None:
+                self.vars["sub"].set(project.summary())
             self._show_run(run)
+        else:
+            self._set_detail("")
+            self._update_buttons(None)
 
     def _clear_runs(self) -> None:
         self.run_tree.delete(*self.run_tree.get_children())
@@ -247,6 +262,7 @@ class ProjectPanel(tk.Toplevel):
     def _show_run(self, run: RunRecord) -> None:
         lines = [
             f"运行号：{run.run_id or '未记录'}　状态：{run.status_text}　类型：{run.kind}",
+            f"记录目录：{run.folder.name}",
             f"开始：{run.started_at or '未记录'}　结束：{run.finished_at or '未记录'}",
             f"输入：{run.input_label}（{'仍可用' if run.input_available else '已移动/不可用'}）",
             "",
@@ -274,15 +290,45 @@ class ProjectPanel(tk.Toplevel):
             import_button.configure(text=label)
 
     # ------------------------------------------------------------------ 操作
+    def _invalidate_selection(self) -> None:
+        self.run_tree.selection_remove(*self.run_tree.selection())
+        self.run_tree.focus("")
+        self._set_detail("")
+        self._update_buttons(None)
+        note = "原记录已变化、不可读或不再可用。已停止操作，请重新选择。"
+        self.vars["sub"].set(note)
+        self.app.status.set(note)
+
+    def _checked_run(self, action: str) -> RunRecord | None:
+        selected = self._selected_run()
+        project = self._selected_project()
+        if selected is None:
+            return None
+        if (project is None or project.input_key != self._shown_project_key
+                or action not in selected.next_actions
+                or read_run_record(selected.folder) != selected):
+            self.refresh()
+            self._invalidate_selection()
+            return None
+        return selected
+
+    def _activate(self, run: RunRecord, action: str) -> bool:
+        if not self.app._use_archive(str(run.folder)):
+            self._invalidate_selection()
+            return False
+        # 主窗口读取期间清单也可能被替换。只允许当前选中的原记录继续。
+        return self._checked_run(action) == run
+
     def _view_record(self) -> None:
         if self._busy():
             self.app.status.set("任务运行中；先等结束再切换记录，原记录未改。")
             return
-        run = self._selected_run()
+        run = self._checked_run("view_record")
         if run is None:
             return
         try:
-            self.app._use_archive(str(run.folder))
+            if not self._activate(run, "view_record"):
+                return
             self.app.workspace.show("history")
         except Exception as exc:  # noqa: BLE001
             self.app.status.set(f"打开记录失败：{type(exc).__name__}: {exc}；未改动归档。")
@@ -290,7 +336,7 @@ class ProjectPanel(tk.Toplevel):
         self.destroy()
 
     def _open_report(self) -> None:
-        run = self._selected_run()
+        run = self._checked_run("open_report")
         if run is None or not run.report_readable or not run.report:
             return
         self.app._open_path(run.report)
@@ -299,11 +345,12 @@ class ProjectPanel(tk.Toplevel):
         if self._busy():
             self.app.status.set("任务运行中；先等结束再恢复，原记录未改。")
             return
-        run = self._selected_run()
+        run = self._checked_run("recover")
         if run is None or not run.recovery_candidates:
             return
         try:
-            self.app._use_archive(str(run.folder))
+            if not self._activate(run, "recover"):
+                return
             self.destroy()
             self.app._recover()
         except Exception as exc:  # noqa: BLE001
@@ -313,7 +360,7 @@ class ProjectPanel(tk.Toplevel):
         if self._busy():
             self.app.status.set("任务运行中；先等结束再另开任务，原记录未改。")
             return
-        run = self._selected_run()
+        run = self._checked_run("new_run")
         if run is None or not run.input_available:
             return
         self.app.target.set(run.input)
@@ -325,11 +372,12 @@ class ProjectPanel(tk.Toplevel):
         if self._busy():
             self.app.status.set("任务运行中；先等结束再导入，原记录未改。")
             return
-        run = self._selected_run()
+        run = self._checked_run("import_external")
         if run is None or run.external.status not in ("waiting", "publish_failed"):
             return
         try:
-            self.app._use_archive(str(run.folder))
+            if not self._activate(run, "import_external"):
+                return
             self.app._import_observation()
         except Exception as exc:  # noqa: BLE001
             self.app.status.set(f"打开导入入口失败：{type(exc).__name__}: {exc}；原记录未改。")

@@ -113,6 +113,99 @@ class ProjectPanelTests(unittest.TestCase):
                 return run
         self.fail(f"找不到运行 {run_id}")
 
+    def test_refresh_preserves_exact_folder_with_duplicate_or_missing_ids(self):
+        pair = [self.make_run(f"same-{i}", run_id="dup",
+                              started_at=f"2026-12-16 14:0{i}:00") for i in (1, 2)]
+        blank = [self.make_run(f"blank-{i}", run_id="") for i in (1, 2)]
+        panel = self.open_panel()
+        for folder in pair + blank:
+            iid = next(i for i, row in panel.run_by_iid.items() if row.folder == folder)
+            panel.run_tree.selection_set(iid)
+            self.a.update()
+            panel.refresh()
+            self.a.update()
+            self.assertEqual(panel._selected_run().folder, folder)
+            self.assertIn(folder.name, panel.detail.get("1.0", "end"))
+
+    def assert_stopped(self, panel):
+        self.a.update()
+        self.assertIsNone(panel._selected_run())
+        self.assertFalse(panel.detail.get("1.0", "end").strip())
+        self.assertTrue(all(b.instate(["disabled"]) for b in panel.buttons.values()))
+        self.assertIn("重新选择", panel.vars["sub"].get())
+
+    def test_deleted_selection_never_falls_through_to_other_run_or_project(self):
+        self.make_run("other", input="other")
+        self.make_run("same", run_id="dup")
+        victim = self.make_run("top", run_id="dup", started_at="2026-12-17 01:00:00")
+        panel = self.open_panel()
+        self.assertEqual(panel._selected_run().folder, victim)
+        (victim / "run.json").unlink()
+        panel.refresh()
+        self.assert_stopped(panel)
+        self.select_run(panel, "dup")
+        (self.runs / "same" / "run.json").unlink()
+        panel.refresh()
+        self.assert_stopped(panel)
+        self.assertIsNone(panel._selected_project())
+
+    def test_change_or_invalid_manifest_stops_all_actions_until_reselection(self):
+        folder = self.make_run("demo", offline_export={"bundle_id": "demo"},
+                               unpack={"ok": False, "candidates": [{"id": "1", "relpath": "a"}]})
+        path = folder / "run.json"
+        original = json.loads(path.read_text(encoding="utf-8"))
+        report = Path(self.add_report(folder))
+        panel = self.open_panel()
+        before = self.a.target.get()
+        with patch.object(self.a, "_use_archive") as use, patch.object(
+                self.a, "_import_observation") as attach, patch.object(
+                self.a, "_recover") as recover, patch.object(self.a, "_open_path") as opened:
+            for action, changed in [
+                    ("view_record", dict(original, run_id="other")),
+                    ("open_report", dict(original, status="failed")),
+                    ("recover", dict(original, unpack={})),
+                    ("new_run", dict(original, run_id="next")),
+                    ("import_external", []),
+                    ("import_external", dict(original, run_id="new"))]:
+                with self.subTest(action=action):
+                    path.write_text(json.dumps(original), encoding="utf-8")
+                    panel.refresh()
+                    self.select_run(panel, "run-demo")
+                    self.assertTrue(panel.buttons[action].instate(["!disabled"]))
+                    path.write_text(json.dumps(changed), encoding="utf-8")
+                    getattr(panel, "_" + action)()
+                    self.assert_stopped(panel)
+            path.write_text(json.dumps(original), encoding="utf-8")
+            panel.refresh()
+            self.select_run(panel, "run-demo")
+            report.unlink()
+            panel._open_report()
+            self.assert_stopped(panel)
+            for mock in (use, attach, recover, opened):
+                mock.assert_not_called()
+            self.assertEqual(self.a.target.get(), before)
+            self.select_run(panel, "run-demo")
+            use.return_value = True
+            panel._import_external()
+            attach.assert_called_once_with()
+
+    def test_stop_if_open_fails_or_record_changes_during_open(self):
+        folder = self.make_run("demo", offline_export={"bundle_id": "demo"})
+        panel = self.open_panel()
+
+        def replace_manifest(_):
+            (folder / "run.json").write_text("[]", encoding="utf-8")
+            return True
+
+        with patch.object(self.a, "_import_observation") as attach:
+            for result in (lambda _: False, replace_manifest):
+                self.select_run(panel, "run-demo")
+                with patch.object(self.a, "_use_archive", side_effect=result):
+                    panel._import_external()
+                self.assert_stopped(panel)
+            attach.assert_not_called()
+        self.assertFalse(self.a._use_archive(str(folder)))
+
     def test_groups_runs_and_shows_details_without_writes(self):
         first = self.make_run("completed", started_at="2026-12-16 14:00:00")
         self.add_report(first)
@@ -180,7 +273,7 @@ class ProjectPanelTests(unittest.TestCase):
         self.assertEqual(str(panel.buttons["recover"].cget("state")), "normal")
         calls = []
         with patch.object(self.a, "_use_archive",
-                          side_effect=lambda path: calls.append(("use", path))), \
+                          side_effect=lambda path: calls.append(("use", path)) or True), \
                 patch.object(self.a, "_recover",
                              side_effect=lambda: calls.append(("recover", ""))):
             panel._recover()
@@ -196,7 +289,7 @@ class ProjectPanelTests(unittest.TestCase):
                 break
         viewed = []
         with patch.object(self.a, "_use_archive",
-                          side_effect=lambda path: viewed.append(path)):
+                          side_effect=lambda path: viewed.append(path) or True):
             panel2._view_record()
         self.assertEqual(viewed, [str(folder)])
 
@@ -209,7 +302,7 @@ class ProjectPanelTests(unittest.TestCase):
                          "normal")
         calls = []
         with patch.object(self.a, "_use_archive",
-                          side_effect=lambda path: calls.append(("use", path))), \
+                          side_effect=lambda path: calls.append(("use", path)) or True), \
                 patch.object(self.a, "_import_observation",
                              side_effect=lambda: calls.append(("import", ""))):
             panel._import_external()

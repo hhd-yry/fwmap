@@ -230,27 +230,27 @@ class SimpleApp(app.App):
         if folder:
             self._use_archive(folder)
 
-    def _use_archive(self, folder):
+    def _use_archive(self, folder) -> bool:
         if self.workspace.running or self.proc:
-            return
+            return False
         row = one_record(Path(folder))
         if not row:
             self.workspace.record_open_failed(
                 folder,
                 "未找到可读的本地运行清单，未沿用上一条记录的内容。",
                 "此记录无法读取，未打开其它记录。")
-            return
+            return False
         try:
             data = json.loads((Path(folder) / "run.json").read_text(encoding="utf-8-sig"))
             if not isinstance(data, dict):
                 raise ValueError("run.json 不是对象")
             run_id = str(data.get("run_id") or "")
-        except (OSError, ValueError, AttributeError, TypeError):
+        except (OSError, ValueError, AttributeError, TypeError, RecursionError):
             self.workspace.record_open_failed(
                 folder,
                 "运行清单无法读取，未沿用上一条记录的内容。",
                 "此记录无法读取，未打开其它记录。")
-            return
+            return False
         self.last_outdir, self.last_mode, self.last_run_id = str(folder), "archive", run_id
         self.started_at = 0.
         self._log_clear()
@@ -262,6 +262,8 @@ class SimpleApp(app.App):
         self.status.set("记录已打开" if report else "已选择记录，这一份没有可打开的报告。")
         self._refresh_recover_state()
         self.workspace.archive_changed(str(folder))
+        return (self.last_outdir == str(folder) and self.last_run_id == run_id
+                and one_record(Path(folder)) is not None)
 
     def _find_report(self):
         if self.last_mode == "special":
