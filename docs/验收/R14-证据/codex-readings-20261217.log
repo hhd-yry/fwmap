@@ -1,0 +1,155 @@
+R14 / 2026-12-17 / Windows / Python 3.13 / 4b78f2c -> 29e008a
+Scope: resource readings, input, cancellation of waiting, archive metadata only.
+No task execution, model loading, virtual machine, restore or real workload cancellation.
+Tested 282 methods per checkout. Do not add repeat runs, subtests or separate UI probes.
+
+[Before changes / 4b78f2c / first 12 added test methods, with subtests]
+Ran 12 tests in 1.348s
+FAILED (failures=22, errors=6)
+Supplemental case from independent review: inconsistent reserved memory (synthetic).
+Example MiB: total 8188, free 7406, reserved 4999. Reservation cannot be confirmed.
+Regression test: test_reserved_is_optional_but_contradiction_is_visible.
+All 13 new methods are included in the 148 M2 tests below.
+
+[Final source / independent checkout before commit]
+python -B -X utf8 -m unittest desk.test_resourcestate desk.test_resourcestate_boundaries desk.test_m2sim desk.test_resourcesample desk.test_m2flow desk.test_m2ui
+....................................................................................................................................................
+----------------------------------------------------------------------
+Ran 148 tests in 16.599s
+
+OK
+python -B -X utf8 -m unittest desk.test_projectrecord desk.test_projectpanel
+......................................
+----------------------------------------------------------------------
+Ran 38 tests in 9.279s
+
+OK
+python -B -X utf8 -m unittest desk.test_workspace desk.test_prefstore
+.................................................................
+----------------------------------------------------------------------
+Ran 65 tests in 9.920s
+
+OK
+python -B -X utf8 tests/test_model_identity.py
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 0.185s
+
+OK
+python -B -X utf8 tests/test_evidencefacts.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.005s
+
+OK
+python -B -X utf8 -m desk.desktop --check-ui
+fwmap UI OK ['new', 'history', 'files', 'settings', 'log'] 0
+python -B -X utf8 -m desk.m2sim --check-ui
+M2 SIM UI OK 4 scenarios 采样失败
+
+[Integrated checkout / 29e008a]
+python -B -X utf8 -m unittest desk.test_resourcestate desk.test_resourcestate_boundaries desk.test_m2sim desk.test_resourcesample desk.test_m2flow desk.test_m2ui
+....................................................................................................................................................
+----------------------------------------------------------------------
+Ran 148 tests in 18.407s
+
+OK
+python -B -X utf8 -m unittest desk.test_projectrecord desk.test_projectpanel
+......................................
+----------------------------------------------------------------------
+Ran 38 tests in 10.192s
+
+OK
+python -B -X utf8 -m unittest desk.test_workspace desk.test_prefstore
+.................................................................
+----------------------------------------------------------------------
+Ran 65 tests in 10.122s
+
+OK
+python -B -X utf8 tests/test_model_identity.py
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 0.145s
+
+OK
+python -B -X utf8 tests/test_evidencefacts.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.004s
+
+OK
+python -B -X utf8 -m desk.desktop --check-ui
+fwmap UI OK ['new', 'history', 'files', 'settings', 'log'] 60
+python -B -X utf8 -m desk.m2sim --check-ui
+M2 SIM UI OK 4 scenarios 采样失败
+
+[System counters / restricted first observation before integration]
+2026-12-17 11:26:33 648.6 ms
+RAM, dedicated, free, shared in MiB [5293.6, 795.0, 7162.0, None]
+sources [('系统可用内存', True), ('专用显存', True), ('共享显存', False)]
+devices 1 process samples 0
+共享显存 GPU 适配器计数器失败（退出码 1）：   Cmdlets.GetCimInstanceCommand
+No substitute zero. Repeated from the Windows desktop below.
+
+[Integrated checkout / check_r14_readings_20261217.py]
+initial 2026-12-17 11:35:15 678 ms RAM / dedicated / free / shared MiB [5955.9, 798.0, 7159.0, 85.3]
+  sources: [('系统可用内存', True), ('专用显存', True), ('共享显存', True)] ownership unknown
+manual 2026-12-17 11:35:16 488 ms RAM / dedicated / free / shared MiB [5943.1, 782.0, 7175.0, 85.1]
+  sources: [('系统可用内存', True), ('专用显存', True), ('共享显存', True)] ownership unknown
+real clock, pause/resume, hidden panel, cross-tab cancel: OK earlier budget 12 late sample discarded
+restart after closing pending drill: no pending wait, temporary record reopened, files unchanged
+background queries: 3 GPU, 3 adapter
+zero task starts; no process telemetry; no claim about actual model release
+R14 read-only GUI: OK
+Snapshots only. Drill uses a real timer and background hardware queries.
+
+[Before / read-only manifest set]
+records: 60 projects: 19 before/grouped/after equal: True skipped: 0
+manifest set hash (paths+content hashes): c994df8f5d54765906cc201dbfdbc3f9cf839f9d243192042abf507b4c30a464
+
+[Integrated checkout / check_r14_history_readonly_20261217.py]
+current {'blocked': 0, 'callback_errors': 0, 'id_match': 19, 'id_missing_and_clear': 41, 'listed': 60, 'manifest_digest': 'c994df8f5d54765906cc201dbfdbc3f9cf839f9d243192042abf507b4c30a464', 'opens': 61}
+older 7b01ced {'blocked': 0, 'callback_errors': 0, 'id_match': 19, 'id_missing_and_clear': 41, 'listed': 60, 'manifest_digest': 'c994df8f5d54765906cc201dbfdbc3f9cf839f9d243192042abf507b4c30a464', 'opens': 61}
+return {'blocked': 0, 'callback_errors': 0, 'id_match': 19, 'id_missing_and_clear': 41, 'listed': 60, 'manifest_digest': 'c994df8f5d54765906cc201dbfdbc3f9cf839f9d243192042abf507b4c30a464', 'opens': 61}
+R14 three passes read-only: OK
+Each pass uses 60 folders followed by the first one again.
+No report opened. The digest covers listed paths and run.json hashes.
+
+[After / read-only manifest set]
+records: 60 projects: 19 before/grouped/after equal: True skipped: 0
+manifest set hash (paths+content hashes): c994df8f5d54765906cc201dbfdbc3f9cf839f9d243192042abf507b4c30a464
+
+[Previous integration check / check_r14_integration_20261217.py / previous revision only]
+HEAD 4b78f2c
+OK clean checkout
+OK contains reviewed desktop version
+OK desktop tree matches reviewed code
+OK exact 11 changed desktop files since 03d693b
+OK original fixture is unique
+OK workspace test only adds a temporary directory and relpath; assertions unchanged
+OK original program and launchers unchanged
+OK earlier M2 files unchanged
+OK tag names and R13 reference unchanged
+OK configuration hash matches
+OK no preferences written
+OK 3 archives / 31 files unchanged
+R14 2026-12-17 local integration: OK
+
+[Current integration check / check_r14_readings_integrity_20261217.py]
+HEAD 29e008a
+OK clean checkout
+OK contains reviewed desktop version
+OK desktop tree matches reviewed code
+OK exact 13 changed desktop files since 03d693b
+OK previous integration matches efb4d41
+OK exact five files in readings update
+OK original fixture is unique
+OK workspace test only adds a temporary directory and relpath; assertions unchanged
+OK original program and launchers unchanged
+OK earlier M2 files unchanged
+OK tag names and R13 reference unchanged
+OK configuration hash matches
+OK no preferences written
+OK 3 archives / 31 files unchanged
+R14 2026-12-17 readings integration: OK
+Previous evidence and scripts retained. See sections 20 and 21 for scope.
