@@ -531,7 +531,7 @@ class Workspace:
         a.target.trace_add("write", self.target_changed)
         a.model.trace_add("write", lambda *_: a._validate_model(quiet=True))
         for v in (a.llm, a.model, a.host_only, a.special_base, a.special_adapter):
-            v.trace_add("write", self.preferences)
+            v.trace_add("write", lambda *_: self.preferences(refresh=False))
         for v in (a.model, a.special_base, a.special_adapter):
             v.trace_add("write", self._paths_changed)
         self.preferences()
@@ -858,7 +858,7 @@ class Workspace:
         save.pack(side="right")
         self.b_save = save
         self.inputs.append(save)
-        self.note(paths, "普通复核用于本次任务。专项复核读取已归档的系统日志，最多选读 3 条材料。简洁版单独保存以下路径。")
+        self.note(paths, "普通复核用于本次任务。专项复核读取已归档的系统日志，最多选读 3 条材料。选择目录仅修改输入，可保存或取消编辑。")
         a.model, a.special_base, a.special_adapter = [tk.StringVar(a) for _ in range(3)]
         for caption, variable, browse in (("普通复核模型", a.model, a._choose_model),
                                            ("专项复核基座", a.special_base, a._choose_special_base),
@@ -977,6 +977,8 @@ class Workspace:
                           fg=PAPER if key == name else "#d2dfeb")
         if key == "history" and not self.running:
             self.refresh()
+        elif key == "settings":
+            self.preferences()
 
     def _current_config(self):
         a = self.app
@@ -1023,15 +1025,20 @@ class Workspace:
         """恢复已保存值；文件不变，普通复核开关不随取消改变。"""
         if self.running:
             return
-        saved, state = prefstore.load_preferences(PREFS_FILE)
-        note = ""
+        saved, state, reason = prefstore.load_preferences_detailed(PREFS_FILE)
         if saved is None:
             saved = prefstore.clean_config(getattr(self.app, "_saved_prefs", {}))
-            if state not in ("", "missing"):
-                note = "（已保存偏好无法读取，恢复本次启动时的值）"
+            note = "恢复本次会话内存中的设置"
+        else:
+            self.app._saved_prefs = saved
+            note = "恢复已保存的设置"
         self._apply_config(saved)
-        self.clear_pref_error()
-        self.app.status.set("已取消编辑，恢复上次保存或启动时的设置；未写盘" + note + "。")
+        if state not in ("", "missing"):
+            self.show_pref_error(reason)
+            note += f"（{reason}）"
+        else:
+            self.clear_pref_error()
+        self.app.status.set(f"已取消编辑，{note}，未写盘。")
 
     def mark_verified(self):
         """仅记录勾选时那份三项路径；必须由用户确认已在本机实际使用成功。"""
@@ -1065,6 +1072,7 @@ class Workspace:
             KNOWN_GOOD_FILE, current, basis_kind="user-confirmed",
             basis_text="用户勾选确认：该配置已在本机实际加载/使用成功（工具未在此步加载模型）")
         if not ok:
+            self.preferences()
             msg = f"回退依据保存失败：{error}；原依据未改变。"
             self.show_pref_error(msg)
             self.app.status.set(msg)
@@ -1121,7 +1129,7 @@ class Workspace:
         self.app.status.set(
             f"已回退到已验证可用配置（{kind}：{basis['text']}）；原版配置未变。")
 
-    def preferences(self, *_):
+    def preferences(self, *, refresh=True):
         a = self.app
         m, base, adapter = [x.get().strip() for x in (a.model, a.special_base, a.special_adapter)]
         model = "普通复核关闭"
@@ -1150,22 +1158,25 @@ class Workspace:
                            else "本次普通复核开关：未勾选（关闭）")
             current = {"model": m, "special_base": base,
                        "special_adapter": adapter}
-            saved, saved_state = prefstore.load_preferences(PREFS_FILE)
+            # 仅输入变化时复用上次读数。打开设置页、取消、保存、记录或回退均重读。
+            if refresh or not hasattr(self, "_pref_readings"):
+                self._pref_readings = (prefstore.load_preferences_detailed(PREFS_FILE),
+                                       prefstore.load_known_good_detailed(KNOWN_GOOD_FILE))
+            (saved, saved_state, saved_reason), (snapshot, _, reason) = self._pref_readings
             if saved_state == "missing":
                 saved_note = "尚无已保存的简洁版偏好；当前输入来自原版配置或界面输入"
             elif saved is None:
-                saved_note = "已保存偏好无法读取；当前输入仅本次界面有效"
+                saved_note = f"已保存偏好无法读取（{saved_reason}），当前输入仅本次界面有效"
             elif saved == current:
                 saved_note = "三项路径与已保存值一致"
             else:
                 saved_note = "三项路径与已保存值不同（尚未保存，仅本次界面有效）"
             self.pref_source.configure(
-                text="数据来源：本机设置（当前界面输入与简洁版偏好文件），不是历史记录；"
+                text="数据来源：本机设置（当前输入与上次读取的偏好），不是历史记录；"
                      "历史记录请在「报告记录」展开当次模型详情。")
             self.pref_plan.configure(
                 text=f"当前偏好：普通复核 {ordinary}；日志专项 {special}；"
                      f"{switch_note}；{saved_note}。")
-            snapshot, _, reason = prefstore.load_known_good_detailed(KNOWN_GOOD_FILE)
             if snapshot is None:
                 self.pref_verified.configure(
                     text=f"回退依据不可用：{reason}；不能回退。"

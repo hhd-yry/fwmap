@@ -83,15 +83,26 @@ class SimpleApp(app.App):
 
     def _prefill_special(self):
         super()._prefill_special()
-        try:
-            values = json.loads(PREFS.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return
-        if not isinstance(values, dict):
-            return
-        for key in ("model", "special_base", "special_adapter"):
-            if isinstance(values.get(key), str):
-                getattr(self, key).set(values[key])
+        values, _ = prefstore.load_preferences(PREFS)
+        if values is not None:
+            for key, value in values.items():
+                getattr(self, key).set(value)
+
+    def _browse_setting(self, variable, title):
+        # 与手动输入共用路径变更回调。选择目录不能提前覆盖可取消的已保存值。
+        folder = filedialog.askdirectory(title=title, parent=self)
+        if folder:
+            variable.set(folder)
+            self.status.set("已选择目录。可保存简洁版设置，或取消编辑恢复原值。")
+
+    def _choose_model(self):
+        self._browse_setting(self.model, "选择普通复核模型目录")
+
+    def _choose_special_base(self):
+        self._browse_setting(self.special_base, "选择专项基座目录")
+
+    def _choose_special_adapter(self):
+        self._browse_setting(self.special_adapter, "选择专项适配器目录")
 
     def _current_prefs(self):
         return {key: getattr(self, key).get().strip()
@@ -196,6 +207,7 @@ class SimpleApp(app.App):
             msg = (f"保存失败：无法写入偏好文件（{error}）；"
                    "原已保存配置未改变。")
             self.workspace.show_pref_error(msg)
+            self.workspace.preferences()
             self.status.set(msg)
             return False
         self._saved_prefs = values
@@ -229,7 +241,7 @@ class SimpleApp(app.App):
             ok, reason = app.looks_like_model(path) if path else (True, "未填写普通模型路径")
             self.model_hint.configure(text=("目录可用    " if path and ok else "") + reason,
                                       foreground="#52687b" if ok else "#ac3529")
-            self.workspace.preferences()
+            self.workspace.preferences(refresh=False)
             return ok
         ok = super()._validate_model(quiet)
         text = self.model_hint.cget("text").split(" · 要用就勾上")[0]

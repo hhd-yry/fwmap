@@ -10,10 +10,13 @@
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import json
 import os
+import stat
 import time
+import uuid
 from pathlib import Path
 
 PREFS_FILE = Path(__file__).with_name("preferences.json")
@@ -38,43 +41,125 @@ def _read_json(path):
         return None
 
 
-def load_preferences(path) -> tuple[dict | None, str]:
-    """返回 (配置, 状态)。状态："" 成功、missing 尚无文件、unreadable/invalid 无法读取。"""
+# 本机偏好只保存三条路径和一份简短依据。读写使用同一字节上限。
+_MAX_SETTINGS_BYTES = 1024 * 1024
+
+
+def _unique_fields(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("字段重复")
+    return obj
+
+
+def _settings_json(path, label):
     path = Path(path)
-    if not path.is_file():
-        return None, "missing"
-    raw = _read_json(path)
-    if raw is None:
-        return None, "unreadable"
-    if not isinstance(raw, dict):
-        return None, "invalid"
-    return clean_config(raw), ""
+    try:
+        info = path.stat()
+        if not stat.S_ISREG(info.st_mode):
+            return None, "invalid", f"{label}路径为目录或非常规文件"
+        if info.st_size > _MAX_SETTINGS_BYTES:
+            return None, "invalid", f"{label}过大（超过 1 MiB）"
+        with path.open("rb") as handle:
+            data = handle.read(_MAX_SETTINGS_BYTES + 1)
+        if len(data) > _MAX_SETTINGS_BYTES:
+            return None, "invalid", f"{label}过大（超过 1 MiB）"
+        raw = json.loads(data.decode("utf-8-sig"), object_pairs_hook=_unique_fields)
+    except FileNotFoundError:
+        return None, "missing", f"{label}不存在"
+    except PermissionError:
+        return None, "unreadable", f"{label}无法读取（请检查读取权限或文件占用）"
+    except OSError:
+        return None, "unreadable", f"{label}无法读取（请检查目录和存储设备）"
+    except (ValueError, RecursionError):
+        return None, "unreadable", f"{label}无法读取（不是有效 JSON、字段重复或嵌套过深）"
+    return raw, "", ""
+
+
+def _valid_text(text):
+    # JSON 可包含转义的空字符与孤立代理项，不能直接交给路径函数和 Tk。
+    try:
+        text.encode("utf8")
+        return "\x00" not in text
+    except UnicodeError:
+        return False
+
+
+def _config_problem(config, label):
+    if not isinstance(config, dict):
+        return f"{label}格式异常（顶层不是对象）"
+    missing = [_CONFIG_LABELS[k] for k in CONFIG_KEYS if k not in config]
+    if missing:
+        return f"{label}缺少字段：" + "、".join(missing)
+    invalid = [_CONFIG_LABELS[k] for k in CONFIG_KEYS if not isinstance(config[k], str)]
+    if invalid:
+        return f"{label}字段不是字符串：" + "、".join(invalid)
+    if not all(_valid_text(config[k]) for k in CONFIG_KEYS):
+        return f"{label}包含不可用字符"
+    return ""
+
+
+def load_preferences_detailed(path) -> tuple[dict | None, str, str]:
+    """启动、取消编辑和设置提示共用，整份有效才应用，显式空串合法。"""
+    raw, state, reason = _settings_json(path, "偏好文件")
+    if state:
+        return None, state, reason
+    problem = _config_problem(raw, "偏好文件")
+    if problem:
+        return None, "invalid", problem
+    return clean_config(raw), "", ""
+
+
+def load_preferences(path) -> tuple[dict | None, str]:
+    values, state, _ = load_preferences_detailed(path)
+    return values, state
+
+
+def _write_problem(exc):
+    if isinstance(exc, PermissionError) or exc.errno == errno.EROFS:
+        return "请检查文件或目录是否只读、无写入权限或被其他程序占用"
+    if exc.errno == errno.ENOSPC:
+        return "存储空间不足，请释放空间后重试"
+    if isinstance(exc, (IsADirectoryError, NotADirectoryError, FileExistsError)):
+        return "路径已占用，请检查文件与目录"
+    return f"{type(exc).__name__}: {exc}"
 
 
 def _atomic_write(path, text: str) -> tuple[bool, str]:
     path = Path(path)
-    tmp = None
+    created = False
     try:
+        if len(text.encode("utf8")) > _MAX_SETTINGS_BYTES:
+            return False, "设置文件过大（超过 1 MiB）"
         path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
-        with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
+        if path.is_dir():
+            return False, "目标位置是目录，请检查设置文件路径"
+        # 中断重开可能复用旧进程号。独占创建，失败时仅清理本次新建的文件。
+        tmp = path.with_name(f"{path.name}.{uuid.uuid4().hex}.tmp")
+        with open(tmp, "x", encoding="utf-8", newline="\n") as fh:
+            created = True
             fh.write(text)
             fh.flush()
             os.fsync(fh.fileno())
         tmp.replace(path)
         return True, ""
     except OSError as exc:
-        if tmp is not None:
+        why = _write_problem(exc)
+        if created:
             try:
                 tmp.unlink(missing_ok=True)
             except OSError:
-                pass
-        return False, f"{type(exc).__name__}: {exc}"
+                why += "。临时文件未清理，重开时会忽略它"
+        return False, why
 
 
 def save_preferences(path, config) -> tuple[bool, str]:
     """原子写入三条路径；失败时旧文件保持完整并清理临时文件。"""
-    payload = json.dumps(clean_config(config), ensure_ascii=False, indent=2) + "\n"
+    values = clean_config(config)
+    problem = _config_problem(values, "偏好文件")
+    if problem:
+        return False, problem
+    payload = json.dumps(values, ensure_ascii=False, indent=2) + "\n"
     return _atomic_write(path, payload)
 
 
@@ -220,13 +305,9 @@ def _known_good_problem(raw) -> str:
     config = raw.get("config")
     if not isinstance(config, dict):
         return "回退依据文件缺少配置对象"
-    missing = [_CONFIG_LABELS[key] for key in CONFIG_KEYS if key not in config]
-    if missing:
-        return "回退依据配置缺少字段：" + "、".join(missing)
-    invalid = [_CONFIG_LABELS[key] for key in CONFIG_KEYS
-               if not isinstance(config[key], str)]
-    if invalid:
-        return "回退依据配置字段不是字符串：" + "、".join(invalid)
+    problem = _config_problem(config, "回退依据配置")
+    if problem:
+        return problem
     basis = raw.get("basis")
     if not isinstance(basis, dict):
         return "回退依据文件缺少依据信息"
@@ -239,6 +320,8 @@ def _known_good_problem(raw) -> str:
     recorded_at = basis.get("recorded_at")
     if not isinstance(recorded_at, str) or not recorded_at.strip():
         return "回退记录时间不完整"
+    if not _valid_text(text) or not _valid_text(recorded_at):
+        return "回退依据包含不可用字符"
     return ""
 
 
@@ -249,12 +332,11 @@ def load_known_good_detailed(path) -> tuple[dict | None, str, str]:
     unreadable 文件无法解析、invalid 版本/字段/依据信息不完整。
     只有结构核对通过才返回快照；缺失的路径字段不会补为空串。
     """
-    path = Path(path)
-    if not path.is_file():
-        return None, "missing", "尚未记录已验证可用的配置"
-    raw = _read_json(path)
-    if raw is None:
-        return None, "unreadable", "回退依据文件无法读取（不是有效 JSON）"
+    raw, state, reason = _settings_json(path, "回退依据文件")
+    if state == "missing":
+        return None, state, "尚未记录已验证可用的配置"
+    if state:
+        return None, state, reason
     problem = _known_good_problem(raw)
     if problem:
         return None, "invalid", problem
@@ -293,4 +375,7 @@ def save_known_good(path, config, *, basis_kind="user-confirmed",
             "recorded_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         },
     }
+    problem = _known_good_problem(payload)
+    if problem:
+        return False, problem
     return _atomic_write(path, json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
