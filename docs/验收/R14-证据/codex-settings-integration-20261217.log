@@ -1,0 +1,324 @@
+R14 2026-12-17 · 偏好并发与回退核对 / 本地共享集成
+
+Windows / Python 3.13 / Codex
+旧共享版本 682a877cc1f7f60d75b9f9a470daf16e96a55ec7
+独立候选 ca08cc5dce1fb6d922bb0225bde6cca382cfe26c
+共享集成代码 437614501a1d52c2cf710de723f8b89e5d9fc0b3
+DS 的独立复核止于旧共享版 331 项。以下为 Codex 本轮输出。
+以临时设置、合成目录和隐藏窗口验证。两次全套回归分开统计，其他探针不叠加。
+以下目录和人物标记 A、B、C、D 为测试样例。
+
+01 原独立目录 ca08cc5 / 352 项与界面自检
+
+--- -m unittest desk.test_settings_concurrency
+.....................
+----------------------------------------------------------------------
+Ran 21 tests in 8.604s
+
+OK
+--- -m unittest desk.test_preferences_io
+...................
+----------------------------------------------------------------------
+Ran 19 tests in 4.760s
+
+OK
+--- -m unittest desk.test_reportreader
+............
+----------------------------------------------------------------------
+Ran 12 tests in 4.635s
+
+OK
+--- -m unittest desk.test_resourcestate desk.test_resourcestate_boundaries desk.test_m2sim desk.test_resourcesample desk.test_m2flow desk.test_m2ui
+..............................................................................................................................................................
+----------------------------------------------------------------------
+Ran 158 tests in 19.030s
+
+OK
+--- -m unittest desk.test_projectrecord desk.test_projectpanel
+..............................................
+----------------------------------------------------------------------
+Ran 46 tests in 14.438s
+
+OK
+--- -m unittest desk.test_workspace desk.test_prefstore
+.................................................................
+----------------------------------------------------------------------
+Ran 65 tests in 11.306s
+
+OK
+--- tests/test_model_identity.py
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 0.168s
+
+OK
+--- tests/test_evidencefacts.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.003s
+
+OK
+--- -m desk.desktop --check-ui
+fwmap UI OK ['new', 'history', 'files', 'settings', 'log'] 0
+--- -m desk.m2sim --check-ui
+M2 SIM UI OK 4 scenarios 采样失败
+
+02 合入并补测 / 4376145 / 362 项与界面自检
+
+--- -m unittest desk.test_settings_concurrency
+...............................
+----------------------------------------------------------------------
+Ran 31 tests in 12.344s
+
+OK
+--- -m unittest desk.test_preferences_io
+...................
+----------------------------------------------------------------------
+Ran 19 tests in 3.678s
+
+OK
+--- -m unittest desk.test_reportreader
+............
+----------------------------------------------------------------------
+Ran 12 tests in 3.751s
+
+OK
+--- -m unittest desk.test_resourcestate desk.test_resourcestate_boundaries desk.test_m2sim desk.test_resourcesample desk.test_m2flow desk.test_m2ui
+..............................................................................................................................................................
+----------------------------------------------------------------------
+Ran 158 tests in 18.795s
+
+OK
+--- -m unittest desk.test_projectrecord desk.test_projectpanel
+..............................................
+----------------------------------------------------------------------
+Ran 46 tests in 11.040s
+
+OK
+--- -m unittest desk.test_workspace desk.test_prefstore
+.................................................................
+----------------------------------------------------------------------
+Ran 65 tests in 9.474s
+
+OK
+--- tests/test_model_identity.py
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 0.130s
+
+OK
+--- tests/test_evidencefacts.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.003s
+
+OK
+--- -m desk.desktop --check-ui
+fwmap UI OK ['new', 'history', 'files', 'settings', 'log'] 60
+--- -m desk.m2sim --check-ui
+M2 SIM UI OK 4 scenarios 采样失败
+
+03 check_r14_settings_cutover_20261217.py / 三版实际按钮操作与同组新增测试对照。旧版 PASS 指按预期复现。
+
+682a877 save Windows/Tk=win32
+  偏好=C 依据=A 左窗=C 勾选=False 错误=无 状态=已保存简洁版的模型路径。原版设置保持不变。（提示：日志专项复核未配置：基座和适配器均为空）
+  PASS 重开、临时归档字节、无暂存残留、无回调错误
+682a877 rollback Windows/Tk=win32
+  左窗已校验 A，到达写偏好入口
+  右窗记录 B 成功，偏好未变
+  偏好=A 依据=B 左窗=A 勾选=False 错误=无 状态=已回退到已验证可用配置（模拟依据：A）；原版配置未变。
+  偏好=B 依据=B 左窗=B 勾选=False 错误=无 状态=已回退到已验证可用配置（用户确认：用户勾选确认：该配置已在本机实际加载/使用成功（工具未在此步加载模型））；原版配置未变。
+  PASS 重开、临时归档字节、无暂存残留、无回调错误
+682a877 mark Windows/Tk=win32
+  右窗记录 B 成功，偏好未变
+  偏好=A 依据=A 左窗=A 勾选=False 错误=无 状态=已记录回退依据（仅记录依据，不改变已保存偏好）；依据：用户勾选确认。提示：日志专项复核未配置：基座和适配器均为空
+  PASS 重开、临时归档字节、无暂存残留、无回调错误
+682a877 PASS 3/3 共享基线复现 受保护访问、临时目录外写入及外部启动尝试共 0
+ca08cc5 save Windows/Tk=win32
+  偏好=D 依据=A 左窗=C 勾选=False 错误=偏好文件已变化或无法核对。请先记下输入，点「取消编辑」重读后再修改 状态=偏好文件已变化或无法核对。请先记下输入，点「取消编辑」重读后再修改
+  偏好=D 依据=A 左窗=C 勾选=False 错误=偏好文件已变化或无法核对。请先记下输入，点「取消编辑」重读后再修改 状态=偏好文件已变化或无法核对。请先记下输入，点「取消编辑」重读后再修改
+  偏好=D 依据=A 左窗=D 勾选=False 错误=无 状态=已取消编辑，恢复已保存的设置，未写盘。
+  偏好=C 依据=A 左窗=C 勾选=False 错误=无 状态=已保存简洁版的模型路径。原版设置保持不变。（提示：日志专项复核未配置：基座和适配器均为空）
+  PASS 重开、临时归档字节、无暂存残留、无回调错误
+ca08cc5 rollback Windows/Tk=win32
+  左窗已校验 A，到达写偏好入口
+  右窗记录 B 成功，偏好未变
+  偏好=D 依据=B 左窗=C 勾选=False 错误=回退依据已变化或无法核对。请点击「核对回退路径」查看完整路径 状态=回退依据已变化或无法核对。请点击「核对回退路径」查看完整路径
+  核对回退路径窗口显示 B 全路径且只读，两文件字节未变
+  偏好=B 依据=B 左窗=B 勾选=False 错误=无 状态=已回退到已验证可用配置（用户确认：用户勾选确认：该配置已在本机实际加载/使用成功（工具未在此步加载模型））；原版配置未变。
+  PASS 重开、临时归档字节、无暂存残留、无回调错误
+ca08cc5 mark Windows/Tk=win32
+  右窗记录 B 成功，偏好未变
+  偏好=A 依据=B 左窗=A 勾选=False 错误=回退依据已变化或无法核对。请点击「核对回退路径」查看完整路径，确认后重新勾选。 状态=回退依据已变化或无法核对。请点击「核对回退路径」查看完整路径，确认后重新勾选。
+  偏好=A 依据=B 左窗=A 勾选=False 错误=不能记录为已验证可用：请先勾选确认这份配置已在本机实际使用成功。 状态=不能记录为已验证可用：请先勾选确认这份配置已在本机实际使用成功。
+  核对回退路径窗口显示 B 全路径且只读，两文件字节未变
+  偏好=A 依据=A 左窗=A 勾选=False 错误=无 状态=已记录回退依据（仅记录依据，不改变已保存偏好）；依据：用户勾选确认。提示：日志专项复核未配置：基座和适配器均为空
+  PASS 重开、临时归档字节、无暂存残留、无回调错误
+ca08cc5 PASS 3/3 新版拦截与重试 受保护访问、临时目录外写入及外部启动尝试共 0
+ca08cc5 new checks 3 / 10 passed
+  observed desk.test_settings_concurrency.DirectoryHints.test_mark_invalidates_older_hint
+  observed desk.test_settings_concurrency.DirectoryHints.test_rejected_save_invalidates_older_positive_hint
+  observed desk.test_settings_concurrency.DirectoryHints.test_successful_save_invalidates_older_negative_hint
+  observed desk.test_settings_concurrency.SettingsWindows.test_bom_replacement_and_repeated_rollback_require_review
+  observed desk.test_settings_concurrency.SettingsWindows.test_matching_leaf_across_bad_read_cannot_bypass_review
+  observed desk.test_settings_concurrency.SettingsWindows.test_matching_leaf_needs_full_paths_even_after_tab_switch
+  observed desk.test_settings_concurrency.SettingsWindows.test_replaced_backup_offline_then_available_still_needs_review
+4376145 save Windows/Tk=win32
+  偏好=D 依据=A 左窗=C 勾选=False 错误=偏好文件已变化或无法核对。请先记下输入，点「取消编辑」重读后再修改 状态=偏好文件已变化或无法核对。请先记下输入，点「取消编辑」重读后再修改
+  偏好=D 依据=A 左窗=C 勾选=False 错误=偏好文件已变化或无法核对。请先记下输入，点「取消编辑」重读后再修改 状态=偏好文件已变化或无法核对。请先记下输入，点「取消编辑」重读后再修改
+  偏好=D 依据=A 左窗=D 勾选=False 错误=无 状态=已取消编辑，恢复已保存的设置，未写盘。
+  偏好=C 依据=A 左窗=C 勾选=False 错误=无 状态=已保存简洁版的模型路径。原版设置保持不变。（提示：日志专项复核未配置：基座和适配器均为空）
+  PASS 重开、临时归档字节、无暂存残留、无回调错误
+4376145 rollback Windows/Tk=win32
+  左窗已校验 A，到达写偏好入口
+  右窗记录 B 成功，偏好未变
+  偏好=D 依据=B 左窗=C 勾选=False 错误=回退依据已变化或无法核对。请点击「核对回退路径」查看完整路径 状态=回退依据已变化或无法核对。请点击「核对回退路径」查看完整路径
+  核对回退路径窗口显示 B 全路径且只读，两文件字节未变
+  偏好=B 依据=B 左窗=B 勾选=False 错误=无 状态=已回退到已验证可用配置（用户确认：用户勾选确认：该配置已在本机实际加载/使用成功（工具未在此步加载模型））；原版配置未变。
+  PASS 重开、临时归档字节、无暂存残留、无回调错误
+4376145 mark Windows/Tk=win32
+  右窗记录 B 成功，偏好未变
+  偏好=A 依据=B 左窗=A 勾选=False 错误=回退依据已变化或无法核对。请点击「核对回退路径」查看完整路径，确认后重新勾选。 状态=回退依据已变化或无法核对。请点击「核对回退路径」查看完整路径，确认后重新勾选。
+  偏好=A 依据=B 左窗=A 勾选=False 错误=不能记录为已验证可用：请先勾选确认这份配置已在本机实际使用成功。 状态=不能记录为已验证可用：请先勾选确认这份配置已在本机实际使用成功。
+  核对回退路径窗口显示 B 全路径且只读，两文件字节未变
+  偏好=A 依据=A 左窗=A 勾选=False 错误=无 状态=已记录回退依据（仅记录依据，不改变已保存偏好）；依据：用户勾选确认。提示：日志专项复核未配置：基座和适配器均为空
+  PASS 重开、临时归档字节、无暂存残留、无回调错误
+4376145 PASS 3/3 新版拦截与重试 受保护访问、临时目录外写入及外部启动尝试共 0
+4376145 new checks 10 / 10 passed
+All three pinned revisions match expectations. No current checkout files replaced.
+
+04 check_r14_parallel_settings_20261217.py --baseline / 682a877
+
+R14 concurrent preferences / Python 3.13.0 / source 682a877
+desk/prefstore.py normalized LF SHA256 451536b2fc543b7e78cca1b5575239fa5281fa9a3bc66257f3f6e7c7f1f9b716
+prefs  missing ordered both-saved final=B lost=A unrelated=unchanged orphan=0
+prefs  missing overlap both-saved final=A lost=B unrelated=unchanged orphan=0
+prefs  old     ordered both-saved final=B lost=A unrelated=unchanged orphan=0
+prefs  old     overlap both-saved final=A lost=B unrelated=unchanged orphan=0
+backup missing ordered both-saved final=B lost=A unrelated=unchanged orphan=0
+backup missing overlap both-saved final=A lost=B unrelated=unchanged orphan=0
+backup old     ordered both-saved final=B lost=A unrelated=unchanged orphan=0
+backup old     overlap both-saved final=A lost=B unrelated=unchanged orphan=0
+BASELINE: lost updates reproduced in 8/8 pairs. Both writes reported success.
+Synthetic temporary files only. No GUI, real user settings or external programs.
+
+05 check_r14_parallel_settings_20261217.py / 4376145
+
+R14 concurrent preferences / Python 3.13.0 / source working tree
+desk/prefstore.py normalized LF SHA256 479ca7fd638baa0ff2679f6055f22c45e687ec235e4f50e2eb51c466ceac635c
+prefs  missing ordered A=saved B=refused stale-retry=refused explicit-reload+retry=saved unrelated=unchanged orphan=0
+prefs  missing overlap A=saved B=refused stale-retry=refused explicit-reload+retry=saved unrelated=unchanged orphan=0
+prefs  old     ordered A=saved B=refused stale-retry=refused explicit-reload+retry=saved unrelated=unchanged orphan=0
+prefs  old     overlap A=saved B=refused stale-retry=refused explicit-reload+retry=saved unrelated=unchanged orphan=0
+backup missing ordered A=saved B=refused stale-retry=refused explicit-reload+retry=saved unrelated=unchanged orphan=0
+backup missing overlap A=saved B=refused stale-retry=refused explicit-reload+retry=saved unrelated=unchanged orphan=0
+backup old     ordered A=saved B=refused stale-retry=refused explicit-reload+retry=saved unrelated=unchanged orphan=0
+backup old     overlap A=saved B=refused stale-retry=refused explicit-reload+retry=saved unrelated=unchanged orphan=0
+PASS: 8/8 pairs. One initial commit each, 8 stale retries blocked, 8 explicit retries OK.
+Synthetic temporary files only. No GUI, real user settings or external programs.
+
+06 check_r14_slow_settings_20261217.py / 300 ms simulated path lookup
+
+Hidden Tk / synthetic checks only / 300 ms mock delay / no physical drive benchmark.
+682a877cc1 {"assignments": 5, "close_during_check": false, "close_ms": 102.0, "closed_window_updates": 0, "edit_during_check": false, "errors": 0, "fake_checks": 5, "files_created": 0, "final_hint_correct": true, "longest_tick_gap_ms": 316.1, "max_set_ms": 301.9, "on_tk_thread": 5, "reopen_correct": true, "stale_hints": 0, "tick_ms": 15, "unexpected_operations": 0}
+437614501a {"assignments": 5, "close_during_check": true, "close_ms": 103.7, "closed_window_updates": 0, "edit_during_check": true, "errors": 0, "fake_checks": 4, "files_created": 0, "final_hint_correct": true, "longest_tick_gap_ms": 17.5, "max_set_ms": 1.4, "on_tk_thread": 0, "reopen_correct": true, "stale_hints": 0, "tick_ms": 15, "unexpected_operations": 0}
+PASS mock delay comparison. No real task, model, VM or hardware was used.
+
+07 check_r14_preferences_edit_20261217.py / 20 ms simulated preferences
+
+Temporary Tk settings. Only preference and known-good opens delayed by 20 ms.
+12 pairs of model/base assignments + event pump. Model directory check replaced.
+0a4de37 {'edits': 24, 'reads': 72, 'elapsed_ms': 1530.4, 'max_pair_ms': 128.5, 'cancel_latest': True, 'unchanged': True, 'errors': 0}
+4376145 {'edits': 24, 'reads': 0, 'elapsed_ms': 18.5, 'max_pair_ms': 2.8, 'cancel_latest': True, 'unchanged': True, 'errors': 0}
+PASS edit/cancel with injected delay. Does not measure a physical slow drive.
+
+08 check_r14_preferences_crash_20261217.py / only our temporary test processes
+
+R14 preferences / Python 3.13.0 / source working tree
+desk/prefstore.py normalized LF SHA256 479ca7fd638baa0ff2679f6055f22c45e687ec235e4f50e2eb51c466ceac635c
+Each case uses synthetic files and two isolated child processes. Exits 81/82/83 expected.
+first-prefs  mid-write      exit=81 official=absent orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+first-prefs  after-fsync    exit=82 official=absent orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+first-prefs  after-replace  exit=83 official=new    orphan=0 inventory+SHA256=OK reopen=OK retry=OK
+save-prefs   mid-write      exit=81 official=old    orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+save-prefs   after-fsync    exit=82 official=old    orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+save-prefs   after-replace  exit=83 official=new    orphan=0 inventory+SHA256=OK reopen=OK retry=OK
+first-backup mid-write      exit=81 official=absent orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+first-backup after-fsync    exit=82 official=absent orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+first-backup after-replace  exit=83 official=new    orphan=0 inventory+SHA256=OK reopen=OK retry=OK
+save-backup  mid-write      exit=81 official=old    orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+save-backup  after-fsync    exit=82 official=old    orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+save-backup  after-replace  exit=83 official=new    orphan=0 inventory+SHA256=OK reopen=OK retry=OK
+restore      mid-write      exit=81 official=old    orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+restore      after-fsync    exit=82 official=old    orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+restore      after-replace  exit=83 official=new    orphan=0 inventory+SHA256=OK reopen=OK retry=OK
+PASS 15/15 restarts + 15/15 retries. 10 pre-replace interruptions each left one
+ignored temporary file, retained after retry. 5 post-replace interruptions left none.
+No changes to non-target files. No power-loss, simultaneous writers, UI or real settings tested.
+
+09 check_r14_responsiveness_20261217.py / 64 MiB temporary report
+
+measure exit 0
+select injected_ms 0 on_ui False handler_ms 27.5 total_ms 66.8 max_gap_ms 29.5 ticks_during_read 3
+verify injected_ms 0 on_ui False handler_ms 1.9 total_ms 48.0 max_gap_ms 11.9 ticks_during_read 3
+select injected_ms 0 on_ui False handler_ms 9.6 total_ms 57.2 max_gap_ms 11.7 ticks_during_read 4
+verify injected_ms 0 on_ui False handler_ms 1.9 total_ms 51.4 max_gap_ms 11.9 ticks_during_read 3
+select injected_ms 0 on_ui False handler_ms 9.7 total_ms 56.1 max_gap_ms 12.2 ticks_during_read 3
+verify injected_ms 0 on_ui False handler_ms 2.8 total_ms 49.9 max_gap_ms 12.5 ticks_during_read 3
+select injected_ms 350 on_ui False handler_ms 9.2 total_ms 399.2 max_gap_ms 12.7 ticks_during_read 34
+verify injected_ms 350 on_ui False handler_ms 2.3 total_ms 407.1 max_gap_ms 12.6 ticks_during_read 34
+mocked opens 4 callback_errors 0 forbidden_calls 0
+close exit 0
+close: dispatched_before_read_return True dispatch_after_first_read_ms 9.6
+mocked opens 0 callback_errors 0 forbidden_calls 0
+restart exit 0
+fresh window: no stale selection, wait or open; sample reselected OK
+mocked opens 0 callback_errors 0 forbidden_calls 0
+abrupt exit 73
+abrupt: inside first 256 KiB of temporary report
+restart exit 0
+fresh window: no stale selection, wait or open; sample reselected OK
+mocked opens 0 callback_errors 0 forbidden_calls 0
+all 4 files unchanged after each of 5 windows
+R14 response and close: OK
+
+10 check_r14_rollback_20261217.py / two legacy versions
+
+R14 isolated desktop rollback / Python 3.13.0
+Git archive: current 4376145 prior 9a618f4 legacy 7b01ced
+Baseline SHA-256 inventory: 323 files including 9 settings and 13 synthetic archive files
+Pass 1 4376145 auto-listed 3 manual 7 invalid cleared 3 config/prefs/backup 3 blocked 0 callback errors 0 all file hashes unchanged
+Pass 2 9a618f4 auto-listed 2 manual 7 invalid cleared 3 config/prefs/backup 3 blocked 0 callback errors 0 all file hashes unchanged
+Pass 3 4376145 auto-listed 3 manual 7 invalid cleared 3 config/prefs/backup 3 blocked 0 callback errors 0 all file hashes unchanged
+Pass 4 7b01ced auto-listed 2 manual 7 invalid cleared 3 config/prefs/backup 3 blocked 0 callback errors 0 all file hashes unchanged
+Pass 5 4376145 auto-listed 3 manual 7 invalid cleared 3 config/prefs/backup 3 blocked 0 callback errors 0 all file hashes unchanged
+PASS: 5 isolated Tk windows, 50 manual selections (35 valid, 15 invalid).
+Temporary settings only. No in-place rollback, real workloads or external report opens.
+
+11 只读清单比对 / 基线与修后
+
+records: 60 projects: 19 before/grouped/after equal: True skipped: 0
+manifest set hash (paths+content hashes): c994df8f5d54765906cc201dbfdbc3f9cf839f9d243192042abf507b4c30a464
+
+records: 60 projects: 19 before/grouped/after equal: True skipped: 0
+manifest set hash (paths+content hashes): c994df8f5d54765906cc201dbfdbc3f9cf839f9d243192042abf507b4c30a464
+
+12 check_r14_settings_final_20261217.py / 共享代码检查点，写入文档前
+
+Shared HEAD 4376145
+OK shared directory
+OK clean checkout
+OK exact review and integration chain
+OK original candidate six documents
+OK only settings UI and tests changed after candidate
+OK exact desktop version
+OK only code checkpoint or six final documents and evidence
+OK 21 unchanged test methods and 10 new cases
+OK previous suites unchanged
+OK original program and launchers unchanged
+OK earlier M2 files unchanged
+OK tag names and R13 reference unchanged
+OK configuration hash matches
+OK no preferences written
+OK 3 archives / 31 files unchanged
+R14 2026-12-17 shared settings integration integrity: OK
