@@ -448,17 +448,33 @@ def read_run_record(folder: Path) -> RunRecord | None:
         return None
 
 
-def scan_projects(roots: Iterable, *, limit: int = 200) -> list[ProjectRecord]:
-    """按输入聚合最近记录；只读，不写 run.json/报告/归档。"""
+PROJECT_LIMIT = 200
+
+
+@dataclass(frozen=True)
+class ProjectWindow:
+    projects: list[ProjectRecord]
+    has_older: bool = False
+    skipped: int = 0
+
+
+def scan_projects(roots: Iterable, *, limit: int = PROJECT_LIMIT) -> list[ProjectRecord]:
+    """保留只需要项目列表的调用方式。"""
+    return scan_project_window(roots, limit=limit).projects
+
+
+def scan_project_window(roots: Iterable, *, limit: int = PROJECT_LIMIT) -> ProjectWindow:
+    """只多取一行判断是否截断。上限针对运行记录，先截取再按输入分组。"""
     if limit <= 0:
-        return []
-    # 复用简洁版的已知层级扫描，避免进入解包目录或跨链接。
+        return ProjectWindow([])
     from desk.workspace_ui import recent_records
-    rows = recent_records(list(roots), limit=limit)
+    rows = recent_records(list(roots), limit=limit + 1)
+    skipped = 0
     groups: dict[str, ProjectRecord] = {}
-    for row in rows:
+    for row in rows[:limit]:
         record = read_run_record(Path(row["path"]))
         if record is None:
+            skipped += 1
             continue
         folder = record.folder
         key = _canonical_input(record.input) or f"unknown:{folder}"
@@ -472,4 +488,4 @@ def scan_projects(roots: Iterable, *, limit: int = 200) -> list[ProjectRecord]:
             project.label = record.input_label
     # recent_records 已按实际时间戳降序排列，保留首次出现的项目顺序。
     # 再按带时区的原始字符串排序会改变最新一次运行。
-    return list(groups.values())
+    return ProjectWindow(list(groups.values()), len(rows) > limit, skipped)

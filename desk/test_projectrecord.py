@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from desk.projectrecord import classify_import_text, scan_projects  # noqa: E402
+from desk.projectrecord import classify_import_text, scan_projects, scan_project_window  # noqa: E402
 
 
 class ProjectRecordTests(unittest.TestCase):
@@ -78,6 +78,22 @@ class ProjectRecordTests(unittest.TestCase):
         path.write_text(json.dumps(manifest), encoding="utf-8")
         meta = self.scan()[0].latest.external
         self.assertEqual((meta.executions, meta.observations), (0, 0))
+
+    def test_window_counts_readable_runs_before_grouping(self):
+        self.make_run("newer", started_at="2026-12-15T12:01:00")
+        self.make_run("newest", started_at="2026-12-15T12:02:00")
+        broken = self.make_run("broken")
+        (broken / "run.json").write_text("[]", encoding="utf-8")
+        self.assertEqual(self.scan(limit=0), [])
+        self.assertFalse(scan_project_window([self.root], limit=2).has_older)
+        self.make_run("older", input_path="other", started_at="2026-12-15T12:00:00")
+        window = scan_project_window([self.root, self.root], limit=2)
+        self.assertTrue(window.has_older)
+        self.assertEqual(window.skipped, 0)
+        self.assertEqual(window.projects, self.scan(limit=2))
+        self.assertEqual(len(window.projects), 1)
+        self.assertEqual([r.run_id for r in window.projects[0].runs],
+                         ["run-newest", "run-newer"])
 
     def test_timezone_order_is_preserved_across_and_within_groups(self):
         self.make_run("early", started_at="2026-12-16T17:30:00+08:00")

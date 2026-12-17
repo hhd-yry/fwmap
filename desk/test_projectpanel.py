@@ -335,8 +335,36 @@ class ProjectPanelTests(unittest.TestCase):
             self.assertIn("归属不符", a.status.get())
             self.assertFalse(showinfo.called)
 
+    def test_scope_changes_at_201_and_clears_when_older_row_is_gone(self):
+        for n in range(200):
+            self.make_run(f"row-{n:03d}")
+        panel = self.open_panel()
+        self.assertIn("1 个项目、200 条", panel.vars["scope"].get())
+        self.assertNotIn("更早", panel.vars["scope"].get())
+        older = self.make_run("old", input="old", started_at="2026-01-01T10:00:00")
+        selected = panel._selected_run().folder
+        panel.refresh()
+        self.a.update()
+        self.assertEqual(len(panel.run_by_iid), 200)
+        self.assertEqual(panel._selected_run().folder, selected)
+        self.assertIn("更早记录", panel.vars["scope"].get())
+        self.assertIn("打开已有归档", panel.vars["scope"].get())
+        (older / "run.json").write_text("[]", encoding="utf-8")
+        panel.refresh()
+        self.assertNotIn("更早", panel.vars["scope"].get())
+
+    def test_scope_distinguishes_skipped_row_and_refresh_failure(self):
+        self.make_run("gone")
+        with patch("desk.projectrecord.read_run_record", return_value=None):
+            panel = self.open_panel()
+        self.assertIn("跳过 1 条", panel.vars["scope"].get())
+        with patch("desk.projectpanel.scan_project_window", side_effect=OSError()):
+            panel.refresh()
+        self.assertIn("无法核对", panel.vars["scope"].get())
+        self.assertNotIn("跳过", panel.vars["scope"].get())
+
     def test_refresh_failure_is_not_overwritten_by_empty_state(self):
-        with patch("desk.projectpanel.scan_projects", side_effect=RuntimeError("boom")):
+        with patch("desk.projectpanel.scan_project_window", side_effect=RuntimeError("boom")):
             panel = self.open_panel()
         self.assertIn("读取失败", panel.vars["head"].get())
         self.assertIn("boom", panel.vars["sub"].get())

@@ -9,7 +9,8 @@ import tkinter as tk
 from tkinter import ttk
 
 from desk.projectrecord import (
-    ACTION_LABELS, ProjectRecord, RunRecord, read_run_record, scan_projects,
+    ACTION_LABELS, ProjectRecord, RunRecord, read_run_record,
+    PROJECT_LIMIT, scan_project_window,
 )
 
 INK = "#162b40"
@@ -66,10 +67,9 @@ class ProjectPanel(tk.Toplevel):
         tk.Label(header, text="同项目多次运行分开保留；查看/恢复/另开一次互不覆盖",
                  bg=LIGHT, fg=MUTED, font=(self.ui, 9)).pack(side="left", padx=(10, 0))
         ttk.Button(header, text="刷新", command=self.refresh).pack(side="right")
-        tk.Label(self, text="扫描输出目录与归档清单（最多最近 200 次运行）；不写 run.json、报告或历史。"
-                           "缺失/损坏的 run.json 目录不列出；项目内读不到的阶段写“未记录”。",
-                 bg=LIGHT, fg=MUTED, font=(self.ui, 9),
-                 justify="left").pack(anchor="w", padx=20)
+        self.vars["scope"] = tk.StringVar(self)
+        tk.Label(self, textvariable=self.vars["scope"], bg=LIGHT, fg=MUTED,
+                 font=(self.ui, 9), justify="left").pack(anchor="w", padx=20)
 
         body = tk.Frame(self, bg=LIGHT)
         body.pack(fill="both", expand=True, padx=16, pady=(6, 8))
@@ -135,9 +135,20 @@ class ProjectPanel(tk.Toplevel):
         had_rows = bool(self.project_by_iid)
         failed = None
         try:
-            self.projects = scan_projects(self.roots, limit=200)
+            window = scan_project_window(self.roots)
+            self.projects = window.projects
+            shown = sum(project.run_count for project in self.projects)
+            scope = f"已列出 {len(self.projects)} 个项目、{shown} 条可读记录。"
+            if window.skipped:
+                scope += f"复读时跳过 {window.skipped} 条。"
+            if window.has_older:
+                scope += f"仅取最近 {PROJECT_LIMIT} 条。更早记录请到「报告记录」→「打开已有归档…」。"
+            else:
+                scope += "不可读的清单不列出。"
+            self.vars["scope"].set(scope)
         except Exception as exc:  # noqa: BLE001
             failed = exc
+            self.vars["scope"].set("无法核对列表范围，请稍后刷新。")
             self.projects = []
         self.project_by_iid.clear()
         self.project_tree.delete(*self.project_tree.get_children())
