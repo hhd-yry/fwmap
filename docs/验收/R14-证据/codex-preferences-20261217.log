@@ -1,0 +1,247 @@
+[R14 desktop / local preferences / Windows Python 3.13.0]
+Before 0a4de3721efbc61b53b6942d4b75567a4d4f818f
+After 476ba88624cbd23fe1393bd6de7269b7b259548c
+All preference writes and UI actions used temporary fixtures. No models, VMs, firmware jobs or external viewer.
+Read-only flag: actual Windows temporary file. Parent permission, low space, read delays and fsync errors: simulated.
+
+[DS feedback / 0a4de37 / subset of existing tests]
+--- -m unittest desk.test_m2ui.M2UITests.test_reserved_warning_keeps_verified_free_memory_for_preflight desk.test_m2ui.M2UITests.test_broken_source_takes_precedence_over_optional_reserved_warning desk.test_m2ui.M2UITests.test_unedited_estimate_above_manual_limit_does_not_warn
+...
+----------------------------------------------------------------------
+Ran 3 tests in 1.577s
+
+OK
+
+[Pre-fix reproduction / 0a4de37 + first 16 draft regression methods / names only]
+ERROR: test_bad_text_never_reaches_widgets_or_replaces_backup
+ERROR: test_save_does_not_overwrite_an_interrupted_temp
+FAIL: test_directory_is_not_a_missing_file
+FAIL: test_oversize_settings_do_not_replace_readable_data
+FAIL: test_partial_or_invalid_paths_are_never_filled_in
+FAIL: test_read_denied_is_not_bad_json
+FAIL: test_repeated_key_and_deep_nesting_do_not_become_saved_values
+FAIL: test_unsaved_backup_fsync_failure_leaves_previous_pair
+FAIL: test_bom_reopen_matches_cancel
+FAIL: test_browse_cancel_and_explicit_save
+FAIL: test_browse_then_cancel_does_not_save
+FAIL: test_damaged_preferences_keep_last_in_memory_until_explicit_rollback
+FAIL: test_editing_does_not_reread_local_settings_for_every_key
+FAIL: test_no_partial_startup_and_no_automatic_backup
+FAIL: test_readonly_folder_errors_leave_disk_and_form_alone
+FAIL: test_windows_readonly_target_recovers_after_retry
+Ran 16 tests in 2.597s
+
+FAILED (failures=23, errors=2)
+Counts above include subtests. File locations and raw fixture details omitted. Three further tests added after fixes.
+
+[Baseline / check_r14_preferences_crash_20261217.py --baseline]
+R14 preferences / Python 3.13.0 / source 0a4de37
+desk/prefstore.py normalized LF SHA256 162dc329272649df174a36557327ef9abda1d4f5ea088877bed029b91661bf09
+Each case uses synthetic files and two isolated child processes. Exits 81/82/83 expected.
+first-prefs  mid-write      exit=81 official=absent orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+first-prefs  after-fsync    exit=82 official=absent orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+first-prefs  after-replace  exit=83 official=new    orphan=0 inventory+SHA256=OK reopen=OK retry=OK
+save-prefs   mid-write      exit=81 official=old    orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+save-prefs   after-fsync    exit=82 official=old    orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+save-prefs   after-replace  exit=83 official=new    orphan=0 inventory+SHA256=OK reopen=OK retry=OK
+first-backup mid-write      exit=81 official=absent orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+first-backup after-fsync    exit=82 official=absent orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+first-backup after-replace  exit=83 official=new    orphan=0 inventory+SHA256=OK reopen=OK retry=OK
+save-backup  mid-write      exit=81 official=old    orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+save-backup  after-fsync    exit=82 official=old    orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+save-backup  after-replace  exit=83 official=new    orphan=0 inventory+SHA256=OK reopen=OK retry=OK
+restore      mid-write      exit=81 official=old    orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+restore      after-fsync    exit=82 official=old    orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+restore      after-replace  exit=83 official=new    orphan=0 inventory+SHA256=OK reopen=OK retry=OK
+PASS 15/15 restarts + 15/15 retries. 10 pre-replace interruptions each left one
+ignored temporary file, retained after retry. 5 post-replace interruptions left none.
+No changes to non-target files. No power-loss, simultaneous writers, UI or real settings tested.
+
+[Revised / check_r14_preferences_crash_20261217.py]
+R14 preferences / Python 3.13.0 / source working tree
+desk/prefstore.py normalized LF SHA256 451536b2fc543b7e78cca1b5575239fa5281fa9a3bc66257f3f6e7c7f1f9b716
+Each case uses synthetic files and two isolated child processes. Exits 81/82/83 expected.
+first-prefs  mid-write      exit=81 official=absent orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+first-prefs  after-fsync    exit=82 official=absent orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+first-prefs  after-replace  exit=83 official=new    orphan=0 inventory+SHA256=OK reopen=OK retry=OK
+save-prefs   mid-write      exit=81 official=old    orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+save-prefs   after-fsync    exit=82 official=old    orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+save-prefs   after-replace  exit=83 official=new    orphan=0 inventory+SHA256=OK reopen=OK retry=OK
+first-backup mid-write      exit=81 official=absent orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+first-backup after-fsync    exit=82 official=absent orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+first-backup after-replace  exit=83 official=new    orphan=0 inventory+SHA256=OK reopen=OK retry=OK
+save-backup  mid-write      exit=81 official=old    orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+save-backup  after-fsync    exit=82 official=old    orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+save-backup  after-replace  exit=83 official=new    orphan=0 inventory+SHA256=OK reopen=OK retry=OK
+restore      mid-write      exit=81 official=old    orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+restore      after-fsync    exit=82 official=old    orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+restore      after-replace  exit=83 official=new    orphan=0 inventory+SHA256=OK reopen=OK retry=OK
+PASS 15/15 restarts + 15/15 retries. 10 pre-replace interruptions each left one
+ignored temporary file, retained after retry. 5 post-replace interruptions left none.
+No changes to non-target files. No power-loss, simultaneous writers, UI or real settings tested.
+
+[Isolated settings edit / check_r14_preferences_edit_20261217.py]
+Temporary Tk settings. Only preference and known-good opens delayed by 20 ms.
+12 pairs of model/base assignments + event pump. Model directory check replaced.
+0a4de37 {'edits': 24, 'reads': 72, 'elapsed_ms': 1531.1, 'max_pair_ms': 128.4, 'cancel_latest': True, 'unchanged': True, 'errors': 0}
+476ba88 {'edits': 24, 'reads': 0, 'elapsed_ms': 18.4, 'max_pair_ms': 2.3, 'cancel_latest': True, 'unchanged': True, 'errors': 0}
+PASS edit/cancel with injected delay. Does not measure a physical slow drive.
+
+[Isolated rollback / check_r14_rollback_20261217.py]
+R14 isolated desktop rollback / Python 3.13.0
+Git archive: current 476ba88 prior 9a618f4 legacy 7b01ced
+Baseline SHA-256 inventory: 321 files including 9 settings and 13 synthetic archive files
+Pass 1 476ba88 auto-listed 3 manual 7 invalid cleared 3 config/prefs/backup 3 blocked 0 callback errors 0 all file hashes unchanged
+Pass 2 9a618f4 auto-listed 2 manual 7 invalid cleared 3 config/prefs/backup 3 blocked 0 callback errors 0 all file hashes unchanged
+Pass 3 476ba88 auto-listed 3 manual 7 invalid cleared 3 config/prefs/backup 3 blocked 0 callback errors 0 all file hashes unchanged
+Pass 4 7b01ced auto-listed 2 manual 7 invalid cleared 3 config/prefs/backup 3 blocked 0 callback errors 0 all file hashes unchanged
+Pass 5 476ba88 auto-listed 3 manual 7 invalid cleared 3 config/prefs/backup 3 blocked 0 callback errors 0 all file hashes unchanged
+PASS: 5 isolated Tk windows, 50 manual selections (35 valid, 15 invalid).
+Temporary settings only. No in-place rollback, real workloads or external report opens.
+
+[Independent tree / full 331 and two UI checks]
+--- -m unittest desk.test_preferences_io
+...................
+----------------------------------------------------------------------
+Ran 19 tests in 4.639s
+
+OK
+--- -m unittest desk.test_reportreader
+............
+----------------------------------------------------------------------
+Ran 12 tests in 3.796s
+
+OK
+--- -m unittest desk.test_resourcestate desk.test_resourcestate_boundaries desk.test_m2sim desk.test_resourcesample desk.test_m2flow desk.test_m2ui
+..............................................................................................................................................................
+----------------------------------------------------------------------
+Ran 158 tests in 18.471s
+
+OK
+--- -m unittest desk.test_projectrecord desk.test_projectpanel
+..............................................
+----------------------------------------------------------------------
+Ran 46 tests in 11.313s
+
+OK
+--- -m unittest desk.test_workspace desk.test_prefstore
+.................................................................
+----------------------------------------------------------------------
+Ran 65 tests in 9.238s
+
+OK
+--- tests/test_model_identity.py
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 0.125s
+
+OK
+--- tests/test_evidencefacts.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.003s
+
+OK
+--- -m desk.desktop --check-ui
+fwmap UI OK ['new', 'history', 'files', 'settings', 'log'] 0
+--- -m desk.m2sim --check-ui
+M2 SIM UI OK 4 scenarios 采样失败
+
+[Shared tree / full 331 and two UI checks]
+--- -m unittest desk.test_preferences_io
+...................
+----------------------------------------------------------------------
+Ran 19 tests in 3.637s
+
+OK
+--- -m unittest desk.test_reportreader
+............
+----------------------------------------------------------------------
+Ran 12 tests in 3.760s
+
+OK
+--- -m unittest desk.test_resourcestate desk.test_resourcestate_boundaries desk.test_m2sim desk.test_resourcesample desk.test_m2flow desk.test_m2ui
+..............................................................................................................................................................
+----------------------------------------------------------------------
+Ran 158 tests in 18.670s
+
+OK
+--- -m unittest desk.test_projectrecord desk.test_projectpanel
+..............................................
+----------------------------------------------------------------------
+Ran 46 tests in 11.029s
+
+OK
+--- -m unittest desk.test_workspace desk.test_prefstore
+.................................................................
+----------------------------------------------------------------------
+Ran 65 tests in 9.275s
+
+OK
+--- tests/test_model_identity.py
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 0.136s
+
+OK
+--- tests/test_evidencefacts.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.003s
+
+OK
+--- -m desk.desktop --check-ui
+fwmap UI OK ['new', 'history', 'files', 'settings', 'log'] 60
+--- -m desk.m2sim --check-ui
+M2 SIM UI OK 4 scenarios 采样失败
+
+[Manifest set before]
+records: 60 projects: 19 before/grouped/after equal: True skipped: 0
+manifest set hash (paths+content hashes): c994df8f5d54765906cc201dbfdbc3f9cf839f9d243192042abf507b4c30a464
+
+[Manifest set after]
+records: 60 projects: 19 before/grouped/after equal: True skipped: 0
+manifest set hash (paths+content hashes): c994df8f5d54765906cc201dbfdbc3f9cf839f9d243192042abf507b4c30a464
+
+[Before / check_r14_responsiveness_integrity_20261217.py]
+HEAD 0a4de37
+OK clean checkout
+OK contains reviewed desktop version
+OK desktop tree matches reviewed code
+OK exact desktop scope since 03d693b: 13 modified, 2 new
+OK previous integration matches 10a64e0
+OK exact two desktop commits; seven modified and two new files
+OK previous M2 UI tests unchanged, 3 new
+OK 12 new desktop reader tests
+OK original fixture is unique
+OK workspace test only adds a temporary directory and relpath; assertions unchanged
+OK original program and launchers unchanged
+OK earlier M2 files unchanged
+OK tag names and R13 reference unchanged
+OK configuration hash matches
+OK no preferences written
+OK 3 archives / 31 files unchanged
+R14 2026-12-17 response and rollback integrity: OK
+
+[After / check_r14_preferences_integrity_20261217.py]
+HEAD 476ba88
+OK clean checkout
+OK contains reviewed desktop version
+OK desktop tree matches reviewed code
+OK exact desktop scope since 03d693b: 14 modified, 3 new
+OK previous integration matches 001aefb
+OK only preference UI, local store and new tests
+OK 19 new preference tests
+OK desktop exact set of edited functions
+OK workspace_ui exact set of edited functions
+OK prefstore exact set of edited functions
+OK reviewed prefstore blob; model validation and previous tests unchanged
+OK original fixture is unique
+OK workspace test only adds a temporary directory and relpath; assertions unchanged
+OK original program and launchers unchanged
+OK earlier M2 files unchanged
+OK tag names and R13 reference unchanged
+OK configuration hash matches
+OK no preferences written
+OK 3 archives / 31 files unchanged
+R14 2026-12-17 preferences and recovery integrity: OK
