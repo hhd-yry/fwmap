@@ -1,0 +1,129 @@
+R14 desktop | 2026-12-17 | Codex 实施者复测 | Python 3.13 -B -X utf8
+原工作树 9576e57，桌面修复 685548b + fd3f6a8。下面为两项本地代码提交对应内容的最终回归输出。
+旧样例来自 12 月 16 日独立复测，选中项撤销后按 None 记录，未触发真实任务。
+合成目录切换使用独立旧版程序文件、临时输出目录和模拟目录选择，未切换当前检出版本。
+
+[原有 230 项 + 新增 13 项；自检另列]
+--- -m unittest desk.test_resourcestate desk.test_resourcestate_boundaries desk.test_m2sim desk.test_resourcesample desk.test_m2flow desk.test_m2ui
+......................................................................................................................
+----------------------------------------------------------------------
+Ran 118 tests in 8.712s
+
+OK
+--- -m unittest desk.test_projectrecord desk.test_projectpanel
+.............................
+----------------------------------------------------------------------
+Ran 29 tests in 4.537s
+
+OK
+--- -m unittest desk.test_workspace desk.test_prefstore
+.................................................................
+----------------------------------------------------------------------
+Ran 65 tests in 9.181s
+
+OK
+--- tests/test_model_identity.py
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 0.139s
+
+OK
+--- tests/test_evidencefacts.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.003s
+
+OK
+--- -m desk.desktop --check-ui
+fwmap UI OK ['new', 'history', 'files', 'settings', 'log'] 60
+--- -m desk.m2sim --check-ui
+M2 SIM UI OK 4 scenarios 采样失败
+
+
+[原反例重放，模拟/临时样例]
+paused ignored []
+new round ignored 0 started ignored 1
+import 0 ['unknown', 'duplicate', 'publish_failed', 'ownership']
+import 1 ['error', 'error', 'publish_failed', 'ownership']
+A manifest+B report SaveState.UNCONFIRMED False ResourceStatus.RECLAIM_UNVERIFIED
+B task + A manifest SaveState.UNCONFIRMED 当前步骤保存未确认；暂不可查看。任务编号缺失或与清单不一致
+order ['B', 'A']
+A 结论无法核对 未记录 已收到外部结果（执行编号 X，导入于 未记录；观察 未记录；执行收据 无法核对） ['view_record'] True
+203 manifests -> 200
+drill end True 资源演练：条件已满足（未启动任务） []
+mock start ['report'] True 本地模型任务运行中；释放证据待核对
+mock end 本次任务：回收未核实（缺：归属、保存、回收） 状态：回收未核实 · 任务：demo.bin · PID 1234
+selection first
+refreshed first
+before change run-first normal
+broken manifest '' 原记录已变化、不可读或不再可用。已停止操作，请重新选择。 0
+changed manifest None  0
+
+
+[M4 临时目录，新版与独立旧版界面]
+current auto found = True  manual open = demo-original  page = history
+7b01ced auto found = False  manual open = demo-original  page = history
+return auto found = True  manual open = demo-original  page = history
+2 synthetic files unchanged, current -> separate old -> return: OK
+
+
+[修改前完整性]
+R14-M2 第一/二/三/四批只读完整性检查（2026-12-16）
+branch: feat/loop-study-r6
+HEAD: 9576e57
+tags: backup-20261122-2217
+log-2026-11-25
+plan-2026-11-25-llm
+r10-2026-12-12
+r11-2026-12-12
+r12-2026-12-12
+r12-fix-2026-12-12
+r13-docs-20261214
+r9-2026-12-12
+r13-docs-20261214 -> 0b254eb1e04ba35d7c08cf16d0642d835618b6a4
+archives files: 31
+archives digest: 02a4dbd1110438c663834fb8d5c2ab2b9b04564e9b6349f3027d22d5207d3fd0
+archives expected: 02a4dbd1110438c663834fb8d5c2ab2b9b04564e9b6349f3027d22d5207d3fd0
+config.json sha256: 26ad765d26c0a3252f99535096454143b16820694c27f90b85aeed1b755c08bf
+config expected: 26ad765d26c0a3252f99535096454143b16820694c27f90b85aeed1b755c08bf
+real desk/preferences.json exists: False
+real desk/preferences.known-good.json exists: False
+hard-protected changed since 31ec653: (none)
+first/second-batch files changed since 7b01ced: (none)
+desk modified since 31ec653: ['desk/desktop.py', 'desk/resourcestate.py', 'desk/test_resourcestate.py', 'desk/workspace_ui.py']
+desk added since 31ec653: ['desk/m2flow.py', 'desk/m2panel.py', 'desk/m2sim.py', 'desk/projectpanel.py', 'desk/projectrecord.py', 'desk/resourcesample.py', 'desk/test_m2flow.py', 'desk/test_m2sim.py', 'desk/test_m2ui.py', 'desk/test_projectpanel.py', 'desk/test_projectrecord.py', 'desk/test_resourcesample.py', 'desk/test_resourcestate_boundaries.py']
+desk deleted since 31ec653: (none)
+desk unexpected modified: (none)
+tags expected unchanged: True
+RESULT: OK
+
+
+[修改后完整性]
+R14-M2 第一/二/三/四批只读完整性检查（2026-12-16）
+branch: feat/loop-study-r6
+HEAD: fd3f6a8
+tags: backup-20261122-2217
+log-2026-11-25
+plan-2026-11-25-llm
+r10-2026-12-12
+r11-2026-12-12
+r12-2026-12-12
+r12-fix-2026-12-12
+r13-docs-20261214
+r9-2026-12-12
+r13-docs-20261214 -> 0b254eb1e04ba35d7c08cf16d0642d835618b6a4
+archives files: 31
+archives digest: 02a4dbd1110438c663834fb8d5c2ab2b9b04564e9b6349f3027d22d5207d3fd0
+archives expected: 02a4dbd1110438c663834fb8d5c2ab2b9b04564e9b6349f3027d22d5207d3fd0
+config.json sha256: 26ad765d26c0a3252f99535096454143b16820694c27f90b85aeed1b755c08bf
+config expected: 26ad765d26c0a3252f99535096454143b16820694c27f90b85aeed1b755c08bf
+real desk/preferences.json exists: False
+real desk/preferences.known-good.json exists: False
+hard-protected changed since 31ec653: (none)
+first/second-batch files changed since 7b01ced: (none)
+desk modified since 31ec653: ['desk/desktop.py', 'desk/resourcestate.py', 'desk/test_resourcestate.py', 'desk/workspace_ui.py']
+desk added since 31ec653: ['desk/m2flow.py', 'desk/m2panel.py', 'desk/m2sim.py', 'desk/projectpanel.py', 'desk/projectrecord.py', 'desk/resourcesample.py', 'desk/test_m2flow.py', 'desk/test_m2sim.py', 'desk/test_m2ui.py', 'desk/test_projectpanel.py', 'desk/test_projectrecord.py', 'desk/test_resourcesample.py', 'desk/test_resourcestate_boundaries.py']
+desk deleted since 31ec653: (none)
+desk unexpected modified: (none)
+tags expected unchanged: True
+RESULT: OK
