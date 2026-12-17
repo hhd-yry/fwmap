@@ -1,0 +1,245 @@
+R14 · 双窗口保存、目录响应、异常关闭和隔离回退 · 2026-12-17
+
+Windows / Python 3.13 / 隔离候选 132fda813bb702c466b89f8d821dc0ec80925e99
+共享基线 682a877cc1f7f60d75b9f9a470daf16e96a55ec7 未移动。隐藏 Tk 与临时样例，不运行真实任务、模型或虚拟机。
+回归按测试方法共 352 项。下文的脚本检查、历史复现和界面自检均不计入。
+
+01 旧代码 682a877 / 先放入首批 9 个双窗测试 / 仅摘录失败名称和统计，省略临时路径
+
+FAIL: test_changed_after_startup_before_edit
+FAIL: test_mark_requires_new_confirmation_after_backup_change
+FAIL: test_new_backup_not_silently_applied
+FAIL: test_new_preference_blocks_stale_rollback
+FAIL: test_replaced_backup_during_validation_is_not_applied
+FAIL: test_stale_save_keeps_input_until_cancel_then_retry
+FAIL: test_tab_switch_does_not_authorize_stale_write
+Ran 9 tests in 4.676s
+FAILED (failures=7)
+
+02 候选代码 / 全部桌面回归与两套 UI 自检 / 各次退出 0
+
+--- -m unittest desk.test_settings_concurrency
+.....................
+----------------------------------------------------------------------
+Ran 21 tests in 9.366s
+
+OK
+--- -m unittest desk.test_preferences_io
+...................
+----------------------------------------------------------------------
+Ran 19 tests in 3.858s
+
+OK
+--- -m unittest desk.test_reportreader
+............
+----------------------------------------------------------------------
+Ran 12 tests in 3.731s
+
+OK
+--- -m unittest desk.test_resourcestate desk.test_resourcestate_boundaries desk.test_m2sim desk.test_resourcesample desk.test_m2flow desk.test_m2ui
+..............................................................................................................................................................
+----------------------------------------------------------------------
+Ran 158 tests in 18.795s
+
+OK
+--- -m unittest desk.test_projectrecord desk.test_projectpanel
+..............................................
+----------------------------------------------------------------------
+Ran 46 tests in 10.998s
+
+OK
+--- -m unittest desk.test_workspace desk.test_prefstore
+.................................................................
+----------------------------------------------------------------------
+Ran 65 tests in 9.692s
+
+OK
+--- tests/test_model_identity.py
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 0.120s
+
+OK
+--- tests/test_evidencefacts.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.004s
+
+OK
+--- -m desk.desktop --check-ui
+fwmap UI OK ['new', 'history', 'files', 'settings', 'log'] 0
+--- -m desk.m2sim --check-ui
+M2 SIM UI OK 4 scenarios 采样失败
+
+03 check_r14_parallel_settings_20261217.py --baseline / 旧代码 682a877 / 退出 0 表示复现
+
+R14 concurrent preferences / Python 3.13.0 / source 682a877
+desk/prefstore.py normalized LF SHA256 451536b2fc543b7e78cca1b5575239fa5281fa9a3bc66257f3f6e7c7f1f9b716
+prefs  missing ordered both-saved final=B lost=A unrelated=unchanged orphan=0
+prefs  missing overlap both-saved final=A lost=B unrelated=unchanged orphan=0
+prefs  old     ordered both-saved final=B lost=A unrelated=unchanged orphan=0
+prefs  old     overlap both-saved final=A lost=B unrelated=unchanged orphan=0
+backup missing ordered both-saved final=B lost=A unrelated=unchanged orphan=0
+backup missing overlap both-saved final=A lost=B unrelated=unchanged orphan=0
+backup old     ordered both-saved final=B lost=A unrelated=unchanged orphan=0
+backup old     overlap both-saved final=A lost=B unrelated=unchanged orphan=0
+BASELINE: lost updates reproduced in 8/8 pairs. Both writes reported success.
+Synthetic temporary files only. No GUI, real user settings or external programs.
+
+04 check_r14_parallel_settings_20261217.py / 退出 0
+
+R14 concurrent preferences / Python 3.13.0 / source working tree
+desk/prefstore.py normalized LF SHA256 52093a9789d78a858e49245da113ef48c6bcff9a39e65fc5543499538d1c64f2
+prefs  missing ordered A=saved B=refused stale-retry=refused explicit-reload+retry=saved unrelated=unchanged orphan=0
+prefs  missing overlap A=saved B=refused stale-retry=refused explicit-reload+retry=saved unrelated=unchanged orphan=0
+prefs  old     ordered A=saved B=refused stale-retry=refused explicit-reload+retry=saved unrelated=unchanged orphan=0
+prefs  old     overlap A=saved B=refused stale-retry=refused explicit-reload+retry=saved unrelated=unchanged orphan=0
+backup missing ordered A=saved B=refused stale-retry=refused explicit-reload+retry=saved unrelated=unchanged orphan=0
+backup missing overlap A=saved B=refused stale-retry=refused explicit-reload+retry=saved unrelated=unchanged orphan=0
+backup old     ordered A=saved B=refused stale-retry=refused explicit-reload+retry=saved unrelated=unchanged orphan=0
+backup old     overlap A=saved B=refused stale-retry=refused explicit-reload+retry=saved unrelated=unchanged orphan=0
+PASS: 8/8 pairs. One initial commit each, 8 stale retries blocked, 8 explicit retries OK.
+Synthetic temporary files only. No GUI, real user settings or external programs.
+
+05 check_r14_slow_settings_20261217.py / 退出 0
+
+Hidden Tk / synthetic checks only / 300 ms mock delay / no physical drive benchmark.
+682a877cc1 {"assignments": 5, "close_during_check": false, "close_ms": 103.3, "closed_window_updates": 0, "edit_during_check": false, "errors": 0, "fake_checks": 5, "files_created": 0, "final_hint_correct": true, "longest_tick_gap_ms": 314.9, "max_set_ms": 302.3, "on_tk_thread": 5, "reopen_correct": true, "stale_hints": 0, "tick_ms": 15, "unexpected_operations": 0}
+132fda813b {"assignments": 5, "close_during_check": true, "close_ms": 112.4, "closed_window_updates": 0, "edit_during_check": true, "errors": 0, "fake_checks": 4, "files_created": 0, "final_hint_correct": true, "longest_tick_gap_ms": 17.5, "max_set_ms": 1.5, "on_tk_thread": 0, "reopen_correct": true, "stale_hints": 0, "tick_ms": 15, "unexpected_operations": 0}
+PASS mock delay comparison. No real task, model, VM or hardware was used.
+
+06 check_r14_preferences_edit_20261217.py / 退出 0
+
+Temporary Tk settings. Only preference and known-good opens delayed by 20 ms.
+12 pairs of model/base assignments + event pump. Model directory check replaced.
+0a4de37 {'edits': 24, 'reads': 72, 'elapsed_ms': 1528.0, 'max_pair_ms': 127.8, 'cancel_latest': True, 'unchanged': True, 'errors': 0}
+132fda8 {'edits': 24, 'reads': 0, 'elapsed_ms': 17.8, 'max_pair_ms': 1.9, 'cancel_latest': True, 'unchanged': True, 'errors': 0}
+PASS edit/cancel with injected delay. Does not measure a physical slow drive.
+
+07 check_r14_preferences_crash_20261217.py / 退出 0
+
+R14 preferences / Python 3.13.0 / source working tree
+desk/prefstore.py normalized LF SHA256 52093a9789d78a858e49245da113ef48c6bcff9a39e65fc5543499538d1c64f2
+Each case uses synthetic files and two isolated child processes. Exits 81/82/83 expected.
+first-prefs  mid-write      exit=81 official=absent orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+first-prefs  after-fsync    exit=82 official=absent orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+first-prefs  after-replace  exit=83 official=new    orphan=0 inventory+SHA256=OK reopen=OK retry=OK
+save-prefs   mid-write      exit=81 official=old    orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+save-prefs   after-fsync    exit=82 official=old    orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+save-prefs   after-replace  exit=83 official=new    orphan=0 inventory+SHA256=OK reopen=OK retry=OK
+first-backup mid-write      exit=81 official=absent orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+first-backup after-fsync    exit=82 official=absent orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+first-backup after-replace  exit=83 official=new    orphan=0 inventory+SHA256=OK reopen=OK retry=OK
+save-backup  mid-write      exit=81 official=old    orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+save-backup  after-fsync    exit=82 official=old    orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+save-backup  after-replace  exit=83 official=new    orphan=0 inventory+SHA256=OK reopen=OK retry=OK
+restore      mid-write      exit=81 official=old    orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+restore      after-fsync    exit=82 official=old    orphan=1 inventory+SHA256=OK reopen=OK retry=OK
+restore      after-replace  exit=83 official=new    orphan=0 inventory+SHA256=OK reopen=OK retry=OK
+PASS 15/15 restarts + 15/15 retries. 10 pre-replace interruptions each left one
+ignored temporary file, retained after retry. 5 post-replace interruptions left none.
+No changes to non-target files. No power-loss, simultaneous writers, UI or real settings tested.
+
+08 check_r14_responsiveness_20261217.py / 退出 0
+
+measure exit 0
+select injected_ms 0 on_ui False handler_ms 47.4 total_ms 85.3 max_gap_ms 49.3 ticks_during_read 3
+verify injected_ms 0 on_ui False handler_ms 1.9 total_ms 49.7 max_gap_ms 11.3 ticks_during_read 3
+select injected_ms 0 on_ui False handler_ms 10.6 total_ms 55.9 max_gap_ms 12.1 ticks_during_read 4
+verify injected_ms 0 on_ui False handler_ms 1.6 total_ms 50.7 max_gap_ms 12.5 ticks_during_read 3
+select injected_ms 0 on_ui False handler_ms 9.0 total_ms 55.6 max_gap_ms 11.8 ticks_during_read 4
+verify injected_ms 0 on_ui False handler_ms 1.7 total_ms 49.8 max_gap_ms 12.1 ticks_during_read 3
+select injected_ms 350 on_ui False handler_ms 9.2 total_ms 402.6 max_gap_ms 12.5 ticks_during_read 34
+verify injected_ms 350 on_ui False handler_ms 1.7 total_ms 403.2 max_gap_ms 12.7 ticks_during_read 34
+mocked opens 4 callback_errors 0 forbidden_calls 0
+close exit 0
+close: dispatched_before_read_return True dispatch_after_first_read_ms 29.0
+mocked opens 0 callback_errors 0 forbidden_calls 0
+restart exit 0
+fresh window: no stale selection, wait or open; sample reselected OK
+mocked opens 0 callback_errors 0 forbidden_calls 0
+abrupt exit 73
+abrupt: inside first 256 KiB of temporary report
+restart exit 0
+fresh window: no stale selection, wait or open; sample reselected OK
+mocked opens 0 callback_errors 0 forbidden_calls 0
+all 4 files unchanged after each of 5 windows
+R14 response and close: OK
+
+09 check_r14_rollback_20261217.py / 退出 0
+
+R14 isolated desktop rollback / Python 3.13.0
+Git archive: current 132fda8 prior 9a618f4 legacy 7b01ced
+Baseline SHA-256 inventory: 323 files including 9 settings and 13 synthetic archive files
+Pass 1 132fda8 auto-listed 3 manual 7 invalid cleared 3 config/prefs/backup 3 blocked 0 callback errors 0 all file hashes unchanged
+Pass 2 9a618f4 auto-listed 2 manual 7 invalid cleared 3 config/prefs/backup 3 blocked 0 callback errors 0 all file hashes unchanged
+Pass 3 132fda8 auto-listed 3 manual 7 invalid cleared 3 config/prefs/backup 3 blocked 0 callback errors 0 all file hashes unchanged
+Pass 4 7b01ced auto-listed 2 manual 7 invalid cleared 3 config/prefs/backup 3 blocked 0 callback errors 0 all file hashes unchanged
+Pass 5 132fda8 auto-listed 3 manual 7 invalid cleared 3 config/prefs/backup 3 blocked 0 callback errors 0 all file hashes unchanged
+PASS: 5 isolated Tk windows, 50 manual selections (35 valid, 15 invalid).
+Temporary settings only. No in-place rollback, real workloads or external report opens.
+
+10 DS 观察复测 / Python 在仓库根运行 / 仅收集打开请求
+
+import hashlib, os, time
+from desk.test_reportreader import ReportReaderTests
+
+for stage in ("before", "during"):
+    t = ReportReaderTests()
+    try:
+        t.setUp()
+        t.select()
+        original = hashlib.sha256(t.path.read_bytes()).digest()
+        if stage == "during":
+            t.hold()
+            t.a._open_report()
+            t.until(t.ready.is_set)
+        st = t.path.stat()
+        time.sleep(.030)
+        os.utime(t.path, ns=(st.st_atime_ns, st.st_mtime_ns + 2000000000))
+        if stage == "during":
+            t.release()
+            t.until(lambda: not t.a.workspace.report_reader.pending)
+            assert not t.opened and t.a.workspace.selected_report is None
+            assert "刷新" in t.a.status.get()
+            t.select()
+        t.a._open_report()
+        t.until(lambda: not t.a.workspace.report_reader.pending)
+        assert t.opened == [str(t.path)]
+        assert original == hashlib.sha256(t.path.read_bytes()).digest()
+        print(stage, "unchanged bytes, one open" + (" after explicit reselect" if stage == "during" else ""))
+    finally:
+        t.doCleanups()
+    assert not t.env.errors
+
+输出
+before unchanged bytes, one open
+during unchanged bytes, one open after explicit reselect
+
+11 check_r14_settings_integrity_20261217.py / 候选代码提交，补写说明前
+
+HEAD 132fda8
+OK clean checkout
+OK contains reviewed desktop version
+OK desktop tree matches reviewed code
+OK three settings modules plus new path hints and tests
+OK 21 new settings tests; previous test files unchanged
+OK only candidate code or candidate with six documentation files
+OK review baseline matches desktop version 476ba88
+OK no settings created in candidate checkout
+OK original program and launchers unchanged
+OK earlier M2 files unchanged
+OK tag names and R13 reference unchanged
+OK configuration hash matches
+OK no preferences written
+OK 3 archives / 31 files unchanged
+R14 2026-12-17 concurrent settings and path hint integrity: OK
+
+12 已有清单只读比对 / 仅记录汇总
+
+基线
+records: 60 projects: 19 before/grouped/after equal: True skipped: 0
+manifest set hash (paths+content hashes): c994df8f5d54765906cc201dbfdbc3f9cf839f9d243192042abf507b4c30a464
+候选
+records: 60 projects: 19 before/grouped/after equal: True skipped: 0
+manifest set hash (paths+content hashes): c994df8f5d54765906cc201dbfdbc3f9cf839f9d243192042abf507b4c30a464
