@@ -220,16 +220,61 @@ def _read_run(folder: Path) -> tuple[dict, str]:
     return parsed, hashlib.sha256(data).hexdigest()
 
 
-def _report_path(folder: Path) -> tuple[str, bool]:
+@dataclass(frozen=True)
+class ReportSnapshot:
+    """仅在内存中保留选中报告的路径和内容摘要。"""
+
+    path: str
+    sha256: str
+    run_sha256: str
+
+
+def report_snapshot(folder: Path, report: str) -> ReportSnapshot | None:
+    """分块读取选中的顶层文件，读取后再核对文件状态和运行清单。"""
+    from desk.workspace_ui import _safe_dir
+    if not report or not folder:
+        return None
+    try:
+        folder = Path(folder).absolute()
+        path = Path(report).absolute()
+        if (path.parent != folder or path.name not in REPORT_NAMES or not _safe_dir(folder)
+                or not _plain_file(path, MAX_REPORT_BYTES)):
+            return None
+        digest = hashlib.sha256()
+        with path.open("rb") as handle:
+            before = os.fstat(handle.fileno())
+            remaining = before.st_size
+            if not stat.S_ISREG(before.st_mode) or not 0 < remaining <= MAX_REPORT_BYTES:
+                return None
+            while remaining:
+                block = handle.read(min(remaining, 256 * 1024))
+                if not block:
+                    return None
+                digest.update(block)
+                remaining -= len(block)
+            after = path.lstat()
+            if (handle.read(1) or not os.path.samestat(before, after)
+                    or (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns)):
+                return None
+        # 清单在读取正文期间也可能被更新。快照与选择时的清单一并比较。
+        _, run_sha = _read_run(folder)
+        return ReportSnapshot(str(path), digest.hexdigest(), run_sha) if run_sha else None
+    except (OSError, ValueError, TypeError, OverflowError):
+        return None
+
+
+def readable_report(folder: Path) -> str:
+    """手动浏览记录时共用的顶层报告选择顺序。不用于按任务时间过滤。"""
     for name in REPORT_NAMES:
         path = folder / name
         if _plain_file(path, MAX_REPORT_BYTES):
             try:
                 with open(path, "rb") as handle:
-                    return str(path), bool(handle.read(1))
+                    if handle.read(1):
+                        return str(path)
             except OSError:
                 continue
-    return "", False
+    return ""
 
 
 def _label(value: object) -> str:
@@ -400,7 +445,8 @@ def _build_run(folder: Path, run: dict, run_sha: str) -> RunRecord:
         unfinished.append("清单仍为运行中（可能仍在运行，或上次未正常收尾）")
     elif _is_unfinished_status(raw_status) and not unfinished:
         unfinished.append(status_text)
-    report, report_ok = _report_path(folder)
+    report = readable_report(folder)
+    report_ok = bool(report)
     materials: list[str] = []
     missing: list[str] = []
     optional = (

@@ -329,6 +329,44 @@ class M2UITests(unittest.TestCase):
         self.a.last_outdir, self.a.last_run_id = str(out), "A"
         return report
 
+    def test_body_changed_after_completion_disables_button_and_keeps_wait(self):
+        a = self.a
+        report = self._previous_result()
+        self._fake([make_sample()])
+        a.m2.record_finished_task(task_label="demo", task_id="A", exit_code=0,
+                                  outdir=a.last_outdir, report=str(report))
+        a._m2_drill()
+        a._m2_stop_timer()
+        a._m2_open_panel()
+        checks = a.m2.session.checks_left
+        report.write_bytes(b"B")
+        with patch.object(a, "_open_path") as opened:
+            a.m2_panel.buttons["view"].invoke()
+            opened.assert_not_called()
+        self.assertTrue(a.m2_panel.buttons["view"].instate(["disabled"]))
+        self.assertTrue(a.m2.in_wait)
+        self.assertEqual(a.m2.session.checks_left, checks)
+
+    def test_preflight_cannot_adopt_rewritten_report_of_displayed_archive(self):
+        a = self.a
+        report = self._previous_result()
+        self.assertTrue(a._use_archive(str(report.parent)))
+        self._enable()
+        held = self.hold_read()
+        held.value = make_sample(used=7900, free=288)
+        calls = self._patch_base_start()
+        with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
+            a.llm.set(True)
+            a._start("auto")
+            self.assertTrue(held.entered.wait(1))
+            report.write_bytes(b"B")
+            held.allow.set()
+            self._pump_check()
+        a._m2_stop_timer()
+        self.assertTrue(a.m2.in_wait)
+        self.assertFalse(a.m2.view_available)
+        self.assertFalse(calls)
+
     def test_preflight_cancel_keeps_prior_result_but_rechecks_on_click(self):
         a = self.a
         self._enable()

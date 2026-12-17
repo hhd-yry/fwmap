@@ -1,6 +1,7 @@
 """M3 项目记录窗口与导入提示测试（临时归档，不启动任务/模型/VM）。"""
 from __future__ import annotations
 
+from types import SimpleNamespace
 import hashlib
 import json
 import sys
@@ -275,6 +276,136 @@ class ProjectPanelTests(unittest.TestCase):
     def test_new_page_also_has_project_record_entry(self):
         self.assertIsNotNone(self.a.b_projects_new)
         self.assertEqual(str(self.a.b_projects_new.cget("text")), "项目记录…")
+
+    def test_selected_project_report_body_is_bound_once_until_reselection(self):
+        folder = self.make_run("body")
+        path = Path(self.add_report(folder))
+        panel = self.open_panel()
+        self.select_run(panel, "run-body")
+        path.write_bytes(b"<html>BB</html>")
+        panel._run_selected()  # 迟到的同一行选择事件不能重置指纹。
+        with patch.object(self.a, "_open_path") as opened:
+            panel._open_report()
+            opened.assert_not_called()
+            self.assert_stopped(panel)
+            self.select_run(panel, "run-body")
+            panel._open_report()
+            opened.assert_called_once_with(str(path))
+
+    def test_footer_and_return_recheck_content_for_legacy_report(self):
+        folder = self.make_run("legacy", run_id="")
+        path = folder / "report.html"
+        path.write_bytes(b"A")
+        a = self.a
+        with patch.object(a, "_open_path") as opened, patch.object(
+                fwapp.os, "startfile", create=True) as external:
+            for index, action in enumerate((a.b_report_open.invoke, lambda:
+                    a.workspace.double_click(SimpleNamespace(keysym="Return")))):
+                with self.subTest(index=index):
+                    self.assertTrue(a._use_archive(str(folder)))
+                    a.update()
+                    self.assertEqual(a.last_run_id, "")
+                    path.write_bytes(bytes([66 + index]))
+                    action()
+                    external.assert_not_called()
+                    opened.assert_not_called()
+                    self.assertTrue(a.b_report_open.instate(["disabled"]))
+                    self.assertIn("刷新", a.status.get())
+            a.workspace.refresh()
+            a.b_report_open.invoke()
+            opened.assert_called_once_with(str(path))
+
+    def test_return_does_not_refresh_and_open_changed_manifest_in_one_step(self):
+        folder = self.make_run("manifest")
+        self.add_report(folder)
+        a = self.a
+        self.assertTrue(a._use_archive(str(folder)))
+        a.update()
+        (folder / "run.json").write_text('{"run_id":"B"}', encoding="utf8")
+        with patch.object(a, "_open_path") as opened, patch.object(
+                fwapp.os, "startfile", create=True) as external:
+            a.workspace.double_click(SimpleNamespace(keysym="Return"))
+            external.assert_not_called()
+            opened.assert_not_called()
+        self.assertEqual(a.last_run_id, "B")
+
+    def test_footer_cannot_substitute_another_top_level_file(self):
+        folder = self.make_run("priority")
+        fallback = folder / "report.html"
+        fallback.write_bytes(b"same")
+        a = self.a
+        self.assertTrue(a._use_archive(str(folder)))
+        (folder / "体检报告.html").write_bytes(b"same")
+        with patch.object(a, "_open_path") as opened, patch.object(
+                fwapp.os, "startfile", create=True) as external:
+            a._open_report()
+            opened.assert_not_called()
+            external.assert_not_called()
+        self.assertTrue(a.b_report_open.instate(["disabled"]))
+
+    def test_footer_rejects_selection_change_before_event_dispatch(self):
+        first = self.make_run("old")
+        self.add_report(first)
+        other = self.make_run("next")
+        wanted = self.add_report(other)
+        a = self.a
+        self.assertTrue(a._use_archive(str(first)))
+        a.update()
+        case = a.workspace
+        iid = next(k for k, v in case.records.items() if Path(v) == other)
+        with patch.object(a, "_open_path") as opened:
+            case.tree.selection_set(iid)
+            a.b_report_open.invoke()
+            opened.assert_not_called()
+            a.update()
+            self.assertEqual(a.last_outdir, str(other))
+            a.b_report_open.invoke()
+            opened.assert_called_once_with(wanted)
+
+    def test_unusable_optional_file_does_not_block_report_or_allow_recovery(self):
+        folder = self.make_run("optional")
+        path = self.add_report(folder)
+        (folder / "unpack.json").mkdir()
+        a = self.a
+        self.assertTrue(a._use_archive(str(folder)))
+        self.assertTrue(a.b_recover.instate(["disabled"]))
+        self.assertIsNone(a.workspace._record_signature)
+        with patch.object(a, "_open_path") as opened:
+            a.b_report_open.invoke()
+            opened.assert_called_once_with(path)
+            (folder / "run.json").write_text('{"run_id":"other"}', encoding="utf-8")
+            a.b_report_open.invoke()
+            self.assertEqual(opened.call_count, 1)
+            self.assertTrue(a.b_report_open.instate(["disabled"]))
+
+    def test_empty_home_can_select_valid_report_only_on_fresh_selection(self):
+        folder = self.make_run("empty-home")
+        home = folder / "体检报告.html"
+        home.touch()
+        alt = folder / "report.html"
+        alt.write_bytes(b"same")
+        a = self.a
+        self.assertTrue(a._use_archive(str(folder)))
+        with patch.object(a, "_open_path") as opened:
+            a.b_report_open.invoke()
+            opened.assert_called_once_with(str(alt))
+            home.write_bytes(b"same")
+            a.workspace.refresh()
+            home.write_bytes(b"")
+            a.b_report_open.invoke()
+            self.assertEqual(opened.call_count, 1)
+            self.assertTrue(a.b_report_open.instate(["disabled"]))
+
+    def test_project_scan_hashes_only_the_displayed_report(self):
+        from desk import projectpanel
+        for i in range(5):
+            self.add_report(self.make_run(f"item-{i}"))
+        with patch.object(projectpanel, "report_snapshot",
+                          wraps=projectpanel.report_snapshot) as snapshot:
+            panel = self.open_panel()
+            self.a.update()
+            self.assertEqual(snapshot.call_count, 1)
+            self.assertEqual(snapshot.call_args.args[0], panel._selected_run().folder)
 
     def test_actions_are_separate_and_do_not_overwrite(self):
         folder = self.make_run("completed")

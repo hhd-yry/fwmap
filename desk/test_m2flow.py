@@ -2,6 +2,7 @@
 from datetime import datetime
 from pathlib import Path
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -502,6 +503,114 @@ class ControllerReleaseTests(unittest.TestCase):
             self.assertTrue(ctrl.view_available)
             self.assertEqual(ctrl.view_path(), str(report))
             self.assertIn("回收未核实", tracker.summary())
+
+    def test_same_path_same_timestamp_replacement_invalidates_both_results(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "run.json").write_text('{"run_id":"A"}', encoding="utf8")
+            for name in ("report.html", "体检报告.html"):
+                report = folder / name
+                for tracked in (True, False):
+                    with self.subTest(name=name, tracked=tracked):
+                        ctrl = controller([])
+                        report.write_bytes(b"x" * 300000 + b"AA")
+                        stamp = report.stat().st_mtime_ns
+                        if tracked:
+                            tracker = ctrl.record_finished_task(
+                                task_label="A", task_id="A", outdir=tmp, report=str(report),
+                                exit_code=0, exit_confirmed=True, ownership_ready=True,
+                                reclaim_ready=True)
+                        else:
+                            ctrl.bind_existing_result(tmp, "A", str(report))
+                        self.assertTrue(ctrl.recheck_view())
+                        with report.open("r+b") as stream:
+                            stream.seek(-2, 2)
+                            stream.write(b"BB")
+                        os.utime(report, ns=(stamp, stamp))
+                        self.assertFalse(ctrl.recheck_view())
+                        self.assertFalse(ctrl.view_available)
+                        if tracked:
+                            self.assertIs(tracker.save_state, rs.SaveState.UNCONFIRMED)
+                            self.assertNotEqual(tracker.status, rs.ResourceStatus.RELEASED)
+                            self.assertIn("变化", tracker.save_note)
+                        self.assertFalse(ctrl.recheck_view())
+
+    def test_timestamp_only_or_identical_replacement_preserves_result(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            (out / "run.json").write_text('{"run_id":"A"}', encoding="utf8")
+            report = out / "report.html"
+            report.write_bytes(b"unchanged")
+            ctrl = controller([])
+            ctrl.bind_existing_result(tmp, "A", str(report))
+            newer = report.stat().st_mtime_ns + 2000000000
+            os.utime(report, ns=(newer, newer))
+            self.assertTrue(ctrl.recheck_view())
+            copy = out / "other"
+            copy.write_bytes(report.read_bytes())
+            copy.replace(report)
+            self.assertTrue(ctrl.recheck_view())
+
+    def test_changed_current_result_never_falls_back_to_readable_old_copy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            (out / "run.json").write_text('{"run_id":"A"}', encoding="utf8")
+            old, latest = out / "report.html", out / "体检报告.html"
+            old.write_bytes(b"old")
+            latest.write_bytes(b"new")
+            ctrl = controller([])
+            ctrl.bind_existing_result(tmp, "A", str(old))
+            ctrl.record_finished_task(task_label="A", task_id="A", outdir=tmp,
+                                      report=str(latest))
+            latest.write_bytes(b"alt")
+            self.assertFalse(ctrl.recheck_view())
+            self.assertEqual(ctrl.view_path(), "")
+
+    def test_result_rechecks_manifest_if_changed_during_body_read(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            report = out / "report.html"
+            report.write_bytes(b"unchanged")
+            manifest = out / "run.json"
+            manifest.write_bytes(b'{"run_id":"A"}')
+            ctrl = controller([])
+            ctrl.bind_existing_result(tmp, "A", str(report))
+            original = Path.open
+
+            def replace_run(path, *args, **kwargs):
+                if path == report:
+                    with original(manifest, "wb") as stream:
+                        stream.write(b'{"run_id":"B"}')
+                return original(path, *args, **kwargs)
+
+            with patch.object(Path, "open", replace_run):
+                self.assertFalse(ctrl.recheck_view())
+            self.assertFalse(ctrl.view_available)
+
+    def test_result_snapshot_rejects_empty_oversized_unreadable_or_growing_report(self):
+        from desk import projectrecord
+        with tempfile.TemporaryDirectory() as tmp, patch.object(
+                projectrecord, "MAX_REPORT_BYTES", 8):
+            out = Path(tmp)
+            report = out / "report.html"
+            (out / "run.json").write_bytes(b'{"run_id":"A"}')
+            for body in (b"", b"12345678", b"123456789"):
+                report.write_bytes(body)
+                snap = projectrecord.report_snapshot(out, str(report))
+                self.assertEqual(snap is not None, len(body) == 8)
+            report.write_bytes(b"valid")
+            with patch.object(Path, "open", side_effect=PermissionError):
+                self.assertIsNone(projectrecord.report_snapshot(out, str(report)))
+            original = Path.open
+
+            def grow(path, *args, **kwargs):
+                if path == report:
+                    with original(path, "ab") as stream:
+                        stream.write(b"more")
+                return original(path, *args, **kwargs)
+
+            with patch.object(Path, "open", grow):
+                self.assertIsNone(projectrecord.report_snapshot(out, str(report)))
 
     def test_existing_result_requires_same_folder_number_and_registered_path(self):
         ctrl = controller([])

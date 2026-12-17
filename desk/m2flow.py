@@ -20,7 +20,7 @@ import time
 from typing import Callable, Any
 
 from desk import resourcestate as rs
-from desk.projectrecord import MAX_REPORT_BYTES, REPORT_NAMES, _plain_file, _read_run
+from desk.projectrecord import REPORT_NAMES, ReportSnapshot, _read_run, report_snapshot
 from desk.resourcesample import (
     ResourceSample, ResourceSampler, WaitEvaluation, evaluate_wait,
 )
@@ -63,50 +63,62 @@ def estimate_need_vram_gb(model_path: str) -> tuple[float, str]:
     return TRIAL_NEED_VRAM_GB, TRIAL_NEED_SOURCE
 
 
-def result_manifest(outdir: str) -> dict:
+def _manifest_with_digest(outdir: str) -> tuple[dict, str]:
     """只读本地清单，跳过链接目录和异常文件。"""
     from desk.workspace_ui import _safe_dir
-    if not outdir:
-        return {}
     try:
-        folder = Path(outdir).absolute()
-        if _safe_dir(folder):
-            return _read_run(folder)[0]
+        if outdir:
+            folder = Path(outdir).absolute()
+            if _safe_dir(folder):
+                return _read_run(folder)
     except (OSError, TypeError, ValueError):
         pass
-    return {}
+    return {}, ""
+
+
+def result_manifest(outdir: str) -> dict:
+    return _manifest_with_digest(outdir)[0]
 
 
 def inspect_saved_result(
     outdir: str, report: str, task_id: str = "",
 ) -> tuple[rs.SaveState, str, str]:
+    """保留外部接口，只有已取得完整摘要时才返回报告路径。"""
+    state, current, note = _inspect_saved_result(outdir, report, task_id)
+    return state, current.path if current else "", note
+
+
+def _inspect_saved_result(
+    outdir: str, report: str, task_id: str,
+) -> tuple[rs.SaveState, ReportSnapshot | None, str]:
     """先核对运行编号，再检查同一目录内登记的顶层报告。"""
-    run = result_manifest(outdir)
+    run, run_sha = _manifest_with_digest(outdir)
     if not isinstance(task_id, str) or not task_id.strip() or run.get("run_id") != task_id:
-        return rs.SaveState.UNCONFIRMED, "", "任务编号缺失或与清单不一致"
+        return rs.SaveState.UNCONFIRMED, None, "任务编号缺失或与清单不一致"
     if report:
         try:
             folder = Path(outdir).absolute()
             path = Path(report).absolute()
             if path.parent != folder or path.name not in REPORT_NAMES:
-                return rs.SaveState.UNCONFIRMED, "", "报告与本次归档位置不一致"
+                return rs.SaveState.UNCONFIRMED, None, "报告与本次归档位置不一致"
             files = run.get("files", {})
             if not isinstance(files, dict):
-                return rs.SaveState.UNCONFIRMED, "", "报告登记信息无法核对"
+                return rs.SaveState.UNCONFIRMED, None, "报告登记信息无法核对"
             key = "home_html" if path.name == REPORT_NAMES[0] else "report_html"
             if key == "report_html" and key not in files and files.get("home_html"):
                 key = "home_html"
             if key in files:
                 saved = files[key]
                 if not isinstance(saved, str) or folder / saved != path:
-                    return rs.SaveState.UNCONFIRMED, "", "报告路径与清单登记不一致"
-            if _plain_file(path, MAX_REPORT_BYTES):
-                with path.open("rb") as fh:
-                    if fh.read(1):
-                        return rs.SaveState.CONFIRMED_READABLE, str(path), "本次清单和报告可读"
+                    return rs.SaveState.UNCONFIRMED, None, "报告路径与清单登记不一致"
+            current = report_snapshot(folder, report)
+            if current is not None:
+                if current.run_sha256 != run_sha:
+                    return rs.SaveState.UNCONFIRMED, None, "读取报告期间清单已变化"
+                return rs.SaveState.CONFIRMED_READABLE, current, "本次清单和报告可读"
         except (OSError, TypeError, ValueError):
             pass
-    return rs.SaveState.CONFIRMED_UNREADABLE, "", "本次清单可读，报告缺失或不可读"
+    return rs.SaveState.CONFIRMED_UNREADABLE, None, "本次清单可读，报告缺失或不可读"
 
 
 @dataclass(frozen=True)
@@ -142,6 +154,7 @@ class M2ReleaseTracker:
     reclaim_ready: bool = False
     reclaim_at: str = ""
     failure: str = ""
+    report_snapshot: ReportSnapshot | None = None
 
     def finish(
         self,
@@ -286,7 +299,7 @@ class M2FlowController:
         self._ready_cb: Callable[[str], None] | None = None
         self._ready_fired = False
         self.release: M2ReleaseTracker | None = None
-        self._existing_result: tuple[str, str] | None = None  # 归档绝对路径下的报告、运行编号
+        self._existing_result: tuple[ReportSnapshot, str] | None = None
         self.last_task_mode = ""
 
     # ---------------------------------------------------------------- 读数/门槛
@@ -639,27 +652,33 @@ class M2FlowController:
         self.release = None
         self._existing_result = None
 
-    def bind_existing_result(self, folder: str, run_id: str, report: str) -> None:
-        """旧报告也必须与选中目录、运行编号和登记的文件相符。"""
-        state, path, _ = inspect_saved_result(folder, report, run_id)
-        self._existing_result = ((path, run_id)
-                                 if state is rs.SaveState.CONFIRMED_READABLE else None)
+    def bind_existing_result(self, folder: str, run_id: str, report: str,
+                             *, expected: ReportSnapshot | None = None) -> None:
+        """如预检前已显示报告，还要与当时的内容一致。"""
+        _, current, _ = _inspect_saved_result(folder, report, run_id)
+        self._existing_result = ((current, run_id)
+                                 if current and (expected is None or current == expected) else None)
 
     def recheck_view(self) -> bool:
-        """旧结果与当前结果都按原身份复读，失败后不改开另一份报告。"""
+        """在用户打开前复读原文件。当前结果失效时也不能改开旧报告。"""
         tracker = self.release
         tracked = tracker is not None and tracker.view_available
         if tracked:
             path, run_id = tracker.result_path, tracker.task_id
+            original = tracker.report_snapshot
         elif self._existing_result:
-            path, run_id = self._existing_result
+            original, run_id = self._existing_result
+            path = original.path
         else:
             return False
-        state, checked, note = inspect_saved_result(str(Path(path).parent), path, run_id)
-        if state is rs.SaveState.CONFIRMED_READABLE and checked == path:
+        state, current, note = _inspect_saved_result(str(Path(path).parent), path, run_id)
+        if original is not None and current == original:
             return True
+        if current is not None:
+            state, note = rs.SaveState.UNCONFIRMED, "报告或清单已变化，无法核对原始内容"
         if tracked:
             tracker.save_state, tracker.result_path, tracker.save_note = state, "", note
+            tracker.report_snapshot = None
         self._existing_result = None
         self.notify()
         return False
@@ -667,7 +686,7 @@ class M2FlowController:
     def view_path(self) -> str:
         if self.release is not None and self.release.view_available:
             return self.release.result_path
-        return self._existing_result[0] if self._existing_result else ""
+        return self._existing_result[0].path if self._existing_result else ""
 
     @property
     def view_available(self) -> bool:
@@ -700,12 +719,12 @@ class M2FlowController:
         reclaim_ready: bool = False,
         reclaim_at: str = "",
     ) -> M2ReleaseTracker:
-        save_state, result_path, note = inspect_saved_result(outdir, report, task_id)
+        save_state, current, note = _inspect_saved_result(outdir, report, task_id)
         tracker = M2ReleaseTracker(
-            task_label=task_label, task_id=task_id, pid=pid,
+            task_label=task_label, task_id=task_id, pid=pid, report_snapshot=current,
             exit_code=exit_code, started_at=started_at)
         tracker.finish(
-            exit_code, save_state=save_state, result_path=result_path,
+            exit_code, save_state=save_state, result_path=current.path if current else "",
             finished_at=finished_at, ownership_ready=ownership_ready,
             ownership_at=ownership_at, reclaim_ready=reclaim_ready,
             reclaim_at=reclaim_at, exit_confirmed=exit_confirmed)

@@ -18,7 +18,7 @@ if str(ROOT) not in sys.path:
 
 from desk import prefstore, resourcestate as rs
 from desk.m2flow import M2FlowController, result_manifest
-from desk.projectrecord import classify_import_text
+from desk.projectrecord import classify_import_text, readable_report, report_snapshot
 from desk.workspace_ui import Workspace, checked_recover_context, one_record, record_signature  # noqa: E402
 from fwmap import app  # noqa: E402
 
@@ -60,6 +60,7 @@ class SimpleApp(app.App):
         self._m2_config_snapshot = {}
         self._m2_form_states = {}
         self._m2_probe = None
+        self._m2_probe_report = None
         self._m2_read_kind = ""
         self._m2_poll_id = None
         self._m2_check_queue = None
@@ -301,9 +302,30 @@ class SimpleApp(app.App):
         super()._recover()
 
     def _find_report(self):
+        if self.last_mode == "archive" and self.last_outdir:
+            folder = Path(self.last_outdir)
+            return readable_report(folder) if one_record(folder) else ""
         if self.last_mode == "special":
             return app.find_run_report(self.last_outdir)
         return super()._find_report()
+
+    def _open_report(self):
+        """只打开选中时核对过的报告，不重新寻找替代文件。"""
+        if self._m2_busy() or not self.last_outdir:
+            return
+        folder = Path(self.last_outdir)
+        original = self.workspace.selected_report
+        selection = self.workspace.tree.selection()
+        # 点击按钮可能早于行选中回调。手动打开的外部目录可以不在最近列表中。
+        if selection and Path(self.workspace.records.get(selection[0], "")) != folder:
+            self.status.set("所选行已改变，请核对当前记录后再打开报告。")
+            return
+        if original is None or report_snapshot(folder, self._find_report()) != original:
+            self.workspace.selected_report = None
+            self.b_report_open.configure(state="disabled")
+            self.status.set("报告或记录已变化，未打开文件。请刷新「报告记录」后重新核对。")
+            return
+        self._open_path(original.path)
 
     def _start(self, mode):
         if self.workspace.running or self.proc:
@@ -656,6 +678,11 @@ class SimpleApp(app.App):
         if self._m2_probe is None:
             self.status.set("端口需填写 1 到 65535 的整数，请在「模型与设置」中修改。")
             return
+        self._m2_probe_report = self.workspace.selected_report
+        # 上一个任务的结果可能还没显示在记录页。也须在异步预检之前固定正文。
+        if (self._m2_probe_report is None and self.last_outdir and self.last_run_id
+                and self.last_mode != "archive" and not self.workspace._record_signature):
+            self._m2_probe_report = report_snapshot(Path(self.last_outdir), self._find_report())
         self.m2.estimate_need(self.model.get().strip())
         self._m2_lock_form(True)
         self._m2_begin_async_check(kind="preflight")
@@ -710,7 +737,11 @@ class SimpleApp(app.App):
                 report = self._find_report() or ""
             except (OSError, TypeError, ValueError):
                 report = ""
-            self.m2.bind_existing_result(self.last_outdir, self.last_run_id, report)
+            # 异步读取期间，即便界面也刷新过，仍以发起预检时的报告为准。
+            if self._m2_probe_report is None:
+                report = ""
+            self.m2.bind_existing_result(self.last_outdir, self.last_run_id, report,
+                                         expected=self._m2_probe_report)
         label = Path(self.target.get().strip()).name or "当前任务"
         self._m2_config_snapshot = snapshot
         self._m2_block_reason = ""

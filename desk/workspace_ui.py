@@ -1,4 +1,4 @@
-"""读取本机历史运行的显示信息。只访问归档顶层清单，不打开报告或材料。"""
+"""读取本机历史运行的显示信息。列表不读取报告正文，选中记录时只读核对顶层报告。"""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from pathlib import Path
 from tkinter import ttk
 
 from desk import prefstore
+from desk.projectrecord import report_snapshot
 from fwmap import evidencefacts, modelidentity, timing
 
 _MAX_RUN_BYTES = 2 * 1024 * 1024
@@ -488,6 +489,7 @@ class Workspace:
         self.model_detail_body = None
         self.model_detail_for = ""
         self._record_signature = None
+        self.selected_report = None
         self.ledger_window = None
         self.ledger_body = None
         self.review_note = "选择一份报告后，这里会显示专项复核需要的材料。"
@@ -1314,6 +1316,7 @@ class Workspace:
         self.ledger_window, self.ledger_body = top, body
 
     def display_record(self):
+        self.selected_report = None
         a = self.app
         d = a.last_outdir
         if self.model_detail_window is not None:
@@ -1367,8 +1370,13 @@ class Workspace:
         if not self.running:
             a.b_open.configure(
                 state="normal" if active and d and Path(d).is_dir() else "disabled")
-            a.b_report_open.configure(
-                state="normal" if active and a._find_report() else "disabled")
+            if active:
+                # 即使可选的目录清单损坏，仍允许查看能单独核对的报告。
+                current = report_snapshot(Path(d), a._find_report())
+                if current and (not self._record_signature
+                                or dict(self._record_signature)["run.json"] == current.run_sha256):
+                    self.selected_report = current
+            a.b_report_open.configure(state="normal" if self.selected_report else "disabled")
             a.b_recover.configure(
                 state="normal" if active and a.recover_context else "disabled")
             self.b_model_detail.configure(state="normal" if active else "disabled")
@@ -1461,6 +1469,8 @@ class Workspace:
         elif record_signature(Path(folder)) != self._record_signature:
             # 同一行内容已变化：按磁盘重新对齐主面板、运行编号、恢复信息与列表。
             self.refresh()
+            self.app.status.set("记录已变化，已刷新。请核对后再打开报告。")
+            return False
         return bool(self.app.last_outdir
                     and Path(self.app.last_outdir) == Path(folder)
                     and one_record(Path(folder)))
@@ -1480,10 +1490,11 @@ class Workspace:
     def archive_changed(self, folder):
         self._history_path = folder
         self.log_title.set("已打开记录    ·    " + Path(folder).name)
-        self.display_record()
         if self.page != "history":
             self.show("history")
-        elif not self._update_selected_row(folder):
+        elif self._update_selected_row(folder):
+            self.display_record()
+        else:
             self.refresh()
 
     def _update_selected_row(self, folder):
