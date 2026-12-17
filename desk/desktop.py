@@ -17,7 +17,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from desk import prefstore, resourcestate as rs
-from desk.m2flow import M2FlowController
+from desk.m2flow import M2FlowController, result_manifest
 from desk.projectrecord import classify_import_text
 from desk.workspace_ui import Workspace, one_record  # noqa: E402
 from fwmap import app  # noqa: E402
@@ -56,6 +56,7 @@ class SimpleApp(app.App):
         self._m2_skip_preflight = False
         self._m2_track_next = False
         self._m2_track_started_at = 0.0
+        self._m2_output_at_start = None
         self._m2_config_snapshot = {}
         self._m2_form_states = {}
         self._m2_check_queue = None
@@ -294,6 +295,7 @@ class SimpleApp(app.App):
                 return
             self.m2.release = None
             self.m2.existing_result_path = ""
+            self.m2.clear_finished_wait()
             if self._m2_should_gate(mode):
                 if self._m2_preflight(mode) == "wait":
                     return
@@ -321,6 +323,12 @@ class SimpleApp(app.App):
     def _finish(self, code):
         track = bool(getattr(self, "_m2_track_next", False))
         track_pid = getattr(getattr(self, "proc", None), "pid", None)
+        # 父窗口收尾时会从磁盘重读编号。先固定原任务目录与已知编号。
+        bound = self._m2_output_at_start
+        self._m2_output_at_start = None
+        expected_dir = self.last_outdir
+        # 普通任务直到收尾才从清单取得编号，启动前保存的编号属于旧记录。
+        expected_id = self.last_run_id if bound is None else ""
         if track:
             self._m2_track_next = False
         workspace = getattr(self, "workspace", None)
@@ -344,7 +352,13 @@ class SimpleApp(app.App):
         super()._finish(code)
         if code == 2 and "unrecognized arguments:" in self.log.get("1.0", "end"):
             self.status.set("界面和后台参数不兼容，任务未启动。详情见「运行日志」。")
-        self._m2_finish_task(code, track_pid, track)
+        if track:
+            task_id = self.last_run_id
+            if (self.last_outdir != expected_dir
+                    or (expected_id and task_id != expected_id)
+                    or (bound and (bound[0] != expected_dir or bound[1] == task_id))):
+                task_id = ""
+            self._m2_finish_task(code, track_pid, track, task_id=task_id)
         self._m2_changed()
 
     # ------------------------------------------------------------ 资源等待（M2）
@@ -699,14 +713,16 @@ class SimpleApp(app.App):
         if not path:
             self.status.set("尚无可查看的已保存结果。")
             return
-        if not os.path.isfile(path):
-            self.status.set("已保存结果当前不可读；未打开其它文件。")
+        if not self.m2.recheck_view() or not os.path.isfile(path):
+            self.status.set("结果已变化或无法核对，未打开其它文件。")
             return
         self._open_path(path)
 
-    def _m2_finish_task(self, code, pid, track):
+    def _m2_finish_task(self, code, pid, track, *, task_id=None):
         if not track:
             return
+        if task_id is None:
+            task_id = self.last_run_id
         report = ""
         try:
             report = self._find_report() or ""
@@ -723,7 +739,7 @@ class SimpleApp(app.App):
         exit_confirmed = bool(pid is not None and code is not None and code != -1)
         try:
             tracker = self.m2.record_finished_task(
-                task_label=task_label, task_id=str(self.last_run_id or ""),
+                task_label=task_label, task_id=task_id or "",
                 pid=pid, exit_code=code, started_at=started_text,
                 outdir=self.last_outdir or "", report=report,
                 exit_confirmed=exit_confirmed)
@@ -796,6 +812,10 @@ class SimpleApp(app.App):
             b.configure(state="disabled" if running else "normal")
         self.b_stop.configure(state="normal" if running else "disabled")
         if running:
+            if self._m2_track_next:
+                # 任务启动时尚无新编号，避免沿用先前打开的历史记录。
+                prior = result_manifest(self.last_outdir).get("run_id")
+                self._m2_output_at_start = (self.last_outdir, prior)
             self.b_open.configure(state="disabled")
             self.b_report_open.configure(state="disabled")
             self.pb.pack(fill="x", before=self.workspace.foot)

@@ -102,15 +102,15 @@ class EstimateAndInspectTests(unittest.TestCase):
             out = Path(tmp)
             report = out / "体检报告.html"
             report.write_text("<html>ok</html>", encoding="utf-8")
-            state, path, _ = inspect_saved_result(str(out), str(report))
-            self.assertIs(state, rs.SaveState.CONFIRMED_UNREADABLE)
+            state, path, _ = inspect_saved_result(str(out), str(report), "run-1")
+            self.assertIs(state, rs.SaveState.UNCONFIRMED)
             self.assertEqual(path, "")
-            (out / "run.json").write_text(json.dumps({"status": "completed"}),
+            (out / "run.json").write_text(json.dumps({"status": "completed", "run_id": "run-1"}),
                                           encoding="utf-8")
-            state, path, _ = inspect_saved_result(str(out), str(report))
+            state, path, _ = inspect_saved_result(str(out), str(report), "run-1")
             self.assertIs(state, rs.SaveState.CONFIRMED_READABLE)
             self.assertEqual(path, str(report))
-            state, path, _ = inspect_saved_result(str(out), str(out / "missing.html"))
+            state, path, _ = inspect_saved_result(str(out), "", "run-1")
             self.assertIs(state, rs.SaveState.CONFIRMED_UNREADABLE)
             self.assertEqual(path, "")
         state, path, _ = inspect_saved_result("", "")
@@ -451,12 +451,46 @@ class ControllerWaitTests(unittest.TestCase):
 
 
 class ControllerReleaseTests(unittest.TestCase):
+    def test_only_matching_task_and_top_level_report_can_be_confirmed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            sibling = folder / "another"
+            sibling.mkdir()
+            report = folder / "体检报告.html"
+            foreign = sibling / report.name
+            unrelated = folder / "unrelated.html"
+            for item in (report, foreign, unrelated):
+                item.write_text("demo", encoding="utf-8")
+            manifest = folder / "run.json"
+            manifest.write_text(json.dumps({"run_id": "A"}), encoding="utf-8")
+            ctrl = controller([])
+            for task_id, candidate in [("B", report), ("B", ""), ("", report),
+                                       (" ", report), ("A", foreign), ("A", unrelated)]:
+                with self.subTest(task_id=task_id, report=candidate):
+                    tracker = ctrl.record_finished_task(
+                        task_label="demo", task_id=task_id, outdir=str(folder),
+                        report=str(candidate), exit_code=0, exit_confirmed=True)
+                    self.assertIs(tracker.save_state, rs.SaveState.UNCONFIRMED)
+                    self.assertFalse(ctrl.view_available)
+                    self.assertFalse(tracker.evidence()[1].ready)
+                    self.assertNotIn("步骤已保存", tracker.result_text())
+            for bad in [{}, {"run_id": ["A"]}, {"run_id": "A", "files": []},
+                        {"run_id": "A", "files": {"home_html": str(foreign)}}]:
+                manifest.write_text(json.dumps(bad), encoding="utf-8")
+                self.assertIs(inspect_saved_result(str(folder), str(report), "A")[0],
+                              rs.SaveState.UNCONFIRMED)
+            for path in (report.name, str(report)):
+                manifest.write_text(json.dumps({"run_id": "A", "files": {"home_html": path}}),
+                                    encoding="utf-8")
+                self.assertIs(inspect_saved_result(str(folder), str(report), "A")[0],
+                              rs.SaveState.CONFIRMED_READABLE)
+
     def test_record_finished_task_with_real_style_evidence(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
             report = out / "体检报告.html"
             report.write_text("<html>ok</html>", encoding="utf-8")
-            (out / "run.json").write_text(json.dumps({"status": "completed"}),
+            (out / "run.json").write_text(json.dumps({"status": "completed", "run_id": "run-1"}),
                                           encoding="utf-8")
             ctrl = controller([])
             tracker = ctrl.record_finished_task(

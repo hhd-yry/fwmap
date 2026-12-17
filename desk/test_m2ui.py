@@ -306,7 +306,7 @@ class M2UITests(unittest.TestCase):
         # 真实任务释放证据：有报告可读 + 退出，但归属/回收缺 -> 回收未核实
         out = self.out / "runs" / "demo-run"
         out.mkdir(parents=True)
-        (out / "run.json").write_text(json.dumps({"status": "completed"}),
+        (out / "run.json").write_text(json.dumps({"status": "completed", "run_id": "run-1"}),
                                       encoding="utf-8")
         report = out / "体检报告.html"
         report.write_text("<html>ok</html>", encoding="utf-8")
@@ -364,6 +364,108 @@ class M2UITests(unittest.TestCase):
         self.assertIn("演练", a.m2_compact.get())
         self.assertIn("未启动任务", a.m2_panel.vars["progress"].get())
         self.assertIn("尚无本次任务释放记录", a.m2_panel.vars["release_status"].get())
+
+    def test_quick_start_after_drill_clears_compact_panel_and_view(self):
+        a = self.a
+        self._enable()
+        clock, sampler = self._fake([make_sample(), make_sample()])
+        calls = self._patch_base_start()
+        a._m2_drill()
+        a._m2_stop_timer()
+        clock.advance(5)
+        a._m2_tick()
+        self._pump_check()
+        self.assertTrue(a.m2.drill_done)
+        a.llm.set(True)
+        with patch.object(fwapp, "looks_like_model", return_value=(True, "测试模型")):
+            a._start("auto")
+        self.assertEqual(calls, ["auto"])
+        self.assertEqual(sampler.calls, 2)
+        self.assertFalse(a.m2.drill_done)
+        self.assertIsNone(a.m2.session)
+        a.proc = SimpleNamespace(pid=123)
+        a._m2_changed()
+        self.assertIn("任务运行中", a.m2_compact.get())
+        self.assertNotIn("演练", a.m2_panel.vars["progress"].get())
+        self.assertTrue(a.m2_panel.buttons["view"].instate(["disabled"]))
+        with patch.object(fwapp.App, "_finish", lambda app_self, code: None):
+            a._finish(0)
+        a.proc = None
+        self.assertIn("回收未核实", a.m2_compact.get())
+        self.assertIn("回收未核实", a.m2_panel.vars["release_status"].get())
+
+    def test_cancel_then_untracked_start_does_not_inherit_drill(self):
+        a = self.a
+        self._fake([])
+        calls = self._patch_base_start()
+        a._m2_drill()
+        a._m2_cancel_wait()
+        self.assertTrue(a.m2.session.cancelled)
+        a._start("report")
+        self.assertEqual(calls, ["report"])
+        self.assertIsNone(a.m2.session)
+        self.assertFalse(a.m2.drill_done)
+        self.assertFalse(a.m2.view_available)
+        self.assertNotIn("已取消等待", a.m2_panel.vars["progress"].get())
+
+    def test_view_rechecks_identity_and_never_redirects_old_click(self):
+        a = self.a
+        folder = self.out / "sample"
+        folder.mkdir()
+        manifest = folder / "run.json"
+        manifest.write_text('{"run_id": "A"}', encoding="utf-8")
+        report = folder / "report.html"
+        report.write_text("sample", encoding="utf-8")
+        a.m2.record_finished_task(task_label="demo", task_id="A", exit_code=0,
+                                  outdir=str(folder), report=str(report))
+        self.assertTrue(a.m2.view_available)
+        manifest.write_text('{"run_id": "B"}', encoding="utf-8")
+        with patch.object(a, "_open_path") as opened:
+            a._m2_open_result()
+            opened.assert_not_called()
+        self.assertFalse(a.m2.view_available)
+        self.assertIn("未确认", a.m2.release.result_text())
+
+    def test_new_output_is_bound_at_busy_and_confirmed_only_after_finish(self):
+        a = self.a
+        folder = self.out / "fresh"
+        folder.mkdir()
+        a._m2_track_next = True
+        a.last_run_id = "previous"
+        a.last_outdir = str(folder)
+        a._busy(True)
+        self.addCleanup(a.pb.stop)
+        self.assertEqual(a._m2_output_at_start, (str(folder), None))
+        (folder / "run.json").write_text('{"run_id":"fresh"}', encoding="utf-8")
+        (folder / "report.html").write_text("sample", encoding="utf-8")
+        a.proc = SimpleNamespace(pid=111)
+        with patch.object(fwapp.App, "_finish",
+                          lambda app_self, code: setattr(app_self, "last_run_id", "fresh")):
+            a._finish(0)
+        a.proc = None
+        self.assertTrue(a.m2.view_available)
+        self.assertEqual(a.m2.release.task_id, "fresh")
+        self.assertIsNone(a._m2_output_at_start)
+
+    def test_finish_rejects_reloaded_id_and_reused_manifest(self):
+        a = self.a
+        folder = self.out / "finished"
+        folder.mkdir()
+        (folder / "run.json").write_text('{"run_id":"B"}', encoding="utf-8")
+        (folder / "report.html").write_text("sample", encoding="utf-8")
+        for initial, binding in [("A", None), ("", (str(folder), "B")),
+                                 ("", (str(self.out), None))]:
+            a._m2_track_next = True
+            a.last_run_id = initial
+            a.last_outdir = str(folder)
+            a._m2_output_at_start = binding
+            a.proc = SimpleNamespace(pid=111)
+            with patch.object(fwapp.App, "_finish",
+                              lambda app_self, code: setattr(app_self, "last_run_id", "B")):
+                a._finish(0)
+            self.assertFalse(a.m2.view_available)
+            self.assertIn("保存未确认", a.m2.release.result_text())
+        a.proc = None
 
     def test_toggle_off_during_wait_cancels_trial_wait(self):
         a = self.a
@@ -477,7 +579,7 @@ class M2UITests(unittest.TestCase):
         self._enable()
         out = self.out / "runs" / "auto-run"
         out.mkdir(parents=True)
-        (out / "run.json").write_text(json.dumps({"status": "completed"}),
+        (out / "run.json").write_text(json.dumps({"status": "completed", "run_id": "run-9"}),
                                       encoding="utf-8")
         report = out / "体检报告.html"
         report.write_text("<html>ok</html>", encoding="utf-8")

@@ -13,13 +13,14 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
 import glob
-import json
+from pathlib import Path
 import math
 import os
 import time
 from typing import Callable, Any
 
 from desk import resourcestate as rs
+from desk.projectrecord import MAX_REPORT_BYTES, REPORT_NAMES, _plain_file, _read_run
 from desk.resourcesample import (
     ResourceSample, ResourceSampler, WaitEvaluation, evaluate_wait,
 )
@@ -62,31 +63,50 @@ def estimate_need_vram_gb(model_path: str) -> tuple[float, str]:
     return TRIAL_NEED_VRAM_GB, TRIAL_NEED_SOURCE
 
 
-def inspect_saved_result(outdir: str, report: str) -> tuple[rs.SaveState, str, str]:
-    """任务结束后只读核对结果：报告可读优先；仅有 run.json 记“已保存但暂不可读”。"""
-    manifest_ok = False
-    if outdir:
-        try:
-            with open(os.path.join(outdir, "run.json"), encoding="utf-8-sig") as fh:
-                manifest_ok = isinstance(json.load(fh), dict)
-        except (OSError, ValueError):
-            manifest_ok = False
-    report_ok = False
+def result_manifest(outdir: str) -> dict:
+    """只读本地清单，跳过链接目录和异常文件。"""
+    from desk.workspace_ui import _safe_dir
+    if not outdir:
+        return {}
+    try:
+        folder = Path(outdir).absolute()
+        if _safe_dir(folder):
+            return _read_run(folder)[0]
+    except (OSError, TypeError, ValueError):
+        pass
+    return {}
+
+
+def inspect_saved_result(
+    outdir: str, report: str, task_id: str = "",
+) -> tuple[rs.SaveState, str, str]:
+    """先核对运行编号，再检查同一目录内登记的顶层报告。"""
+    run = result_manifest(outdir)
+    if not isinstance(task_id, str) or not task_id.strip() or run.get("run_id") != task_id:
+        return rs.SaveState.UNCONFIRMED, "", "任务编号缺失或与清单不一致"
     if report:
         try:
-            with open(report, "rb") as fh:
-                report_ok = bool(fh.read(1)) and os.path.getsize(report) > 0
-        except OSError:
-            report_ok = False
-    if report_ok and manifest_ok:
-        return rs.SaveState.CONFIRMED_READABLE, report, "报告与 run.json 均可读"
-    if report_ok or manifest_ok:
-        if report_ok:
-            detail = "报告可读，但 run.json 不可读；不能确认本次归档"
-        else:
-            detail = "run.json 可读，但报告缺失或不可读"
-        return rs.SaveState.CONFIRMED_UNREADABLE, "", detail
-    return rs.SaveState.UNCONFIRMED, "", "未找到可读报告或 run.json"
+            folder = Path(outdir).absolute()
+            path = Path(report).absolute()
+            if path.parent != folder or path.name not in REPORT_NAMES:
+                return rs.SaveState.UNCONFIRMED, "", "报告与本次归档位置不一致"
+            files = run.get("files", {})
+            if not isinstance(files, dict):
+                return rs.SaveState.UNCONFIRMED, "", "报告登记信息无法核对"
+            key = "home_html" if path.name == REPORT_NAMES[0] else "report_html"
+            if key == "report_html" and key not in files and files.get("home_html"):
+                key = "home_html"
+            if key in files:
+                saved = files[key]
+                if not isinstance(saved, str) or folder / saved != path:
+                    return rs.SaveState.UNCONFIRMED, "", "报告路径与清单登记不一致"
+            if _plain_file(path, MAX_REPORT_BYTES):
+                with path.open("rb") as fh:
+                    if fh.read(1):
+                        return rs.SaveState.CONFIRMED_READABLE, str(path), "本次清单和报告可读"
+        except (OSError, TypeError, ValueError):
+            pass
+    return rs.SaveState.CONFIRMED_UNREADABLE, "", "本次清单可读，报告缺失或不可读"
 
 
 @dataclass(frozen=True)
@@ -114,6 +134,7 @@ class M2ReleaseTracker:
     save_state: rs.SaveState = rs.SaveState.NONE
     save_at: str = ""
     result_path: str = ""
+    save_note: str = ""
     ownership_ready: bool = False
     ownership_at: str = ""
     exit_state: rs.ExitState = rs.ExitState.NOT_REPORTED
@@ -203,7 +224,7 @@ class M2ReleaseTracker:
             return "已保存本次结果，可以查看。"
         if self.save_state is rs.SaveState.CONFIRMED_UNREADABLE:
             return "当前步骤已保存，暂不可读；暂不可查看。"
-        return "当前步骤保存未确认；暂不可查看。"
+        return "当前步骤保存未确认；暂不可查看。" + self.save_note
 
     def state_text(self) -> str:
         if self.running:
@@ -347,6 +368,18 @@ class M2FlowController:
         if self.drill_done:
             return "演练完成：资源条件已满足（未启动任务）"
         return s.action.value
+
+    def clear_finished_wait(self) -> None:
+        """新任务不能沿用已结束的等待或演练，也不能中断仍在等待的任务。"""
+        if self.in_wait:
+            return
+        self.session = None
+        self.task_mode = None
+        self.drill_done = False
+        self.blocked_start = False
+        self.last_check_timed_out = False
+        self._ready_cb = None
+        self._ready_fired = False
 
     def begin_wait(
         self,
@@ -600,6 +633,21 @@ class M2FlowController:
             return "试用门槛：尚无读数。"
         return f"试用门槛（{self.need_vram_gb:.1f} GB）：{self.last_eval.summary()}"
 
+    def recheck_view(self) -> bool:
+        """打开前再次核对。失效时本次点击不能改开其它结果。"""
+        tracker = self.release
+        if tracker is None or not tracker.view_available:
+            return bool(self.existing_result_path)
+        path = tracker.result_path
+        state, _, note = inspect_saved_result(str(Path(path).parent), path, tracker.task_id)
+        if state is rs.SaveState.CONFIRMED_READABLE:
+            return True
+        tracker.save_state, tracker.result_path, tracker.save_note = state, "", note
+        if self.existing_result_path == path:
+            self.existing_result_path = ""
+        self.notify()
+        return False
+
     def view_path(self) -> str:
         if self.release is not None and self.release.view_available:
             return self.release.result_path
@@ -636,7 +684,7 @@ class M2FlowController:
         reclaim_ready: bool = False,
         reclaim_at: str = "",
     ) -> M2ReleaseTracker:
-        save_state, result_path, note = inspect_saved_result(outdir, report)
+        save_state, result_path, note = inspect_saved_result(outdir, report, task_id)
         tracker = M2ReleaseTracker(
             task_label=task_label, task_id=task_id, pid=pid,
             exit_code=exit_code, started_at=started_at)
@@ -645,9 +693,7 @@ class M2FlowController:
             finished_at=finished_at, ownership_ready=ownership_ready,
             ownership_at=ownership_at, reclaim_ready=reclaim_ready,
             reclaim_at=reclaim_at, exit_confirmed=exit_confirmed)
-        if not tracker.view_available:
-            # 本次没有可读结果时，之前可读的结果仍可由界面单独打开。
-            pass
+        tracker.save_note = note
         self.release = tracker
         self.notify()
         return tracker
