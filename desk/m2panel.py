@@ -131,7 +131,7 @@ class M2Panel(tk.Toplevel):
         self._label(
             body, text="试用参数：5 秒/次，最多 12 次或累计 60 秒，单次检查超时 10 秒；"
                        "暂停冻结；到限后只可手动检查一次；满足后最多自动启动一次。"
-                       "显存门槛按模型 4-bit 粗估，未标定；系统可用内存仅展示，不单独阻塞。",
+                       "门槛可填 0 到 16 GB，最多一位小数。模型估算值未经标定。系统可用内存只供查看。",
             size=8, wrap=True).pack(fill="x", pady=(3, 0))
 
         self.vars["wait_state"] = tk.StringVar(self, "")
@@ -196,14 +196,14 @@ class M2Panel(tk.Toplevel):
         try:
             value = float(raw)
         except ValueError:
-            self.refresh()
+            value = math.nan
+        if not (math.isfinite(value) and 0 <= value <= 16 and value == round(value, 1)):
+            self.vars["need"].set(f"{self.controller.need_vram_gb:.1f}")
+            self.app.status.set("显存门槛应为 0 到 16 GB，最多一位小数。已保留原值。")
             return
-        if not math.isfinite(value) or value < 0 or value > 16:
-            self.refresh()
-            return
-        if abs(value - self.app.m2.need_vram_gb) > 1e-9 or self.app.m2.need_override is None:
+        if value != self.controller.need_vram_gb:
             self.app._m2_set_need(value)
-        self.refresh()
+        self.vars["need"].set(f"{self.controller.need_vram_gb:.1f}")
 
     def refresh_sample(self) -> None:
         self.app._m2_refresh_sample()
@@ -221,9 +221,12 @@ class M2Panel(tk.Toplevel):
         self.vars["reading"].set(ctrl.reading_text())
         self.vars["eval"].set(ctrl.evaluation_text())
         if now is not None:
-            sources = "；".join(
-                f"{status.name}{'正常' if status.ok else '失败'}"
-                for status in now.sources)
+            labels = []
+            for status in now.sources:
+                partial = status.name == "专用显存" and now.snapshot.dedicated_vram.value is not None
+                state = "正常" if status.ok else ("部分缺失" if partial else "未知")
+                labels.append(status.name + state)
+            sources = " · ".join(labels)
             self.vars["source"].set(
                 f"采样 {now.captured_at} · {sources} · 归属未知（整机读数；耗时 "
                 f"{now.duration_ms:.0f} ms）")

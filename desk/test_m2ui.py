@@ -520,6 +520,55 @@ class M2UITests(unittest.TestCase):
         a.update()
         self.assertIsNone(a.m2.last_sample)
 
+    def test_unchanged_need_does_not_convert_automatic_estimate(self):
+        a = self.a
+        self._fake([make_sample()])
+        a._m2_open_panel()
+        self._pump_check()
+        panel = a.m2_panel
+        before = a.m2.need_source
+        panel.need_spin.event_generate("<FocusOut>")
+        a.update()
+        panel._apply_need()
+        self.assertIsNone(a.m2.need_override)
+        self.assertEqual(a.m2.need_source, before)
+        panel.vars["need"].set("6.5")
+        panel._apply_need()
+        self.assertEqual(a.m2.need_override, 6.5)
+        self.assertEqual(panel.vars["need"].get(), "6.5")
+        a._m2_recalc_need()
+        self.assertIsNone(a.m2.need_override)
+
+    def test_invalid_need_restores_visible_estimate_even_when_focused(self):
+        a = self.a
+        self._fake([make_sample()])
+        a._m2_open_panel()
+        self._pump_check()
+        panel = a.m2_panel
+        with patch.object(panel, "focus_get", return_value=panel.need_spin):
+            for value in ("", "-1", "nan", "4.04", "inf", "16.1", "abc"):
+                panel.vars["need"].set(value)
+                panel._apply_need()
+                self.assertIsNone(a.m2.need_override)
+                self.assertEqual(panel.vars["need"].get(), "4.0")
+                self.assertIn("门槛", a.status.get())
+
+    def test_compact_and_detail_agree_at_threshold_and_partial_reading(self):
+        from desk.test_resourcesample import FakeRunner, sampler, smi_csv
+        a = self.a
+        partial = sampler(FakeRunner(smi_out=smi_csv(extra_rows="broken,row"))).sample()
+        self._fake([make_sample(free=4095), partial])
+        a._m2_open_panel()
+        self._pump_check()
+        panel = a.m2_panel
+        self.assertIn("4095 MiB", a.m2_compact.get())
+        self.assertIn("4096 MiB", panel.vars["eval"].get())
+        panel.refresh_sample()
+        self._pump_check()
+        self.assertIn("未知", a.m2_compact.get())
+        self.assertIn("部分", panel.vars["source"].get())
+        self.assertNotIn("专用显存正常", panel.vars["source"].get())
+
     def test_new_page_has_trial_controls_off_by_default(self):
         a = self.a
         self.assertFalse(a.m2_enabled.get())

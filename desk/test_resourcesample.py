@@ -352,6 +352,101 @@ class SamplerTests(unittest.TestCase):
         self.assertFalse(any("powershell" in call.lower() for call in runner.calls))
 
 
+class ReadingIntegrityTests(unittest.TestCase):
+    def test_missing_or_bad_counter_never_looks_like_zero(self):
+        for bad in (None, False, -1, 1.2, "0", "", 2 ** 64):
+            with self.subTest(bad=bad):
+                row = {"Name": NVIDIA_LUID, "DedicatedUsage": ADAPTER_DEDICATED,
+                       "SharedUsage": bad}
+                result = sampler(FakeRunner(adapter_out=adapter_json([row]))).sample()
+                self.assertIsNone(result.snapshot.shared_vram.value)
+                self.assertEqual(result.snapshot.dedicated_vram.value, GPU_USED_MIB * MIB)
+                self.assertFalse(result.sources[2].ok)
+                self.assertNotIn("实测为 0", result.snapshot.lines()[2])
+
+    def test_missing_property_and_invalid_dedicated_do_not_match_another_adapter(self):
+        for row in ({"Name": "partial", "DedicatedUsage": ADAPTER_DEDICATED},
+                    {"Name": "partial", "SharedUsage": 1}):
+            other = {"Name": "other", "DedicatedUsage": ADAPTER_DEDICATED, "SharedUsage": 1}
+            for rows in ([row], [row, other]):
+                result = sampler(FakeRunner(adapter_out=adapter_json(rows))).sample()
+                self.assertIsNone(result.snapshot.shared_vram.value)
+
+    def test_explicit_zero_is_still_a_measurement(self):
+        row = {"Name": NVIDIA_LUID, "DedicatedUsage": ADAPTER_DEDICATED, "SharedUsage": 0}
+        result = sampler(FakeRunner(adapter_out=adapter_json([row]))).sample()
+        self.assertEqual(result.snapshot.shared_vram.value, 0)
+        self.assertIn("实测为 0", result.snapshot.lines()[2])
+        self.assertTrue(result.sources[2].ok)
+
+    def test_incomplete_process_row_is_not_a_zero_byte_diagnostic(self):
+        rows = process_rows()
+        del rows[0]["SharedUsage"]
+        result = sampler(FakeRunner(process_out=json.dumps(rows))).sample(include_processes=True)
+        self.assertNotIn("process_summary", result.raw)
+        self.assertTrue(result.raw["gpu_process_error"])
+        self.assertTrue(result.sources[2].ok)
+
+    def test_invalid_gpu_fields_are_isolated_without_crashing(self):
+        for field in ("used", "free", "total"):
+            for bad in ("nan", "inf", "-1", "1e300"):
+                with self.subTest(field=field, bad=bad):
+                    result = sampler(FakeRunner(smi_out=smi_csv(**{field: bad}))).sample()
+                    self.assertEqual(result.snapshot.system_available.value, 5 * GIB)
+                    self.assertIsNone(free_vram_bytes(result))
+                    self.assertFalse(evaluate_wait(result, need_vram_gb=0).sufficient)
+                    if field == "used":
+                        self.assertIsNone(result.snapshot.dedicated_vram.value)
+                    json.dumps(result.to_dict(), allow_nan=False)
+
+    def test_inconsistent_smi_values_or_invalid_raw_rows_cannot_meet_threshold(self):
+        for fields in (dict(free=8192), dict(used=9000), dict(used=4000, free=6000)):
+            result = sampler(FakeRunner(smi_out=smi_csv(**fields))).sample()
+            self.assertIsNone(free_vram_bytes(result))
+            self.assertFalse(evaluate_wait(result, need_vram_gb=0).known)
+        result = sampler().sample()
+        for raw in ([{"free_mib": True}], [{"free_mib": float("inf")}], {1: "bad"}, [None]):
+            result.raw["gpus"] = raw
+            self.assertIsNone(free_vram_bytes(result))
+
+    def test_reserved_is_optional_but_contradiction_is_visible(self):
+        for value in (4999, 9000, "nan", -1):
+            result = sampler(FakeRunner(smi_out=smi_csv(reserved=value))).sample()
+            self.assertIsNone(result.raw["gpus"][0]["reserved_mib"])
+            self.assertIn("保留量无法核对", result.snapshot.dedicated_vram.note)
+            self.assertFalse(result.sources[1].ok)
+            self.assertEqual(free_vram_bytes(result), GPU_FREE_MIB * MIB)
+        normal = sampler(FakeRunner(smi_out=smi_csv(reserved="[N/A]"))).sample()
+        self.assertTrue(normal.sources[1].ok)
+        self.assertNotIn("保留量", normal.snapshot.dedicated_vram.note)
+        self.assertEqual(free_vram_bytes(normal), GPU_FREE_MIB * MIB)
+
+    def test_missing_first_gpu_does_not_substitute_second(self):
+        second = "1, other, GPU-other, 617.14, 8192, 500, 7406, 100"
+        result = sampler(FakeRunner(smi_out="broken,row\n" + second)).sample()
+        self.assertIsNone(free_vram_bytes(result))
+        self.assertIsNone(result.snapshot.dedicated_vram.value)
+        self.assertIsNone(result.snapshot.shared_vram.value)
+        self.assertFalse(result.sources[1].ok)
+        self.assertEqual(len(result.raw["gpus"]), 1)
+
+    def test_partial_smi_source_cannot_silently_pass(self):
+        result = sampler(FakeRunner(smi_out=smi_csv(extra_rows="broken,row"))).sample()
+        self.assertEqual(result.snapshot.dedicated_vram.value, GPU_USED_MIB * MIB)
+        self.assertFalse(result.sources[1].ok)
+        self.assertIsNone(free_vram_bytes(result))
+        self.assertFalse(evaluate_wait(result, need_vram_gb=4).known)
+
+    def test_threshold_compares_exact_values_at_rounding_boundary(self):
+        for free in (4095, 4096, 4097):
+            result = sampler(FakeRunner(smi_out=smi_csv(free=free))).sample()
+            ev = evaluate_wait(result, need_vram_gb=4)
+            self.assertEqual(ev.sufficient, free >= 4096)
+            if free == 4095:
+                self.assertIn("4095 MiB", ev.summary())
+                self.assertIn("4096 MiB", ev.summary())
+
+
 class QueryErrorTests(unittest.TestCase):
     def test_query_helpers_return_errors_instead_of_raising(self):
         gpus, error = query_nvidia_smi(

@@ -13,8 +13,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
+import csv
 import ctypes
 import json
+import math
 import shutil
 import subprocess
 import sys
@@ -54,6 +56,7 @@ class GpuMemory:
     used_mib: float | None
     free_mib: float | None
     reserved_mib: float | None
+    reserved_invalid: bool = False
 
 
 @dataclass(frozen=True)
@@ -92,6 +95,19 @@ class ResourceSample:
         }
 
 
+def _comparison(actual: int, needed: int, *, label: str = "门槛 ") -> str:
+    """临界值显示为 MiB，避免出现两个相同的舍入值却判不足。"""
+    left, right = format_bytes(actual), f"{needed / GIB:.1f} GB"
+    op = "≥" if actual >= needed else "<"
+    if actual != needed and left == right:
+        left, right = f"{actual / MIB:.3f}", f"{needed / MIB:.3f}"
+        if left == right:
+            left, right = f"{actual} B", f"{needed} B"
+        else:
+            left, right = (x.rstrip("0").rstrip(".") + " MiB" for x in (left, right))
+    return f"{left} {op} {label}{right}"
+
+
 @dataclass(frozen=True)
 class WaitEvaluation:
     """按试用门槛评估“当前是否值得开始等待”。"""
@@ -104,29 +120,36 @@ class WaitEvaluation:
     need_ram_bytes: int
     reasons: tuple[str, ...] = ()
 
+    def compact_vram(self) -> str:
+        if self.free_vram_bytes is None:
+            return "未知"
+        return _comparison(self.free_vram_bytes, self.need_vram_bytes, label="")
+
     def summary(self) -> str:
         if not self.known:
             return "；".join(self.reasons) or "资源读数未知，不能确认满足"
         if self.sufficient:
             ram = (f"；系统可用 {format_bytes(self.available_ram_bytes)}"
                    if self.available_ram_bytes is not None else "")
-            return (f"专用显存空闲 {format_bytes(self.free_vram_bytes)} ≥ 门槛 "
-                    f"{self.need_vram_bytes / GIB:.1f} GB{ram}")
+            return f"专用显存空闲 {_comparison(self.free_vram_bytes, self.need_vram_bytes)}{ram}"
         return "；".join(self.reasons) or "未达到试用门槛"
 
 
 def free_vram_bytes(sample: ResourceSample) -> int | None:
     """从样本原始 GPU 数据取 nvidia-smi 的 memory.free（字节）；未知返回 None。"""
-    gpus = (sample.raw or {}).get("gpus") or []
-    if not gpus:
+    raw = sample.raw
+    if not isinstance(raw, dict) or raw.get("nvidia_smi_error"):
         return None
-    free_mib = gpus[0].get("free_mib") if isinstance(gpus[0], dict) else None
-    if free_mib is None:
+    gpus = raw.get("gpus")
+    if not isinstance(gpus, list) or not gpus or not isinstance(gpus[0], dict):
         return None
-    try:
-        return int(round(float(free_mib) * MIB))
-    except (TypeError, ValueError):
+    first = gpus[0]
+    if first.get("index") != 0:
         return None
+    total, used, free = (_number(first.get(k)) for k in ("total_mib", "used_mib", "free_mib"))
+    if not total or used is None or free is None or used + free > total:
+        return None
+    return round(free * MIB)
 
 
 def evaluate_wait(
@@ -150,15 +173,13 @@ def evaluate_wait(
     if free is None:
         reasons.append("专用显存空闲未知，不能判定资源已满足")
     elif free < need_vram_bytes:
-        reasons.append(f"专用显存空闲 {format_bytes(free)} < 门槛 "
-                       f"{need_vram:.1f} GB")
+        reasons.append(f"专用显存空闲 {_comparison(free, need_vram_bytes)}")
     if need_ram > 0:
         if ram is None:
             known = False
             reasons.append("系统可用内存未知，不能判定资源已满足")
         elif ram < need_ram_bytes:
-            reasons.append(f"系统可用内存 {format_bytes(ram)} < 门槛 "
-                           f"{need_ram:.1f} GB")
+            reasons.append(f"系统可用内存 {_comparison(ram, need_ram_bytes)}")
     sufficient = bool(
         known and free is not None and free >= need_vram_bytes
         and (need_ram <= 0 or (ram is not None and ram >= need_ram_bytes)))
@@ -230,14 +251,15 @@ NVIDIA_QUERY_FIELDS = (
 )
 
 
-def _number(text: str) -> float | None:
-    text = str(text).strip()
-    if not text or text.upper() in ("[N/A]", "N/A", "NA", "-"):
+def _number(value: object) -> float | None:
+    """MiB 转换后须落在非负的 64 位字节计数范围。"""
+    if type(value) not in (float, int, str):
         return None
     try:
-        return float(text)
-    except ValueError:
+        number = float(value)
+    except (ValueError, OverflowError):
         return None
+    return number if math.isfinite(number) and 0 <= number < (1 << 63) / MIB else None
 
 
 def parse_nvidia_smi(text: str) -> tuple[list[GpuMemory], list[str]]:
@@ -248,7 +270,14 @@ def parse_nvidia_smi(text: str) -> tuple[list[GpuMemory], list[str]]:
         line = raw_line.strip()
         if not line:
             continue
-        parts = [part.strip() for part in line.split(",")]
+        try:
+            parts = [part.strip() for part in next(csv.reader([line], skipinitialspace=True, strict=True))]
+        except csv.Error:
+            errors.append(f"nvidia-smi 第 {number} 行无法解析")
+            continue
+        if len(parts) > 8:
+            errors.append(f"nvidia-smi 第 {number} 行字段过多")
+            continue
         if len(parts) < 8:
             errors.append(f"nvidia-smi 第 {number} 行字段不足（需要 8 项）：{line[:120]}")
             continue
@@ -261,16 +290,33 @@ def parse_nvidia_smi(text: str) -> tuple[list[GpuMemory], list[str]]:
         if not name:
             errors.append(f"nvidia-smi 第 {number} 行缺少 GPU 名称")
             continue
+        total, used, free, reserved = map(_number, parts[4:])
+        if not total or used is None or free is None:
+            errors.append(f"nvidia-smi 第 {number} 行缺少有效总量、已用量或空闲量")
+        if total is not None and ((used is not None and used > total)
+                                  or (free is not None and free > total)
+                                  or (used is not None and free is not None and used + free > total)):
+            errors.append(f"nvidia-smi 第 {number} 行显存用量与总量不一致")
+            free = None
+            if used is not None and used > total:
+                used = None
+        # 保留量是可选项。与空闲量冲突时单独标记，不改写可靠的空闲值。
+        optional_missing = parts[7].upper() in ("", "[N/A]", "N/A", "NA", "-")
+        reserved_invalid = (reserved is None and not optional_missing) or (
+            reserved is not None and total is not None and
+            (reserved > total or (free is not None and reserved + free > total + 1)))
+        if reserved_invalid:
+            reserved = None
         gpus.append(GpuMemory(
             index=index,
             name=name,
             uuid=parts[2],
             driver_version=parts[3],
-            total_mib=_number(parts[4]),
-            used_mib=_number(parts[5]),
-            free_mib=_number(parts[6]),
-            reserved_mib=_number(parts[7]),
+            total_mib=total, used_mib=used, free_mib=free, reserved_mib=reserved,
+            reserved_invalid=reserved_invalid,
         ))
+    if gpus and [gpu.index for gpu in gpus] != list(range(len(gpus))):
+        errors.append("显卡编号缺失、重复或顺序异常，无法核对首卡读数")
     if not gpus and not errors:
         errors.append("nvidia-smi 没有返回 GPU 行")
     return gpus, errors
@@ -286,7 +332,8 @@ class _CommandResult:
 def _run_command(command: list[str], runner: Callable[..., Any], timeout: float) -> _CommandResult:
     try:
         completed = runner(command, capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", timeout=timeout)
+                           encoding="utf-8", errors="replace", timeout=timeout,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except subprocess.TimeoutExpired:
         return _CommandResult(124, "", f"命令超时（{timeout:g} 秒）")
     except FileNotFoundError:
@@ -336,7 +383,7 @@ _ADAPTER_SCRIPT = (
     "$ErrorActionPreference='Stop'; "
     "$rows=Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUAdapterMemory | "
     "ForEach-Object { [pscustomobject]@{Name=$_.Name; "
-    "DedicatedUsage=[int64]$_.DedicatedUsage; SharedUsage=[int64]$_.SharedUsage} }; "
+    "DedicatedUsage=$_.DedicatedUsage; SharedUsage=$_.SharedUsage} }; "
     "ConvertTo-Json -InputObject @($rows) -Compress"
 )
 _PROCESS_SCRIPT = (
@@ -348,13 +395,13 @@ _PROCESS_SCRIPT = (
     "$p=Get-Process -Id ([int]$m.Groups[1].Value) -ErrorAction SilentlyContinue; "
     "[pscustomobject]@{Pid=[int]$m.Groups[1].Value; Luid=$m.Groups[2].Value; "
     "ProcessName=if($p){[string]$p.ProcessName}else{''}; "
-    "DedicatedUsage=[int64]$_.DedicatedUsage; SharedUsage=[int64]$_.SharedUsage} }; "
+    "DedicatedUsage=$_.DedicatedUsage; SharedUsage=$_.SharedUsage} }; "
     "ConvertTo-Json -InputObject @($rows) -Compress"
 )
 
 
 def _powershell_command(script: str) -> list[str]:
-    return ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script]
+    return ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script]
 
 
 def _parse_counter_json(text: str) -> list[dict[str, Any]]:
@@ -364,21 +411,29 @@ def _parse_counter_json(text: str) -> list[dict[str, Any]]:
     data = json.loads(text)
     if isinstance(data, dict):
         return [data]
-    if isinstance(data, list):
-        return [row for row in data if isinstance(row, dict)]
+    if isinstance(data, list) and all(isinstance(row, dict) for row in data):
+        return data
     raise ValueError("计数器输出不是对象或数组")
+
+
+def _counter_bytes(row: dict, key: str) -> int:
+    # 丢弃坏行会让另一块卡误成为唯一匹配。整组计数器无效时保留独立来源。
+    value = row.get(key)
+    if type(value) is not int or not 0 <= value < (1 << 63):
+        raise ValueError(f"{key} 缺失或不是有效的非负字节数")
+    return value
 
 
 def parse_adapter_counters(text: str) -> list[AdapterMemory]:
     adapters: list[AdapterMemory] = []
     for row in _parse_counter_json(text):
-        name = str(row.get("Name") or "")
-        if not name:
-            continue
+        name = row.get("Name")
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("适配器名称缺失")
         adapters.append(AdapterMemory(
             name=name,
-            dedicated_bytes=int(row.get("DedicatedUsage") or 0),
-            shared_bytes=int(row.get("SharedUsage") or 0),
+            dedicated_bytes=_counter_bytes(row, "DedicatedUsage"),
+            shared_bytes=_counter_bytes(row, "SharedUsage"),
         ))
     return adapters
 
@@ -392,11 +447,8 @@ def parse_gpu_processes(text: str) -> list[dict[str, Any]]:
             continue
         luids = str(row.get("Luid") or "")
         luids = _normalize_luid(luids)
-        try:
-            dedicated = int(row.get("DedicatedUsage") or 0)
-            shared = int(row.get("SharedUsage") or 0)
-        except (TypeError, ValueError):
-            continue
+        dedicated = _counter_bytes(row, "DedicatedUsage")
+        shared = _counter_bytes(row, "SharedUsage")
         processes.append({
             "pid": pid,
             "luid": luids,
@@ -618,16 +670,20 @@ class ResourceSampler:
             timeout=nvidia_timeout)
         raw["gpus"] = [gpu.__dict__ for gpu in gpus]
         raw["nvidia_smi_error"] = gpu_error
-        gpu = gpus[0] if gpus else None
+        gpu = gpus[0] if gpus and gpus[0].index == 0 else None
         if gpu is not None and gpu.used_mib is not None:
             gpu_bits = [gpu.name]
             if gpu.total_mib:
                 gpu_bits.append(f"总量 {format_bytes(int(round(gpu.total_mib * MIB)))}")
             if gpu.free_mib is not None:
                 gpu_bits.append(f"空闲 {format_bytes(int(round(gpu.free_mib * MIB)))}")
-            if gpu.reserved_mib:
+            if gpu.reserved_invalid:
+                gpu_bits.append("保留量无法核对")
+            elif gpu.reserved_mib is not None:
                 gpu_bits.append(f"保留 {format_bytes(int(round(gpu.reserved_mib * MIB)))}")
             gpu_bits.append("整机读数")
+            if gpu_error:
+                gpu_bits.append("部分读数无法核对，暂不判断是否达标")
             if len(gpus) > 1:
                 gpu_bits.append(f"仅显示第 1 块（共 {len(gpus)} 块）")
             dedicated_reading = ResourceReading(
@@ -635,11 +691,12 @@ class ResourceSampler:
                 source="nvidia-smi", owner=Owner.UNKNOWN, measure=Measure.USED,
                 note="；".join(gpu_bits))
             sources.append(SourceStatus(
-                "专用显存", True,
+                "专用显存", not gpu_error and not gpu.reserved_invalid,
                 f"nvidia-smi：{gpu.name} 已用 {gpu.used_mib:.0f} MiB"
+                + ("；保留量无法核对" if gpu.reserved_invalid else "")
                 + (f"；{gpu_error}" if gpu_error else "")))
         else:
-            detail = gpu_error or (f"{gpu.name} 未返回 memory.used" if gpu else "没有 GPU 数据")
+            detail = (f"{gpu.name} 未返回 memory.used" if gpu else gpu_error or "没有 GPU 数据")
             dedicated_reading = ResourceReading(
                 value=None, sampled_at="", source="nvidia-smi",
                 owner=Owner.UNKNOWN, measure=Measure.USED,

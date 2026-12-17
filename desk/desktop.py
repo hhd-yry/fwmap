@@ -463,14 +463,9 @@ class SimpleApp(app.App):
             mode = "等待试用开启" if c.enabled else "等待试用关闭"
             if not ev.known:
                 text = f"资源：读数未知（{mode}）"
-            elif ev.sufficient:
-                text = (f"资源：满足试用门槛（空闲 "
-                        f"{rs.format_bytes(ev.free_vram_bytes)} ≥ "
-                        f"{c.need_vram_gb:.1f} GB；{mode}）")
             else:
-                text = (f"资源：未达试用门槛（空闲 "
-                        f"{rs.format_bytes(ev.free_vram_bytes)} < "
-                        f"{c.need_vram_gb:.1f} GB；{mode}）")
+                label = "满足试用门槛" if ev.sufficient else "未达试用门槛"
+                text = f"资源：{label}（空闲 {ev.compact_vram()}，{mode}）"
         elif c.last_error:
             text = f"资源：读数失败（{c.last_error[:40]}）"
         else:
