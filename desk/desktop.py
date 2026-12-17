@@ -75,6 +75,7 @@ class SimpleApp(app.App):
         self._m2_manual_async = False
         self._m2_block_reason = ""
         self._m2_closing = False
+        self._stop_pending = False
         self._offline_log_mark = 0
         self.project_panel = None
         self.workspace = Workspace(self, (app.OUT_DIR, Path.home() / "fwmap-out"))
@@ -116,6 +117,12 @@ class SimpleApp(app.App):
 
     def _on_close(self):
         """关闭主窗口前撤销等待/定时器，避免销毁后还自动启动任务。"""
+        if self._m2_busy() and not messagebox.askyesno(
+                "只关闭窗口？",
+                "当前任务尚未结束。关闭窗口后，任务可能继续在后台运行。\n"
+                "若要停止任务，请选“否”，点「停止」并等待结束。\n\n仍要只关闭窗口吗？",
+                default=messagebox.NO, parent=self):
+            return
         self._m2_closing = True
         self._m2_discard_sample()
         self._m2_probe = None
@@ -1037,6 +1044,21 @@ class SimpleApp(app.App):
 
     def _finish_offline(self, code):
         label = str(getattr(self, "offline_label", "") or "")
+        ctx = getattr(self, "pack_context", None) or {}
+        # 恢复可能只写完子清单。保留子记录，但不能承诺有报告。
+        if (code and self.last_mode != "special" and ctx.get("kind") == "resume"
+                and ctx.get("new") and Path(ctx["new"], "run.json").is_file()
+                and not readable_report(Path(ctx["new"]))):
+            self.proc = None
+            self.pack_context = None
+            self._busy(False)
+            self.b_report_open.configure(state="disabled")
+            self._refresh_recover_state()
+            message = "恢复未完成。子记录已保留，暂无可读报告。请查看运行日志。"
+            self.status.set(message)
+            self._log(f"\n[!] {message}（退出码 {code}）\n", "err")
+            messagebox.showwarning("恢复未完成", message, parent=self)
+            return
         super()._finish_offline(code)
         if label != "导入观察结果":
             return
@@ -1068,7 +1090,25 @@ class SimpleApp(app.App):
         # base `_run_offline` 会在导入前清空日志；清零后按本次完整输出分类。
         self._offline_log_mark = 0
 
+    def _stop(self):
+        # 启动线程创建进程和登记句柄之间，用户已能点击停止。
+        if self.proc is None:
+            if self.workspace.running:
+                self._stop_pending = True
+                self.status.set("已请求停止，正在等待当前任务启动完成。")
+            return
+        self._stop_pending = False
+        if self.proc.poll() is None:
+            super()._stop()
+
+    def _poll(self):
+        # 复用当前任务的轮询，避免另设定时器在下一轮误停其他进程。
+        if self._stop_pending and self.proc is not None:
+            self._stop()
+        super()._poll()
+
     def _busy(self, running):
+        self._stop_pending = False
         # Progress strip is now outside the log page; it stays visible on every tab.
         for b in (self.b_auto, self.b_report, self.b_doctor, self.b_vm,
                   self.b_pack, self.b_attach, self.b_share, self.b_pack_ref,
