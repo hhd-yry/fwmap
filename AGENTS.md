@@ -12,13 +12,13 @@
 | 项 | 值 |
 | --- | --- |
 | GitHub | https://github.com/hhd-yry/fwmap |
-| 本机 | `C:\deepseek\fwmap-tool` |
+| 本机 | `.` |
 | 入口 | `开始.cmd`（GUI）、`python -m fwmap auto <固件> -o out\x --llm` |
 | 测试 | `python tests\test_*.py`（每个文件自带 `sys.path` 引导） |
-| 打包 docx | `python lab\md_to_docx.py a.md b.docx`，用 `C:\Users\23760\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe` |
-| VM | VMware `H:\VMs\Ubuntu-IoT\Ubuntu-IoT.vmx`，来宾 Ubuntu 22.04 + `qemu-mips-static` |
+| 打包 docx | `python lab\md_to_docx.py a.md b.docx`，用 `<已安装 python-docx 的 Python 解释器路径>` |
+| VM | VMware `<虚拟机配置文件.vmx>`，来宾 Ubuntu 22.04 + `qemu-mips-static` |
 | VM 凭据 | `data\vm.local.json`（gitignore）或 `FWMAP_VM_PASS`；**不得写进任何文档或提交** |
-| 模型 | 7B 默认 `C:\deepseek\tools\models\Qwen2.5-Coder-7B-Instruct`；内存不足会降级 1.5B，报告须写明 |
+| 模型 | 7B 默认 `<模型目录>\Qwen2.5-Coder-7B-Instruct`；内存不足会降级 1.5B，报告须写明 |
 
 ## 硬性约束
 
